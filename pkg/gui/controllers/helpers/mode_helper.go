@@ -7,6 +7,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/samber/lo"
 )
 
@@ -78,19 +79,7 @@ func (self *ModeHelper) Statuses() []ModeStatus {
 		{
 			IsActive: self.c.Modes().Filtering.Active,
 			InfoLabel: func() string {
-				// Fork: a commit scope has its own label (see fork_commit_scope_filter.go).
-				if self.c.Modes().Filtering.HasCommitScope() {
-					return self.commitScopeInfoLabel()
-				}
-				filterContent := lo.Ternary(self.c.Modes().Filtering.GetPath() != "", self.c.Modes().Filtering.GetPath(), self.c.Modes().Filtering.GetAuthor())
-				return self.withResetButton(
-					fmt.Sprintf(
-						"%s '%s'",
-						self.c.Tr.FilteringBy,
-						filterContent,
-					),
-					style.FgRed,
-				)
+				return self.withResetButton(self.filterDescription(false), style.FgRed)
 			},
 			CancelLabel: func() string {
 				return self.c.Tr.ExitFilterMode
@@ -169,6 +158,36 @@ func (self *ModeHelper) withResetButton(content string, textStyle style.TextStyl
 		content,
 		style.AttrUnderline.Sprint(self.c.Tr.ResetInParentheses),
 	)
+}
+
+// filterDescription describes the active log filter in plain text, as the status bar
+// shows it without the reset button. With marked, its values are marked for a prompt
+// (see promptmark). The status bar and the show-in-Commits question both use it.
+// Fork: a commit scope describes itself (fork_commit_scope_filter.go).
+func (self *ModeHelper) filterDescription(marked bool) string {
+	if self.c.Modes().Filtering.HasCommitScope() {
+		return self.commitScopeDescription(marked)
+	}
+	path := self.c.Modes().Filtering.GetPath()
+	content := lo.Ternary(path != "", path, self.c.Modes().Filtering.GetAuthor())
+	if !marked {
+		return fmt.Sprintf("%s '%s'", self.c.Tr.FilteringBy, content)
+	}
+	// A prompt marks a path and drops the quotes; promptmark has no author role, so
+	// an author keeps them.
+	if path != "" {
+		return fmt.Sprintf("%s %s", self.c.Tr.FilteringBy, promptmark.Path(path))
+	}
+	return fmt.Sprintf("%s '%s'", self.c.Tr.FilteringBy, content)
+}
+
+// markValue returns s marked with role when marked is set, and s as it is otherwise, so
+// that a prompt and a label can share one description.
+func markValue(marked bool, role func(string) string, s string) string {
+	if marked {
+		return role(s)
+	}
+	return s
 }
 
 func (self *ModeHelper) GetActiveMode() (ModeStatus, bool) {

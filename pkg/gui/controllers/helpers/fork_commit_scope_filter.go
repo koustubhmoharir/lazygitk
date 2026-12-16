@@ -6,8 +6,8 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/filtering"
-	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 // Fork: the commit scope filters (w a, w d, w b) show the selected commits with their
@@ -46,41 +46,42 @@ func (self *ModeHelper) commitScopeFilteringLayout(bool) {
 	self.c.Context().Push(self.c.Contexts().LocalCommits, types.OnFocusOpts{})
 }
 
-// commitScopeInfoLabel describes the active scope, with the reset button.
-func (self *ModeHelper) commitScopeInfoLabel() string {
+// commitScopeDescription describes the active scope in plain text (see filterDescription).
+// With marked, the refs it names are marked for a prompt.
+func (self *ModeHelper) commitScopeDescription(marked bool) string {
 	scope := self.c.Modes().Filtering.GetCommitScope()
 	count := len(scope.Hashes)
 
-	var text string
 	switch {
 	case scope.Ref != "":
-		text = self.refScopeInfoText(scope.Ref)
+		return self.refScopeDescription(scope.Ref, marked)
 	case scope.Descendants && count == 1:
-		text = fmt.Sprintf(self.c.Tr.ShowingCommitDescendantsOne, count)
+		return fmt.Sprintf(self.c.Tr.ShowingCommitDescendantsOne, count)
 	case scope.Descendants:
-		text = fmt.Sprintf(self.c.Tr.ShowingCommitDescendantsMany, count)
+		return fmt.Sprintf(self.c.Tr.ShowingCommitDescendantsMany, count)
 	case count == 1:
-		text = fmt.Sprintf(self.c.Tr.ShowingCommitAncestorsOne, count)
+		return fmt.Sprintf(self.c.Tr.ShowingCommitAncestorsOne, count)
 	default:
-		text = fmt.Sprintf(self.c.Tr.ShowingCommitAncestorsMany, count)
+		return fmt.Sprintf(self.c.Tr.ShowingCommitAncestorsMany, count)
 	}
-	return self.withResetButton(text, style.FgRed)
 }
 
-// refScopeInfoText describes a ref scope. A local branch names its upstream, as the
+// refScopeDescription describes a ref scope. A local branch names its upstream, as the
 // model knows it when the label is drawn; the loader uses the same upstream, so a gone
 // upstream counts as none.
-func (self *ModeHelper) refScopeInfoText(ref string) string {
+func (self *ModeHelper) refScopeDescription(ref string, marked bool) string {
 	if name, isBranch := strings.CutPrefix(ref, "refs/heads/"); isBranch {
 		if upstream, ok := LocalBranchScopeUpstream(self.c.Model().Branches, name); ok {
-			return fmt.Sprintf(self.c.Tr.ShowingBranchWithUpstream, name, upstream)
+			return fmt.Sprintf(self.c.Tr.ShowingBranchWithUpstream,
+				markValue(marked, promptmark.Branch, name), markValue(marked, promptmark.RemoteBranch, upstream))
 		}
-		return fmt.Sprintf(self.c.Tr.ShowingBranchNoUpstream, name)
+		return fmt.Sprintf(self.c.Tr.ShowingBranchNoUpstream, markValue(marked, promptmark.Branch, name))
 	}
 	if name, isTag := strings.CutPrefix(ref, "refs/tags/"); isTag {
-		return fmt.Sprintf(self.c.Tr.ShowingTagHistory, name)
+		return fmt.Sprintf(self.c.Tr.ShowingTagHistory, markValue(marked, promptmark.Tag, name))
 	}
-	return fmt.Sprintf(self.c.Tr.ShowingRemoteBranchHistory, strings.TrimPrefix(ref, "refs/remotes/"))
+	return fmt.Sprintf(self.c.Tr.ShowingRemoteBranchHistory,
+		markValue(marked, promptmark.RemoteBranch, strings.TrimPrefix(ref, "refs/remotes/")))
 }
 
 // LocalBranchScopeUpstream returns the upstream that a ref scope shows for the local

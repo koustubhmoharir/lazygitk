@@ -782,8 +782,10 @@ Commit scope filters (`w a`, `w d`, `w b`) are a third kind of filtering mode:
 - `modes/filtering/filtering.go`: a `commitScope` field
   (`fork_commit_scope.go`); `Active()` counts it so that upstream's
   filter-mode restrictions apply, and `Reset()` clears it.
-- `helpers/mode_helper.go`: the filtering status label defers to
-  `commitScopeInfoLabel`; `changeFiltering` takes its screen layout from
+- `helpers/mode_helper.go`: the filtering status label is
+  `filterDescription` with the reset button; it defers to
+  `commitScopeDescription` for a scope, and the show-in-Commits filter question
+  uses the same description with its values marked; `changeFiltering` takes its screen layout from
   `changeFilteringWithLayout`, and `ClearFiltering` keeps the screen mode for a
   scope (`fork_commit_scope_filter.go`). `pathFilteringLayout` (replacement)
   only focuses Commits: upstream's switch to a half screen on applying a path

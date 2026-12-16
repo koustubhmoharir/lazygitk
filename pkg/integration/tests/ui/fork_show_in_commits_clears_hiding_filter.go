@@ -7,7 +7,7 @@ import (
 )
 
 var ForkShowInCommitsClearsHidingFilter = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "w v on a branch whose tip a path filter hides clears the filter without asking, selects the tip alone in Commits, and makes the side area half",
+	Description: "w v on a branch whose tip a path filter hides asks first; choosing to remove the filter clears it, selects the tip alone in Commits, and makes the side area half",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -48,6 +48,12 @@ var ForkShowInCommitsClearsHidingFilter = NewIntegrationTest(NewIntegrationTestA
 		t.Views().Branches().Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"v"})
+
+		// The filter hides m1, so the user is asked, and the first item removes it.
+		t.ExpectPopup().Menu().
+			Title(Equals("Show in Commits")).
+			Content(Contains("A log filter hides").Contains("Filtering by m2.txt")).
+			Confirm()
 
 		// The path filter is gone, so the whole log is back, and m1 is the only
 		// selected commit.

@@ -8,15 +8,31 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/samber/lo"
 )
 
-// Fork: w v shows a commit in Commits (see controllers/fork_show_in_commits.go for the
-// entry point and the reachability check). This file is the Commits side. Commits may
-// not hold the commit yet: a limited list stops at its first commits, and a log filter
-// may hide it. Then Commits is loaded further, or the filter is cleared without a
-// question, and the commit is selected once the reloaded list is in place. The screen
-// mode and focus land with that list, as ModeHelper's filter changes do.
+// Fork: w v and # in Commits show a commit in Commits (see controllers/fork_show_in_commits.go
+// for the entry point and the reachability check). This file is the Commits side. Commits
+// may not hold the commit yet, for three reasons, and each is handled in turn:
+//   - it shows only the current branch, which does not reach the commit, but the all-branch
+//     log does: a menu asks whether to show all branches (the whole graph, as the log menu's
+//     toggle turns it on);
+//   - a log filter hides the commit: a menu asks whether to remove the filter;
+//   - a limited list stops at its first commits: it is loaded further without asking.
+// Nothing changes unless the user chooses the change in a menu, and Cancel changes nothing.
+// The commit is selected once the reloaded list is in place. The screen mode and focus land
+// with that list, as ModeHelper's filter changes do. Each menu refuses its change when the
+// repository is no longer the one the flow started in.
+
+// CommitReach says which logs can contain a commit, as a worker found it.
+type CommitReach struct {
+	// CurrentLog is whether the unfiltered log, as Commits shows it, can contain the commit.
+	CurrentLog bool
+	// AllBranches is whether the all-branch log can contain the commit. It is checked only
+	// when Commits shows the current branch and CurrentLog is false.
+	AllBranches bool
+}
 
 // CommitNotInCommitsLogError is the refusal when the unfiltered Commits log cannot show
 // the commit hash.
@@ -25,30 +41,85 @@ func CommitNotInCommitsLogError(tr *i18n.TranslationSet, hash string) error {
 }
 
 // ShowCommitInCommits makes hash the only selected commit of Commits and focuses it. The
-// caller has checked that the unfiltered log can contain hash. When the list lacks it,
-// the list is reloaded: first without the limit, then without a log filter, and each
-// step ends by showing the commit or moving on to the next.
-func (self *ModeHelper) ShowCommitInCommits(hash string) error {
-	return self.showCommitInCommitsStep(hash)
+// caller has checked reach, and checkRepository reports a repository change since the flow
+// started. When the list lacks the commit, the questions above are asked, and the list is
+// reloaded as each answer requires.
+func (self *ModeHelper) ShowCommitInCommits(hash string, reach CommitReach, checkRepository func() error) error {
+	return self.showCommitInCommitsStep(hash, reach, checkRepository)
 }
 
-func (self *ModeHelper) showCommitInCommitsStep(hash string) error {
+func (self *ModeHelper) showCommitInCommitsStep(hash string, reach CommitReach, checkRepository func() error) error {
 	commits := self.c.Contexts().LocalCommits
 	if lo.ContainsBy(commits.GetItems(), func(commit *models.Commit) bool { return commit.Hash() == hash }) {
 		self.focusCommitInCommits(hash)
 		return nil
 	}
+	if !commits.GetShowWholeGitGraph() && !reach.CurrentLog && reach.AllBranches {
+		return self.askShowAllBranchesForCommit(hash, reach, checkRepository)
+	}
 	if commits.GetLimitCommits() {
 		commits.SetLimitCommits(false)
-		return self.reloadCommits(self.c.Tr.LoadingCommitsStatus, func() error { return self.showCommitInCommitsStep(hash) })
+		return self.reloadCommits(self.c.Tr.LoadingCommitsStatus, func() error {
+			return self.showCommitInCommitsStep(hash, reach, checkRepository)
+		})
 	}
 	if self.c.Modes().Filtering.Active() {
-		// Unlike ClearFiltering, this does not ask, and it does not select the commit
-		// that was selected before the filter: the commit to show is the one selected.
-		self.c.Modes().Filtering.Reset()
-		return self.reloadCommits(self.c.Tr.RemovingFilterStatus, func() error { return self.showCommitInCommitsStep(hash) })
+		return self.askClearFilterForCommit(hash, reach, checkRepository)
 	}
 	return CommitNotInCommitsLogError(self.c.Tr, hash)
+}
+
+// askShowAllBranchesForCommit asks whether to show all branches, which reach the commit
+// while the current branch does not. Choosing it does what the log menu's whole-graph
+// toggle does when it is turned on, then continues the step, so that a filter that still
+// hides the commit is asked about next.
+func (self *ModeHelper) askShowAllBranchesForCommit(hash string, reach CommitReach, checkRepository func() error) error {
+	commits := self.c.Contexts().LocalCommits
+	return showInCommitsMenu(self.c,
+		fmt.Sprintf(self.c.Tr.ShowInCommitsAllBranchesPrompt, promptmark.Hash(utils.ShortHash(hash))),
+		"show-in-commits.show-all-branches", self.c.Tr.ShowInCommitsAllBranches,
+		func() error {
+			if err := checkRepository(); err != nil {
+				return err
+			}
+			commits.SetShowWholeGitGraph(true)
+			commits.SetLimitCommits(false)
+			return self.reloadCommits(self.c.Tr.LoadingCommitsStatus, func() error {
+				return self.showCommitInCommitsStep(hash, reach, checkRepository)
+			})
+		})
+}
+
+// askClearFilterForCommit asks whether to remove the log filter that hides the commit. The
+// filter is removed without selecting the commit that was selected before the filter: the
+// commit to show is the one selected. Then the step continues.
+func (self *ModeHelper) askClearFilterForCommit(hash string, reach CommitReach, checkRepository func() error) error {
+	return showInCommitsMenu(self.c,
+		fmt.Sprintf(self.c.Tr.ShowInCommitsFilterPrompt, promptmark.Hash(utils.ShortHash(hash)), self.filterDescription(true)),
+		"show-in-commits.remove-filter", self.c.Tr.ShowInCommitsRemoveFilter,
+		func() error {
+			if err := checkRepository(); err != nil {
+				return err
+			}
+			self.c.Modes().Filtering.Reset()
+			return self.reloadCommits(self.c.Tr.RemovingFilterStatus, func() error {
+				return self.showCommitInCommitsStep(hash, reach, checkRepository)
+			})
+		})
+}
+
+// showInCommitsMenu asks a question about a change that showing a commit needs. The change
+// is the first item, selected by default; Cancel follows it and changes nothing.
+func showInCommitsMenu(c *HelperCommon, prompt string, commandID string, label string, change func() error) error {
+	return c.Menu(types.CreateMenuOptions{
+		Title:      c.Tr.ShowInCommits,
+		Prompt:     prompt,
+		HideCancel: true,
+		Items: []*types.MenuItem{
+			{CommandID: commandID, Verb: "show", Label: label, OnPress: change},
+			{CommandID: "show-in-commits.cancel", Verb: "cancel", Label: c.Tr.Cancel, OnPress: func() error { return nil }},
+		},
+	})
 }
 
 // reloadCommits reloads the lists that depend on the log, on a worker with a waiting

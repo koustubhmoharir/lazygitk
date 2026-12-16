@@ -42,17 +42,10 @@ and the design principles).
 
 ## Tasks
 
-1. Ask before changing the log in the shared show-in-Commits path (filter
-   question, all-branches question) for `#` and `w v`; update the `w v` tests
-   and add tests for both questions, their Cancel, and the follow-on filter
-   question.
-2. Offer a branch when nothing reaches the commit, for `#` and `w v`, through
+1. Offer a branch when nothing reaches the commit, for `#` and `w v`, through
    `n b`'s placement flow, then show the commit. Update the `w v`
    unreachable test; add tests for creating a branch, moving an existing one,
    Cancel at each step, and the follow-on all-branches question.
-3. Design principles: showing a commit never changes the log without asking.
-   Each task updates the user guide, merge guide and generated keybinding docs
-   in its own commits.
 
 ## Open follow-ups
 

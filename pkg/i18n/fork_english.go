@@ -134,6 +134,11 @@ type ForkTranslationSet struct {
 	FilterRef                             string
 	ShowInCommits                         string
 	CommitNotInCommitsLog                 string
+	ShowInCommitsFilterPrompt             string
+	ShowInCommitsRemoveFilter             string
+	ShowInCommitsAllBranchesPrompt        string
+	ShowInCommitsAllBranches              string
+	ShowInCommitsRepositoryChanged        string
 	GoToRef                               string
 	GoToRefPrompt                         string
 	GoToRefNotFound                       string
@@ -585,6 +590,11 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		FilterRef:                             "Show branch / tag",
 		ShowInCommits:                         "Show in Commits",
 		CommitNotInCommitsLog:                 "%s is not in the Commits log: no branch, tag or HEAD reaches it.",
+		ShowInCommitsFilterPrompt:             "A log filter hides %s: %s.",
+		ShowInCommitsRemoveFilter:             "Remove the filter and show it",
+		ShowInCommitsAllBranchesPrompt:        "Commits shows only the current branch, which does not reach %s.",
+		ShowInCommitsAllBranches:              "Show all branches and show it",
+		ShowInCommitsRepositoryChanged:        "The repository changed. Start the show in Commits again.",
 		GoToRef:                               "Go to branch, tag or commit",
 		GoToRefPrompt:                         "Go to branch, tag or commit",
 		GoToRefNotFound:                       "%s is not a branch, tag or commit.",

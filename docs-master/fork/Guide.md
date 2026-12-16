@@ -444,12 +444,21 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 - `w v` shows the selected branch's, tag's or entry's commit in Commits, from
   Branches (including the detached HEAD entry, whose commit is HEAD's), Remote
   branches, Tags, Reflog and Sub-commits. The cursor moves to
-  the commit, and an explicit selection is kept (Escape clears it). A log filter
-  that hides the commit is removed without asking; one that shows it stays. If the side panels are in
-  normal mode, or the main views are enlarged, the side panels become half
-  screen. When the log cannot show the commit at all (no branch, tag, or the
-  ref the log walks reaches it, as with some reflog entries), nothing changes
-  and a message says so. The log walks HEAD, or during a bisect the bisect's
+  the commit, and an explicit selection is kept (Escape clears it). A commit
+  beyond the loaded list is loaded without asking. Anything else that would
+  change the log is asked first, with the change selected and Cancel beside
+  it; Cancel changes nothing:
+  - When Commits shows only the current branch (`t l o`) and only the
+    all-branch log reaches the commit, "Show all branches and show it" turns
+    the whole graph on, as `t l o` does.
+  - When a log filter hides the commit, "Remove the filter and show it" names
+    the filter and removes it. A filter that shows the commit stays. Both
+    questions can follow each other.
+
+  If the side panels are in normal mode, or the main views are enlarged, the
+  side panels become half screen. When no branch, tag, or the ref the log
+  walks reaches the commit (as with some reflog entries), nothing changes and
+  a message says so. The log walks HEAD, or during a bisect the bisect's
   start ref, or its new ref when the start is not reachable from it.
 - `#` in Commits goes to a branch's or tag's tip, or to any commit you type
   (a hash, `HEAD~3`). The prompt suggests local branches, then remote

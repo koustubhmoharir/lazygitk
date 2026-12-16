@@ -20,6 +20,10 @@ recorded here or in the user guide.
 - **Meaningful choices are presented, not made silently.** Where an operation
   has real alternatives, a menu or confirmation offers them with a sensible
   default. The application never quietly picks one.
+- **Showing a commit never changes the log silently.** When `w v` or `#` needs
+  the log to change before it can show a commit (removing a filter, showing
+  all branches), it asks, with the change selected and Cancel beside it.
+  Loading more of the same log is not a change and is not asked about.
 - **Tools are never guessed.** With no difftool configured, lazygitk lists the
   tools Git reports and asks which to use. The choice applies to one launch
   unless the user saves it to Git's global config. Escape launches nothing.
@@ -159,8 +163,8 @@ recorded here or in the user guide.
   the mode, just enough to show it (a full side area becomes half; an
   enlarged main area returns to normal). `+` in the other area starts that
   area from normal. Filters never change the screen mode either; only `+` and
-  `-` do, and `w v`, whose purpose is to show a commit in Commits, raises a
-  normal side area to half.
+  `-` do, and `w v` and `#`, whose purpose is to show a commit in Commits,
+  raise a normal side area to half.
 
 ## Coexistence with upstream
 
