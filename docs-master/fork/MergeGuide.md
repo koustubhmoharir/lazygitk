@@ -655,6 +655,15 @@ re-apply it if upstream changes that code.
   directory reads on a worker (`helpers/fork_open_repo_path.go`); when the
   result arrives, focus moves to the suggestions if nothing completed, as the
   prompt's own fallback does. Keep that in mind if the hook contract changes.
+- `controllers.go`, `controllers/prompt_controller.go`,
+  `controllers/suggestions_controller.go`: Down in the prompt
+  (`prompt.down-to-suggestions`) focuses the suggestions without running
+  `HandleTab`. Up on the first suggestion (`suggestion.up-to-prompt`) returns
+  to the prompt; elsewhere it calls the list controller's `HandlePrevLine`.
+  For that, Suggestions gets its list controller explicitly, as the menu
+  does, attached *before* `SuggestionsController` so the latter's bindings
+  win, and it is skipped in the final `AllList()` loop. When upstream changes
+  how list controllers are attached, keep that order.
 - Default checkout routes: `projectForkBinding`, for a binding the user has
   not set explicitly, replaces the handlers of `branch.checkout`,
   `remote-branch.checkout`, `tag.checkout` and `commit.checkout-menu` with
@@ -1583,7 +1592,6 @@ In `pkg/gui/controllers/`: `confirmation_controller.go`,
 `rename_similarity_threshold_controller.go`, `search_controller.go`,
 `search_prompt_controller.go`, `side_window_controller.go`,
 `snake_controller.go`, `status_controller.go`, `submodules_controller.go`,
-`suggestions_controller.go`,
 `workspace_reset_controller.go`, `worktrees_controller.go`. In `helpers/`:
 `branches_helper.go`, `diff_line_file_menu.go`, `worktree_helper.go`. Also
 `pkg/gui/extras_panel.go`.

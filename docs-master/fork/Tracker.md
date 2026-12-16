@@ -6,6 +6,9 @@ interactive rebase in Commits, `g c` works in a paused rebase, a log filter does
 not block commands, and `s p`, squash and fixup are removed. The diff editor and the
 blame view were finished just before. See the user guide and the design principles.
 
+Down and Up between a prompt and its suggestions were finished on 2026-12-16;
+see the user guide (Moving around).
+
 ## Open follow-ups
 
 - `g p v` on a diff finds the pull request through the loaded commits' parents,

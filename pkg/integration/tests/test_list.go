@@ -941,6 +941,7 @@ var tests = []*components.IntegrationTest{
 	ui.ForkPrefixDisabledRows,
 	ui.ForkPrefixEdgeCases,
 	ui.ForkPrefixOverrides,
+	ui.ForkPromptDownFocusesSuggestions,
 	ui.ForkRepoSwitchFeedback,
 	ui.ForkRepoSwitchInvalidRepoConfig,
 	ui.ForkScreenModeFocusMain,

@@ -81,6 +81,11 @@ in the [design principles](Design.md). The generated per-pane reference is
 | Shift+Up, Shift+Down; Shift+K, Shift+J | Extend the selection |
 | Enter | Go in: inspect or drill down |
 
+In a prompt with suggestions below it (branch names, `#`, refs, remotes,
+authors, paths), Down moves from the input to the first suggestion, and Up on
+the first suggestion returns to the input with its text unchanged. Tab also
+switches between them; in `s n` it first completes the path.
+
 Inspection opens a branch's or tag's commits, a commit's changed files (`v`
 opens a menu: `d` changed files, `f` all files), a stash entry's files, a file's diff, a remote's branches, a worktree's commits (without
 switching to it) or a submodule (Escape returns to the parent repository).

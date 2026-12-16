@@ -9,13 +9,15 @@ import (
 type SuggestionsController struct {
 	baseController
 	*ListControllerTrait[*types.Suggestion]
-	c *ControllerCommon
+	c              *ControllerCommon
+	listController *ListController
 }
 
 var _ types.IController = &SuggestionsController{}
 
 func NewSuggestionsController(
 	c *ControllerCommon,
+	listController *ListController,
 ) *SuggestionsController {
 	return &SuggestionsController{
 		baseController: baseController{},
@@ -25,7 +27,8 @@ func NewSuggestionsController(
 			c.Contexts().Suggestions.GetSelected,
 			c.Contexts().Suggestions.GetSelectedItems,
 		),
-		c: c,
+		c:              c,
+		listController: listController,
 	}
 }
 
@@ -48,6 +51,22 @@ func (self *SuggestionsController) GetKeybindings(opts types.KeybindingsOpts) []
 			Keys:      opts.GetKeys(opts.Config.Universal.TogglePanel),
 			Handler:   self.switchToPrompt,
 			CommandID: "prompt.focus-input",
+			Verb:      "focus-prompt",
+		},
+		{
+			// Fork: Up on the first suggestion returns to the prompt; elsewhere it
+			// moves up the list. The list controller is attached before this
+			// controller (see controllers.go), so this binding replaces its
+			// previous-item binding.
+			Tag:  "navigation",
+			Keys: opts.GetKeys(opts.Config.Universal.PrevItem),
+			Handler: func() error {
+				if self.context().GetSelectedLineIdx() == 0 {
+					return self.switchToPrompt()
+				}
+				return self.listController.HandlePrevLine()
+			},
+			CommandID: "suggestion.up-to-prompt",
 			Verb:      "focus-prompt",
 		},
 		{

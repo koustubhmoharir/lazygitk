@@ -147,6 +147,7 @@ func (gui *Gui) resetHelpersAndControllers() {
 
 	listControllerFactory := controllers.NewListControllerFactory(common)
 	menuListController := listControllerFactory.Create(gui.State.Contexts.Menu)
+	suggestionsListController := listControllerFactory.Create(gui.State.Contexts.Suggestions)
 
 	syncController := controllers.NewSyncController(
 		common,
@@ -199,7 +200,7 @@ func (gui *Gui) resetHelpersAndControllers() {
 	commandLogController := controllers.NewCommandLogController(common)
 	confirmationController := controllers.NewConfirmationController(common)
 	promptController := controllers.NewPromptController(common)
-	suggestionsController := controllers.NewSuggestionsController(common)
+	suggestionsController := controllers.NewSuggestionsController(common, suggestionsListController)
 	jumpToSideWindowController := controllers.NewJumpToSideWindowController(common, gui.handleNextTab)
 
 	sideWindowControllerFactory := controllers.NewSideWindowControllerFactory(common)
@@ -415,7 +416,12 @@ func (gui *Gui) resetHelpersAndControllers() {
 		promptController,
 	)
 
+	// Fork: unlike the menu, the list controller is attached before the
+	// suggestions controller, so the suggestions controller's bindings take
+	// precedence. It delegates Up to the list, except that Up on the first
+	// suggestion returns to the prompt.
 	controllers.AttachControllers(gui.State.Contexts.Suggestions,
+		suggestionsListController,
 		suggestionsController,
 	)
 
@@ -440,6 +446,10 @@ func (gui *Gui) resetHelpersAndControllers() {
 	for _, context := range gui.c.Context().AllList() {
 		if context == gui.State.Contexts.Menu {
 			// already attached above, next to the menu controller that delegates to it
+			continue
+		}
+		if context == gui.State.Contexts.Suggestions {
+			// Fork: already attached above, next to the suggestions controller that delegates to it
 			continue
 		}
 		controllers.AttachControllers(context, listControllerFactory.Create(context))

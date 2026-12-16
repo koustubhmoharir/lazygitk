@@ -61,6 +61,19 @@ func (self *PromptController) GetKeybindings(opts types.KeybindingsOpts) []*type
 			CommandID: "prompt.focus-suggestions",
 			Verb:      "focus-suggestions",
 		},
+		{
+			// Fork: Down enters the suggestions as Tab does, but without Tab's
+			// completion hook (see types.PromptOpts.HandleTab).
+			Keys: []gocui.Key{gocui.NewKeyName(gocui.KeyArrowDown)},
+			Handler: func() error {
+				if len(self.c.Contexts().Suggestions.State.Suggestions) > 0 {
+					self.switchToSuggestions()
+				}
+				return nil
+			},
+			CommandID: "prompt.down-to-suggestions",
+			Verb:      "focus-suggestions",
+		},
 	}
 
 	return bindings

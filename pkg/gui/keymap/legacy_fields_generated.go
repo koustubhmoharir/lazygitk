@@ -228,6 +228,7 @@ var legacyFields = map[string][]string{
 	"suggestion.cancel":                          {"Universal.Return"},
 	"suggestion.delete":                          {"Universal.Remove"},
 	"suggestion.edit":                            {"Universal.Edit"},
+	"suggestion.up-to-prompt":                    {"Universal.PrevItem"},
 	"tag.checkout":                               {"Universal.Select"},
 	"tag.create-at-current":                      {"Universal.New"},
 	"tag.create-at-selection":                    {"Branches.CreateTag", "Commits.CreateTag"},
