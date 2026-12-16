@@ -22,7 +22,8 @@ recorded here or in the user guide.
   default. The application never quietly picks one.
 - **Showing a commit never changes the log silently.** When `w v` or `#` needs
   the log to change before it can show a commit (removing a filter, showing
-  all branches), it asks, with the change selected and Cancel beside it.
+  all branches, or creating a branch when nothing reaches the commit), it
+  asks, with the change selected and Cancel beside it.
   Loading more of the same log is not a change and is not asked about.
 - **Tools are never guessed.** With no difftool configured, lazygitk lists the
   tools Git reports and asks which to use. The choice applies to one launch

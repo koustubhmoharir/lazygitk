@@ -67,6 +67,11 @@ type branchPlacementFlow struct {
 	oid                string
 	initialName        string
 	validateRepository func() error
+	// Fork: afterApply, when set, runs on the UI thread once a branch has been written and
+	// the post-apply refresh has landed (see apply). It is not run when the write fails, or
+	// when nothing is written. Fork's show-in-commits flow uses it to show the commit again
+	// (see createBranchAndShowCommit). Ordinary n b leaves it nil.
+	afterApply func() error
 }
 
 func (flow *branchPlacementFlow) checkRepository() error {
@@ -152,7 +157,13 @@ func (flow *branchPlacementFlow) apply(plan git_commands.BranchPlacementPlan) er
 		}
 		// Refresh on failure too: a post-commit protocol failure reports
 		// uncertainty, so the markers must reflect Git's actual current state.
-		flow.c.RefreshFromWorker(branchPlacementRefreshOptions())
+		refresh := branchPlacementRefreshOptions()
+		if err == nil && flow.afterApply != nil {
+			// Fork: ThenIfRepoUnchanged cannot return an error, so afterApply is queued
+			// with OnUIThread, which shows any error it returns as other UI-thread errors.
+			refresh.ThenIfRepoUnchanged = func() { flow.c.OnUIThread(flow.afterApply) }
+		}
+		flow.c.RefreshFromWorker(refresh)
 		return err
 	})
 }

@@ -17,9 +17,11 @@ import (
 // branch's or tag's tip resolved now, or the commit of a reflog entry or sub-commit. A
 // commit that the loaded list holds is shown at once. Otherwise whether the current log,
 // or else the all-branch log, can contain the commit is checked on a worker first. When
-// neither can, nothing changes and the refusal is shown. The integration points are the
-// GetKeybindings of BranchesController, RemoteBranchesController, TagsController,
-// ReflogCommitsController and SubCommitsController.
+// neither can, a menu offers to create a branch at the commit (createBranchAndShowCommit,
+// which runs n b's flow and then shows the commit again, once, without offering again).
+// Cancel changes nothing. The integration points are the GetKeybindings of
+// BranchesController, RemoteBranchesController, TagsController, ReflogCommitsController
+// and SubCommitsController.
 
 const showInCommitsCommandID = "commits.show-selected"
 
@@ -92,11 +94,19 @@ func showRefInCommits(c *ControllerCommon, fullRefName string) error {
 
 // showCommitInCommits shows the commit in Commits. A commit that the loaded list holds is
 // shown at once. Otherwise the logs are checked on a worker, and the commit is shown on the
-// UI thread, or refused there when neither log can contain it. The helper asks the
+// UI thread, or offered a branch there when neither log can contain it. The helper asks the
 // questions that showing it needs (see helpers/fork_show_in_commits.go). The repository is
 // captured here, and each question refuses when the repository has changed since.
 // wholeGraph is read now, as the unfiltered log's refresh reads it.
 func showCommitInCommits(c *ControllerCommon, hash string) error {
+	return showCommitInCommitsOffering(c, hash, true)
+}
+
+// showCommitInCommitsOffering is showCommitInCommits. With offerBranch false, a commit that
+// neither log can contain is refused with CommitNotInCommitsLogError rather than offered a
+// branch. The continuation of the branch flow uses that, so that showing the commit after
+// creating a branch cannot offer to create one again.
+func showCommitInCommitsOffering(c *ControllerCommon, hash string, offerBranch bool) error {
 	git := c.Git()
 	checkRepository := func() error {
 		if c.Git() != git {
@@ -116,12 +126,38 @@ func showCommitInCommits(c *ControllerCommon, hash string) error {
 		}
 		c.OnUIThread(func() error {
 			if !reach.CurrentLog && !reach.AllBranches {
-				return helpers.CommitNotInCommitsLogError(c.Tr, hash)
+				if !offerBranch {
+					return helpers.CommitNotInCommitsLogError(c.Tr, hash)
+				}
+				return c.Helpers().Mode.AskCreateBranchForCommit(hash, func() error {
+					if err := checkRepository(); err != nil {
+						return err
+					}
+					return createBranchAndShowCommit(c, git, hash)
+				})
 			}
 			return c.Helpers().Mode.ShowCommitInCommits(hash, reach, checkRepository)
 		})
 		return nil
 	})
+}
+
+// createBranchAndShowCommit starts n b's name prompt for hash, a commit that no log reaches,
+// with the repository captured by the show flow. Once a branch is written there, the commit
+// is shown again through showCommitInCommitsOffering with offerBranch false, so the check
+// runs from scratch and the commit lands, or the all-branch question follows. An error from
+// that is shown as the UI thread's errors are. The continuation is skipped when the branch
+// is not written (Escape, Cancel, a refusal) and when the repository changed.
+func createBranchAndShowCommit(c *ControllerCommon, git *commands.GitCommand, hash string) error {
+	flow := &branchPlacementFlow{
+		c:   c,
+		git: git,
+		oid: hash,
+		afterApply: func() error {
+			return showCommitInCommitsOffering(c, hash, false)
+		},
+	}
+	return flow.promptName()
 }
 
 // findCommitReach checks which logs can contain the commit. It runs git, so it is called on

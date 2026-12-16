@@ -139,6 +139,8 @@ type ForkTranslationSet struct {
 	ShowInCommitsAllBranchesPrompt        string
 	ShowInCommitsAllBranches              string
 	ShowInCommitsRepositoryChanged        string
+	ShowInCommitsCreateBranchPrompt       string
+	ShowInCommitsCreateBranch             string
 	GoToRef                               string
 	GoToRefPrompt                         string
 	GoToRefNotFound                       string
@@ -595,6 +597,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ShowInCommitsAllBranchesPrompt:        "Commits shows only the current branch, which does not reach %s.",
 		ShowInCommitsAllBranches:              "Show all branches and show it",
 		ShowInCommitsRepositoryChanged:        "The repository changed. Start the show in Commits again.",
+		ShowInCommitsCreateBranchPrompt:       "No branch, tag or HEAD reaches %s.",
+		ShowInCommitsCreateBranch:             "Create a branch here and show it",
 		GoToRef:                               "Go to branch, tag or commit",
 		GoToRefPrompt:                         "Go to branch, tag or commit",
 		GoToRefNotFound:                       "%s is not a branch, tag or commit.",

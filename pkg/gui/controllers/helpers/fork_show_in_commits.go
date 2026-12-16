@@ -20,6 +20,9 @@ import (
 //     toggle turns it on);
 //   - a log filter hides the commit: a menu asks whether to remove the filter;
 //   - a limited list stops at its first commits: it is loaded further without asking.
+// A commit that no branch, tag or HEAD reaches is not offered here: the controller asks
+// whether to create a branch at it (AskCreateBranchForCommit), through n b's flow, and then
+// shows the commit again. Its refusal, CommitNotInCommitsLogError, is the fallback below.
 // Nothing changes unless the user chooses the change in a menu, and Cancel changes nothing.
 // The commit is selected once the reloaded list is in place. The screen mode and focus land
 // with that list, as ModeHelper's filter changes do. Each menu refuses its change when the
@@ -67,6 +70,15 @@ func (self *ModeHelper) showCommitInCommitsStep(hash string, reach CommitReach, 
 		return self.askClearFilterForCommit(hash, reach, checkRepository)
 	}
 	return CommitNotInCommitsLogError(self.c.Tr, hash)
+}
+
+// AskCreateBranchForCommit asks whether to create a branch at hash, a commit that no branch,
+// tag or HEAD reaches. The change, create, is the first item, selected by default; Cancel
+// changes nothing. create runs on the UI thread when the user chooses it.
+func (self *ModeHelper) AskCreateBranchForCommit(hash string, create func() error) error {
+	return showInCommitsMenu(self.c,
+		fmt.Sprintf(self.c.Tr.ShowInCommitsCreateBranchPrompt, promptmark.Hash(utils.ShortHash(hash))),
+		"show-in-commits.create-branch", self.c.Tr.ShowInCommitsCreateBranch, create)
 }
 
 // askShowAllBranchesForCommit asks whether to show all branches, which reach the commit

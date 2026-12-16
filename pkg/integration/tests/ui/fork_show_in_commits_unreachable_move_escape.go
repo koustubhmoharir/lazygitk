@@ -6,8 +6,8 @@ import (
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 )
 
-var ForkShowInCommitsUnreachableRefused = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "w v on a reflog entry that no branch, tag or HEAD reaches is refused with a message, and nothing changes",
+var ForkShowInCommitsUnreachableMoveEscape = NewIntegrationTest(NewIntegrationTestArgs{
+	Description: "Escape at the move warning for an existing branch leaves it where it was, and shows nothing",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -25,9 +25,12 @@ var ForkShowInCommitsUnreachableRefused = NewIntegrationTest(NewIntegrationTestA
 		loaded.Git.Log.ShowWholeGraph = true
 	},
 	SetupRepo: func(shell *Shell) {
-		// The reset moves master back to m1. m2 is then named by the reflog alone.
+		// old stays at base, which m2 does not reach. The reset moves master back to m1,
+		// so m2 is named by the reflog alone.
 		shell.CreateFileAndAdd("base.txt", "base").
 			Commit("base").
+			NewBranch("old").
+			Checkout("master").
 			CreateFileAndAdd("m1.txt", "m1").
 			Commit("m1").
 			CreateFileAndAdd("m2.txt", "m2").
@@ -35,17 +38,34 @@ var ForkShowInCommitsUnreachableRefused = NewIntegrationTest(NewIntegrationTestA
 			HardReset("HEAD~1")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
+		base := t.Git().GetCommitHash("old")
+
 		t.Views().ReflogCommits().Focus().NavigateToLine(Contains("m2"))
 		t.Views().ReflogCommits().Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"v"})
 
-		t.ExpectPopup().Alert().
-			Title(Equals("Error")).
-			Content(Contains("is not in the Commits log: no branch, tag or HEAD reaches it.")).
+		t.ExpectPopup().Menu().
+			Title(Equals("Show in Commits")).
+			Content(Contains("No branch, tag or HEAD reaches")).
 			Confirm()
 
+		t.ExpectPopup().Prompt().
+			Title(Contains("Local branch name at").Contains("(without checkout)")).
+			Type("old").
+			Confirm()
+
+		t.ExpectPopup().Confirmation().
+			Title(Equals("Move existing branch?")).
+			Content(Contains("old")).
+			Cancel()
+
+		// Nothing changed: Reflog still has the focus, old is still at base, and the
+		// commit was not shown.
 		t.Views().ReflogCommits().IsFocused()
+		if got := t.Git().GetCommitHash("old"); got != base {
+			t.Fail("Expected old at " + base + ", got " + got)
+		}
 		t.ExpectScreenMode(types.SCREEN_NORMAL, types.SCREEN_AREA_SIDE)
 	},
 })

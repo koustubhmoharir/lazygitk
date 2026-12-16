@@ -454,11 +454,16 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   - When a log filter hides the commit, "Remove the filter and show it" names
     the filter and removes it. A filter that shows the commit stays. Both
     questions can follow each other.
+  - When no branch, tag, or the ref the log walks reaches the commit (as with
+    some reflog entries, or a dangling hash typed into `#`), "Create a branch
+    here and show it" opens `n b`'s name prompt for the commit: a new name
+    creates the branch without checking out, and an existing one is moved
+    there after `n b`'s warning. Once the branch exists the commit is shown,
+    and the all-branches question follows if Commits shows only the current
+    branch. Escape at the prompt or the warning changes nothing.
 
   If the side panels are in normal mode, or the main views are enlarged, the
-  side panels become half screen. When no branch, tag, or the ref the log
-  walks reaches the commit (as with some reflog entries), nothing changes and
-  a message says so. The log walks HEAD, or during a bisect the bisect's
+  side panels become half screen. The log walks HEAD, or during a bisect the bisect's
   start ref, or its new ref when the start is not reachable from it.
 - `#` in Commits goes to a branch's or tag's tip, or to any commit you type
   (a hash, `HEAD~3`). The prompt suggests local branches, then remote
