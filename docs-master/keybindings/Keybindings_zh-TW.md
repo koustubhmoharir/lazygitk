@@ -143,7 +143,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | 新建工作樹 |  |
 | `` t d e `` | Diff using current comparison mode |  |
 | `` t l s `` | 選擇目前分支的提交 |  |
-| `` <space> `` | Toggle selection |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
 | `` y m `` | Copy commit message |  |
@@ -152,6 +151,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y d `` | Copy commit diff |  |
 | `` y a `` | Copy commit author |  |
 | `` y t `` | Copy commit tags |  |
+| `` <space> `` | Toggle selection |  |
 | `` 0 `` | 聚焦主檢視 |  |
 | `` <enter>, v d `` | Changed files |  |
 | `` v f `` | All files |  |
@@ -208,6 +208,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
+| `` # `` | Go to branch, tag or commit |  |
 | `` s d `` | Checkout detached HEAD |  |
 | `` s h `` | 強制重設 |  |
 | `` s m `` | 混合重設 |  |
@@ -224,7 +225,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | 新建工作樹 |  |
 | `` t d e `` | Diff using current comparison mode |  |
 | `` t l s `` | 選擇目前分支的提交 |  |
-| `` <space> `` | Toggle selection |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
 | `` y m `` | Copy commit message |  |
@@ -233,6 +233,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y d `` | Copy commit diff |  |
 | `` y a `` | Copy commit author |  |
 | `` y t `` | Copy commit tags |  |
+| `` <space> `` | Toggle selection |  |
 | `` 0 `` | 聚焦主檢視 |  |
 | `` <enter>, v d `` | Changed files |  |
 | `` v f `` | All files |  |
@@ -312,7 +313,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | 新建工作樹 |  |
 | `` t d e `` | Diff using current comparison mode |  |
 | `` t l s `` | 選擇目前分支的提交 |  |
-| `` <space> `` | Toggle selection |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |
 | `` y m `` | Copy commit message |  |
@@ -321,6 +321,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y d `` | Copy commit diff |  |
 | `` y a `` | Copy commit author |  |
 | `` y t `` | Copy commit tags |  |
+| `` <space> `` | Toggle selection |  |
 | `` 0 `` | 聚焦主檢視 |  |
 | `` <enter>, v d `` | Changed files |  |
 | `` v f `` | All files |  |

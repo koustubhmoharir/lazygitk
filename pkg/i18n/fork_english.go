@@ -134,6 +134,11 @@ type ForkTranslationSet struct {
 	FilterRef                             string
 	ShowInCommits                         string
 	CommitNotInCommitsLog                 string
+	GoToRef                               string
+	GoToRefPrompt                         string
+	GoToRefNotFound                       string
+	GoToRefEmpty                          string
+	GoToRefRepositoryChanged              string
 	FilterByPath                          string
 	FilterByAuthor                        string
 	ClearLogFilter                        string
@@ -580,6 +585,11 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		FilterRef:                             "Show branch / tag",
 		ShowInCommits:                         "Show in Commits",
 		CommitNotInCommitsLog:                 "%s is not in the Commits log: no branch, tag or HEAD reaches it.",
+		GoToRef:                               "Go to branch, tag or commit",
+		GoToRefPrompt:                         "Go to branch, tag or commit",
+		GoToRefNotFound:                       "%s is not a branch, tag or commit.",
+		GoToRefEmpty:                          "Enter a branch, tag or commit.",
+		GoToRefRepositoryChanged:              "The repository changed. Start the go-to again.",
 		FilterByPath:                          "Filter by path",
 		FilterByAuthor:                        "Filter by author",
 		ClearLogFilter:                        "Clear the log filter",

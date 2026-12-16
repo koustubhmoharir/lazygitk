@@ -191,6 +191,7 @@ Commits only:
 | `t l o` | Log options |
 | `w a`, `w d` | Show only the selected commits and their ancestors, or their descendants |
 | `w b` | Show branch / tag: only a branch or tag at this commit and its history (a menu asks which when several are here) |
+| `#` | Go to a branch, tag or commit: a prompt lists local branches, remote branches and tags, filtered as you type, and accepts any revision |
 
 ### Commit files
 
@@ -450,6 +451,12 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   ref the log walks reaches it, as with some reflog entries), nothing changes
   and a message says so. The log walks HEAD, or during a bisect the bisect's
   start ref, or its new ref when the start is not reachable from it.
+- `#` in Commits goes to a branch's or tag's tip, or to any commit you type
+  (a hash, `HEAD~3`). The prompt suggests local branches, then remote
+  branches, then tags; a ref whose short name another ref shares is listed by
+  its full name. A name is read as checkout by name reads it: a local branch
+  wins, and a remote branch and a tag with the same name are refused until you
+  enter the full ref. The commit is then shown as `w v` shows it.
 - While the log is filtered, most commands that rewrite history offer to leave
   the filter first, as upstream's path filter does. Reword (in the box or the
   editor), drop, amend and attribute edits act on the selected commit in place

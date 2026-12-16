@@ -540,6 +540,10 @@ re-apply it if upstream changes that code.
   (`fork_show_in_commits.go`, `helpers/fork_show_in_commits.go`); Reflog and
   Sub-commits gain a `GetKeybindings` for it. If upstream adds its own
   `GetKeybindings` there, keep the binding in it.
+- `controllers/local_commits_controller.go`: `GetKeybindings` appends `#`
+  go to a branch, tag or commit (`goToRefBinding` in `fork_go_to_ref.go`), which
+  classifies the input with `ClassifyCheckoutByName` and shows the commit through
+  `w v`'s path. Its suggestions are in `helpers/fork_go_to_ref_suggestions.go`.
 - `controllers/commits_files_controller.go`: tree navigation, flat copy and
   historical diffs. The copy menu's items (`copyMenuItems`) are in
   `controllers/fork_commit_files_copy.go`, shared with the flat bindings;

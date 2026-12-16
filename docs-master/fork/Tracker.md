@@ -1,9 +1,58 @@
-# Current work: none
+# Current work: go to a ref in Commits
 
-Readable menus and summaries were finished on 2026-11-29: blue names in
-`name: value` prompt lines, coloured values in menu items, digit keys and
-`→` in menus, and checkboxes in the push menu. See the user guide (How keys
-work, Appearance) and the design principles.
+Readable menus and summaries were finished on 2026-11-29 (see the user guide
+and the design principles).
+
+## Agreed behaviour
+
+- **`#` in Commits** opens the prompt "Go to" with a suggestion list of local
+  branches, then remote branches, then tags, each styled as in its pane and
+  filtered as the user types. `#` is a new single key, bound in Commits only;
+  `:` stays the shell command.
+- **Any revision is accepted**, though only refs are suggested. The input is
+  classified as checkout by name classifies it (`ClassifyCheckoutByName`): a
+  local branch wins, a remote branch and a tag with the same name are refused
+  as ambiguous ("enter the full ref"), full `refs/...` names are exact, and
+  anything else must resolve to a commit (hash, `HEAD~3`, ...). `-`, and a
+  name that is not found, are refused with the reason. The commit is captured
+  when Enter is pressed, with the repository; a repository change before it
+  lands asks again (refuses), as other captured flows do.
+- **Landing** is `w v`'s: the cursor moves to the commit, an explicit
+  selection is kept, a limited list is loaded further without asking, the side
+  area becomes half from normal or enlarged main views, and Commits is focused.
+  A commit already in the loaded list is shown at once.
+- **When the log hides the commit, the user is asked**, for both `#` and
+  `w v` (this changes `w v`, which removed a hiding filter silently):
+  - A log filter hides it: a menu "Remove the filter and show it" (selected)
+    or Cancel. Cancel (Escape) changes nothing.
+  - Commits shows only the current branch (whole graph off, `t l o`) and only
+    the all-branch log reaches it: a menu "Show all branches and show it"
+    (selected) or Cancel. Choosing it turns the whole graph on as `t l o`
+    does. If a filter then still hides it, the filter question follows.
+  - No branch, tag or HEAD reaches it (a dangling commit, or one only the
+    reflog names): a menu "Create a branch here and show it" (selected) or
+    Cancel. Choosing it opens `n b`'s name prompt for that commit
+    (`branchPlacementFlow`): a new name creates a local branch there without
+    checking out; an existing name is moved there after `n b`'s warning, and
+    branches checked out in a worktree are refused as `n b` refuses them.
+    Once the branch is written the commit is shown; if Commits shows only the
+    current branch, the all-branches question follows. Cancelling the menu,
+    the prompt or the warning changes nothing.
+- Prompts mark their values (`promptmark`): the commit or ref, and the filter.
+
+## Tasks
+
+1. Ask before changing the log in the shared show-in-Commits path (filter
+   question, all-branches question) for `#` and `w v`; update the `w v` tests
+   and add tests for both questions, their Cancel, and the follow-on filter
+   question.
+2. Offer a branch when nothing reaches the commit, for `#` and `w v`, through
+   `n b`'s placement flow, then show the commit. Update the `w v`
+   unreachable test; add tests for creating a branch, moving an existing one,
+   Cancel at each step, and the follow-on all-branches question.
+3. Design principles: showing a commit never changes the log without asking.
+   Each task updates the user guide, merge guide and generated keybinding docs
+   in its own commits.
 
 ## Open follow-ups
 
