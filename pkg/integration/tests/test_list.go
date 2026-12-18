@@ -290,6 +290,7 @@ var tests = []*components.IntegrationTest{
 	demo.WorktreeCreateFromBranches,
 	diff.BuiltinDefaultRenderer,
 	diff.BuiltinDiffCommitFile,
+	diff.BuiltinDiffDetachedHead,
 	diff.BuiltinDiffEditAddedIndex,
 	diff.BuiltinDiffEditCommitView,
 	diff.BuiltinDiffEditCommittedOutside,

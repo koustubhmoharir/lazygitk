@@ -246,8 +246,9 @@ func workingFileSides(file *models.File, comparison git_commands.WorkingFileComp
 // committed version of any file.
 func headIsUnborn(c *ControllerCommon) bool {
 	for _, branch := range c.Model().Branches {
+		// A detached HEAD is a branch with no commit hash of its own, which is not an unborn one.
 		if branch.Head {
-			return branch.CommitHash == ""
+			return branch.CommitHash == "" && !branch.DetachedHead
 		}
 	}
 	return false
