@@ -77,7 +77,9 @@ working file is edited there with `x`, `u u`, `u r`, Ctrl+S and F6. The matching
 and rows are in `pkg/gui/filediff`, whose `Matcher` is replaceable for a
 syntax-aware one later. See the user guide and merge guide.
 
-1. Typing in the editor, with the live diff.
+1. Typing in the editor, with the live diff. The text editing rules (cursor,
+   selection, changes, undo) are written, in `pkg/gui/filediff/text_*.go`, but no
+   view uses them yet.
 2. List the other unusual and destructive operations that have easy keys, in
    every pane, and ask the user which to move before changing any.
 

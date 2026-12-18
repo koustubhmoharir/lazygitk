@@ -38,8 +38,12 @@ type EditSession struct {
 	docs [2]Document
 	// buffers are the editable sides, and nil for a side that can't be edited.
 	buffers [2]*Buffer
-	index   git_commands.TreeEntry
-	working git_commands.SideContent
+	// editors are the text editors of the editable sides, which keep each side's cursor and selection,
+	// and are nil with the buffers. tabWidth is the width that the editors give a tab.
+	editors  [2]*TextEditor
+	tabWidth int
+	index    git_commands.TreeEntry
+	working  git_commands.SideContent
 	// modes are the modes the sides' files had when they were read, for a save that creates one.
 	modes [2]string
 	// shownVersion is the version of the edits that the rows on screen were drawn from, when hasShown
@@ -57,7 +61,7 @@ type EditSession struct {
 // yet, so nothing can be edited until the first reading. The new side is active, so Working in
 // Staged and Working is the side that is edited first.
 func NewEditSession(path string, comparison git_commands.WorkingFileComparison) *EditSession {
-	return &EditSession{path: path, comparison: comparison, active: SideNew}
+	return &EditSession{path: path, comparison: comparison, active: SideNew, tabWidth: defaultTabWidth}
 }
 
 // CanEdit reports whether the rows on screen are the sides as they are loaded, so that the edit
@@ -257,7 +261,7 @@ func (s *EditSession) Refresh(reading Reading, matcher LineMatcher) {
 			continue
 		}
 		if buffer := s.buffers[side]; buffer == nil || !buffer.Document().Equal(doc) {
-			s.buffers[side] = NewBuffer(doc)
+			s.setBuffer(side, NewBuffer(doc))
 		}
 		if s.isIndexSide(side) {
 			s.index = reading.Index
@@ -280,6 +284,7 @@ func (s *EditSession) Take(selectedOld, selectedNew map[int]bool) bool {
 		return false
 	}
 	s.buffers[target].Apply(edit)
+	s.resyncEditor(target)
 	s.changes++
 	return true
 }
@@ -300,7 +305,9 @@ func (s *EditSession) Undo() (line int, ok bool) {
 		return 0, false
 	}
 	s.changes++
-	return s.buffers[s.active].Undo()
+	line, ok = s.buffers[s.active].Undo()
+	s.resyncEditor(s.active)
+	return line, ok
 }
 
 // Redo makes the last undone change of the active side again, and returns the line it was made at.
@@ -309,7 +316,9 @@ func (s *EditSession) Redo() (line int, ok bool) {
 		return 0, false
 	}
 	s.changes++
-	return s.buffers[s.active].Redo()
+	line, ok = s.buffers[s.active].Redo()
+	s.resyncEditor(s.active)
+	return line, ok
 }
 
 // Saved records that a side was written with the given state, which is what the save found there
@@ -329,6 +338,61 @@ func (s *EditSession) Saved(side Side, index git_commands.TreeEntry, working git
 func (s *EditSession) Reload(side Side) {
 	if buffer := s.buffers[side]; buffer != nil {
 		buffer.Discard()
+		s.resyncEditor(side)
 		s.changes++
+	}
+}
+
+// ActiveEditor returns the text editor of the active side, which holds that side's cursor and
+// selection. It is nil when the side can't be edited, or the sides are not loaded as rows. Moving the
+// cursor is not a change of the edits, so the editor's moves are made directly; its changes go
+// through Edit.
+func (s *EditSession) ActiveEditor() *TextEditor {
+	if !s.CanEdit() {
+		return nil
+	}
+	return s.editors[s.active]
+}
+
+// Edit makes a change to the text of the active side, through its editor, and counts it as a change of
+// the edits, so that rows drawn before it are not taken for the sides as they are now. It reports
+// whether the text changed. Unlike Take, it does not need the rows on screen to be current, since typing
+// does not select rows.
+func (s *EditSession) Edit(change func(*TextEditor) bool) bool {
+	editor := s.ActiveEditor()
+	if editor == nil || !change(editor) {
+		return false
+	}
+	s.changes++
+	return true
+}
+
+// SetTabWidth sets how many columns a tab takes in the text editors, which the cursor's column is
+// measured in.
+func (s *EditSession) SetTabWidth(width int) {
+	s.tabWidth = max(width, 1)
+	for _, editor := range s.editors {
+		if editor != nil {
+			editor.tabWidth = s.tabWidth
+		}
+	}
+}
+
+// setBuffer makes the buffer the side's. The side's editor is kept when it has one, so that its cursor
+// is clamped into the new text and its selection dropped, rather than starting again at the top.
+func (s *EditSession) setBuffer(side Side, buffer *Buffer) {
+	s.buffers[side] = buffer
+	if s.editors[side] == nil {
+		s.editors[side] = NewTextEditor(buffer, s.tabWidth)
+		return
+	}
+	s.editors[side].buffer = buffer
+	s.editors[side].resync()
+}
+
+// resyncEditor brings the side's cursor into its text after the text changed without its editor.
+func (s *EditSession) resyncEditor(side Side) {
+	if editor := s.editors[side]; editor != nil {
+		editor.resync()
 	}
 }
