@@ -111,7 +111,7 @@ func documentEnd(lines []Line) Position {
 // or the end of the text when there is none.
 func firstNonBlank(text string) int {
 	for off := 0; off < len(text); {
-		end := clusterEnd(text, off)
+		end := ClusterEnd(text, off)
 		if !inSet(whitespaces, text[off:end]) {
 			return off
 		}

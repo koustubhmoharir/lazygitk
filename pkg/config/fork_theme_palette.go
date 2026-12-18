@@ -60,6 +60,12 @@ func ForkPaletteFaint(lightBackground bool) string {
 	return lo.Ternary(lightBackground, "#bcc0cc", "#45475a")
 }
 
+// ForkPaletteSelection returns the palette's Surface2, the background of selected text: Mocha's on a
+// dark background and Latte's on a light one. It stands out from the tints of changed lines.
+func ForkPaletteSelection(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#acb0be", "#585b70")
+}
+
 // ForkPaletteRunBackground returns the palette's Surface0, a background faint enough to set the
 // alternate runs of a blame apart: Mocha's on a dark background and Latte's on a light one.
 func ForkPaletteRunBackground(lightBackground bool) string {

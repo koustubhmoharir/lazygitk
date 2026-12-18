@@ -121,5 +121,5 @@ func appendRun(line []run, piece run) []run {
 
 // sameStyle reports whether two runs are drawn alike.
 func sameStyle(a, b run) bool {
-	return a.token.Type == b.token.Type && a.emph == b.emph && a.subdued == b.subdued
+	return a.token.Type == b.token.Type && a.emph == b.emph && a.subdued == b.subdued && a.selected == b.selected
 }

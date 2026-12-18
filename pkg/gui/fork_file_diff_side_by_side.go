@@ -35,6 +35,8 @@ type column struct {
 	// activeNumbers draws the line numbers in the text colour rather than the subdued one, for the
 	// side the editing keys act on.
 	activeNumbers bool
+	// selectedBg is the background of selected text (see run.selected). Only the editor selects.
+	selectedBg string
 }
 
 // renderSideBySideFileDiff returns the side-by-side diff of a file as text, one screen line per line
@@ -138,22 +140,31 @@ func (d *inlineDiff) columnLine(c column, first bool, prefixWidth int, line []ru
 	if prefixWidth > 0 {
 		paint(&b, c.bg, d.numberText(c, first, prefixWidth))
 	}
+	d.paintRuns(&b, c, line, textWidth)
+	b.WriteString(resetStyle)
+	return b.String()
+}
+
+// paintRuns writes the runs of a column's text, then the padding that fills the column to textWidth
+// in the column's background. The editor draws its screen lines with it as well.
+func (d *inlineDiff) paintRuns(b *strings.Builder, c column, line []run, textWidth int) {
 	for _, r := range line {
 		bg := c.bg
-		if r.emph {
+		switch {
+		case r.selected:
+			bg = c.selectedBg
+		case r.emph:
 			bg = c.wordBg
 		}
 		style := c.side.style
 		if r.subdued {
 			style = d.subduedStyle
 		}
-		paint(&b, bg, formatToken(d.formatter, style, r.token))
+		paint(b, bg, d.formatText(style, r.token))
 	}
 	if pad := textWidth - runsWidth(line); pad > 0 {
-		paint(&b, c.bg, strings.Repeat(" ", pad))
+		paint(b, c.bg, strings.Repeat(" ", pad))
 	}
-	b.WriteString(resetStyle)
-	return b.String()
 }
 
 // numberText returns the line-number part of a column's screen line, width columns wide with the
@@ -165,7 +176,7 @@ func (d *inlineDiff) numberText(c column, first bool, width int) string {
 	}
 	text := fmt.Sprintf("%*d ", width-1, c.index+1)
 	if c.activeNumbers {
-		return formatToken(d.formatter, c.side.style, chroma.Token{Type: chroma.Text, Value: text})
+		return d.formatText(c.side.style, chroma.Token{Type: chroma.Text, Value: text})
 	}
 	return d.subdued(text)
 }
@@ -200,4 +211,13 @@ func (d *inlineDiff) blankColumn(bg string) string {
 	paint(&b, bg, strings.Repeat(" ", d.columnWidth))
 	b.WriteString(resetStyle)
 	return b.String()
+}
+
+// formatText returns a token formatted in style. A drawing that sets escapes formats it from the escapes
+// its style writes for the token's type; the read views format each token directly.
+func (d *inlineDiff) formatText(style *chroma.Style, token chroma.Token) string {
+	if d.escapes == nil {
+		return formatToken(d.formatter, style, token)
+	}
+	return d.escapes.format(d.formatter, style, token)
 }

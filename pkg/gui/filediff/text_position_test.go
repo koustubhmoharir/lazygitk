@@ -27,7 +27,7 @@ func TestClusterEndFollowsGraphemes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var got []string
 			for off := 0; off < len(tt.text); {
-				end := clusterEnd(tt.text, off)
+				end := ClusterEnd(tt.text, off)
 				got = append(got, tt.text[off:end])
 				off = end
 			}

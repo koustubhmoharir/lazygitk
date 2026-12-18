@@ -87,6 +87,9 @@ type inlineDiff struct {
 	// deletedAt is, for each old line, the new-file line that a record states for its
 	// deletion (see deletionNewLine).
 	deletedAt []int
+	// escapes, when set, formats the tokens of the drawing from the escapes of their styles (see
+	// formatText). The editor sets it; the read views leave it nil.
+	escapes *escapeMemo
 	// columnWidth is the width of each column of a side-by-side row, and tabWidth the width a tab
 	// stops at. wrapLines says whether a line too long for its column wraps, rather than being cut.
 	columnWidth int
@@ -226,7 +229,7 @@ func (d *inlineDiff) numbers(oldNumber, newNumber int) string {
 
 // subdued returns text in the subdued colour the fork uses for line numbers.
 func (d *inlineDiff) subdued(text string) string {
-	return formatToken(d.formatter, d.subduedStyle, chroma.Token{Type: chroma.LineNumbers, Value: text})
+	return d.formatText(d.subduedStyle, chroma.Token{Type: chroma.LineNumbers, Value: text})
 }
 
 // record returns the OSC 1717 record that states a row's line: the version, the type of
@@ -301,16 +304,38 @@ func newFileSide(path string, lines []filediff.Line, notes diffNotes, appearance
 // diff would pair them. A pair's changed words are found, and a pair whose lines differ only
 // in their line ending is noted, so that the change is not invisible.
 func markPairedLines(blocks []filediff.Block, old, new *fileSide, notes diffNotes) {
+	forEachPair(blocks, func(o, n int) {
+		old.marks[o].spans, new.marks[n].spans = filediff.ChangedSpans(old.shown[o], new.shown[n])
+		if old.lines[o].Text == new.lines[n].Text && old.lines[o].Ending != new.lines[n].Ending {
+			old.marks[o].note = endingNote(old.lines[o].Ending, old.marks[o].note, notes)
+			new.marks[n].note = endingNote(new.lines[n].Ending, new.marks[n].note, notes)
+		}
+	})
+}
+
+// forEachPair calls fn with the old and new line of each pair that the blocks make: the k-th old line
+// of a block is paired with its k-th new line, as a side-by-side diff pairs them. Both the read views
+// and the editor mark their paired lines with it.
+func forEachPair(blocks []filediff.Block, fn func(o, n int)) {
 	for _, blk := range blocks {
 		for k := range min(blk.OldEnd-blk.OldStart, blk.NewEnd-blk.NewStart) {
-			o, n := blk.OldStart+k, blk.NewStart+k
-			old.marks[o].spans, new.marks[n].spans = filediff.ChangedSpans(old.shown[o], new.shown[n])
-			if old.lines[o].Text == new.lines[n].Text && old.lines[o].Ending != new.lines[n].Ending {
-				old.marks[o].note = endingNote(old.lines[o].Ending, old.marks[o].note, notes)
-				new.marks[n].note = endingNote(new.lines[n].Ending, new.marks[n].note, notes)
-			}
+			fn(blk.OldStart+k, blk.NewStart+k)
 		}
 	}
+}
+
+// fileText returns the text that a file's lines are highlighted as: each line with its control
+// characters in caret notation, and a line break after each line that has an ending. It is the text
+// that the tokens of a side spell out, a token being a piece of it.
+func fileText(lines []filediff.Line) string {
+	var text strings.Builder
+	for _, line := range lines {
+		text.WriteString(showControlCharacters(line.Text))
+		if line.Ending != "" {
+			text.WriteString("\n")
+		}
+	}
+	return text.String()
 }
 
 // endingNote returns the note for a line whose ending differs from its pair's. A CRLF ending
@@ -349,6 +374,9 @@ type run struct {
 	emph  bool
 	// subdued is set for text drawn in the subdued colour, such as a note, whatever its token.
 	subdued bool
+	// selected is set for text the editor has selected. It is drawn on the selection's background,
+	// over any tint. The read views never select text.
+	selected bool
 }
 
 // splitRuns cuts a line's tokens where the emphasis changes, so that each run is wholly in or

@@ -20,7 +20,7 @@ func (e *TextEditor) startsWordAfterSpace(text string) bool {
 	if !ok || !isWhitespace(before) || text == "" {
 		return false
 	}
-	return !isWhitespace(text[:clusterEnd(text, 0)])
+	return !isWhitespace(text[:ClusterEnd(text, 0)])
 }
 
 // Paste inserts pasted text at the cursor, or in place of the selection. Any of "\n", "\r\n" and "\r"

@@ -103,6 +103,12 @@ func tokeniseFileLines(path string, text string, numLines int) ([][]chroma.Token
 	if lexer == nil {
 		return nil, fmt.Errorf("no lexer for %s", path)
 	}
+	return tokeniseWithLexer(lexer, text, numLines)
+}
+
+// tokeniseWithLexer is tokeniseFileLines for a lexer that is already known. The editor keeps its
+// file's lexer, so that a line tokenised alone does not look the lexer up again.
+func tokeniseWithLexer(lexer chroma.Lexer, text string, numLines int) ([][]chroma.Token, error) {
 	iterator, err := chroma.Coalesce(lexer).Tokenise(nil, text)
 	if err != nil {
 		return nil, err

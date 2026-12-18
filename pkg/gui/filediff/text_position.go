@@ -67,10 +67,16 @@ func ClampPosition(lines []Line, p Position) Position {
 	return p
 }
 
-// clusterEnd returns the offset just after the grapheme cluster that starts at off, which must be
+// ClusterEnd returns the offset just after the grapheme cluster that starts at off, which must be
 // inside the text. Each byte that is not valid UTF-8 is a cluster of its own, even where uniseg
 // would join it to the character before or after it.
-func clusterEnd(text string, off int) int {
+//
+// An ASCII byte followed by another is a cluster of its own, except in "\r\n". It is the common case, so
+// uniseg is not asked. An ASCII byte followed by anything else may have a combining mark after it.
+func ClusterEnd(text string, off int) int {
+	if text[off] < utf8.RuneSelf && text[off] != '\r' && (off+1 == len(text) || text[off+1] < utf8.RuneSelf) {
+		return off + 1
+	}
 	rest := text[off:]
 	r, size := utf8.DecodeRuneInString(rest)
 	if r == utf8.RuneError && size == 1 {
@@ -92,7 +98,7 @@ func clusterEnd(text string, off int) int {
 // be inside the text.
 func clusterAround(text string, off int) (start int, end int) {
 	for {
-		end = clusterEnd(text, start)
+		end = ClusterEnd(text, start)
 		if end > off {
 			return start, end
 		}
@@ -129,7 +135,7 @@ func snapForward(text string, off int) int {
 func columnAt(text string, off int, tabWidth int) int {
 	column := 0
 	for start := 0; start < off; {
-		end := clusterEnd(text, start)
+		end := ClusterEnd(text, start)
 		column += clusterColumns(text[start:end], column, tabWidth)
 		start = end
 	}
@@ -143,7 +149,7 @@ func offsetAtColumn(text string, column int, tabWidth int) int {
 	best := 0
 	for start < len(text) && at <= column {
 		best = start
-		end := clusterEnd(text, start)
+		end := ClusterEnd(text, start)
 		at += clusterColumns(text[start:end], at, tabWidth)
 		start = end
 	}
@@ -183,7 +189,7 @@ func cellBefore(lines []Line, p Position) (before Position, cell string, ok bool
 func cellAfter(lines []Line, p Position) (after Position, cell string, ok bool) {
 	line := lineAt(lines, p.Line)
 	if p.Offset < len(line.Text) {
-		end := clusterEnd(line.Text, p.Offset)
+		end := ClusterEnd(line.Text, p.Offset)
 		return Position{Line: p.Line, Offset: end}, line.Text[p.Offset:end], true
 	}
 	if line.Ending == "" {
