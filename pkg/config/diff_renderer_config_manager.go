@@ -20,6 +20,8 @@ type DiffRendererConfigManager struct {
 	// Fork: whether the built-in view shows the whole file, not the context
 	// around each change (fork_diff_renderers.go).
 	wholeFile bool
+	// Fork: how the built-in view lays out its rows, which the user cycles (fork_diff_renderers.go).
+	layout DiffLayout
 }
 
 type DiffRendererType int

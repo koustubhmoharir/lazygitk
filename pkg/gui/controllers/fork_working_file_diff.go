@@ -74,6 +74,11 @@ func drawWorkingFile(c *ControllerCommon, session *filediff.EditSession, file *m
 		options.HiddenStagedNote = fmt.Sprintf(tr.WorkingComparisonHiddenStaged, comparisonLabel(tr, git_commands.ComparisonCommittedStaged))
 	}
 	options.Subtitle = newWorkingFileEditor(c).subtitle(session, options.Subtitle)
+	if comparison == git_commands.ComparisonStagedWorking {
+		// The side the editing keys act on is drawn with its numbers in the text colour, in a side-by-side layout.
+		active := session.Active()
+		options.ActiveSide = &active
+	}
 
 	cmdObj := c.Git().WorkingTree.ComparisonDiffCmdObj(file, comparison, headUnborn, git_commands.DiffModeRaw, paths)
 	matcher := filediff.LineMatcher{IgnoreWhitespace: options.IgnoreWhitespace}

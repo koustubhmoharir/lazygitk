@@ -465,6 +465,14 @@ type ForkTranslationSet struct {
 	DiffWholeFileShown                    string
 	DiffContextShown                      string
 	WholeFileNeedsBuiltinDiffReason       string
+	CycleDiffLayoutInDiffView             string
+	CycleDiffLayoutInDiffViewTooltip      string
+	DiffLayoutMenuLabel                   string
+	DiffLayoutChanged                     string
+	DiffLayoutNeedsBuiltinDiffReason      string
+	DiffLayoutAutomatic                   string
+	DiffLayoutSideBySide                  string
+	DiffLayoutInline                      string
 	WorkingSideCommitted                  string
 	WorkingSideStaged                     string
 	WorkingSideWorking                    string
@@ -965,6 +973,14 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DiffWholeFileShown:                    "Showing the whole file",
 		DiffContextShown:                      "Showing the changes, with context size %d",
 		WholeFileNeedsBuiltinDiffReason:       "Only the built-in diff view shows the whole file",
+		CycleDiffLayoutInDiffView:             "Cycle the diff layout",
+		CycleDiffLayoutInDiffViewTooltip:      "Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session.",
+		DiffLayoutMenuLabel:                   "Layout: %s",
+		DiffLayoutChanged:                     "Diff layout: %s",
+		DiffLayoutNeedsBuiltinDiffReason:      "Only the built-in diff view has a layout to choose",
+		DiffLayoutAutomatic:                   "automatic",
+		DiffLayoutSideBySide:                  "side by side",
+		DiffLayoutInline:                      "inline",
 		WorkingSideCommitted:                  "Committed",
 		WorkingSideStaged:                     "Staged",
 		WorkingSideWorking:                    "Working",

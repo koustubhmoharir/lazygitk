@@ -305,7 +305,7 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | `u` undo | `u` undo, `r` redo |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
 | `g` Git | `c` combine, `l` pull, `f` fast-forward, `t` upstream, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e c`/`e n`/`e r`/`e a`/`e h` editor commit, commit without hooks, editor reword, commit attributes, edit hunk; `p c`/`p o`/`p v` pull request; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
-| `t` view and tools | `d` diff display: `e` external diff, `f` diff with a chosen file, `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `>`/`<` rename threshold; `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `c` config, `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h s`/`h r` hunk selection, range selection |
+| `t` view and tools | `d` diff display: `e` external diff, `f` diff with a chosen file, `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold; `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `c` config, `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h s`/`h r` hunk selection, range selection |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
 ## How behaviour differs from upstream
@@ -367,7 +367,23 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   each change, `t d a` shows the whole file, and `t d w` ignores whitespace
   (line endings included, as in Git's `--ignore-all-space`), all for the
   session. `t d a` is crossed out unless the built-in view shows the file. `]`,
-  `[`, `y d`, `g h t` and `e` act on its rows as they do on Git's diff. A
+  `[`, `y d`, `g h t` and `e` act on its rows as they do on Git's diff.
+- `t d s` chooses the built-in view's layout for the session, and cycles it:
+  automatic, side by side, inline, and back to automatic. The `t d` menu names
+  the current one, and a toast names the new one. It is crossed out unless the
+  built-in view shows the file.
+- Automatic is side by side when the pane is 140 columns wide or more, and
+  inline when it is narrower, so `+` and `-` can change it. Side by side, the old
+  side is on the left and the new side on the right, each with its own line
+  numbers. A removed line and the added line that replaces it share a row, a
+  context line is on both sides, and a side with no line there is hatched.
+  A line too long for its column wraps inside that column, and the other side
+  is padded to the same height, so both stay aligned. With
+  `gui.wrapLinesInDiffView` off, a long line is cut with an ellipsis instead.
+  `j` and `k` move one screen line at a time, so a wrapped row takes a step for
+  each of its lines. Every line of a row acts on the row: `y d` copies the
+  row's removed and added lines once. In Staged ↔ Working, a click in a column
+  makes that side the one the editing keys act on, as F6 does. A
   commit's diff is read-only, so Space and `x` do nothing on its rows; `g h t`
   still toggles the lines in the custom patch, which changes nothing in the
   commit until the patch is removed from it. While the built-in view is

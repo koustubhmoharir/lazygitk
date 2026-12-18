@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os/exec"
 
+	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 )
 
@@ -142,6 +143,16 @@ type FileDiffOptions struct {
 	HiddenStagedNote string
 	// NoChangesNote is the one line shown when the two sides are the same.
 	NoChangesNote string
+	// Layout is how the rows are laid out: side by side, inline, or chosen by the pane's width.
+	Layout config.DiffLayout
+	// TabWidth is the width a tab stops at, as the view counts it, and WrapLines says whether a
+	// line too long for its column wraps (as the view wraps) or is cut with an ellipsis.
+	TabWidth  int
+	WrapLines bool
+	// ActiveSide, when set, is the side that the editing keys act on, whose line numbers are drawn
+	// in the text colour in a side-by-side layout. Only a working file's Staged and Working
+	// comparison has one.
+	ActiveSide *filediff.Side
 }
 
 // ShowsCommitFileDiff reports whether the render of task is a file's diff in the built-in view that

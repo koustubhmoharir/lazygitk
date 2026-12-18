@@ -62,20 +62,24 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
   `w v` shows the commit in Commits.
 - Blame again from before the line's commit; Escape steps back.
 - The second main pane shows the line's commit message and its diff of the file.
-- Options: ignore whitespace; detect moved and copied lines.
+- Options: ignore whitespace (`t d w`, shared with diffs); detect moved and copied
+  lines (`t d m`, off at first).
+- Enter is the first entry of `v` in the blame view (`v d`, the commit's files),
+  and `v b` there blames the version from before the line's commit.
+- From a diff, the blame is of the version the selected row shows: the new side,
+  or the old side for a removed line.
 
 ## Remaining tasks
 
 The built-in view shows one changed file of a commit, or a working file as one of
-three comparisons, inline, and is the default renderer. A working file is edited
-there with `x`, `u u`, `u r`, Ctrl+S and F6. The matching and rows are in
-`pkg/gui/filediff`, whose `Matcher` is replaceable for a syntax-aware one later.
-See the user guide and merge guide.
+three comparisons, side by side or inline, and is the default renderer. A
+working file is edited there with `x`, `u u`, `u r`, Ctrl+S and F6. The matching
+and rows are in `pkg/gui/filediff`, whose `Matcher` is replaceable for a
+syntax-aware one later. See the user guide and merge guide.
 
-1. Side-by-side layout and its switch.
-2. Blame view; then its navigation, commit details and options.
-3. Typing in the editor, with the live diff.
-4. List the other unusual and destructive operations that have easy keys, in
+1. Blame view; then its navigation, commit details and options.
+2. Typing in the editor, with the live diff.
+3. List the other unusual and destructive operations that have easy keys, in
    every pane, and ask the user which to move before changing any.
 
 Afterwards, as separate work: a syntax-aware matcher for some languages

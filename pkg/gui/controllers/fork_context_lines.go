@@ -3,6 +3,7 @@ package controllers
 import (
 	"fmt"
 
+	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -30,6 +31,35 @@ func (self *ContextLinesController) canToggleWholeFile() *types.DisabledReason {
 		return &types.DisabledReason{Text: self.c.Tr.WholeFileNeedsBuiltinDiffReason}
 	}
 	return nil
+}
+
+// CycleLayout moves the built-in view on to its next layout, automatic, side by side or inline, and
+// draws the diff again with it, keeping the line the user is reading.
+func (self *ContextLinesController) CycleLayout() error {
+	self.c.State().GetDiffRendererConfigManager().CycleLayout()
+	self.c.Toast(fmt.Sprintf(self.c.Tr.DiffLayoutChanged, self.layoutName()))
+	return self.rerender()
+}
+
+// canCycleLayout is the disabled reason for the layout key: the layout is the built-in view's alone,
+// so the key applies only while that shows the main view's file.
+func (self *ContextLinesController) canCycleLayout() *types.DisabledReason {
+	if !self.showsBuiltinDiff() {
+		return &types.DisabledReason{Text: self.c.Tr.DiffLayoutNeedsBuiltinDiffReason}
+	}
+	return nil
+}
+
+// layoutName names the current layout for the menu and the toast.
+func (self *ContextLinesController) layoutName() string {
+	switch self.c.State().GetDiffRendererConfigManager().Layout() {
+	case config.DiffLayoutSideBySide:
+		return self.c.Tr.DiffLayoutSideBySide
+	case config.DiffLayoutInline:
+		return self.c.Tr.DiffLayoutInline
+	default:
+		return self.c.Tr.DiffLayoutAutomatic
+	}
 }
 
 // builtinDiffShower is a side panel whose selected file the built-in view shows as a diff: the

@@ -138,11 +138,8 @@ func (gui *Gui) newRenderTask(view *gocui.View, cmd *exec.Cmd, prefix types.Pref
 // columns the custom patch's marks take from it where they are drawn over the render
 // (see DiffLineHelper.ShowsInclusionGutter).
 func (gui *Gui) renderWidth(view *gocui.View) int {
-	width := view.InnerWidth()
-	if gui.helpers.DiffLine.ShowsInclusionGutter(view) {
-		width -= view.InclusionGutterWidthWhenShown()
-	}
-	return max(0, width)
+	// Fork: the width is read by the diff line helper, which the side-by-side layout's clicks share.
+	return gui.helpers.DiffLine.RenderWidth(view)
 }
 
 // The start and onClose functions a render hands to its task: how to get the

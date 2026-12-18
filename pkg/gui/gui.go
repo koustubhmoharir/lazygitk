@@ -276,6 +276,8 @@ type PrevLayout struct {
 	Information string
 	MainWidth   int
 	MainHeight  int
+	// Fork: the render width of the main view at the last layout (see rerenderDiffLayoutOnWidthChange).
+	DiffWidth int
 }
 
 type GuiRepoState struct {

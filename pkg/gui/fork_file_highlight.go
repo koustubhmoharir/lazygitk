@@ -152,7 +152,15 @@ func forkFileHighlightFormatter(trueColor bool) chroma.Formatter {
 
 // forkLineNumberStyle colours line numbers with the palette's subdued text colour.
 func forkLineNumberStyle(lightBackground bool) *chroma.Style {
-	return chroma.MustNewStyle("fork-line-numbers", chroma.StyleEntries{
-		chroma.LineNumbers: config.ForkPaletteSubtext(lightBackground),
-	})
+	return forkLineNumberStyleOf("fork-line-numbers", config.ForkPaletteSubtext(lightBackground))
+}
+
+// forkFaintStyle colours what only fills space, such as a column that has no line.
+func forkFaintStyle(lightBackground bool) *chroma.Style {
+	return forkLineNumberStyleOf("fork-faint", config.ForkPaletteFaint(lightBackground))
+}
+
+// forkLineNumberStyleOf returns a style that draws the text of line-number tokens in colour.
+func forkLineNumberStyleOf(name string, colour string) *chroma.Style {
+	return chroma.MustNewStyle(name, chroma.StyleEntries{chroma.LineNumbers: colour})
 }

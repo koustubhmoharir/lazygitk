@@ -734,6 +734,8 @@ func (self *MainViewController) commitsOutsidePullRequestDisabledReason(commits 
 
 func (self *MainViewController) onClickInAlreadyFocusedView(opts gocui.ViewMouseBindingOpts) error {
 	self.selectClickedDiffLine(opts.Y)
+	// Fork: a click in a column of the Staged ↔ Working comparison makes that side active (fork_working_file_click.go).
+	newWorkingFileEditor(self.c).activateClickedSide(self.context, opts.X)
 	return nil
 }
 
@@ -785,6 +787,8 @@ func (self *MainViewController) onClickInOtherViewOfMainViewPair(opts gocui.View
 	*self.context.DiffSelectState() = *self.otherContext.DiffSelectState()
 	self.c.Context().Push(self.context, types.OnFocusOpts{})
 	self.selectClickedDiffLine(opts.Y)
+	// Fork: as in onClickInAlreadyFocusedView, a click in a column makes that side active.
+	newWorkingFileEditor(self.c).activateClickedSide(self.context, opts.X)
 	return nil
 }
 

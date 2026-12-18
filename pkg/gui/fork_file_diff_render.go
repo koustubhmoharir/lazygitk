@@ -37,24 +37,37 @@ type diffNotes struct {
 	carriageReturn string
 }
 
+// renderFileDiff returns the diff of a file, whose old and new contents are given, as text in the
+// layout that the options and the width of the pane choose (see types.SideBySideFor).
+func renderFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance, width int) string {
+	if types.SideBySideFor(opts.Layout, width) {
+		return renderSideBySideFileDiff(path, oldContent, newContent, opts, appearance, types.ColumnWidthOf(width))
+	}
+	return renderInlineFileDiff(path, oldContent, newContent, opts, appearance)
+}
+
 // renderInlineFileDiff returns the inline diff of a file, whose old and new contents are given,
 // as text with one line per row and no file header. Each run of unchanged lines that is folded
 // away becomes one row, which opts.FoldFormat words, with the number of lines it stands for as
 // its argument.
 func renderInlineFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance) string {
-	var matcher filediff.Matcher = filediff.LineMatcher{IgnoreWhitespace: opts.IgnoreWhitespace}
-	oldLines := filediff.SplitLines(oldContent)
-	newLines := filediff.SplitLines(newContent)
-	blocks := matcher.Match(oldLines, newLines)
-
-	notes := diffNotes{noFinalNewline: opts.NoFinalNewlineNote, carriageReturn: opts.CarriageReturnNote}
-	d := newInlineDiff(path, oldLines, newLines, blocks, opts.FoldFormat, notes, appearance)
-	rows := filediff.BuildRows(blocks, len(oldLines), len(newLines), filediff.RowOptions{Context: opts.Context})
+	d, blocks := newFileDiff(path, oldContent, newContent, opts, appearance)
+	rows := filediff.BuildRows(blocks, len(d.old.lines), len(d.new.lines), filediff.RowOptions{Context: opts.Context})
 	drawn := make([]string, len(rows))
 	for i, row := range rows {
 		drawn[i] = d.drawRow(row)
 	}
 	return strings.Join(drawn, "\n")
+}
+
+// newFileDiff prepares the diff of two file contents for either layout: their lines, the blocks
+// that differ between them, and what the rows are drawn from.
+func newFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance) (*inlineDiff, []filediff.Block) {
+	var matcher filediff.Matcher = filediff.LineMatcher{IgnoreWhitespace: opts.IgnoreWhitespace}
+	oldLines := filediff.SplitLines(oldContent)
+	newLines := filediff.SplitLines(newContent)
+	blocks := matcher.Match(oldLines, newLines)
+	return newInlineDiff(path, oldLines, newLines, blocks, opts, appearance), blocks
 }
 
 // inlineDiff holds what the rows of one file's diff are drawn from.
@@ -64,30 +77,45 @@ type inlineDiff struct {
 	formatter chroma.Formatter
 	// subduedStyle colours the text that is not the file's: line numbers, folds and notes.
 	subduedStyle *chroma.Style
-	bgs          diffBackgrounds
-	foldFormat   string
+	// faintStyle colours the hatching of a side-by-side column that has no line.
+	faintStyle *chroma.Style
+	bgs        diffBackgrounds
+	foldFormat string
 	// oldWidth and newWidth are the widths of the line-number columns: the digits of the
 	// largest number on each side.
 	oldWidth, newWidth int
 	// deletedAt is, for each old line, the new-file line that a record states for its
 	// deletion (see deletionNewLine).
 	deletedAt []int
+	// columnWidth is the width of each column of a side-by-side row, and tabWidth the width a tab
+	// stops at. wrapLines says whether a line too long for its column wraps, rather than being cut.
+	columnWidth int
+	tabWidth    int
+	wrapLines   bool
+	// activeSide is the side the editing keys act on, when a side is shown as active (see
+	// types.FileDiffOptions.ActiveSide).
+	activeSide *filediff.Side
 }
 
 // newInlineDiff prepares the diff of the two sides, which are split into lines, and of the
 // blocks that differ between them.
-func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []filediff.Block, foldFormat string, notes diffNotes, appearance fileHighlightAppearance) *inlineDiff {
+func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []filediff.Block, opts types.FileDiffOptions, appearance fileHighlightAppearance) *inlineDiff {
+	notes := diffNotes{noFinalNewline: opts.NoFinalNewlineNote, carriageReturn: opts.CarriageReturnNote}
 	d := &inlineDiff{
 		path:         path,
 		old:          newFileSide(path, oldLines, notes, appearance),
 		new:          newFileSide(path, newLines, notes, appearance),
 		formatter:    forkFileHighlightFormatter(appearance.trueColor),
 		subduedStyle: forkLineNumberStyle(appearance.lightBackground),
+		faintStyle:   forkFaintStyle(appearance.lightBackground),
 		bgs:          forkDiffBackgrounds(appearance),
-		foldFormat:   foldFormat,
+		foldFormat:   opts.FoldFormat,
 		oldWidth:     len(strconv.Itoa(len(oldLines))),
 		newWidth:     len(strconv.Itoa(len(newLines))),
 		deletedAt:    make([]int, len(oldLines)),
+		tabWidth:     opts.TabWidth,
+		wrapLines:    opts.WrapLines,
+		activeSide:   opts.ActiveSide,
 	}
 	for _, blk := range blocks {
 		for i := blk.OldStart; i < blk.OldEnd; i++ {
@@ -108,20 +136,37 @@ func deletionNewLine(blk filediff.Block, newLineCount int) int {
 	return blk.NewStart + 1
 }
 
-// drawRow returns the text of one row, which starts with its record.
+// drawRow returns the text of one inline row, which starts with its records.
 func (d *inlineDiff) drawRow(row filediff.Row) string {
 	switch row.Kind {
 	case filediff.RowFold:
 		return d.drawFold(row)
 	case filediff.RowContext:
-		return d.drawLine(d.record("c", row.New+1, 0), row.Old+1, row.New+1, lineShown{side: &d.new, index: row.New, marker: " "})
+		return d.drawLine(d.rowRecords(row), row.Old+1, row.New+1, lineShown{side: &d.new, index: row.New, marker: " "})
 	case filediff.RowChange:
 		// Drawn below: a removed or an added line, as an inline row never holds both.
 	}
 	if row.New < 0 {
-		return d.drawLine(d.record("d", d.deletedAt[row.Old], row.Old+1), row.Old+1, 0, lineShown{side: &d.old, index: row.Old, marker: "-", lineBg: d.bgs.removed, wordBg: d.bgs.removedWord})
+		return d.drawLine(d.rowRecords(row), row.Old+1, 0, lineShown{side: &d.old, index: row.Old, marker: "-", lineBg: d.bgs.removed, wordBg: d.bgs.removedWord})
 	}
-	return d.drawLine(d.record("a", row.New+1, 0), 0, row.New+1, lineShown{side: &d.new, index: row.New, marker: "+", lineBg: d.bgs.added, wordBg: d.bgs.addedWord})
+	return d.drawLine(d.rowRecords(row), 0, row.New+1, lineShown{side: &d.new, index: row.New, marker: "+", lineBg: d.bgs.added, wordBg: d.bgs.addedWord})
+}
+
+// rowRecords returns the records that state a row's lines, which are the lines' own identities: a
+// context row's line, or a changed row's deletion first and then its addition, so that acting on the
+// row acts on both.
+func (d *inlineDiff) rowRecords(row filediff.Row) string {
+	if row.Kind == filediff.RowContext {
+		return d.record("c", row.New+1, 0)
+	}
+	records := ""
+	if row.Old >= 0 {
+		records += d.record("d", d.deletedAt[row.Old], row.Old+1)
+	}
+	if row.New >= 0 {
+		records += d.record("a", row.New+1, 0)
+	}
+	return records
 }
 
 // drawFold returns the row that stands for the lines a fold hides. Its record is a hunk
@@ -302,6 +347,8 @@ func showControlCharacters(line string) string {
 type run struct {
 	token chroma.Token
 	emph  bool
+	// subdued is set for text drawn in the subdued colour, such as a note, whatever its token.
+	subdued bool
 }
 
 // splitRuns cuts a line's tokens where the emphasis changes, so that each run is wholly in or

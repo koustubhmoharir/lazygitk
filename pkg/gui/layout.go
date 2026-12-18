@@ -214,6 +214,9 @@ func (gui *Gui) layout(g *gocui.Gui) error {
 			return err
 		}
 	}
+	// Fork: the built-in view's side-by-side columns are sized from the pane's width, so the diff is
+	// drawn again when that changes (fork_file_diff_layout.go).
+	gui.rerenderDiffLayoutOnWidthChange()
 
 	for _, context := range contextsToRerender {
 		context.HandleRender()

@@ -336,6 +336,25 @@ func TestWholeFileSwitchIsKeptForTheSession(t *testing.T) {
 	assert.True(t, manager.ShowsWholeFile())
 }
 
+func TestDiffLayoutCyclesThroughAutomaticSideBySideAndInline(t *testing.T) {
+	setForkLookPath(t, false)
+	manager := newForkDiffRendererTestManager(GetDefaultConfig())
+
+	assert.Equal(t, DiffLayoutAutomatic, manager.Layout())
+	manager.CycleLayout()
+	assert.Equal(t, DiffLayoutSideBySide, manager.Layout())
+	manager.CycleLayout()
+	assert.Equal(t, DiffLayoutInline, manager.Layout())
+	manager.CycleLayout()
+	assert.Equal(t, DiffLayoutAutomatic, manager.Layout())
+
+	// The layout is kept whichever renderer is current, as the whole-file choice is.
+	manager.CycleLayout()
+	manager.CycleDiffRenderers()
+	manager.CycleDiffRenderers()
+	assert.Equal(t, DiffLayoutSideBySide, manager.Layout())
+}
+
 func TestBuiltinDiffRendererValidation(t *testing.T) {
 	for _, content := range []string{
 		"git:\n  diffRenderers:\n    - type: builtin\n      command: cat\n",

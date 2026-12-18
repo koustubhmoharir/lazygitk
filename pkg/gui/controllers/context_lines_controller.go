@@ -53,6 +53,16 @@ func (self *ContextLinesController) GetKeybindings(opts types.KeybindingsOpts) [
 			Tooltip:           self.c.Tr.ToggleWholeFileInDiffViewTooltip,
 			Checked:           func() bool { return self.c.State().GetDiffRendererConfigManager().ShowsWholeFile() },
 		},
+		// Fork: the built-in view's layout, cycled through automatic, side by side and inline (see CycleLayout).
+		{
+			CommandID:         "diff.cycle-layout",
+			Verb:              "cycle-layout",
+			Handler:           self.CycleLayout,
+			GetDisabledReason: self.canCycleLayout,
+			Description:       self.c.Tr.CycleDiffLayoutInDiffView,
+			DescriptionFunc:   func() string { return fmt.Sprintf(self.c.Tr.DiffLayoutMenuLabel, self.layoutName()) },
+			Tooltip:           self.c.Tr.CycleDiffLayoutInDiffViewTooltip,
+		},
 	}
 
 	return bindings

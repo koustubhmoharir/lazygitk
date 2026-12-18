@@ -32,7 +32,7 @@ Fields only for `rawGit`:
 
 Fields only for `builtin` (which takes no `command` or `args`):
 
-`builtin` is lazygitk's built-in view of one file's diff, drawn with both versions' line numbers, changed words and folded unchanged lines (see the [user guide](fork/Guide.md)). It shows one file, the one a commit changed in the commit files, so while it is the current renderer, folders, submodules and whole commits are shown by the first entry of the list that is not `builtin`, or by git's own diff when there is none. Its name is `built-in` unless you set `name`. `t d a` switches it between the context size and the whole file.
+`builtin` is lazygitk's built-in view of one file's diff, drawn with both versions' line numbers, changed words and folded unchanged lines (see the [user guide](fork/Guide.md)). It shows one file, the one a commit changed in the commit files, so while it is the current renderer, folders, submodules and whole commits are shown by the first entry of the list that is not `builtin`, or by git's own diff when there is none. Its name is `built-in` unless you set `name`. `t d a` switches it between the context size and the whole file, and `t d s` between automatic, side by side and inline rows.
 
 The `command` of a `stdinFilter` or `extDiff` renderer is a [Go template](https://pkg.go.dev/text/template) with these variables:
 

@@ -71,6 +71,9 @@ func builtinDiffOptions(c *ControllerCommon) types.FileDiffOptions {
 		CarriageReturnNote: tr.DiffCarriageReturnNote,
 		LargeSubtitle:      tr.DiffNotBuiltinLargeSubtitle,
 		Subtitle:           c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
+		Layout:             c.State().GetDiffRendererConfigManager().Layout(),
+		TabWidth:           c.UserConfig().Gui.TabWidth,
+		WrapLines:          c.UserConfig().Gui.WrapLinesInDiffView,
 	}
 }
 

@@ -59,7 +59,7 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 		// a less useful way than the note does, so the note is shown instead when there is one.
 		text := task.Options.NoChangesNote
 		if sides.old != sides.new || text == "" {
-			text = renderInlineFileDiff(task.Path, sides.old, sides.new, task.Options, appearance)
+			text = renderFileDiff(task.Path, sides.old, sides.new, task.Options, appearance, spec.width)
 		}
 		return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(text)
 	}

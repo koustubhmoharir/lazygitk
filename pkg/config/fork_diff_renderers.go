@@ -154,6 +154,34 @@ func (self *DiffRendererConfigManager) ToggleWholeFile() {
 	self.wholeFile = !self.wholeFile
 }
 
+// DiffLayout says how the built-in view lays out the two versions of a file: automatically,
+// chosen by the width of the pane, side by side, or inline.
+type DiffLayout int
+
+const (
+	// DiffLayoutAutomatic is side by side when the pane is wide enough, and inline otherwise.
+	DiffLayoutAutomatic DiffLayout = iota
+	// DiffLayoutSideBySide shows the old version on the left and the new one on the right.
+	DiffLayoutSideBySide
+	// DiffLayoutInline shows the removed and added lines one after the other.
+	DiffLayoutInline
+)
+
+// Layout returns how the built-in view lays out its rows. It is kept for the session, whichever
+// renderer is current.
+func (self *DiffRendererConfigManager) Layout() DiffLayout {
+	return self.layout
+}
+
+// CycleLayout moves the built-in view's layout on to the next one: automatic, side by side, inline,
+// and back to automatic.
+func (self *DiffRendererConfigManager) CycleLayout() {
+	self.layout++
+	if self.layout > DiffLayoutInline {
+		self.layout = DiffLayoutAutomatic
+	}
+}
+
 // forkDeltaAvailability caches the PATH lookup for delta, which does not change
 // while lazygitk runs, so that renders don't repeat it.
 type forkDeltaAvailability struct {

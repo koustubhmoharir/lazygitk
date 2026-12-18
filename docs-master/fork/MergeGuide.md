@@ -1124,6 +1124,43 @@ unreachable` marker that names its replacement. Do not reconnect them.
   (`fork_prefix_menu.go`). Space uses it over a working file's comparison.
 - `pkg/gui/filediff/matcher.go`: `LineMatcher.IgnoreWhitespace`, which the
   built-in view sets from `git.ignoreWhitespaceInDiffView`.
+- The side-by-side layout (fork code, with no upstream counterpart):
+  `types/fork_file_diff_layout.go` holds its rules (`SideBySideFor`,
+  `ColumnWidthOf`, `SideAtColumn`), which the controllers and the gui share.
+  `gui/fork_file_diff_wrap.go` cuts a line's runs into screen lines, and
+  `gui/fork_file_diff_side_by_side.go` draws a row into its two columns, with the
+  same colours, notes and records as the inline rows. `RowOptions.SideBySide`
+  in `filediff/rows.go` does the pairing.
+- `config/diff_renderer_config_manager.go` (addition): the `layout` field, which
+  `config/fork_diff_renderers.go` `Layout` and `CycleLayout` read and cycle.
+- `types/fork_file_diff_task.go` `FileDiffOptions` (additions): `Layout`,
+  `TabWidth`, `WrapLines` and `ActiveSide`, which the controllers set and
+  `fork_file_diff_task.go` passes to the render.
+- `gui/main_view_render.go` `renderWidth` (replacement): it now calls
+  `DiffLineHelper.RenderWidth` (`controllers/helpers/fork_diff_render_width.go`),
+  so that the clicks in a column use the width the render lays out to. When
+  merging, keep the one definition.
+- `gui/layout.go` (addition): `rerenderDiffLayoutOnWidthChange` runs after the
+  main view's size is checked. It draws the built-in diff again when the width
+  changes what the side-by-side layout draws (`fork_file_diff_layout.go`); the
+  field it compares is `PrevLayout.DiffWidth` in `gui.go`.
+- `controllers/main_view_controller.go` `onClickInAlreadyFocusedView` and
+  `onClickInOtherViewOfMainViewPair` (one call each):
+  `activateClickedSide` (`controllers/fork_working_file_click.go`) makes the
+  clicked column's side active in a side-by-side Staged ↔ Working comparison.
+- `controllers/context_lines_controller.go` (addition): the `diff.cycle-layout`
+  binding (`t d s`), whose handler is in `fork_context_lines.go`.
+- `controllers/fork_commit_builtin_diff.go` `builtinDiffOptions` and
+  `controllers/fork_working_file_diff.go` `drawWorkingFile` (additions): the
+  layout, tab width and wrapping, and the active side of a Staged ↔ Working
+  comparison.
+- `i18n/fork_english.go`: `CycleDiffLayoutInDiffView` and its tooltip,
+  `DiffLayoutMenuLabel`, `DiffLayoutChanged`,
+  `DiffLayoutNeedsBuiltinDiffReason`, and the three layout names.
+- `gui/fork_file_diff_render.go` (fork code, changed in this work):
+  `renderFileDiff` picks the layout by the render's width, `renderInlineFileDiff`
+  is the inline layout as it was, and `rowRecords` states a row's records for
+  both layouts. The inline output is unchanged byte for byte.
 
 - `helpers/diff_line_raw_fallback.go` `MainViewDiffMode`: always returns the
   rendered mode, so focusing a diff keeps the renderer's output. Upstream
