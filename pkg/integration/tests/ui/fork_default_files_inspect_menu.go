@@ -7,7 +7,7 @@ import (
 )
 
 var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "Real default Files v on a conflicted file lists resolve, merge tool and diff; on a submodule entry it lists enter and diff; elsewhere it does nothing",
+	Description: "Real default Files v on a conflicted file lists resolve, merge tool and diff; on a submodule entry it lists enter and diff; on any other file it lists show diff and a crossed-out blame",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -51,6 +51,7 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 			Contains("Resolve conflict"),
 			Contains("Open merge tool"),
 			Contains("Show diff"),
+			Contains("Blame the file"),
 			Contains("Cancel"),
 		)
 
@@ -77,10 +78,17 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Filtering")).Select(Contains("No filter")).Confirm()
 		t.Views().Files().IsFocused()
 
-		// c. On a plain file, v does nothing: no menu opens and Files keeps focus.
+		// c. On a plain file, v lists show diff, and blame, which is crossed out for a file not yet in a
+		// commit. Escape closes the menu and Files keeps focus.
 		t.Views().Files().
 			NavigateToLine(Contains("A  file3")).
 			Press(config.Keybinding{"v"})
+		t.ExpectPopup().Menu().Title(Equals("v")).Lines(
+			Contains("Show diff"),
+			Contains("Blame the file"),
+			Contains("Cancel"),
+		)
+		t.Views().Menu().PressEscape()
 		t.Views().Files().IsFocused()
 
 		// d. On the submodule entry, v lists enter and diff, and v s enters the submodule.
@@ -90,6 +98,7 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("v")).Lines(
 			Contains("Enter submodule"),
 			Contains("Show diff"),
+			Contains("Blame the file"),
 			Contains("Cancel"),
 		)
 		t.Views().Menu().Press(config.Keybinding{"s"})

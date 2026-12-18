@@ -14,6 +14,36 @@ import "github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 // ForkTranslationSet holds the strings the fork adds to TranslationSet. Its
 // fields are promoted, so callers use them as if they were on TranslationSet.
 type ForkTranslationSet struct {
+	// Blame view: its title is "Blame: path (version)", and its version is the working file, the index,
+	// or a commit.
+	BlameLoading                         string
+	BlameBinaryFile                      string
+	BlameTitle                           string
+	BlameViewTitle                       string
+	BlameWorkingFile                     string
+	BlameStagedFile                      string
+	BlameNotCommitted                    string
+	BlameUncommittedDetails              string
+	BlameDetailsTitle                    string
+	BlameOpenCommitFiles                 string
+	BlamePrevious                        string
+	BlameCopyLine                        string
+	BlameEditAtLine                      string
+	BlameUncommittedReason               string
+	BlameNoHeadReason                    string
+	BlameShallowReason                   string
+	BlameAddedFileReason                 string
+	BlameEditNotWorkingReason            string
+	BlameFile                            string
+	BlameSubmoduleReason                 string
+	BlameConflictedReason                string
+	BlameNoCommitsReason                 string
+	BlameUntrackedReason                 string
+	BlameNoRowReason                     string
+	BlameNoSidesReason                   string
+	BlameNoVersionReason                 string
+	BlameOptionOutsideReason             string
+	BlameDetectMoves                     string
 	FocusPanel                           string
 	FileContentTitle                     string
 	FileContentDeletedTitle              string
@@ -524,6 +554,34 @@ Press {{confirmationKey}} to get started.
 // upstream table.
 func forkEnglishTranslationSet(set *TranslationSet) {
 	set.ForkTranslationSet = ForkTranslationSet{
+		BlameLoading:                          "Loading the blame...",
+		BlameBinaryFile:                       "Binary file: it has no lines to blame.",
+		BlameTitle:                            "Blame: %s (%s)",
+		BlameViewTitle:                        "Blame",
+		BlameWorkingFile:                      "working file",
+		BlameStagedFile:                       "staged",
+		BlameNotCommitted:                     "Not committed yet",
+		BlameUncommittedDetails:               "This line is not committed yet, so it has no commit to show.",
+		BlameDetailsTitle:                     "Commit",
+		BlameOpenCommitFiles:                  "Show the commit's changed files",
+		BlamePrevious:                         "Blame the version before this line's commit",
+		BlameCopyLine:                         "Copy the selected line",
+		BlameEditAtLine:                       "Edit the working file at this line",
+		BlameUncommittedReason:                "This line is not committed yet",
+		BlameNoHeadReason:                     "There is no commit to compare with",
+		BlameShallowReason:                    "The history before this commit is not in this clone",
+		BlameAddedFileReason:                  "This commit added the file",
+		BlameEditNotWorkingReason:             "Only the working file can be edited at a line",
+		BlameFile:                             "Blame the file",
+		BlameSubmoduleReason:                  "A submodule has no blame; enter it to blame its files",
+		BlameConflictedReason:                 "A conflicted file has no version to blame yet",
+		BlameNoCommitsReason:                  "The repository has no commits yet",
+		BlameUntrackedReason:                  "An untracked file has no history",
+		BlameNoRowReason:                      "Only a line of a file's diff can be blamed",
+		BlameNoSidesReason:                    "This diff has no file to blame a row of",
+		BlameNoVersionReason:                  "This side of the diff has no version to blame",
+		BlameOptionOutsideReason:              "Only in the blame view",
+		BlameDetectMoves:                      "Detect moved and copied lines",
 		FocusPanel:                            "Focus %s panel",
 		FileContentTitle:                      "File content",
 		FileContentDeletedTitle:               "File content before this commit (deleted)",

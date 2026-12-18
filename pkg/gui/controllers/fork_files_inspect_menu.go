@@ -18,6 +18,8 @@ import (
 
 func (self *FilesController) inspectMenuBindings() []*types.Binding {
 	return []*types.Binding{
+		// Fork: v b blames the file, in the blame view (fork_blame_open.go).
+		self.blameWorkingFileEntry(),
 		{
 			CommandID: "file.inspect.resolve", Verb: "resolve",
 			Handler:           self.withItem(self.resolveConflictEntry),
@@ -63,10 +65,10 @@ func (self *FilesController) inspectSubmoduleDisabledReason(node *filetree.FileN
 	return nil
 }
 
-// inspectDiffDisabledReason applies to the entries that have a route in the menu:
-// a conflicted file or a submodule entry.
+// inspectDiffDisabledReason applies to every file: the v menu shows its diff, as Enter does. A
+// directory has no file to show.
 func (self *FilesController) inspectDiffDisabledReason(node *filetree.FileNode) *types.DisabledReason {
-	if node.File == nil || (!node.File.HasMergeConflicts && !self.isSubmoduleEntry(node.File)) {
+	if node.File == nil {
 		return self.inspectNotApplicable()
 	}
 	return nil

@@ -174,6 +174,8 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
 		},
 	}
 
+	// Fork: v b blames the selected file as the commit has it (fork_blame_open.go).
+	bindings = append(bindings, self.blameCommitFileBinding())
 	// Fork: directional tree actions are additive and never switch panes.
 	bindings = append(bindings, treeNavigationBindings(
 		self.c.Tr.CollapseTreeNode,

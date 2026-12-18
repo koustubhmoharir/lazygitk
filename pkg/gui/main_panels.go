@@ -37,6 +37,10 @@ func (gui *Gui) runTaskForView(view *gocui.View, task types.UpdateTask) error {
 	// Fork: the built-in view of one file's inline diff, see fork_file_diff_task.go.
 	case *types.FileDiffTask:
 		return gui.newFileDiffTask(view, v)
+
+	// Fork: the blame of a file, see fork_blame_task.go.
+	case *types.BlameTask:
+		return gui.newBlameTask(view, v)
 	}
 
 	return nil
@@ -124,10 +128,13 @@ func (gui *Gui) mergingMainContextPair() types.MainContextPair {
 	)
 }
 
+// Fork: the blame view and its details pane, which is the normal secondary pane (see fork_blame_pair.go).
+
 func (gui *Gui) allMainContextPairs() []types.MainContextPair {
 	return []types.MainContextPair{
 		gui.normalMainContextPair(),
 		gui.mergingMainContextPair(),
+		gui.blamingMainContextPair(),
 	}
 }
 
@@ -145,7 +152,7 @@ func (gui *Gui) refreshMainViews(opts types.RefreshMainOpts) {
 
 	if opts.Main != nil {
 		gui.RefreshMainView(opts.Main, opts.Pair.Main)
-	} else {
+	} else if !opts.KeepMain {
 		gui.clearMainView(opts.Pair.Main)
 	}
 
@@ -208,7 +215,7 @@ func mainPanesFor(opts types.RefreshMainOpts) types.MainPanes {
 	switch {
 	case opts.Secondary == nil:
 		return types.MainPaneOnly
-	case opts.Main == nil:
+	case opts.Main == nil && !opts.KeepMain:
 		return types.SecondaryPaneOnly
 	default:
 		return types.BothMainPanes

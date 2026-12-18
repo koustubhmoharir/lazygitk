@@ -464,3 +464,22 @@ func (self *WorkingTreeDiffActions) anyFileHasChangesOnSide(except *set.Set[stri
 	})
 	return found
 }
+
+// BlameSides says which two versions the selected file's diff in the given pane compares, for a row
+// of it in path. The built-in view shows the comparison the panel is set to; the other renderers show
+// the unstaged diff, index to working file, in the upper pane and the staged diff, HEAD to index, in the
+// lower one. A row of another file, or a file that is not selected, has no sides here.
+func (self *WorkingTreeDiffActions) BlameSides(pane types.DiffPaneContext, path string, _ bool) (types.FileRevision, types.FileRevision, bool) {
+	node := self.context().GetSelected()
+	if node == nil || node.File == nil || node.File.Path != path {
+		return types.FileRevision{}, types.FileRevision{}, false
+	}
+	if showsWorkingFileIn(self.c, pane) {
+		oldSide, newSide, _ := workingFileSides(node.File, self.context().Comparison(), headIsUnborn(self.c))
+		return oldSide, newSide, true
+	}
+	if self.showsStagedSide(pane) {
+		return types.FileRevision{Source: types.FileInHead, Path: path}, types.FileRevision{Source: types.FileInIndex, Path: path}, true
+	}
+	return types.FileRevision{Source: types.FileInIndex, Path: path}, types.FileRevision{Source: types.FileInWorkingTree, Path: path}, true
+}

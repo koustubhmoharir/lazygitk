@@ -55,6 +55,9 @@ type Helpers struct {
 	SubCommits        *SubCommitsHelper
 	// Fork: external difftool and merge tool selection (fork_external_tool.go).
 	ExternalTool *ExternalToolHelper
+
+	// Fork: the blame view, see fork_blame_helper.go.
+	Blame *BlameHelper
 }
 
 func NewStubHelpers() *Helpers {
@@ -93,5 +96,8 @@ func NewStubHelpers() *Helpers {
 		Worktree:          &WorktreeHelper{},
 		SubCommits:        &SubCommitsHelper{},
 		ExternalTool:      &ExternalToolHelper{},
+
+		// Fork: the blame view, see fork_blame_helper.go.
+		Blame: &BlameHelper{},
 	}
 }

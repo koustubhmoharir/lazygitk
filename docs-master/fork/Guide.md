@@ -92,7 +92,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | Space | Stage or unstage the selected files or directory; select the root to stage everything |
 | Enter | Inspect: focus the diff (also of a directory), open conflict resolution, or enter a submodule |
 | `c` | Commit; while an operation is in progress, continue it (see below) |
-| `v` | On a conflicted file: `r` resolve here, `m` merge tool, `d` show the diff; on a submodule entry: `s` enter it, `d` show the diff (nothing on other entries) |
+| `v` | A menu: `d` show the diff (on every file), `b` blame the file (crossed out, with its reason, where there is no history: untracked, no commits yet, conflicted, submodule); on a conflicted file also `r` resolve here and `m` merge tool; on a submodule entry also `s` enter it |
 | `a` | Amend the last commit |
 | Left, Right | Collapse the directory or select its parent; expand it or select its first child |
 | `x` | Discard changes, always with confirmation |
@@ -305,7 +305,7 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | `u` undo | `u` undo, `r` redo |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
 | `g` Git | `c` combine, `l` pull, `f` fast-forward, `t` upstream, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e c`/`e n`/`e r`/`e a`/`e h` editor commit, commit without hooks, editor reword, commit attributes, edit hunk; `p c`/`p o`/`p v` pull request; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
-| `t` view and tools | `d` diff display: `e` external diff, `f` diff with a chosen file, `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold; `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `c` config, `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h s`/`h r` hunk selection, range selection |
+| `t` view and tools | `d` diff display: `e` external diff, `f` diff with a chosen file, `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `c` config, `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h s`/`h r` hunk selection, range selection |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
 ## How behaviour differs from upstream
@@ -397,6 +397,52 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   crossed out with the reason, and on a folder they act only on the changed
   files under it (crossed out when there are none).
 - `w p` filters Commits to the commits that changed the selected file.
+
+### Blame
+
+`v b` on a file in Files, on a file of a commit (Commits, Commit files), or on a
+row of a focused diff opens the blame of the file: each line shows the short
+hash of the commit that last changed it, its author, its date and its text. The
+title says which version is blamed, such as `Blame: notes.txt (working file)` or
+`Blame: notes.txt (4f608138 second)`. A line not committed yet shows as
+`Not committed yet`.
+
+The details pane beside it shows the commit of the selected line: its hash,
+author, date and message, and its changes to the file. It follows the cursor.
+
+| Keys | Action |
+| --- | --- |
+| Up, Down, Page Up, Page Down, Home, End | Move through the lines; the details pane follows |
+| Left, Right | Scroll sideways |
+| `/` | Search the blame |
+| Enter, `v d` | Show the changed files of the selected line's commit, with the file selected; Escape returns to the blame at the same line |
+| `v b` | Blame the version before the selected line's commit, at the line the change came from |
+| Escape | Back to the blame before this one, at the line it was left at; from the first blame, back to the pane it was opened from |
+| `w v` | Show the line's commit in Commits |
+| `y h` | Copy the line's commit hash |
+| `y d` | Copy the selected line's text |
+| `e` | Edit the working file at this line (working-file blames only) |
+| `t d m` | Detect moved and copied lines, checked or not; kept for the session |
+| `t d w` | Ignore whitespace, as in the diff views |
+| F5 | Draw the blame again from the repository; a working-file blame reads the file on disk again and keeps the line |
+
+- `v b` is crossed out, with the reason, on a line of the commit that added the
+  file, and where a shallow clone has no earlier history.
+- A binary file shows a note instead of its lines.
+- The blame of a file in Files is of the working file; when the file has unsaved
+  edits in the built-in view, Lazygit asks before the blame takes the focus.
+- Leaving the blame by a panel number or a mouse click on another panel clears
+  it: the next blame starts from its own file. `h` and `l` scroll sideways.
+- A file that a commit renamed is blamed under the path it had in that commit:
+  the details pane and Enter show the rename, and `v b` on a line that the rename
+  left at its old path goes to the old path's version before the commit. `e`
+  opens the blamed working file, whatever path the line's commit had it under.
+- `v b` on a row of a focused diff blames the file the row is in, on the side the
+  row shows: the new side for added and context rows, the old side for a removed
+  row. It works with Git's own diff as well as the built-in view, for the unstaged
+  and staged diffs of a file and for a commit's diff.
+- A line that is not committed yet has, as its previous version, HEAD's version of
+  the file under the path it had there.
 
 ### Comparing versions
 

@@ -5,6 +5,8 @@ import (
 	"io"
 	"strings"
 
+	"github.com/jesseduffield/lazygit/pkg/utils"
+
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -22,7 +24,7 @@ import (
 // goroutine, not on the UI thread.
 
 // binaryDetectionSize is how much of a file is read to tell whether it is binary.
-const binaryDetectionSize = 8000
+const binaryDetectionSize = utils.BinaryDetectionSize
 
 func (gui *Gui) newFileContentTask(view *gocui.View, task *types.FileContentTask) error {
 	// The terminal's appearance is read here, on the UI thread, as the task is made.

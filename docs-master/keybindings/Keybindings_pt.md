@@ -17,6 +17,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d - `` | Decrease diff context size | Decrease the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
 | `` t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
 | `` t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
+| `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | cherry-pick |  |
 | `` c c `` | Continue the operation in progress |  |
 | `` f `` | Buscar | Buscar alterações do controle remoto. |
@@ -101,6 +102,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d s `` | Diff with staged version |  |
 | `` d c `` | Diff with commit… |  |
 | `` d m `` | Open merge tool |  |
+| `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
 | `` v m `` | Open merge tool |  |
@@ -111,6 +113,19 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <enter> `` | Inspect file | Focus the selected file's diff. A conflicted file opens its resolution, and a submodule entry enters the submodule. |
 | `` 0 `` | Focar visualização principal |  |
 | `` / `` | Filtrar a visualização atual por texto |  |
+
+## Blame
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` <enter> `` | Show the commit's changed files |  |
+| `` v b `` | Blame the version before this line's commit |  |
+| `` w v `` | Show in Commits |  |
+| `` y h `` | Copy abbreviated commit hash to clipboard |  |
+| `` y d `` | Copy the selected line |  |
+| `` e `` | Edit the working file at this line |  |
+| `` <esc> `` | Retornar ao painel de arquivos |  |
+| `` / `` | Pesquisar na visualização atual por texto |  |
 
 ## Branches locais
 
@@ -203,6 +218,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t t t `` | Alternar exibição de árvore de arquivo | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
 | `` t t c `` | Recolher todos os arquivos | Recolher todos os diretórios na árvore de arquivos |
 | `` t t e `` | Expandir todos os arquivos | Expandir todos os diretórios na árvore do arquivo |
+| `` v b `` | Blame the file |  |
 | `` <left> `` | Collapse directory or select parent |  |
 | `` <right> `` | Expand directory or select first child |  |
 | `` y n `` | Copy file name |  |
@@ -343,6 +359,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
+| `` v b `` | Blame the file |  |
 | `` / `` | Pesquisar na visualização atual por texto |  |
 
 ## Painel de confirmação
@@ -449,6 +466,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
+| `` v b `` | Blame the file |  |
 | `` / `` | Pesquisar na visualização atual por texto |  |
 
 ## Stash

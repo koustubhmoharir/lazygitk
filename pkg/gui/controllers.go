@@ -133,6 +133,9 @@ func (gui *Gui) resetHelpersAndControllers() {
 		Worktree:     worktreeHelper,
 		SubCommits:   helpers.NewSubCommitsHelper(helperCommon, refreshHelper),
 		ExternalTool: externalToolHelper,
+
+		// Fork: the blame view, see fork_blame_helper.go.
+		Blame: helpers.NewBlameHelper(helperCommon),
 	}
 
 	gui.CustomCommandsClient = custom_commands.NewClient(
@@ -170,6 +173,8 @@ func (gui *Gui) resetHelpersAndControllers() {
 		common,
 	)
 	mergeConflictsController := controllers.NewMergeConflictsController(common)
+	// Fork: the blame view's keys, and the route into it from the focused diff (see fork_blame_controller.go).
+	blameController := controllers.NewBlameController(common)
 	remotesController := controllers.NewRemotesController(
 		common,
 		func(branches []*models.RemoteBranch) { gui.State.Model.RemoteBranches = branches },
@@ -296,6 +301,10 @@ func (gui *Gui) resetHelpersAndControllers() {
 	)
 
 	// TODO: add scroll controllers for main panels (need to bring some more functionality across for that e.g. reading more from the currently displayed git command)
+	controllers.AttachControllers(gui.State.Contexts.Blame, blameController)
+	for _, pane := range []types.DiffPaneContext{gui.State.Contexts.Normal, gui.State.Contexts.NormalSecondary} {
+		controllers.AttachControllers(pane, controllers.NewBlameDiffController(common, pane))
+	}
 	controllers.AttachControllers(gui.State.Contexts.MergeConflicts,
 		mergeConflictsController,
 	)

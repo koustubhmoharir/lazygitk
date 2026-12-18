@@ -40,6 +40,8 @@ func (gui *Gui) refreshAllForkState() error {
 				}
 			}
 			gui.State.ContextMgr.CurrentSide().HandleRenderToMain()
+			// Fork: a reload may have changed the file the blame view shows (see fork_blame_helper.go).
+			gui.helpers.Blame.RefreshIfFocused()
 			gui.State.ContextMgr.UpdateSelectionHighlights()
 			if err := gui.g.ForceLayoutAndRedraw(); err != nil {
 				return err

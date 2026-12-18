@@ -290,6 +290,15 @@ type FocusedMainViewDiffSource interface {
 	PlainDiff(pane DiffPaneContext, paths []string) string
 }
 
+// FocusedMainViewBlameSource is what a side panel that hands out a diff can also say of it: which two
+// versions of a file the diff compares, for a row of the diff that is in path (repo-relative, as the
+// blame's route makes of the row's DiffLineInfo). removed says that the row is a removed line, the only
+// one whose old path matters. The sides are those the diff is of whatever renderer shows it; ok is
+// false when the panel's diff has no such file, as a panel that shows no diff of files.
+type FocusedMainViewBlameSource interface {
+	BlameSides(pane DiffPaneContext, path string, removed bool) (oldSide FileRevision, newSide FileRevision, ok bool)
+}
+
 // FocusedMainViewActions describes what a side panel does when the user acts on a
 // selection of diff lines in the focused main view. The main view owns the selection
 // and the keys; what acting on it means is the panel's business, e.g. the working
@@ -466,6 +475,8 @@ type IContextMgr interface {
 	Replace(context Context)
 	Activate(context Context, opts OnFocusOpts)
 	Current() Context
+	// Stack returns the contexts on the stack, from the bottom: a copy of it.
+	Stack() []Context
 	CurrentStatic() Context
 	CurrentSide() Context
 	CurrentPopup() []Context

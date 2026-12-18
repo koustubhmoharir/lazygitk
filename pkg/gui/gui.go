@@ -278,6 +278,8 @@ type PrevLayout struct {
 	MainHeight  int
 	// Fork: the render width of the main view at the last layout (see rerenderDiffLayoutOnWidthChange).
 	DiffWidth int
+	// BlameWidth is the inner width of the blame view at the last layout (see rerenderBlameOnWidthChange).
+	BlameWidth int
 }
 
 type GuiRepoState struct {

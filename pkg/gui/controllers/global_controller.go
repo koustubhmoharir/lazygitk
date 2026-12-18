@@ -24,7 +24,9 @@ func NewGlobalController(
 
 func (self *GlobalController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
 	// Fork: w p, w u and w c are added here (fork_flat_filter_keys.go).
+	// Fork: t d m is the blame's option, crossed out outside the blame (fork_blame_toggle_moves.go).
 	return self.addFlatFilterBindings(opts, []*types.Binding{
+		blameToggleMovesBinding(self.c),
 		// Fork: captured cherry-pick is available for marks or focused history.
 		forkCherryPickBinding(self.c),
 		// Fork: c c continues the operation in progress from any pane.

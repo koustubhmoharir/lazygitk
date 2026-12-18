@@ -691,6 +691,70 @@ launch, described under "Merge tool" below.
   append one line to `GetKeybindings` to include them.
 - `keymap/default_paths.go`: `d m` routes to that command.
 
+### Blame view
+
+The blame is a main-window view of its own (`BLAME_CONTEXT_KEY`, window `main`,
+like the merge conflicts view), with a normal context beside it for the details
+pane. Its pieces, and where upstream code takes them:
+
+- `pkg/gui/blame/` holds the pure state: the stack of blames (Frame, Stack), and
+  the previous-line choice. Nothing else imports gocui.
+- `pkg/commands/git_commands/fork_blame.go`: `BlameCommands` reads `git blame`
+  (`--line-porcelain`, which repeats each line's header) for a commit, the working file, or text; `CommitHasParent` tells a
+  shallow boundary from a root.
+- `pkg/gui/context/fork_blame_context.go` and `context.go`/`setup.go`: the context
+  and its key, added to `Context` and `AllContexts`.
+- `pkg/gui/types/rendering.go` (`MainViewPairs.Blame`, `RefreshMainOpts.KeepMain`),
+  `types/views.go` (`Views.Blame`), `types/fork_blame_task.go` (BlameTask).
+- `pkg/gui/views.go`: the view, its wrap setting (off), its title.
+- `pkg/gui/main_panels.go`: `runTaskForView` dispatches a `BlameTask`; the blame
+  pair is one of `allMainContextPairs`; `mainPanesFor` and the render honour
+  `KeepMain`, so the details pane can be drawn without clearing the lines.
+- `pkg/gui/fork_blame_task.go`, `fork_blame_pair.go`: the task that reads and
+  draws the blame on a goroutine, and the pair.
+- `pkg/gui/controllers/helpers/fork_blame_*.go`: `BlameHelper` (Open, Show,
+  Refresh, SaveTop, StepBack, Leave), the details pane, and navigation.
+- `pkg/gui/controllers/fork_blame_controller.go` (keys in the blame, attached to
+  the blame context), `fork_blame_open.go` (the `blame.open` entries in Files,
+  commit files and the focused diff), `fork_blame_reasons.go` (crossed-out
+  reasons), `fork_blame_toggle_moves.go` (`t d m`).
+- `pkg/gui/controllers.go`: attaches the blame controller to the blame context,
+  and a diff controller to each of the two panes that show diffs.
+- `pkg/gui/controllers/fork_files_inspect_menu.go`: the Files `v` menu has `b`
+  on every file, and `d` on every file that is not a directory.
+- `pkg/gui/controllers/commits_files_controller.go`: the `v b` entry in commit files.
+- `pkg/gui/controllers/global_controller.go`: `t d m` among the flat-filter bindings.
+- `pkg/gui/types/context.go`: `FocusedMainViewBlameSource`, which a side panel
+  implements to say the two versions a row of its diff compares (the working-tree
+  and commit diff actions do, and the focused diff's handler asks the panel beneath
+  it); `IContextMgr.Stack`, a copy of the context stack.
+- `pkg/gui/context.go`: `ContextMgr.Stack`.
+- `pkg/gui/context/fork_commit_files_entry.go`: `CommitFilesEntry` and
+  `CommitFilesState`: the one way the commit files list is entered (from the
+  Commits panel, or from the blame), and the state the blame saves and restores.
+- `pkg/utils/fork_binary.go`: `LooksBinary`, the NUL-byte test the built-in view and
+  the blame share.
+- `pkg/gui/fork_blame_layout.go`: a width change of the blame view draws it again
+  from its result, without running git.
+- `pkg/commands/git_commands/fork_diff_sides.go`: `PreviousPathOfRange`, the old path
+  of a file a commit's diff renamed.
+- `pkg/gui/controllers/working_tree_diff_actions.go`, `commit_diff_actions.go`:
+  `BlameSides`, the two versions of a row's file, in any renderer.
+- `pkg/gui/fork_full_refresh.go`: F5 redraws a focused blame of the working file.
+- `pkg/gui/fork_command_projection.go`, `controllers/fork_command_palette_order.go`:
+  the blame pane is a view that takes its own commands; Enter there opens the
+  commit's files.
+- `pkg/gui/keymap/default_paths.go`: `blame.open` (`v b`) and `blame.toggle-moves`
+  (`t d m`) are new command IDs. Enter, Escape, `e`, `y h`, `y d`, `w v`, `t d w`
+  and F5 reuse the existing IDs, so their verbs must stay the same as theirs
+  (`copy`, `show`, `view-files`, `edit`, `return-to-files`).
+- `pkg/i18n/fork_english.go`: the blame strings; `pkg/cheatsheet/generate.go`:
+  the cheatsheet title of the blame; `pkg/config/user_config_validation.go`: the
+  `blame` context for custom commands.
+- `pkg/integration/components/views.go`: `Views().Blame()`; the scenarios live in
+  `pkg/integration/tests/blame/`, the shared history in
+  `pkg/integration/tests/shared/blame_history.go`.
+
 ### Helpers (replacements)
 
 - `helpers/refresh_helper.go` `captureCommitFilesState` and

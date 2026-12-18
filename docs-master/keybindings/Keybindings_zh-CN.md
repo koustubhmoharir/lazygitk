@@ -17,6 +17,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d - `` | 缩小差异视图中显示的上下文范围 | 减少差异视图中变更周围显示的上下文量。<br><br>默认值可在配置文件中通过键 'git.diffContextSize' 更改。 |
 | `` t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
 | `` t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
+| `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | 拣选(Cherry-Pick) |  |
 | `` c c `` | Continue the operation in progress |  |
 | `` f `` | 抓取 | 从远程获取变更 |
@@ -67,6 +68,19 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <alt+right> `` | 向右滚动 |  |
 | `` <tab> `` | 下一个标签 |  |
 | `` <backtab> `` | 上一个标签 |  |
+
+## Blame
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` <enter> `` | Show the commit's changed files |  |
+| `` v b `` | Blame the version before this line's commit |  |
+| `` w v `` | Show in Commits |  |
+| `` y h `` | 复制缩略提交哈希值到剪贴板 |  |
+| `` y d `` | Copy the selected line |  |
+| `` e `` | Edit the working file at this line |  |
+| `` <esc> `` | 返回文件面板 |  |
+| `` / `` | 开始搜索 |  |
 
 ## 子提交
 
@@ -250,6 +264,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t t t `` | 切换文件树视图 | 在平面布局和树布局之间切换文件视图。平面布局在单个列表中显示所有文件路径，树布局按目录分组文件。<br><br>可以在配置文件中使用 'gui.showFileTree' 键更改默认设置。 |
 | `` t t c `` | 折叠全部文件 | 折叠文件树中的全部目录 |
 | `` t t e `` | 展开全部文件 | 展开文件树中的全部目录 |
+| `` v b `` | Blame the file |  |
 | `` <left> `` | Collapse directory or select parent |  |
 | `` <right> `` | Expand directory or select first child |  |
 | `` y n `` | Copy file name |  |
@@ -292,6 +307,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d s `` | Diff with staged version |  |
 | `` d c `` | Diff with commit… |  |
 | `` d m `` | Open merge tool |  |
+| `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
 | `` v m `` | Open merge tool |  |
@@ -404,6 +420,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
+| `` v b `` | Blame the file |  |
 | `` / `` | 开始搜索 |  |
 
 ## 正在合并
@@ -455,6 +472,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
+| `` v b `` | Blame the file |  |
 | `` / `` | 开始搜索 |  |
 
 ## 状态

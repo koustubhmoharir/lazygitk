@@ -251,6 +251,7 @@ var ValidCustomCommandContexts = []string{
 	"normal",
 	"normalSecondary",
 	"mergeConflicts",
+	"blame",
 	"menu",
 	"confirmation",
 	"prompt",

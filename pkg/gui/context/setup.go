@@ -44,6 +44,8 @@ func NewContextTree(c *ContextCommon) *ContextTree {
 		MergeConflicts: NewMergeConflictsContext(
 			c,
 		),
+		// Fork: the blame view, see fork_blame_context.go.
+		Blame:         NewBlameContext(c),
 		Confirmation:  NewConfirmationContext(c),
 		Prompt:        NewPromptContext(c),
 		CommitMessage: NewCommitMessageContext(c),

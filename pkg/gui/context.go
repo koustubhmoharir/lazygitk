@@ -241,6 +241,13 @@ func (self *ContextMgr) UpdateSelectionHighlights() {
 	}
 }
 
+// Stack returns a copy of the contexts on the stack, from the bottom.
+func (self *ContextMgr) Stack() []types.Context {
+	self.Lock()
+	defer self.Unlock()
+	return append([]types.Context{}, self.ContextStack...)
+}
+
 func (self *ContextMgr) Current() types.Context {
 	self.RLock()
 	defer self.RUnlock()

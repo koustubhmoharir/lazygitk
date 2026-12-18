@@ -505,3 +505,35 @@ func (self *CommitDiffActions) indexOfTargetCommit(target *commitDiffTarget) int
 func (self *CommitDiffActions) showsCustomPatch(pane types.DiffPaneContext) bool {
 	return pane.GetKey() == self.c.Contexts().NormalSecondary.GetKey()
 }
+
+// BlameSides says which two versions of a file the commit's diff compares, for a row of it in path: the
+// commit's file before and after, in any renderer. A diff of a commit range or of a diffing ref is the
+// same pair of trees the main view shows, so a reversed diff's sides are swapped. A custom patch's
+// preview has no such sides, as its lines are the patch's own.
+func (self *CommitDiffActions) BlameSides(pane types.DiffPaneContext, path string, removed bool) (types.FileRevision, types.FileRevision, bool) {
+	if self.showsCustomPatch(pane) {
+		return types.FileRevision{}, types.FileRevision{}, false
+	}
+	target := self.target()
+	if target == nil {
+		return types.FileRevision{}, types.FileRevision{}, false
+	}
+	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(target.from)
+	oldPath := path
+	// A file the diff renamed is compared with its old path. A reversed diff names the file by its new
+	// path in the old side, so the rename is looked up only in the forward diff. Only a
+	// removed line is blamed under its old path, and the lookup compares the whole commit, so it is left
+	// out for the other rows.
+	if removed && !reverse {
+		previous, err := self.c.Git().Diff.PreviousPathOfRange(from, target.to, path)
+		if err == nil && previous != "" {
+			oldPath = previous
+		}
+	}
+	oldSide := types.FileRevision{Source: types.FileInCommit, Rev: from, Path: oldPath}
+	newSide := types.FileRevision{Source: types.FileInCommit, Rev: target.to, Path: path}
+	if reverse {
+		return newSide, oldSide, true
+	}
+	return oldSide, newSide, true
+}

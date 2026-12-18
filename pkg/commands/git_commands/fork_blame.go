@@ -32,6 +32,10 @@ type BlameLine struct {
 	// Uncommitted says that the line is in no commit yet, because the version it was blamed from
 	// differs from HEAD there.
 	Uncommitted bool
+	// Previous is, for an uncommitted line, the version of the file in HEAD that the line's path had there,
+	// as git gives it for a file that was renamed in the index. It is nil when git gives none, as for a
+	// file that is new.
+	Previous *BlamePrevious
 	// Path is the path the line had in its commit's version, which differs from the blamed path
 	// when the file was renamed or the line was copied from another file.
 	Path string
@@ -232,6 +236,12 @@ func (p *blameParser) addEntry(header blameHeader, keyValues []string, text stri
 	}
 	if !uncommitted {
 		line.CommitHash = header.hash
+	} else if previous, ok := fields["previous"]; ok {
+		version, err := parseBlamePrevious(previous)
+		if err != nil {
+			return err
+		}
+		line.Previous = &version
 	}
 	p.result.Lines = append(p.result.Lines, line)
 	return nil
@@ -436,4 +446,42 @@ func isBlameTimezone(s string) bool {
 // blameOutputError is the error for output of git blame that the parser can't read.
 func blameOutputError(problem string) error {
 	return errors.New("unexpected output from git blame: " + problem)
+}
+
+// CommitHasParent reports whether a commit's object names a parent. A root commit names none, while
+// the oldest commit of a shallow clone names one that is not there: git hides that parent from the
+// history, so the commit's own object is read instead.
+func (self *BlameCommands) CommitHasParent(hash string) (bool, error) {
+	cmdArgs := NewGitCmd("cat-file").
+		Arg("-p", hash).
+		Dir(self.repoPaths.worktreePath).
+		ToArgv()
+
+	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	if err != nil {
+		return false, err
+	}
+	// The header ends at the first empty line, and a parent is named in it.
+	header, _, _ := strings.Cut(output, "\n\n")
+	for _, line := range strings.Split(header, "\n") {
+		if strings.HasPrefix(line, "parent ") {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// ResolveCommit returns the full hash of the commit that a revision names, such as a commit's parent
+// ("hash^") or a stash ("stash@{0}"). A blame's version names its commit by the full hash.
+func (self *BlameCommands) ResolveCommit(rev string) (string, error) {
+	cmdArgs := NewGitCmd("rev-parse").
+		Arg("--verify", "--quiet", rev+"^{commit}").
+		Dir(self.repoPaths.worktreePath).
+		ToArgv()
+
+	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(output), nil
 }

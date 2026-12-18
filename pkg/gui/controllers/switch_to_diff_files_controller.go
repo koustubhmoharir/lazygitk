@@ -147,15 +147,15 @@ func (self *SwitchToDiffFilesController) enterListing(fullListing bool) error {
 
 	canRebase := self.canRebase(ref, refsRange)
 
-	commitFilesContext.ClearFilter()
-	commitFilesContext.ReInit(ref, refsRange)
-	// Fork: the listing mode is set after ReInit, which keeps the mode on refreshes.
-	commitFilesContext.SetFullListingMode(fullListing)
-	commitFilesContext.SetSelection(0)
-	commitFilesContext.SetCanRebase(canRebase)
-	commitFilesContext.SetParentContext(self.context)
-	commitFilesContext.SetWindowName(self.context.GetWindowName())
-	commitFilesContext.GetView().TitlePrefix = self.context.GetView().TitlePrefix
+	commitFilesContext.Enter(context.CommitFilesEntry{
+		Ref:         ref,
+		RefRange:    refsRange,
+		FullListing: fullListing,
+		CanRebase:   canRebase,
+		Parent:      self.context,
+		WindowName:  self.context.GetWindowName(),
+		TitlePrefix: self.context.GetView().TitlePrefix,
+	})
 
 	self.c.Refresh(types.RefreshOptions{
 		Scope: []types.RefreshableView{types.COMMIT_FILES},

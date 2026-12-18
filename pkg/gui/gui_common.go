@@ -181,6 +181,8 @@ func (self *guiCommon) MainViewPairs() types.MainViewPairs {
 	return types.MainViewPairs{
 		Normal:         self.gui.normalMainContextPair(),
 		MergeConflicts: self.gui.mergingMainContextPair(),
+		// Fork: the blame view, see fork_blame_pair.go.
+		Blame: self.gui.blamingMainContextPair(),
 	}
 }
 

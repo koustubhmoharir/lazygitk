@@ -274,7 +274,7 @@ func forkReplacedCommand(id string) bool {
 
 func forkCommandView(view string) bool {
 	switch view {
-	case "", "status", "files", "localBranches", "remotes", "remoteBranches", "tags", "commits", "subCommits", "reflogCommits", "commitFiles", "stash", "worktrees", "submodules", "main", "secondary", "mergeConflicts", "extras":
+	case "", "status", "files", "localBranches", "remotes", "remoteBranches", "tags", "commits", "subCommits", "reflogCommits", "commitFiles", "stash", "worktrees", "submodules", "main", "secondary", "mergeConflicts", "blame", "extras":
 		return true
 	}
 	return false
@@ -400,6 +400,9 @@ func forkPreferredInspector(view string) string {
 		return "remote.view-branches"
 	case "commitFiles":
 		return "navigation.open-history-file-diff"
+	// The blame's Enter opens the commit's files, as Commits' does.
+	case "blame":
+		return "navigation.open-diff-files"
 	case "submodules":
 		return "submodule.enter"
 	case "worktrees":

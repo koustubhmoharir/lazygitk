@@ -130,7 +130,7 @@ func TestParseBlame(t *testing.T) {
 			),
 			want: BlameResult{
 				Lines: []BlameLine{
-					{Uncommitted: true, Path: "f.txt", Number: 1, Text: "changed"},
+					{Uncommitted: true, Path: "f.txt", Number: 1, Text: "changed", Previous: &BlamePrevious{Hash: blameHashA, Path: "f.txt"}},
 					{Uncommitted: true, Path: "f.txt", Number: 2, Text: "changed too"},
 				},
 				Commits: noCommits,
@@ -564,7 +564,7 @@ func TestBlameUncommittedLinesOfWorkingFile(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, []BlameLine{
 		{CommitHash: committed, Path: "f.txt", Number: 1, Text: "one"},
-		{Uncommitted: true, Path: "f.txt", Number: 2, Text: "TWO"},
+		{Uncommitted: true, Path: "f.txt", Number: 2, Text: "TWO", Previous: &BlamePrevious{Hash: committed, Path: "f.txt"}},
 		{CommitHash: committed, Path: "f.txt", Number: 3, Text: "three"},
 	}, result.Lines)
 	assert.Len(t, result.Commits, 1)
@@ -583,7 +583,7 @@ func TestBlameTextIsTheIndexVersion(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, []BlameLine{
 		{CommitHash: committed, Path: "f.txt", Number: 1, Text: "one"},
-		{Uncommitted: true, Path: "f.txt", Number: 2, Text: "TWO"},
+		{Uncommitted: true, Path: "f.txt", Number: 2, Text: "TWO", Previous: &BlamePrevious{Hash: committed, Path: "f.txt"}},
 	}, result.Lines)
 }
 
@@ -697,4 +697,25 @@ func TestBlameShallowCloneMarksItsBoundary(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, []string{head, head}, blameHashes(result), "the first commit is not in the clone, so both lines are the clone's own")
 	assert.True(t, result.Commits[head].Boundary, "the oldest commit of a shallow clone has its parents missing")
+}
+
+func TestBlameResolveCommit(t *testing.T) {
+	root := blameRepo(t)
+	writeTestFile(t, filepath.Join(root, "f.txt"), []byte("one\n"), 0o644)
+	first := commitAs(t, root, "Ann", "first")
+	writeTestFile(t, filepath.Join(root, "f.txt"), []byte("two\n"), 0o644)
+	second := commitAs(t, root, "Ann", "second")
+	commands := blameTestCommands(t, root)
+
+	// A revision that names a parent, as the diffs of a commit give, resolves to that commit's full hash.
+	resolved, err := commands.ResolveCommit(second + "^")
+	assert.NoError(t, err)
+	assert.Equal(t, first, resolved)
+
+	resolved, err = commands.ResolveCommit(second)
+	assert.NoError(t, err)
+	assert.Equal(t, second, resolved)
+
+	_, err = commands.ResolveCommit("no-such-revision")
+	assert.Error(t, err)
 }

@@ -17,6 +17,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d - `` | 減小差異檢視中顯示變更周圍上下文的大小 | 減少差異檢視中變更周圍顯示的上下文量。<br><br>預設值可在設定檔中透過鍵 'git.diffContextSize' 更改。 |
 | `` t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
 | `` t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
+| `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | 揀選 (Cherry-pick) |  |
 | `` c c `` | Continue the operation in progress |  |
 | `` f `` | 擷取 | 同步遠端異動 |
@@ -68,6 +69,19 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <tab> `` | 下一個索引標籤 |  |
 | `` <backtab> `` | 上一個索引標籤 |  |
 
+## Blame
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` <enter> `` | Show the commit's changed files |  |
+| `` v b `` | Blame the version before this line's commit |  |
+| `` w v `` | Show in Commits |  |
+| `` y h `` | 複製縮略提交雜湊值到剪貼簿 |  |
+| `` y d `` | Copy the selected line |  |
+| `` e `` | Edit the working file at this line |  |
+| `` <esc> `` | 返回檔案面板 |  |
+| `` / `` | 搜尋 |  |
+
 ## 主面板（一般）
 
 | Key | Action | Info |
@@ -100,6 +114,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
+| `` v b `` | Blame the file |  |
 | `` / `` | 搜尋 |  |
 
 ## 主面板（合併）
@@ -273,6 +288,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t t t `` | 顯示檔案樹狀視圖 | 在平面佈局和樹佈局之間切換檔案檢視。平面佈局在單個列表中顯示所有檔案路徑，樹佈局按目錄分組檔案。<br><br>可以在設定檔中使用 'gui.showFileTree' 鍵更改預設設定。 |
 | `` t t c `` | 摺疊全部檔案 | 摺疊檔案樹中的全部目錄 |
 | `` t t e `` | 展開全部檔案 | 展開檔案樹中的全部目錄 |
+| `` v b `` | Blame the file |  |
 | `` <left> `` | Collapse directory or select parent |  |
 | `` <right> `` | Expand directory or select first child |  |
 | `` y n `` | Copy file name |  |
@@ -435,6 +451,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d s `` | Diff with staged version |  |
 | `` d c `` | Diff with commit… |  |
 | `` d m `` | Open merge tool |  |
+| `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
 | `` v m `` | Open merge tool |  |
@@ -477,6 +494,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
+| `` v b `` | Blame the file |  |
 | `` / `` | 搜尋 |  |
 
 ## 狀態

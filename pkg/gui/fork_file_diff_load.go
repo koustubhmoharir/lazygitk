@@ -1,7 +1,7 @@
 package gui
 
 import (
-	"strings"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -192,6 +192,5 @@ func hiddenStagedChanges(task *types.FileDiffTask, oldContent string, newContent
 // looksBinary reports whether content is binary the way git decides it: a NUL byte among its
 // first binaryDetectionSize bytes. It is the test fork_file_content.go applies to a file.
 func looksBinary(content string) bool {
-	head := content[:min(len(content), binaryDetectionSize)]
-	return strings.IndexByte(head, 0) >= 0
+	return utils.LooksBinary(content)
 }

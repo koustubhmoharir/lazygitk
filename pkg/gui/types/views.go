@@ -18,6 +18,8 @@ type Views struct {
 	Main           *gocui.View
 	Secondary      *gocui.View
 	MergeConflicts *gocui.View
+	// Fork: the blame view, in the main window (see fork_blame_pair.go).
+	Blame *gocui.View
 
 	Options           *gocui.View
 	Confirmation      *gocui.View

@@ -77,11 +77,8 @@ working file is edited there with `x`, `u u`, `u r`, Ctrl+S and F6. The matching
 and rows are in `pkg/gui/filediff`, whose `Matcher` is replaceable for a
 syntax-aware one later. See the user guide and merge guide.
 
-1. Blame view, its navigation, commit details and options. Reading git's blame
-   (`git_commands/fork_blame.go`) and drawing it (`pkg/gui/fork_blame_render.go`)
-   are written, but nothing calls them yet.
-2. Typing in the editor, with the live diff.
-3. List the other unusual and destructive operations that have easy keys, in
+1. Typing in the editor, with the live diff.
+2. List the other unusual and destructive operations that have easy keys, in
    every pane, and ask the user which to move before changing any.
 
 Afterwards, as separate work: a syntax-aware matcher for some languages
