@@ -60,6 +60,12 @@ func ForkPaletteFaint(lightBackground bool) string {
 	return lo.Ternary(lightBackground, "#bcc0cc", "#45475a")
 }
 
+// ForkPaletteRunBackground returns the palette's Surface0, a background faint enough to set the
+// alternate runs of a blame apart: Mocha's on a dark background and Latte's on a light one.
+func ForkPaletteRunBackground(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#ccd0da", "#313244")
+}
+
 // ForkDiffTints are the backgrounds of the removed and added lines of a diff: the whole
 // line, and the words that changed within it, which are a little stronger.
 type ForkDiffTints struct {
