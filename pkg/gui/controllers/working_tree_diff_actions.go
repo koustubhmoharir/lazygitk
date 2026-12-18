@@ -40,7 +40,7 @@ func (self *WorkingTreeDiffActions) PlainDiff(pane types.DiffPaneContext, paths 
 	// Fork: the built-in view shows a comparison, which the pane doesn't tell apart, so the copy
 	// is of the comparison the view shows (fork_working_file_diff.go).
 	cmdObj := self.c.Git().WorkingTree.WorktreeFileDiffCmdObj(node, git_commands.DiffModePlain, self.showsStagedSide(pane), paths)
-	if self.context().ShowsBuiltinDiff() {
+	if showsWorkingFileIn(self.c, pane) {
 		cmdObj = self.c.Git().WorkingTree.ComparisonDiffCmdObj(node, self.context().Comparison(), headIsUnborn(self.c), git_commands.DiffModePlain, paths)
 	}
 	// An error means there is no diff to be had, which for our purposes is the same as
@@ -50,14 +50,15 @@ func (self *WorkingTreeDiffActions) PlainDiff(pane types.DiffPaneContext, paths 
 }
 
 // builtinReadOnlyReason says why the selection can't be staged, unstaged or discarded while the
-// built-in view shows the selected file's comparison: that view is read-only for now. It names
-// the way out, which is the key that moves to another renderer. nil when it isn't the view.
-func (self *WorkingTreeDiffActions) builtinReadOnlyReason() *types.DisabledReason {
-	if !self.context().ShowsBuiltinDiff() {
+// built-in view shows the selected file's comparison. That view changes a side with x and saves
+// it with Ctrl+S, so the reason names those keys. nil when it isn't the view.
+func (self *WorkingTreeDiffActions) builtinReadOnlyReason(pane types.DiffPaneContext) *types.DisabledReason {
+	if !showsWorkingFileIn(self.c, pane) {
 		return nil
 	}
 	return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.WorkingBuiltinReadOnlyReason,
-		self.c.CommandKeyLabel("diff.renderer.next", ""))}
+		self.c.CommandKeyLabel("diff.working-file.take", ""),
+		self.c.CommandKeyLabel("diff.working-file.save", ""))}
 }
 
 // showsStagedSide reports whether the given main pane is the one showing the staged
@@ -92,6 +93,11 @@ func (self *WorkingTreeDiffActions) PrimaryAction(pane types.DiffPaneContext, fi
 // staged side, out of the index, which is where "discard this" means "I don't want it
 // staged".
 func (self *WorkingTreeDiffActions) DiscardSelection(pane types.DiffPaneContext, firstBufferLine int, lastBufferLine int) error {
+	// Fork: in a working file's built-in comparison, x takes the other side's lines instead, as an
+	// unsaved edit (fork_working_file_edit.go).
+	if showsWorkingFileIn(self.c, pane) {
+		return newWorkingFileEditor(self.c).takeLines(pane, firstBufferLine, lastBufferLine)
+	}
 	if self.c.UserConfig().Git.DiffContextSize == 0 {
 		return fmt.Errorf(self.c.Tr.Actions.NotEnoughContextToDiscard,
 			self.c.CommandKeyLabel("diff.context.increase", ""))
@@ -114,10 +120,16 @@ func (self *WorkingTreeDiffActions) DiscardSelection(pane types.DiffPaneContext,
 }
 
 // DiscardSelectionDisabledReason is nil, since a change of the working tree can always be
-// thrown away, and one in the index always taken back out of it; the built-in view of a
-// working file is the exception, as it is read-only (see builtinReadOnlyReason).
-func (self *WorkingTreeDiffActions) DiscardSelectionDisabledReason(types.DiffPaneContext) *types.DisabledReason {
-	return self.builtinReadOnlyReason()
+// thrown away, and one in the index always taken back out of it. The built-in view of a working
+// file is the exception: x takes lines there, which needs rows that can be edited.
+func (self *WorkingTreeDiffActions) DiscardSelectionDisabledReason(pane types.DiffPaneContext) *types.DisabledReason {
+	if !showsWorkingFileIn(self.c, pane) {
+		return nil
+	}
+	if newWorkingFileEditor(self.c).unavailableIn(pane) {
+		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
+	}
+	return nil
 }
 
 // EditHunk opens the git hunk holding the selection in an editor, as a patch against

@@ -136,6 +136,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Commit changes without pre-commit hook |  |
 | `` g e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | 검색 시작 |  |
 
 ## Stash
@@ -252,6 +256,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Commit changes without pre-commit hook |  |
 | `` g e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | 검색 시작 |  |
 
 ## 브랜치

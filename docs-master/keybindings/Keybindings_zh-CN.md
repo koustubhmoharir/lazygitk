@@ -399,6 +399,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | 退出回到侧边面板 |  |
 | `` g e n `` | 提交变更而无需预先提交钩子 |  |
 | `` g e c `` | 使用 Git 编辑器提交变更 |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | 开始搜索 |  |
 
 ## 正在合并
@@ -446,6 +450,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | 退出回到侧边面板 |  |
 | `` g e n `` | 提交变更而无需预先提交钩子 |  |
 | `` g e c `` | 使用 Git 编辑器提交变更 |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | 开始搜索 |  |
 
 ## 状态

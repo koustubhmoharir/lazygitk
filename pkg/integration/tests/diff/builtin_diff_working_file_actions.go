@@ -8,7 +8,7 @@ import (
 )
 
 var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The built-in view of a working file copies, edits and refreshes its lines in the comparison shown; staging, discarding and editing a hunk are out of reach there, and space does nothing",
+	Description:  "The built-in view of a working file copies and refreshes its lines in the comparison shown; staging and editing a hunk are out of reach there, and space does nothing",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
@@ -71,13 +71,11 @@ var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Select).
 			Content(Contains("unstaged fifteen"))
 
-		// Discarding and editing a hunk are out of reach, and say how to get out of it.
-		t.Views().Main().Press(config.Keybinding{"x"})
-		t.ExpectToast(Contains("The built-in view can't stage, unstage or discard yet; t d n switches to another renderer"))
+		// Staging and editing a hunk are out of reach, and the reason says what this view does instead.
 		// A crossed-out item keeps its menu open, and each Escape steps back one menu.
 		for _, path := range [][]string{{"g", "e", "h"}, {"g", "h", "s"}} {
 			pressPath(t.Views().Main(), path...)
-			t.ExpectToast(Contains("The built-in view can't stage, unstage or discard yet"))
+			t.ExpectToast(Contains("This view changes a side with"))
 			t.Views().Menu().PressEscape()
 			t.Views().Menu().PressEscape()
 			t.Views().Main().IsFocused()

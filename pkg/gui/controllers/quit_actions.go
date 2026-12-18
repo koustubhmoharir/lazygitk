@@ -20,6 +20,23 @@ func (self *QuitActions) QuitWithoutChangingDirectory() error {
 }
 
 func (self *QuitActions) quitAux() error {
+	// Fork: unsaved edits of a working file are asked about first. The quit goes on once they are
+	// dealt with, on the UI thread, where returning ErrQuit ends the program.
+	var err error
+	synchronous := true
+	self.c.Contexts().Files.GuardLeaving(func() {
+		if synchronous {
+			err = self.quitWithoutAsking()
+			return
+		}
+		self.c.OnUIThread(self.quitWithoutAsking)
+	})
+	synchronous = false
+	return err
+}
+
+// quitWithoutAsking quits, confirming first when the user's settings ask for it.
+func (self *QuitActions) quitWithoutAsking() error {
 	if self.c.State().GetUpdating() {
 		return self.confirmQuitDuringUpdate()
 	}

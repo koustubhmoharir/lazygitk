@@ -24,7 +24,11 @@ var forkCommandVariants = map[string][]forkCommandVariant{
 		{"patch.remove-selection", "remove-from-patch"},
 	},
 	"diff.discard-selection": {
-		{"diff.discard-worktree-selection", "discard"}, {"commit.discard-selection", "discard-from-commit"}, {"diff.unstage-selection", "unstage"},
+		{"diff.discard-worktree-selection", "discard"},
+		{"commit.discard-selection", "discard-from-commit"},
+		{"diff.unstage-selection", "unstage"},
+		// Fork: x takes lines in a working file's built-in comparison (fork_working_file_edit.go).
+		{"diff.working-file.take", "take"},
 	},
 }
 

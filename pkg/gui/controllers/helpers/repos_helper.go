@@ -331,14 +331,37 @@ func (self *ReposHelper) SwitchToParentRepo() error {
 	if self.switchRefusedBecauseBusy() {
 		return nil
 	}
-	return self.switchToLocation(self.c.State().GetRepoPathStack().Pop(), self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
+	return self.afterLeavingWorkingFile(func() error {
+		return self.switchToLocation(self.c.State().GetRepoPathStack().Pop(), self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
+	})
 }
 
 func (self *ReposHelper) DispatchSwitchTo(path string, errMsg string, contextKey types.ContextKey) error {
 	if self.switchRefusedBecauseBusy() {
 		return nil
 	}
-	return self.switchTo(path, errMsg, contextKey)
+	return self.afterLeavingWorkingFile(func() error {
+		return self.switchTo(path, errMsg, contextKey)
+	})
+}
+
+// afterLeavingWorkingFile runs a switch of repository once the unsaved edits of a working file are
+// dealt with. Nothing asked means it runs at once and its error is returned; when the user is asked,
+// it runs when they have answered, and its error is shown.
+func (self *ReposHelper) afterLeavingWorkingFile(switchTo func() error) error {
+	synchronous := true
+	var err error
+	self.c.Contexts().Files.GuardLeaving(func() {
+		if synchronous {
+			err = switchTo()
+			return
+		}
+		if switchErr := switchTo(); switchErr != nil {
+			self.c.ErrorToast(switchErr.Error())
+		}
+	})
+	synchronous = false
+	return err
 }
 
 // switchRefusedBecauseBusy reports (and shows a toast) whether a repo switch

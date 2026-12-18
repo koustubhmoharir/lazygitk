@@ -116,3 +116,21 @@ func (b *Buffer) Redo() (line int, ok bool) {
 	b.undo = append(b.undo, e)
 	return e.line(), true
 }
+
+// Discard drops the edits of the document, back to the content last loaded or saved, and the undo
+// and redo history with them.
+func (b *Buffer) Discard() {
+	b.doc = b.saved
+	b.undo = nil
+	b.redo = nil
+}
+
+// CanUndo reports whether there is a change to take back.
+func (b *Buffer) CanUndo() bool {
+	return len(b.undo) > 0
+}
+
+// CanRedo reports whether there is an undone change to make again.
+func (b *Buffer) CanRedo() bool {
+	return len(b.redo) > 0
+}

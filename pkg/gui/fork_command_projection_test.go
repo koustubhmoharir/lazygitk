@@ -26,7 +26,7 @@ func TestForkDefaultPathsDoNotOfferUnrelatedSameKeyActions(t *testing.T) {
 			continue
 		}
 		check := func(key gocui.Key) {
-			if !forkMouseKey(key) && key.Mod()&gocui.ModCtrl != 0 {
+			if !forkMouseKey(key) && key.Mod()&gocui.ModCtrl != 0 && !keymap.IsEditorControl(binding.CommandID) {
 				t.Errorf("%s in %s retains a core Ctrl default: %v", binding.CommandID, binding.ViewName, key)
 			}
 		}

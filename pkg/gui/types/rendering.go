@@ -172,6 +172,13 @@ func NewMainViewDiffTaskWithPrefix(cmd *exec.Cmd, prefix Prefix, mode git_comman
 // panel offers there, as opposed to a message, a commit log, or a diff that is part of
 // an explanation. A selection means the lines of the panel's diff, so it is only over
 // such a render that there is anything to point at.
+// ShowsWorkingFileComparison reports whether the render is a working file's comparison in the built-in
+// view, the one the editing keys act on.
+func ShowsWorkingFileComparison(task UpdateTask) bool {
+	fileDiff, ok := task.(*FileDiffTask)
+	return ok && fileDiff.Working
+}
+
 func ContentIsDiff(task UpdateTask) bool {
 	switch task := task.(type) {
 	case *RunCommandTask:

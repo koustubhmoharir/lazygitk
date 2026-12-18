@@ -49,7 +49,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("file.open worktree.open-editor commit.open-browser", "o")
 	add("app.refresh", "f5")
 	add("branch.delete-menu remote-branch.delete remote.delete tag.delete-menu stash.drop commit.drop submodule.delete worktree.remove-menu", "delete")
-	add("file.discard-menu commit.discard-file-changes diff.discard-worktree-selection commit.discard-selection", "x")
+	// Fork: x takes the other side's lines in a working file's built-in comparison (controllers/fork_working_file_edit.go).
+	add("file.discard-menu commit.discard-file-changes diff.discard-worktree-selection commit.discard-selection diff.working-file.take", "x")
 	add("commit.amend-head commit.amend-selected", "a")
 	add("branch.rebase-current-onto-selected branch.rebase-current-onto-selected-commit", "r")
 	add("branch.merge-selected-into-current", "m")
@@ -60,8 +61,13 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("commit.checkout-detached", "s d")
 	add("branch.place-at-selected-commit", "n b")
 	add("file.ignore-menu", "i")
-	add("branch.reflog-undo conflict.undo", "u u")
-	add("branch.reflog-redo", "u r")
+	// Fork: in a working file's built-in comparison, u u and u r undo and redo its unsaved edits, and
+	// never reach the reflog (controllers/fork_working_file_keys.go).
+	add("branch.reflog-undo conflict.undo diff.working-file.undo", "u u")
+	add("branch.reflog-redo diff.working-file.redo", "u r")
+	// Fork: Ctrl+S saves the side that is edited, and F6 switches the side in Staged and Working.
+	add("diff.working-file.save", "<c-s>")
+	add("diff.working-file.switch-side", "<f6>")
 	add("app.quit", "q")
 	add("app.command-palette", "?")
 	add("search.open commit.search", "/")
@@ -246,6 +252,16 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	}
 
 	return paths, ranks
+}
+
+// editorControls are the commands whose default keys are the controls of an editor, which may use
+// a Ctrl key (see Design.md): Ctrl+S saves the side that a working file's built-in view edits.
+var editorControls = map[string]bool{"diff.working-file.save": true}
+
+// IsEditorControl reports whether a command is a control of an editor, which the no-Ctrl rule for
+// core actions does not cover.
+func IsEditorControl(commandID string) bool {
+	return editorControls[commandID]
 }
 
 // DefaultPaths returns cloned default normal-command paths for a known ID.

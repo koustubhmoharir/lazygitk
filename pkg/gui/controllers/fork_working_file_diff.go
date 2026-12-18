@@ -5,9 +5,12 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/i18n"
+	"github.com/jesseduffield/lazygit/pkg/tasks"
 )
 
 // Fork: the built-in view shows a working file as one of three comparisons, named by the tabs of
@@ -19,23 +22,65 @@ import (
 // renderBuiltinWorkingDiff renders the selected working file in the built-in view, and reports
 // whether it did. It reports false for anything else, which the other renderers keep.
 func (self *FilesController) renderBuiltinWorkingDiff(node *filetree.FileNode) bool {
-	if !self.context().ShowsBuiltinDiff() {
+	return renderWorkingFileComparison(self.c, node)
+}
+
+// renderWorkingFileComparison draws the comparison of the selected file in the built-in view, from
+// the file's editing session. It reports false when the built-in view doesn't show the selected file,
+// which other content keeps. Other content would replace the edits, so it is asked about first; the
+// node may be nil, when nothing is selected in Files.
+func renderWorkingFileComparison(c *ControllerCommon, node *filetree.FileNode) bool {
+	files := c.Contexts().Files
+	if node == nil || !files.ShowsBuiltinDiff() {
+		if session := files.EditSession(); session != nil && session.AnyModified() {
+			files.GuardLeaving(func() { files.HandleRenderToMain() })
+			return true
+		}
 		return false
 	}
+	session := files.EditSession()
+	if session == nil || session.Path() != node.File.Path || session.Comparison() != files.Comparison() {
+		if session != nil && session.AnyModified() {
+			files.GuardLeaving(func() { renderWorkingFileComparison(c, node) })
+			return true
+		}
+		session = filediff.NewEditSession(node.File.Path, files.Comparison())
+		files.SetEditSession(session)
+	}
+	drawWorkingFile(c, session, node.File, pathsForDiffOf(c, node), nil, nil)
+	return true
+}
 
-	comparison := self.context().Comparison()
-	headUnborn := headIsUnborn(self.c)
-	oldSide, newSide, staged := workingFileSides(node.File, comparison, headUnborn)
-	tr := self.c.Tr
+// viewPlace is where the main view was, put back over a redraw of the same content.
+type viewPlace struct {
+	origin, cursor int
+}
 
-	options := builtinDiffOptions(self.c)
+// drawWorkingFile draws the comparison of a working file in the main view, from the session: the rows
+// come from the session's edits, where a side has any, and from what the render reads of the others.
+// The session takes what the render read, and the rows it drew, when the rows are on screen (see
+// showWorkingFile). done, when set, is called then, so that the keys that changed the rows can wait
+// for them; place, when set, puts the view back where it was.
+func drawWorkingFile(c *ControllerCommon, session *filediff.EditSession, file *models.File, paths []string, done func(), place *viewPlace) {
+	tr := c.Tr
+	comparison := session.Comparison()
+	headUnborn := headIsUnborn(c)
+	oldSide, newSide, staged := workingFileSides(file, comparison, headUnborn)
+
+	options := builtinDiffOptions(c)
 	oldName, newName := comparisonSideNames(tr, comparison)
 	options.NoChangesNote = fmt.Sprintf(tr.WorkingComparisonNoChanges, oldName, newName)
 	if staged != nil {
 		options.HiddenStagedNote = fmt.Sprintf(tr.WorkingComparisonHiddenStaged, comparisonLabel(tr, git_commands.ComparisonCommittedStaged))
 	}
+	options.Subtitle = newWorkingFileEditor(c).subtitle(session, options.Subtitle)
 
-	cmdObj := self.c.Git().WorkingTree.ComparisonDiffCmdObj(node.File, comparison, headUnborn, git_commands.DiffModeRaw, self.pathsForDiff(node))
+	cmdObj := c.Git().WorkingTree.ComparisonDiffCmdObj(file, comparison, headUnborn, git_commands.DiffModeRaw, paths)
+	matcher := filediff.LineMatcher{IgnoreWhitespace: options.IgnoreWhitespace}
+	version := session.Version()
+	// What the render read is set on the UI thread, before the rows are drawn (the render reads them
+	// before it writes any line), and is taken into the session at the paint that shows the rows.
+	var load *types.FileDiffLoad
 	task := &types.FileDiffTask{
 		Key: fmt.Sprintf("working\x00%d\x00%s\x00%s\x00%d\x00%t",
 			comparison, oldSide.Key(), newSide.Key(), options.Context, options.IgnoreWhitespace),
@@ -43,22 +88,127 @@ func (self *FilesController) renderBuiltinWorkingDiff(node *filetree.FileNode) b
 		Old:      oldSide,
 		New:      newSide,
 		Staged:   staged,
-		Reader:   newFileSideReader(self.c),
+		Reader:   newFileSideReader(c),
 		Fallback: cmdObj.GetCmd(),
 		Options:  options,
+		Working:  true,
 		Tabs:     comparisonTabs(tr),
 		TabIndex: int(comparison),
+		Edits:    editedSides(session),
+		Loaded: func(read types.FileDiffLoad) {
+			c.OnUIThreadBackground(func() error {
+				load = &read
+				return nil
+			})
+		},
 	}
 
-	self.c.RenderToMainViews(types.RefreshMainOpts{
-		Pair: self.c.MainViewPairs().Normal,
+	view := c.MainViewPairs().Normal.Main.GetView()
+	manager := c.GetOrCreateViewBufferManagerForView(view)
+	// The hook is for this render's key only: when the render ends without its paint, the hook is
+	// dropped, which adopts nothing and only releases the wait.
+	release := func() {
+		if done != nil {
+			done()
+		}
+	}
+	manager.AddPaintHookForNextTask(task.Key, func() {
+		showWorkingFile(c, session, version, matcher, load)
+		release()
+	}, release)
+	if place != nil && !manager.HasRestoreForNextTask() {
+		manager.SetRestoreForNextTask(placeRestore(view, *place))
+	}
+
+	c.RenderToMainViews(types.RefreshMainOpts{
+		Pair: c.MainViewPairs().Normal,
 		Main: &types.ViewUpdateOpts{
 			Title:    comparisonLabel(tr, comparison),
 			SubTitle: options.Subtitle,
 			Task:     task,
 		},
 	})
-	return true
+}
+
+// placeRestore puts the main view back where it was once the same content is drawn again. It waits
+// for the lines that reach that place, as a render restore does.
+func placeRestore(view *gocui.View, place viewPlace) *tasks.RenderRestore {
+	height := view.InnerHeight()
+	return &tasks.RenderRestore{
+		FirstPaintReady: func() bool {
+			return view.OffscreenLineCount() >= place.origin+height
+		},
+		Apply: func(swapIn func()) {
+			swapIn()
+			view.SetOrigin(view.OriginX(), place.origin)
+			view.SetCursor(0, place.cursor)
+		},
+	}
+}
+
+// showWorkingFile shows the rows of a render of the session, on the UI thread at the paint that
+// reveals them. The session takes what was read only when the rows were drawn from the edits it
+// holds; a render of older edits leaves it alone, since the render of the newer edits follows it.
+func showWorkingFile(c *ControllerCommon, session *filediff.EditSession, version uint64, matcher filediff.LineMatcher, load *types.FileDiffLoad) {
+	if c.Contexts().Files.EditSession() != session {
+		return
+	}
+	switch {
+	case load == nil:
+		session.HideRows()
+	case load.Fallback:
+		session.ShowUnavailable(version)
+	default:
+		session.Show(version, readingOfLoad(session, *load), matcher)
+	}
+}
+
+// pathsForDiffOf returns the pathspec of a node's diff, as the Files panel makes it.
+func pathsForDiffOf(c *ControllerCommon, node *filetree.FileNode) []string {
+	files := c.Contexts().Files
+	return diffPathsForNode(node.Raw(), files.GetRoot().Raw(), c.Model().Files, files.IsFiltering())
+}
+
+// editedSides returns the sides that have edits, as the render draws them in place of the file.
+func editedSides(session *filediff.EditSession) [2]*filediff.Document {
+	var edits [2]*filediff.Document
+	for _, side := range []filediff.Side{filediff.SideOld, filediff.SideNew} {
+		if session.Modified(side) {
+			doc := session.Document(side)
+			edits[side] = &doc
+		}
+	}
+	return edits
+}
+
+// readingOfLoad maps what a render read of the two sides onto the session's index and working
+// states. The index is the side that is the index's version, and the working file the other.
+func readingOfLoad(session *filediff.EditSession, load types.FileDiffLoad) filediff.Reading {
+	reading := filediff.Reading{Old: load.Old.Doc, New: load.New.Doc}
+	for _, side := range []filediff.Side{filediff.SideOld, filediff.SideNew} {
+		file := load.Old
+		if side == filediff.SideNew {
+			file = load.New
+		}
+		if file.Stat.Exists {
+			reading.Modes[side] = file.Stat.Mode
+		}
+		if session.IsIndexSide(side) {
+			reading.Index = indexEntryOf(session.Path(), file.Stat)
+		}
+		if session.IsWorkingSide(side) {
+			reading.Working = git_commands.SideContent{Exists: file.Stat.Exists, Text: file.Text}
+		}
+	}
+	return reading
+}
+
+// indexEntryOf returns the index's entry that a stat describes, or the zero entry when there is none.
+func indexEntryOf(path string, stat types.FileStat) git_commands.TreeEntry {
+	if !stat.Exists {
+		return git_commands.TreeEntry{}
+	}
+	return git_commands.TreeEntry{Path: path, Mode: stat.Mode, Type: "blob", Object: stat.Object, Size: stat.Size}
 }
 
 // workingFileSides returns the two versions the comparison compares, and the index's version when

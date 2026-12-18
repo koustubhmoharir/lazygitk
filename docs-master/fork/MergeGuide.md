@@ -1069,9 +1069,38 @@ unreachable` marker that names its replacement. Do not reconnect them.
   (`fork_working_file_tabs.go`, `fork_working_file_keys.go`).
 - `controllers/working_tree_diff_actions.go`: upstream tells the staged side from
   the pane, which is wrong for a comparison. `PlainDiff` therefore asks for the
-  comparison shown, and the actions that write are disabled over it
-  (`builtinReadOnlyReason`, and `stagingDisabledReason` in
-  `main_view_controller.go`). A new upstream action on this diff needs the same.
+  comparison shown. Over it, `x` takes the other side's lines
+  (`DiscardSelection` hands to `fork_working_file_edit.go`), and the actions that
+  stage or discard are disabled (`builtinReadOnlyReason`, and
+  `stagingDisabledReason` in `main_view_controller.go`). A new upstream action on
+  this diff needs the same.
+- The editing of a working file (fork code): `filediff/edit_session.go` is the
+  session, with no GUI dependency, and `filediff/take.go` is the take.
+  `filediff/buffer.go` holds the undo history of a side. The session lives in
+  `WorkingTreeContext` (`context/fork_working_file.go`) and is changed on the UI
+  thread only. The render takes an immutable snapshot of the edited documents
+  (`FileDiffTask.Edits`) and reports the reading it made through
+  `FileDiffTask.Loaded`. The session takes that reading when the rows appear
+  (`showWorkingFile` in `controllers/fork_working_file_diff.go`), through a paint
+  hook in `pkg/tasks/tasks.go` (`AddPaintHookForNextTask`, addition), so that a
+  key never acts on rows that the session doesn't hold. `DropRestoreForNextTask`
+  also drops the hooks, and `clearMainView` calls it: a key waiting for its rows
+  blocks the input, so whatever replaces a render must release it. The keys, saving, the questions and
+  the leave guard are in `controllers/fork_working_file_edit.go`, with the key
+  bindings in `fork_working_file_keys.go`.
+- Integration points in upstream files, each one line or a call: `main_view_controller.go`
+  `GetKeybindings` (appends the editing keys), `GetOnFocusLost` (asks before the
+  view is left), `global_controller.go` (the renderer cycles wait for the guard),
+  `files_controller.go` (the guard is set on the Files context), `quit_actions.go`
+  (quit waits for the answers), `helpers/repos_helper.go` (switching repository
+  waits for them), `fork_command_projection.go` (the `take` variant of
+  `diff.discard-selection`) and `diff_command_identity.go`.
+- Ctrl+S is bound to `diff.working-file.save` and F6 to
+  `diff.working-file.switch-side` in `keymap/default_paths.go`. Before this work
+  Ctrl+S opened the global filter menu (`filter.options-menu`) in every view,
+  the main view too, and F6 was bound to nothing. The editing keys decline
+  outside the view of a working file, so those meanings stay. Ctrl+S is the one
+  Ctrl default allowed, as an editor control, in `keymap.IsEditorControl`.
 - `types/common.go` `DisabledReason.SilentAsSingleKey` (addition): a press of the
   command's single key does nothing, while menus still say why it is off
   (`fork_prefix_menu.go`). Space uses it over a working file's comparison.

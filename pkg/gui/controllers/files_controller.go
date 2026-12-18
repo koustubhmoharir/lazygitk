@@ -31,6 +31,8 @@ var _ types.IController = &FilesController{}
 func NewFilesController(
 	c *ControllerCommon,
 ) *FilesController {
+	// Fork: leaving the editing of a working file asks about its unsaved edits (fork_working_file_edit.go).
+	c.Contexts().Files.SetLeaveGuard(newWorkingFileLeave(c).guard)
 	return &FilesController{
 		c: c,
 		ListControllerTrait: NewListControllerTrait(
@@ -320,6 +322,11 @@ func (self *FilesController) GetOnRenderToMain() func() {
 			node := self.context().GetSelected()
 
 			if node == nil {
+				// Fork: with nothing selected, unsaved edits of a working file are asked about before the
+				// main view is replaced (fork_working_file_diff.go).
+				if renderWorkingFileComparison(self.c, nil) {
+					return
+				}
 				self.renderToMainWithTask(types.NewRenderStringTask(self.c.Tr.NoChangedFiles))
 				return
 			}

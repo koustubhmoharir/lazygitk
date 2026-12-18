@@ -110,6 +110,11 @@ type ViewBufferManager struct {
 	// taskIDMutex, like the task key.
 	restoreForNextTask *RenderRestore
 
+	// Hooks to run on the UI thread at the first paint of the command task of their render, just
+	// before the content is swapped in (see AddPaintHookForNextTask). Unlike the restore, they are not
+	// replaced by a later one. Guarded by taskIDMutex, like the restore.
+	paintHooksForNextTask []paintHook
+
 	// When set, the next command task leaves the view's scroll position alone even
 	// though it renders a different command's output, that output being the same
 	// content laid out differently (see SetKeepScrollPositionForNextTask). The task
@@ -253,6 +258,59 @@ func (self *ViewBufferManager) SetRestoreForNextTask(restore *RenderRestore) {
 	self.restoreForNextTask = restore
 }
 
+// paintHook is a hook added with AddPaintHookForNextTask: paint runs at the first paint of the
+// command task whose key is key, and drop runs instead when that paint never comes.
+type paintHook struct {
+	key   string
+	paint func()
+	drop  func()
+}
+
+// AddPaintHookForNextTask arranges for paint to run on the UI thread at the first paint of the
+// command task with the given key, before the restore or the swap-in of the new content. The hooks
+// run in the order they were added, once each. A hook outlives a task with the same key that is
+// replaced before it paints, since the replacement renders the same content.
+//
+// The hook is dropped instead, and drop runs in its place, when the render ends without that paint:
+// a message takes the view (see DropRestoreForNextTask), the view is cleared, or the first paint is
+// that of a render with another key. A caller that waits for the paint uses drop to stop waiting.
+func (self *ViewBufferManager) AddPaintHookForNextTask(key string, paint func(), drop func()) {
+	self.taskIDMutex.Lock()
+	defer self.taskIDMutex.Unlock()
+
+	self.paintHooksForNextTask = append(self.paintHooksForNextTask, paintHook{key: key, paint: paint, drop: drop})
+}
+
+// takePaintHooks, called at a first paint, returns the paint functions of the hooks for the task
+// that is painting, and the drop functions of the hooks for any other render, and forgets them all.
+func (self *ViewBufferManager) takePaintHooks() (paints []func(), drops []func()) {
+	self.taskIDMutex.Lock()
+	defer self.taskIDMutex.Unlock()
+
+	for _, hook := range self.paintHooksForNextTask {
+		if hook.key == self.taskKey {
+			paints = append(paints, hook.paint)
+		} else {
+			drops = append(drops, hook.drop)
+		}
+	}
+	self.paintHooksForNextTask = nil
+	return paints, drops
+}
+
+// dropPaintHooks forgets every hook, and returns their drop functions for the caller to run.
+func (self *ViewBufferManager) dropPaintHooks() []func() {
+	self.taskIDMutex.Lock()
+	defer self.taskIDMutex.Unlock()
+
+	drops := make([]func(), 0, len(self.paintHooksForNextTask))
+	for _, hook := range self.paintHooksForNextTask {
+		drops = append(drops, hook.drop)
+	}
+	self.paintHooksForNextTask = nil
+	return drops
+}
+
 // HasRestoreForNextTask reports whether the next command task already has a position
 // waiting to be put back, for a caller that would otherwise install one of its own
 // over it.
@@ -300,19 +358,24 @@ func (self *ViewBufferManager) clearRestore(restore *RenderRestore) {
 	}
 }
 
-// DropRestoreForNextTask gives up a restore that has no render to ride, because the
-// view is being given something other than a re-render of the content it was
-// remembered from — a message where a diff was. Without this the restore would sit
-// there and claim some later render of that view, putting the user somewhere they
-// haven't been for a while.
+// DropRestoreForNextTask gives up what is waiting for the next command task to paint, because
+// the view is being given something other than a re-render of the content it was waiting to
+// show: a message where a diff was, or nothing at all. A restore that would otherwise sit there
+// claiming some later render, putting the user somewhere they haven't been for a while, is
+// resolved. Paint hooks are dropped, which releases what waits for their paint, and no hook
+// adopts anything. Call it wherever the view is given content that is not a command's output.
 func (self *ViewBufferManager) DropRestoreForNextTask() {
 	self.taskIDMutex.Lock()
 	restore := self.restoreForNextTask
 	self.restoreForNextTask = nil
 	self.taskIDMutex.Unlock()
 
+	drops := self.dropPaintHooks()
 	if restore != nil {
 		restore.resolved()
+	}
+	for _, drop := range drops {
+		drop()
 	}
 }
 
@@ -664,6 +727,13 @@ func (self *ViewBufferManager) NewCmdTask(start func() (Cmd, io.Reader), prefix 
 					return
 				}
 				painted = true
+				paints, drops := self.takePaintHooks()
+				for _, drop := range drops {
+					drop()
+				}
+				for _, paint := range paints {
+					paint()
+				}
 				// Content the view hasn't seen is shown from the top, and this is where
 				// the view goes there — before the restore below, which decides where to
 				// put the view from where it is. The position the paint settles on is the

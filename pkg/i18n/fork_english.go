@@ -474,6 +474,29 @@ type ForkTranslationSet struct {
 	WorkingBuiltinReadOnlyReason          string
 	NextWorkingComparison                 string
 	NoWorkingComparisonReason             string
+	WorkingEditUnavailable                string
+	WorkingNothingToSave                  string
+	WorkingNothingToUndo                  string
+	WorkingNothingToRedo                  string
+	TakeWorkingLines                      string
+	SaveWorkingSide                       string
+	UndoWorkingEdit                       string
+	RedoWorkingEdit                       string
+	SwitchWorkingSide                     string
+	WorkingEditingSide                    string
+	WorkingUnsavedSides                   string
+	WorkingSaveDeletesFile                string
+	WorkingSaveRemovesFromIndex           string
+	WorkingUnsavedTitle                   string
+	WorkingUnsavedPrompt                  string
+	WorkingUnsavedSave                    string
+	WorkingUnsavedDiscard                 string
+	WorkingUnsavedCancel                  string
+	WorkingChangedTitle                   string
+	WorkingChangedPrompt                  string
+	WorkingChangedOverwrite               string
+	WorkingChangedReload                  string
+	WorkingChangedCancel                  string
 }
 
 // forkIntroPopupMessage is the fork's first-run popup. It only says that this is
@@ -948,9 +971,32 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorkingComparisonLabel:                "%s ↔ %s",
 		WorkingComparisonNoChanges:            "No changes between %s and %s",
 		WorkingComparisonHiddenStaged:         "staged changes undone in the working file are hidden; %s shows them",
-		WorkingBuiltinReadOnlyReason:          "The built-in view can't stage, unstage or discard yet; %s switches to another renderer",
+		WorkingBuiltinReadOnlyReason:          "This view changes a side with %s and saves it with %s; it doesn't stage or edit hunks",
 		NextWorkingComparison:                 "Next comparison of the file",
 		NoWorkingComparisonReason:             "Comparisons of a file are shown by the built-in view",
+		WorkingEditUnavailable:                "Git's diff of this file can't be edited; the built-in view shows it only for text files",
+		WorkingNothingToSave:                  "Nothing to save: the %s side has no unsaved changes",
+		WorkingNothingToUndo:                  "Nothing to undo in the %s side",
+		WorkingNothingToRedo:                  "Nothing to redo in the %s side",
+		TakeWorkingLines:                      "Take the other side's lines",
+		SaveWorkingSide:                       "Save the side",
+		UndoWorkingEdit:                       "Undo edit",
+		RedoWorkingEdit:                       "Redo edit",
+		SwitchWorkingSide:                     "Switch the side that is edited",
+		WorkingEditingSide:                    "editing %s",
+		WorkingUnsavedSides:                   "unsaved: %s",
+		WorkingSaveDeletesFile:                "saving deletes the file from disk",
+		WorkingSaveRemovesFromIndex:           "saving takes the file out of the index",
+		WorkingUnsavedTitle:                   "Unsaved changes to %s",
+		WorkingUnsavedPrompt:                  "The %s side has changes that are not saved. Save them, discard them, or keep editing?",
+		WorkingUnsavedSave:                    "Save",
+		WorkingUnsavedDiscard:                 "Discard",
+		WorkingUnsavedCancel:                  "Cancel, and keep editing",
+		WorkingChangedTitle:                   "The %s side changed since it was loaded",
+		WorkingChangedPrompt:                  "Saving would overwrite that change. Overwrite it, reload the side and lose your edits, or cancel and keep editing?",
+		WorkingChangedOverwrite:               "Overwrite the other change",
+		WorkingChangedReload:                  "Reload it and lose my edits",
+		WorkingChangedCancel:                  "Cancel, and keep editing",
 	}
 	set.MustExitFilterModePrompt = "Command not available while the commit log is filtered. Exit filter mode?"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"

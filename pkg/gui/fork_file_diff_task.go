@@ -40,6 +40,11 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 		if err != nil {
 			return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(err.Error() + "\n")
 		}
+		// The callback hands what was read to the UI thread before anything is drawn, so that
+		// the view keeps the documents its rows come from (see fork_working_file_edit.go).
+		if task.Loaded != nil {
+			task.Loaded(sides.load())
+		}
 		if sides.fallback {
 			if sides.tooLarge {
 				gui.setSubtitleIfCurrent(spec, task.Options.LargeSubtitle)

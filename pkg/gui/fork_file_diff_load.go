@@ -19,6 +19,8 @@ import (
 // instead.
 type fileDiffSides struct {
 	old, new string
+	// oldStat and newStat are the sides' stats, as the render found them.
+	oldStat, newStat types.FileStat
 	// fallback says that the view can't show the file, so git's own diff is shown.
 	fallback bool
 	// tooLarge says that the fallback is because a side is over maxHighlightedFileSize.
@@ -27,13 +29,14 @@ type fileDiffSides struct {
 	hiddenStaged bool
 }
 
-// loadFileDiffSides reads the two sides of the task's file.
+// loadFileDiffSides reads the two sides of the task's file. A side that is edited is not read: its
+// text is the edit, and its stat is that of the file on disk, which only its mode is taken from.
 func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
-	oldStat, err := task.Reader.Stat(task.Old)
+	oldStat, err := statFileDiffSide(task, task.Old, task.Edits[filediff.SideOld])
 	if err != nil {
 		return fileDiffSides{}, err
 	}
-	newStat, err := task.Reader.Stat(task.New)
+	newStat, err := statFileDiffSide(task, task.New, task.Edits[filediff.SideNew])
 	if err != nil {
 		return fileDiffSides{}, err
 	}
@@ -50,11 +53,11 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 		return fileDiffSides{fallback: true}, err
 	}
 
-	oldContent, err := readSide(task.Reader, task.Old, oldStat)
+	oldContent, err := readFileDiffSide(task, task.Old, oldStat, task.Edits[filediff.SideOld])
 	if err != nil {
 		return fileDiffSides{}, err
 	}
-	newContent, err := readSide(task.Reader, task.New, newStat)
+	newContent, err := readFileDiffSide(task, task.New, newStat, task.Edits[filediff.SideNew])
 	if err != nil {
 		return fileDiffSides{}, err
 	}
@@ -62,12 +65,14 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 		return fileDiffSides{fallback: true}, nil
 	}
 
-	// Equal contents have no rows, so a change of mode or name is shown as git says it.
-	if oldContent == newContent && (oldStat.Mode != newStat.Mode || task.Old.Path != task.New.Path) {
+	// Equal contents have no rows, so a change of mode or name is shown as git says it. An edited side
+	// has no such change to show: its rows say what is equal, and an edit can be undone from them.
+	edited := task.Edits[filediff.SideOld] != nil || task.Edits[filediff.SideNew] != nil
+	if !edited && oldContent == newContent && (oldStat.Mode != newStat.Mode || task.Old.Path != task.New.Path) {
 		return fileDiffSides{fallback: true}, nil
 	}
 
-	sides := fileDiffSides{old: oldContent, new: newContent}
+	sides := fileDiffSides{old: oldContent, new: newContent, oldStat: oldStat, newStat: newStat}
 	if task.Staged != nil {
 		sides.hiddenStaged, err = hiddenStagedChanges(task, oldContent, newContent)
 		if err != nil {
@@ -75,6 +80,55 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 		}
 	}
 	return sides, nil
+}
+
+// statFileDiffSide returns the stat of a side. An edited side has the edit's existence and size. Its
+// mode is the file's on disk, or a regular file's when there is no file there yet; a side that the
+// edit leaves absent has no mode.
+func statFileDiffSide(task *types.FileDiffTask, side types.FileRevision, edit *filediff.Document) (types.FileStat, error) {
+	stat, err := task.Reader.Stat(side)
+	if err != nil || edit == nil {
+		return stat, err
+	}
+	switch {
+	case !edit.Exists:
+		stat.Mode = ""
+	case !stat.Exists:
+		stat.Mode = "100644"
+	}
+	stat.Exists = edit.Exists
+	stat.Size = int64(len(edit.Content()))
+	stat.Object = ""
+	return stat, nil
+}
+
+// readFileDiffSide returns the text of a side, which the stat says is a regular file, or "" for a
+// side that has no file. An edited side's text is its edit.
+func readFileDiffSide(task *types.FileDiffTask, side types.FileRevision, stat types.FileStat, edit *filediff.Document) (string, error) {
+	if edit != nil {
+		if !edit.Exists {
+			return "", nil
+		}
+		return edit.Content(), nil
+	}
+	return readSide(task.Reader, side, stat)
+}
+
+// load returns what the render read of the sides, for the view to keep (see types.FileDiffLoad).
+func (s fileDiffSides) load() types.FileDiffLoad {
+	return types.FileDiffLoad{
+		Fallback: s.fallback,
+		Old:      fileLoad(s.old, s.oldStat),
+		New:      fileLoad(s.new, s.newStat),
+	}
+}
+
+func fileLoad(text string, stat types.FileStat) types.FileLoad {
+	load := types.FileLoad{Stat: stat, Text: text}
+	if stat.Exists {
+		load.Doc = filediff.NewDocument(text)
+	}
+	return load
 }
 
 // hasFilter reports whether git applies a filter to the file's path, in either of its sides, when

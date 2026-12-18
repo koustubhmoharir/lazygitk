@@ -149,6 +149,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Zatwierdź zmiany bez hooka pre-commit |  |
 | `` g e c `` | Zatwierdź zmiany używając edytora git |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | Szukaj w bieżącym widoku po tekście |  |
 
 ## Drzewa pracy
@@ -283,6 +287,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Zatwierdź zmiany bez hooka pre-commit |  |
 | `` g e c `` | Zatwierdź zmiany używając edytora git |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | Szukaj w bieżącym widoku po tekście |  |
 
 ## Panel główny (scalanie)

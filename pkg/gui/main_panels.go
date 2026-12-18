@@ -85,6 +85,9 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 		// Fork: whether the rows of this render can be placed in their files is recorded
 		// per pane, as the content is (see DiffLineHelper.PaneRowsCanBePlaced).
 		mainContext.SetRowsCanBePlaced(types.ShowsPlaceableRows(opts.Task))
+		// Fork: the editing keys of a working file act on the pane only while it shows one (see
+		// showsWorkingFileIn in controllers/fork_working_file_edit.go).
+		mainContext.SetShowsWorkingFileComparison(types.ShowsWorkingFileComparison(opts.Task))
 		// A diff is wrapped as the user asks; anything else a main pane shows is prose
 		// or a log, and reads as badly cut off at the edge of the pane as it would
 		// anywhere else.
@@ -384,12 +387,16 @@ func (gui *Gui) clampDiffSelectionToContent(view *gocui.View) {
 // where it belongs has to hear that it never will be.
 func (gui *Gui) clearMainView(mainContext types.Context) {
 	view := mainContext.GetView()
+	// Fork: nothing is going to paint what was waiting for the view, so it is dropped (see
+	// DropRestoreForNextTask).
+	gui.getManager(view).DropRestoreForNextTask()
 	view.Clear()
 	view.SetOrigin(0, 0)
 	mainContext.SetHasSelectableContent(false)
 	if pane := gui.mainContextForView(view); pane != nil {
 		pane.SetContentIsDiff(false)
 		pane.SetRowsCanBePlaced(false)
+		pane.SetShowsWorkingFileComparison(false)
 	}
 	// Fork: nothing is shown in the view, so it has no tabs (fork_working_file_tabs.go).
 	setTabsOfTask(view, nil)

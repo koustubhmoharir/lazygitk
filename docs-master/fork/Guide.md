@@ -128,6 +128,10 @@ of a stash entry:
 | `g p v` | Open the pull request at this line |
 | `t n d` | Switch between the staged and unstaged diff; in the built-in view of a working file, the next comparison |
 | Tab, Shift+Tab | Next, previous comparison, in the built-in view of a working file |
+| `x` | In the built-in view of a working file, take the other side's lines (see below) |
+| `u u`, `u r` | In the built-in view of a working file, undo, redo the unsaved edits of the side being edited |
+| Ctrl+S | In the built-in view of a working file, save the side being edited |
+| F6 | In the built-in view of a working file in Staged ↔ Working, switch the side being edited |
 | `t h s`, `t h r` | Line or hunk selection; sticky range selection |
 | `t n j` | Jump to a file in the diff |
 | `y d` | Copy the selected lines |
@@ -148,14 +152,37 @@ choice stays from file to file.
 - A comparison without changes says so; it never switches by itself.
 - A change that you staged and then undid in the file is not visible in
   Committed ↔ Working. The subtitle says so, and names Committed ↔ Staged.
-- The view of a working file is read-only for now: Space does nothing, and the
-  commands that stage, unstage, discard or edit a hunk are crossed out. `t d n`
-  switches to a renderer where they work. Space in Files stages the whole file
-  as always.
+- Space does nothing in the view of a working file, and the commands that stage,
+  unstage or edit a hunk are crossed out with the reason: this view changes a
+  side with `x` and saves it with Ctrl+S. `t d n` switches to a renderer where
+  they work. Space in Files stages the whole file as always.
 - Git's own diff of the same comparison is shown for a binary file, a file over
   1 MiB, a symlink, a file with a Git filter such as Git LFS, and a file of which
-  only the name or mode changed.
+  only the name or mode changed. It can't be edited.
 - Folders, submodules and conflicted files keep the other renderers.
+
+#### Editing a working file in the built-in view
+
+- `x` takes the other side's content for the selected rows (a line, a range or
+  a hunk) as an unsaved edit to the side being edited. That side is the working
+  file in Committed ↔ Working, the staged version in Committed ↔ Staged, and in
+  Staged ↔ Working the working file until F6 switches to the staged version.
+  Nothing reaches the file or the index until Ctrl+S saves the side.
+- `u u` undoes the last edit of that side, and `u r` redoes it. Outside a working
+  file's view they keep their meaning: `u u` is the reflog undo.
+- Ctrl+S saves the side being edited. It is crossed out when that side has no
+  unsaved changes. Saving keeps the undo history.
+- If the side changed on disk or in the index since the view read it, Ctrl+S
+  asks: overwrite the other change, reload the side and lose the edits, or
+  cancel and keep editing.
+- The subtitle names the side being edited, lists the sides with unsaved edits,
+  and warns when saving a side would delete the file from the disk or the index.
+  That happens when `x` empties a file that the other side does not have, such as
+  an untracked file; otherwise an emptied file stays as an empty file.
+- Leaving the view with unsaved edits asks one question per side with edits.
+  The options are save, discard, or cancel and keep editing, and Save is selected
+  first. Nothing is done until every side is answered. Cancel brings back the
+  same file, comparison, focus and line.
 
 ### Merge conflicts view
 

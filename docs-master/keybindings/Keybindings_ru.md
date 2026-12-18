@@ -111,6 +111,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Закоммитить изменения без предварительного хука коммита |  |
 | `` g e c `` | Сохранить изменения с помощью редактора git |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | Найти |  |
 
 ## Главная панель (Обычный)
@@ -141,6 +145,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Закоммитить изменения без предварительного хука коммита |  |
 | `` g e c `` | Сохранить изменения с помощью редактора git |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | Найти |  |
 
 ## Главная панель (Слияние)

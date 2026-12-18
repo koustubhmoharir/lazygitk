@@ -42,8 +42,9 @@ recorded here or in the user guide.
   selected object, the checked-out branch and the operation's destination,
   and explain the consequences (history rewrite, files touched, reset mode).
 - **Destructive changes always confirm.** Discarding changes asks every time,
-  even when an upstream setting would skip the warning. The one exception is
-  `x` in the staged diff, which only unstages.
+  even when an upstream setting would skip the warning. `x` in the built-in view
+  of a working file is the exception: it makes an unsaved edit that `u u` undoes,
+  because nothing is written until Ctrl+S, which is the step that asks.
 
 ## Operations act on what was selected
 
@@ -103,7 +104,10 @@ recorded here or in the user guide.
   Shifted punctuation is its own key, so `<` and `>` move commits while `,`
   and `.` do nothing.
 - **No Ctrl for core actions.** The only Ctrl keys are editor controls inside
-  modal text fields.
+  modal text fields, and Ctrl+S in the built-in view of a working file, which
+  saves the side that the view edits. F6 is the other editor control there, to
+  switch that side in Staged ↔ Working. Both decline outside that view, where
+  Ctrl+S keeps its global filter menu.
 - **Prefix groups.** The first key of a path opens a visible menu and never
   changes anything by itself; the next key picks an item or a nested menu.
   There is no hidden chord state or timeout. Escape steps back one level.

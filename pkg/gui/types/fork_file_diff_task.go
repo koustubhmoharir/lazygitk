@@ -3,6 +3,8 @@ package types
 import (
 	"fmt"
 	"os/exec"
+
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 )
 
 // Fork: FileDiffTask shows the inline diff of one file, between two of its versions, in the
@@ -27,10 +29,34 @@ type FileDiffTask struct {
 	// can't be shown by the built-in view.
 	Fallback *exec.Cmd
 	Options  FileDiffOptions
+	// Working, when set, says the task is a working file's comparison, whose sides the editing keys
+	// may change (see MainContext.ShowsWorkingFileComparison).
+	Working bool
 	// Tabs, when set, are the comparisons that the main view's tabs name, and TabIndex is the
 	// one the diff shows. Only a working file has them.
 	Tabs     []string
 	TabIndex int
+	// Edits, when a side is set, is that side's edited text, which the render draws in place of
+	// reading the side (see fork_working_file_edit.go). Only a working file has them.
+	Edits [2]*filediff.Document
+	// Loaded, when set, is called on the render's goroutine with the sides it read, so that the
+	// view can keep the documents its rows were drawn from. It must not touch the UI's state.
+	Loaded func(FileDiffLoad)
+}
+
+// FileDiffLoad is what a render read of the two sides of a FileDiffTask: each side's document,
+// its stat, and its text as it is on disk, which the save of the working file compares with.
+type FileDiffLoad struct {
+	// Fallback says that the render drew git's diff, so the sides were not read.
+	Fallback bool
+	Old, New FileLoad
+}
+
+// FileLoad is one side of a FileDiffLoad.
+type FileLoad struct {
+	Doc  filediff.Document
+	Stat FileStat
+	Text string
 }
 
 func (t *FileDiffTask) IsUpdateTask() {}

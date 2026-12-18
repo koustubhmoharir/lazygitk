@@ -3,6 +3,7 @@ package context
 import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 )
 
 // Fork: the built-in view shows a working file as one of three comparisons, chosen by tabs in
@@ -15,23 +16,47 @@ func (self *WorkingTreeContext) Comparison() git_commands.WorkingFileComparison 
 }
 
 // NextComparison shows the next comparison of the selected file in the built-in view, and renders
-// it. It is what Tab does in the main view, and t n d in Files.
+// it. It is what Tab does in the main view, and t n d in Files. Unsaved edits are asked about first.
 func (self *WorkingTreeContext) NextComparison() {
-	self.comparison = self.comparison.Next()
-	self.HandleRenderToMain()
+	self.GuardLeaving(func() {
+		self.comparison = self.comparison.Next()
+		self.HandleRenderToMain()
+	})
 }
 
 // PreviousComparison shows the comparison before the current one, and renders it. It is what
-// Shift+Tab does in the main view.
+// Shift+Tab does in the main view. Unsaved edits are asked about first.
 func (self *WorkingTreeContext) PreviousComparison() {
-	self.comparison = self.comparison.Previous()
-	self.HandleRenderToMain()
+	self.GuardLeaving(func() {
+		self.comparison = self.comparison.Previous()
+		self.HandleRenderToMain()
+	})
 }
 
-// ShowComparison shows the given comparison of the selected file in the built-in view, and renders it.
+// ShowComparison shows the given comparison of the selected file in the built-in view, and renders
+// it. Unsaved edits are asked about first.
 func (self *WorkingTreeContext) ShowComparison(comparison git_commands.WorkingFileComparison) {
-	self.comparison = comparison
-	self.HandleRenderToMain()
+	self.GuardLeaving(func() {
+		self.comparison = comparison
+		self.HandleRenderToMain()
+	})
+}
+
+// SetLeaveGuard sets how the editing of the working file is asked about before it is left: the
+// controllers set it, as the question needs them (see controllers/fork_working_file_edit.go).
+func (self *WorkingTreeContext) SetLeaveGuard(guard func(then func())) {
+	self.leaveGuard = guard
+}
+
+// GuardLeaving runs then once the unsaved edits of the working file are dealt with: at once when
+// there are none, and otherwise when the user has chosen to save or discard them. Cancel runs nothing.
+// It is called before the file, its comparison or its renderer is left.
+func (self *WorkingTreeContext) GuardLeaving(then func()) {
+	if self.leaveGuard == nil {
+		then()
+		return
+	}
+	self.leaveGuard(then)
 }
 
 // ShowsBuiltinDiff reports whether the built-in view shows the selected entry as a working
@@ -62,4 +87,15 @@ func (self *WorkingTreeContext) isSubmodule(path string) bool {
 		}
 	}
 	return false
+}
+
+// EditSession returns the editing of the working file the built-in view shows, or nil when no
+// working file's comparison has been shown yet.
+func (self *WorkingTreeContext) EditSession() *filediff.EditSession {
+	return self.edit
+}
+
+// SetEditSession makes s the editing of the working file the built-in view shows; nil ends it.
+func (self *WorkingTreeContext) SetEditSession(s *filediff.EditSession) {
+	self.edit = s
 }

@@ -1166,3 +1166,95 @@ func TestEarlierTaskEndingLeavesALaterTaskLoading(t *testing.T) {
 	<-earlierDone
 	assert.True(t, manager.IsLoading())
 }
+
+// A paint hook runs once, at the first paint of the next task, before the new content is swapped in,
+// so that whatever the caller keeps in step with the rows is changed in the same step as the rows.
+func TestPaintHookRunsBeforeTheSwapInAtTheFirstPaint(t *testing.T) {
+	var events []string
+	manager := NewViewBufferManager(
+		utils.NewDummyLog(),
+		io.Discard,
+		func() {}, // beforeStart
+		func() {}, // refreshView
+		func() {}, // onEndOfInput
+		func() {}, // resetOrigin
+		func() {}, // beginRender
+		func() { events = append(events, "swap") },
+		func() gocui.Task { return gocui.NewFakeTask() },
+		func(f func()) error { f(); return nil },
+	)
+
+	noDrop := func() { events = append(events, "dropped") }
+	manager.AddPaintHookForNextTask("cmd", func() { events = append(events, "hook") }, noDrop)
+	manager.AddPaintHookForNextTask("cmd", func() { events = append(events, "second hook") }, noDrop)
+
+	done := make(chan struct{})
+	start := func() (Cmd, io.Reader) {
+		return ExecCmd{Cmd: exec.Command("blah")}, &BlankLineReader{totalLinesToYield: 3}
+	}
+	_ = manager.NewTask(manager.NewCmdTask(start, nil, LinesToRead{Total: 10, InitialRefreshAfter: 30}, func() { close(done) }), "cmd")
+	<-done
+
+	assert.Equal(t, []string{"hook", "second hook", "swap"}, events, "hooks run once each, in order, before the swap")
+
+	// The hooks were taken by that paint: the next task paints without them.
+	events = nil
+	done = make(chan struct{})
+	_ = manager.NewTask(manager.NewCmdTask(start, nil, LinesToRead{Total: 10, InitialRefreshAfter: 30}, func() { close(done) }), "cmd")
+	<-done
+	assert.Equal(t, []string{"swap"}, events)
+}
+
+// newHookTestManager returns a manager whose events are recorded in the order they happen.
+func newHookTestManager(events *[]string) *ViewBufferManager {
+	return NewViewBufferManager(
+		utils.NewDummyLog(),
+		io.Discard,
+		func() {}, // beforeStart
+		func() {}, // refreshView
+		func() {}, // onEndOfInput
+		func() {}, // resetOrigin
+		func() {}, // beginRender
+		func() { *events = append(*events, "swap") },
+		func() gocui.Task { return gocui.NewFakeTask() },
+		func(f func()) error { f(); return nil },
+	)
+}
+
+// A message that takes the view drops the paint hooks: their waiters are released, and the hooks
+// never run, so nothing is adopted from a render that did not paint.
+func TestPaintHookIsDroppedWhenAMessageTakesTheView(t *testing.T) {
+	var events []string
+	manager := newHookTestManager(&events)
+
+	manager.AddPaintHookForNextTask("cmd", func() { events = append(events, "hook") }, func() { events = append(events, "dropped") })
+	manager.DropRestoreForNextTask()
+	assert.Equal(t, []string{"dropped"}, events, "the drop releases the waiter, and the hook does not run")
+
+	// Nothing is left for the next paint.
+	events = nil
+	done := make(chan struct{})
+	start := func() (Cmd, io.Reader) {
+		return ExecCmd{Cmd: exec.Command("blah")}, &BlankLineReader{totalLinesToYield: 3}
+	}
+	_ = manager.NewTask(manager.NewCmdTask(start, nil, LinesToRead{Total: 10, InitialRefreshAfter: 30}, func() { close(done) }), "cmd")
+	<-done
+	assert.Equal(t, []string{"swap"}, events)
+}
+
+// The paint of a render with another key drops a hook that was added for a render it replaced,
+// rather than running it over the other render's content.
+func TestPaintHookOfAnotherRenderIsDroppedAtItsPaint(t *testing.T) {
+	var events []string
+	manager := newHookTestManager(&events)
+
+	manager.AddPaintHookForNextTask("working", func() { events = append(events, "working hook") }, func() { events = append(events, "working dropped") })
+	done := make(chan struct{})
+	start := func() (Cmd, io.Reader) {
+		return ExecCmd{Cmd: exec.Command("blah")}, &BlankLineReader{totalLinesToYield: 3}
+	}
+	_ = manager.NewTask(manager.NewCmdTask(start, nil, LinesToRead{Total: 10, InitialRefreshAfter: 30}, func() { close(done) }), "commit")
+	<-done
+
+	assert.Equal(t, []string{"working dropped", "swap"}, events)
+}

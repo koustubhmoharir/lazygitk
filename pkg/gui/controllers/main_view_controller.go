@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
@@ -53,7 +54,8 @@ func NewMainViewController(
 }
 
 func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
-	return []*types.Binding{
+	// Fork: the keys that edit a working file in the built-in view are appended (fork_working_file_keys.go).
+	return slices.Concat([]*types.Binding{
 		{
 			Keys:            opts.GetKeys(opts.Config.Universal.TogglePanel),
 			CommandID:       "navigation.diff.switch-pane",
@@ -346,7 +348,7 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Handler:     self.handleScrollRight,
 			Description: self.c.Tr.ScrollRight,
 		},
-	}
+	}, self.workingFileEditBindings())
 }
 
 func (self *MainViewController) GetMouseKeybindings(opts types.KeybindingsOpts) []*gocui.ViewMouseBinding {
@@ -827,6 +829,14 @@ func (self *MainViewController) onDragRelease(gocui.ViewMouseBindingOpts) error 
 // otherwise the pointer would keep driving a view that no longer has focus.
 func (self *MainViewController) GetOnFocusLost() func(types.OnFocusLostOpts) {
 	return func(types.OnFocusLostOpts) {
+		// Fork: leaving a working file's comparison with unsaved edits asks first, once the focus has
+		// moved (fork_working_file_edit.go). The question is asked on the UI thread, as menus are.
+		if showsWorkingFileIn(self.c, self.context) {
+			self.c.OnUIThread(func() error {
+				self.c.Contexts().Files.GuardLeaving(func() {})
+				return nil
+			})
+		}
 		self.dragAutoscroller.Cancel()
 		if self.draggingWithMouse {
 			self.draggingWithMouse = false

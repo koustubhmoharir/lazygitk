@@ -3,6 +3,7 @@ package context
 import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation/icons"
@@ -17,6 +18,11 @@ type WorkingTreeContext struct {
 	// Fork: the comparison the built-in view shows for a working file, kept for the session
 	// (see fork_working_file.go).
 	comparison git_commands.WorkingFileComparison
+	// Fork: the editing of the working file the built-in view shows, when it has one (see
+	// fork_working_file.go).
+	edit *filediff.EditSession
+	// Fork: asks before the editing of the working file is left, and calls the function when it may be (see GuardLeaving).
+	leaveGuard func(then func())
 	// Fork: whether the built-in view is the diff renderer that is current.
 	builtinDiffSelected func() bool
 }

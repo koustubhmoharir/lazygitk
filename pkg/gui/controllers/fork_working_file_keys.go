@@ -1,6 +1,9 @@
 package controllers
 
 import (
+	"fmt"
+
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -47,13 +50,14 @@ func (self *MainViewController) nextWorkingComparison() bool {
 }
 
 // workingFileReadOnlyReason says why the main view can't stage, unstage or discard the selected lines
-// when it shows a working file's comparison, which is read-only for now; nil otherwise.
+// when it shows a working file's comparison, where the view changes a side and saves it instead;
+// nil otherwise.
 func (self *MainViewController) workingFileReadOnlyReason() *types.DisabledReason {
 	actions, ok := self.diffSource().(*WorkingTreeDiffActions)
 	if !ok {
 		return nil
 	}
-	return actions.builtinReadOnlyReason()
+	return actions.builtinReadOnlyReason(self.context)
 }
 
 // stagingDisabledReason is the reason the keys that stage, unstage or edit a hunk are off. Over a
@@ -65,4 +69,148 @@ func (self *MainViewController) stagingDisabledReason() *types.DisabledReason {
 		return reason
 	}
 	return self.diffSelectionDisabledReason()
+}
+
+// workingFileEditBindings are the keys that edit a working file in the built-in view: u u and u r
+// undo and redo the edits, Ctrl+S saves the side that is edited, and F6 switches that side in Staged
+// and Working. Each acts only where the pane shows a working file's comparison (see showsWorkingFileIn),
+// and declines elsewhere, so the keys keep their meaning there. x is the discard command's key there
+// (see diffSelectionCommandIdentity).
+func (self *MainViewController) workingFileEditBindings() []*types.Binding {
+	tr := self.c.Tr
+	return []*types.Binding{
+		{
+			CommandID:         "diff.working-file.undo",
+			Verb:              "undo-edit",
+			Handler:           self.undoWorkingFileEdit,
+			Description:       tr.UndoWorkingEdit,
+			DescriptionFunc:   self.undoWorkingFileEditDescription,
+			GetDisabledReason: self.undoWorkingFileEditDisabledReason,
+		},
+		{
+			CommandID:         "diff.working-file.redo",
+			Verb:              "redo-edit",
+			Handler:           self.redoWorkingFileEdit,
+			Description:       tr.RedoWorkingEdit,
+			DescriptionFunc:   self.redoWorkingFileEditDescription,
+			GetDisabledReason: self.redoWorkingFileEditDisabledReason,
+		},
+		{
+			CommandID:         "diff.working-file.save",
+			Verb:              "save-side",
+			Handler:           self.saveWorkingFileSide,
+			Description:       tr.SaveWorkingSide,
+			GetDisabledReason: self.saveWorkingFileSideDisabledReason,
+		},
+		{
+			CommandID:         "diff.working-file.switch-side",
+			Verb:              "switch-side",
+			Handler:           self.switchWorkingFileSide,
+			Description:       tr.SwitchWorkingSide,
+			GetDisabledReason: self.switchWorkingFileSideDisabledReason,
+		},
+	}
+}
+
+func (self *MainViewController) undoWorkingFileEdit() error {
+	return newWorkingFileEditor(self.c).undo(self.context)
+}
+
+func (self *MainViewController) redoWorkingFileEdit() error {
+	return newWorkingFileEditor(self.c).redo(self.context)
+}
+
+// undoWorkingFileEditDescription names u u as the undo of the edits where the pane shows a working
+// file, and as the reflog undo, its other meaning, everywhere else.
+func (self *MainViewController) undoWorkingFileEditDescription() string {
+	if showsWorkingFileIn(self.c, self.context) {
+		return self.c.Tr.UndoWorkingEdit
+	}
+	return self.c.Tr.UndoReflog
+}
+
+func (self *MainViewController) redoWorkingFileEditDescription() string {
+	if showsWorkingFileIn(self.c, self.context) {
+		return self.c.Tr.RedoWorkingEdit
+	}
+	return self.c.Tr.RedoReflog
+}
+
+// undoWorkingFileEditDisabledReason says why there is nothing to take back, where the pane shows a
+// working file. Elsewhere the key is not disabled: it has its other meaning.
+func (self *MainViewController) undoWorkingFileEditDisabledReason() *types.DisabledReason {
+	editor := newWorkingFileEditor(self.c)
+	session := editor.shownIn(self.context)
+	if session == nil {
+		return nil
+	}
+	if editor.unavailableIn(self.context) {
+		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
+	}
+	if !session.CanUndo() {
+		return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.WorkingNothingToUndo, self.activeSideName(session))}
+	}
+	return nil
+}
+
+func (self *MainViewController) redoWorkingFileEditDisabledReason() *types.DisabledReason {
+	editor := newWorkingFileEditor(self.c)
+	session := editor.shownIn(self.context)
+	if session == nil {
+		return nil
+	}
+	if editor.unavailableIn(self.context) {
+		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
+	}
+	if !session.CanRedo() {
+		return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.WorkingNothingToRedo, self.activeSideName(session))}
+	}
+	return nil
+}
+
+// activeSideName names the side that the edit keys act on, for the reasons they give.
+func (self *MainViewController) activeSideName(session *filediff.EditSession) string {
+	return newWorkingFileEditor(self.c).sideName(session, session.Active())
+}
+
+func (self *MainViewController) saveWorkingFileSide() error {
+	return newWorkingFileEditor(self.c).save(self.context)
+}
+
+// saveWorkingFileSideDisabledReason says why Ctrl+S does nothing: the file can't be edited, or the
+// side has nothing to save. Elsewhere the key keeps its other meaning.
+func (self *MainViewController) saveWorkingFileSideDisabledReason() *types.DisabledReason {
+	editor := newWorkingFileEditor(self.c)
+	session := editor.shownIn(self.context)
+	if session == nil {
+		return nil
+	}
+	if editor.unavailableIn(self.context) {
+		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
+	}
+	if !session.Modified(session.Active()) {
+		return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.WorkingNothingToSave, self.activeSideName(session))}
+	}
+	return nil
+}
+
+func (self *MainViewController) switchWorkingFileSide() error {
+	return newWorkingFileEditor(self.c).switchSide(self.context)
+}
+
+// switchWorkingFileSideDisabledReason says why F6 does nothing where the pane shows a working file's
+// comparison, and is inapplicable where only one side can be edited.
+func (self *MainViewController) switchWorkingFileSideDisabledReason() *types.DisabledReason {
+	editor := newWorkingFileEditor(self.c)
+	session := editor.shownIn(self.context)
+	if session == nil {
+		return nil
+	}
+	if editor.unavailableIn(self.context) {
+		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
+	}
+	if !session.CanSwitchSides() {
+		return &types.DisabledReason{Inapplicable: true}
+	}
+	return nil
 }

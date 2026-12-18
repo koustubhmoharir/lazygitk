@@ -24,6 +24,10 @@ type MainContext struct {
 	// types.ContentIsDiff). It is known as the render is asked for, well before there
 	// is any content to look at.
 	contentIsDiff bool
+	// showsWorkingFileComparison says the render this pane was last given is a working file's
+	// comparison in the built-in view, whose editing keys act on this pane (see
+	// ShowsWorkingFileComparison). The Files selection says nothing about what the pane shows.
+	showsWorkingFileComparison bool
 	// rowsCanBePlaced says the render this pane was last given has rows that state the line
 	// and file each shows, so that they can be placed (see types.ShowsPlaceableRows).
 	rowsCanBePlaced bool
@@ -82,6 +86,16 @@ func (self *MainContext) ContentIsDiff() bool {
 // SetContentIsDiff records what kind of render the pane is being given.
 func (self *MainContext) SetContentIsDiff(value bool) {
 	self.contentIsDiff = value
+}
+
+// ShowsWorkingFileComparison reports whether the pane is showing a working file's comparison.
+func (self *MainContext) ShowsWorkingFileComparison() bool {
+	return self.showsWorkingFileComparison
+}
+
+// SetShowsWorkingFileComparison records whether the render the pane is being given is one.
+func (self *MainContext) SetShowsWorkingFileComparison(value bool) {
+	self.showsWorkingFileComparison = value
 }
 
 // RowsCanBePlaced reports whether the render this pane was last given has rows that can be

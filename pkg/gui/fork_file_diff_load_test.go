@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/stretchr/testify/assert"
 )
@@ -76,7 +77,8 @@ func TestLoadFileDiffSidesReadsBothVersions(t *testing.T) {
 	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
 
 	assert.NoError(t, err)
-	assert.Equal(t, fileDiffSides{old: "one\n", new: "two\n"}, sides)
+	assert.Equal(t, "one\n", sides.old)
+	assert.Equal(t, "two\n", sides.new)
 }
 
 func TestLoadFileDiffSidesOfAFileThatIsAddedIsEmptyBeforeIt(t *testing.T) {
@@ -86,7 +88,8 @@ func TestLoadFileDiffSidesOfAFileThatIsAddedIsEmptyBeforeIt(t *testing.T) {
 	sides, err := loadFileDiffSides(taskOf(r, types.FileRevision{Source: types.FileAbsent, Path: "a.txt"}, workingSide))
 
 	assert.NoError(t, err)
-	assert.Equal(t, fileDiffSides{old: "", new: "x\n"}, sides)
+	assert.Equal(t, "", sides.old)
+	assert.Equal(t, "x\n", sides.new)
 }
 
 func TestLoadFileDiffSidesOfAFileThatIsDeletedIsEmptyAfterIt(t *testing.T) {
@@ -96,7 +99,8 @@ func TestLoadFileDiffSidesOfAFileThatIsDeletedIsEmptyAfterIt(t *testing.T) {
 	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
 
 	assert.NoError(t, err)
-	assert.Equal(t, fileDiffSides{old: "x\n", new: ""}, sides)
+	assert.Equal(t, "x\n", sides.old)
+	assert.Equal(t, "", sides.new)
 }
 
 func TestLoadFileDiffSidesOfAFileWithNoSidesAtAllHasNoChanges(t *testing.T) {
@@ -306,4 +310,42 @@ func TestLooksBinaryOnlyLooksAtTheDetectionSize(t *testing.T) {
 	assert.True(t, looksBinary("ab\x00"))
 	assert.False(t, looksBinary("ab\n"))
 	assert.False(t, looksBinary(strings.Repeat("a", binaryDetectionSize)+"\x00"), "a NUL after the detection size is not seen")
+}
+
+// An untracked file emptied in the built-in view: the committed side is absent, which has no mode,
+// and the edited working file is absent too. Both sides are then empty, and the rows of nothing are
+// the view, not git's diff, so that the edit can be undone and saved.
+func TestLoadFileDiffSidesOfAnEmptiedUntrackedFileShowsRows(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(workingSide, "x\n", "100644")
+	task := taskOf(r, types.FileRevision{Source: types.FileAbsent, Path: "a.txt"}, workingSide)
+	task.Edits[filediff.SideNew] = &filediff.Document{}
+
+	sides, err := loadFileDiffSides(task)
+
+	assert.NoError(t, err)
+	assert.False(t, sides.fallback, "an emptied file must not fall back to git's diff")
+	assert.Equal(t, "", sides.old)
+	assert.Equal(t, "", sides.new)
+}
+
+// A file whose mode changed, edited back to the content it has in the committed version: there are no
+// rows that differ, so the view shows its note for that, not git's diff, while the sides are edited.
+func TestLoadFileDiffSidesEditedToEqualContentsIgnoresTheModeChange(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(committedSide, "x\n", "100644")
+	r.fileAt(workingSide, "y\n", "100755")
+	task := taskOf(r, committedSide, workingSide)
+	task.Edits[filediff.SideNew] = ptr(filediff.NewDocument("x\n"))
+
+	sides, err := loadFileDiffSides(task)
+
+	assert.NoError(t, err)
+	assert.False(t, sides.fallback, "an edited side compares its contents, not git's view of the mode")
+	assert.Equal(t, "x\n", sides.old)
+	assert.Equal(t, "x\n", sides.new)
+}
+
+func ptr[T any](v T) *T {
+	return &v
 }

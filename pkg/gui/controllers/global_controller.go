@@ -235,8 +235,11 @@ func (self *GlobalController) cycleDiffRenderers() error {
 		self.onFileRenderersChanged()
 		return nil
 	}
-	self.c.State().GetDiffRendererConfigManager().CycleDiffRenderers()
-	self.onDiffRenderersChanged()
+	// Fork: switching the renderer leaves a working file's editing, which asks first.
+	self.c.Contexts().Files.GuardLeaving(func() {
+		self.c.State().GetDiffRendererConfigManager().CycleDiffRenderers()
+		self.onDiffRenderersChanged()
+	})
 	return nil
 }
 
@@ -247,8 +250,10 @@ func (self *GlobalController) cycleDiffRenderersBackward() error {
 		self.onFileRenderersChanged()
 		return nil
 	}
-	self.c.State().GetDiffRendererConfigManager().CycleDiffRenderersBackward()
-	self.onDiffRenderersChanged()
+	self.c.Contexts().Files.GuardLeaving(func() {
+		self.c.State().GetDiffRendererConfigManager().CycleDiffRenderersBackward()
+		self.onDiffRenderersChanged()
+	})
 	return nil
 }
 

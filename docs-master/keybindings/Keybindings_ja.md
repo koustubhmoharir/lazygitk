@@ -271,6 +271,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | サイドパネルに戻る |  |
 | `` g e n `` | pre-commitフックなしで変更をコミット |  |
 | `` g e c `` | Gitエディタを使用して変更をコミット |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | 現在のビューをテキストで検索 |  |
 
 ## タグ
@@ -390,6 +394,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | サイドパネルに戻る |  |
 | `` g e n `` | pre-commitフックなしで変更をコミット |  |
 | `` g e c `` | Gitエディタを使用して変更をコミット |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | 現在のビューをテキストで検索 |  |
 
 ## メニュー

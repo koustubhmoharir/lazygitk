@@ -41,6 +41,10 @@ func diffSelectionIdentity(source diffCommandSource, secondary, discard bool) (s
 }
 
 func (self *MainViewController) diffSelectionCommandIdentity(discard bool) (string, string) {
+	// Fork: x in a working file's built-in comparison takes the other side's lines.
+	if discard && showsWorkingFileIn(self.c, self.context) {
+		return "diff.working-file.take", "take"
+	}
 	source := diffCommandSourceNone
 	switch self.diffSource().(type) {
 	case *WorkingTreeDiffActions:

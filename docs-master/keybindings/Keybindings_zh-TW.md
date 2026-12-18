@@ -95,6 +95,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | 退出回到側邊面板 |  |
 | `` g e n `` | 沒有預提交 hook 就提交更改 |  |
 | `` g e c `` | 使用 git 編輯器提交變更 |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | 搜尋 |  |
 
 ## 主面板（合併）
@@ -468,6 +472,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | 退出回到側邊面板 |  |
 | `` g e n `` | 沒有預提交 hook 就提交更改 |  |
 | `` g e c `` | 使用 git 編輯器提交變更 |  |
+| `` u u `` | Undo edit |  |
+| `` u r `` | Redo edit |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
 | `` / `` | 搜尋 |  |
 
 ## 狀態

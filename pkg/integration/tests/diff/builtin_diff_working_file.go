@@ -166,3 +166,50 @@ var BuiltinDiffWorkingFile = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Tabs()
 	},
 })
+
+// setupBuiltinEditConfig sets up the configuration of the built-in editing scenarios: the default
+// keys of the user, with the built-in view as the diff renderer.
+func setupBuiltinEditConfig(cfg *config.AppConfig) {
+	// Replace the entire value to clear the shared config's legacy keys: this is about
+	// the key paths the fork's users have.
+	loaded := cfg.GetUserConfig()
+	appearance := loaded.Gui
+	*loaded = *config.GetDefaultConfigForPlatform(config.KeybindingPlatform())
+	loaded.Gui = appearance
+	loaded.DisableStartupPopups = true
+	loaded.PromptToReturnFromSubprocess = false
+	loaded.Git.AutoDetectExternalChanges = false
+	loaded.Git.AutoFetch = false
+	loaded.Git.AutoRefresh = false
+	cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
+	cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{
+		{Type: "rawGit"},
+		{Type: "builtin"},
+	}
+}
+
+// pressEditPath presses the first key of a command path on the view, then the rest in its menu.
+func pressEditPath(t *TestDriver, view *ViewDriver, path ...string) {
+	view.Press(config.Keybinding{path[0]})
+	for _, key := range path[1:] {
+		t.Views().Menu().Press(config.Keybinding{key})
+	}
+}
+
+// openBuiltinWorkingFile switches to the built-in renderer and opens the selected working file in
+// the main view, which then has the focus.
+func openBuiltinWorkingFile(t *TestDriver, fileName string) {
+	t.Views().Files().
+		IsFocused().
+		NavigateToLine(Contains(fileName))
+	pressEditPath(t, t.Views().Files(), "t", "d", "n")
+	t.ExpectToast(Equals("Diff renderer: built-in (2 of 2)"))
+	t.Views().Files().PressEnter()
+	t.Views().Main().IsFocused()
+}
+
+// dumpToFile writes the content of a path, as git or the file system has it, to a file in the repo
+// so that the scenario can assert on it. The scenario asserts on the dumped file.
+func dumpToFile(t *TestDriver, command string, target string) {
+	t.Shell().RunShellCommand(command + " > " + target)
+}
