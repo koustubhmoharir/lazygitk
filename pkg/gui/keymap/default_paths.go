@@ -50,7 +50,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("app.refresh", "f5")
 	add("branch.delete-menu remote-branch.delete remote.delete tag.delete-menu stash.drop commit.drop submodule.delete worktree.remove-menu", "delete")
 	// Fork: x takes the other side's lines in a working file's built-in comparison (controllers/fork_working_file_edit.go).
-	add("file.discard-menu commit.discard-file-changes diff.discard-worktree-selection commit.discard-selection diff.working-file.take", "x")
+	// commit.discard-selection keeps x only in the custom patch pane, which explains why it can't discard
+	// (commit_diff_actions.go). A commit's diff is read-only, and discarding a file from a commit has no
+	// key (Design.md), so the palette runs it.
+	add("file.discard-menu diff.discard-worktree-selection commit.discard-selection diff.working-file.take", "x")
 	add("commit.amend-head commit.amend-selected", "a")
 	add("branch.rebase-current-onto-selected branch.rebase-current-onto-selected-commit", "r")
 	add("branch.merge-selected-into-current", "m")
@@ -245,7 +248,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// menu, intentionally remain recognized with no path.
 	// commit.create lost its Enter route: Files commits through c (see
 	// file.commit-or-continue) and the palette keeps the command.
-	for _, id := range strings.Fields("commit.create file.refresh file.copy-menu history-file.copy-menu commit.copy-attribute-menu commit.squash-down commit.mark-fixup commit.set-fixup-message commit.create-fixup-menu commit.autosquash commit.find-fixup-target branch.create-and-checkout branch.reset-menu branch.checkout-by-name filter.options-menu branch.checkout-previous branch.force-checkout file.toggle-stage-all diff.primary-selection diff.discard-selection") {
+	// commit.discard-file-changes has no key by design (Design.md); the palette runs it.
+	for _, id := range strings.Fields("commit.create file.refresh file.copy-menu history-file.copy-menu commit.copy-attribute-menu commit.squash-down commit.mark-fixup commit.set-fixup-message commit.create-fixup-menu commit.autosquash commit.find-fixup-target branch.create-and-checkout branch.reset-menu branch.checkout-by-name filter.options-menu branch.checkout-previous branch.force-checkout file.toggle-stage-all diff.primary-selection diff.discard-selection commit.discard-file-changes") {
 		if _, exists := paths[id]; !exists {
 			paths[id] = nil
 		}

@@ -120,6 +120,13 @@ recorded here or in the user guide.
   pressed several times in a row, get single keys; occasional ones get two-
   or three-key paths. Deliberate friction is kept where it prevents surprises:
   pull has no single key, and moving commits needs the shifted `<` / `>`.
+- **Unusual and destructive operations get no easy keys.** An operation that
+  rewrites history, or that few users want often, has no single key and no
+  short path; the `?` palette runs it, with its confirmation. Discarding a
+  file's changes from a commit is the example: it rewrites the commit, so it
+  has no key, and `x` does nothing in a commit's diff. The reason is that a key
+  pressed by habit must never rewrite history, and a key that does nothing
+  where the action would be dangerous is safer than one that prompts.
 - **Shared roles.**
   - Enter goes in: it opens a layer that Escape leaves (a list, a focused
     diff, conflict resolution, a submodule). Switching worktree is not going
@@ -150,8 +157,12 @@ recorded here or in the user guide.
 - Theme colours default to Catppuccin (Mocha on dark terminals, Latte on light
   ones); explicitly configured theme fields win. The focused pane has a heavy
   frame.
-- Diffs render through delta by default when it is installed, with Git's own
-  diff as the next renderer.
+- A single file's diff opens in the built-in view. Folders and whole commits
+  are shown by delta when it is installed, and by Git's own diff otherwise;
+  `t d n` cycles through the built-in view, delta and Git's own diff.
+- A commit's or stash entry's diff is read-only: `x` does nothing there, and
+  Space does nothing in its built-in view. `g h t` still toggles lines in the
+  custom patch, which changes the commit only when the patch is removed from it.
 - Focusing a diff never changes its renderer. Acting on lines requires a
   renderer whose rows can be placed in the file; where one can't, the line
   actions say so instead.

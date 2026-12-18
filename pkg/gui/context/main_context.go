@@ -28,6 +28,9 @@ type MainContext struct {
 	// comparison in the built-in view, whose editing keys act on this pane (see
 	// ShowsWorkingFileComparison). The Files selection says nothing about what the pane shows.
 	showsWorkingFileComparison bool
+	// showsCommitFileDiff says the render this pane was last given is a commit's or stash entry's
+	// changed file in the built-in view, which is read-only (see fork_command_projection.go).
+	showsCommitFileDiff bool
 	// rowsCanBePlaced says the render this pane was last given has rows that state the line
 	// and file each shows, so that they can be placed (see types.ShowsPlaceableRows).
 	rowsCanBePlaced bool
@@ -96,6 +99,17 @@ func (self *MainContext) ShowsWorkingFileComparison() bool {
 // SetShowsWorkingFileComparison records whether the render the pane is being given is one.
 func (self *MainContext) SetShowsWorkingFileComparison(value bool) {
 	self.showsWorkingFileComparison = value
+}
+
+// ShowsCommitFileDiff reports whether the pane is showing a commit's or stash entry's changed file
+// in the built-in view.
+func (self *MainContext) ShowsCommitFileDiff() bool {
+	return self.showsCommitFileDiff
+}
+
+// SetShowsCommitFileDiff records whether the render the pane is being given is one.
+func (self *MainContext) SetShowsCommitFileDiff(value bool) {
+	self.showsCommitFileDiff = value
 }
 
 // RowsCanBePlaced reports whether the render this pane was last given has rows that can be

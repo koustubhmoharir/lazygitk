@@ -53,7 +53,10 @@ var DiscardOldFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("    A d2_file2"),
 			).
 			NavigateToLine(Contains("d1_file0")).
-			Press(keys.Universal.Remove)
+			Press(keys.Universal.OptionMenu)
+
+		// Discarding from a commit has no key: it runs from the palette, with its confirmation.
+		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Discard file changes")).
@@ -95,7 +98,10 @@ var DiscardOldFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("d2_file1")).
 			Press(keys.Universal.ToggleRangeSelect).
 			NavigateToLine(Contains("d2_file4")).
-			Press(keys.Universal.Remove)
+			Press(keys.Universal.OptionMenu)
+
+		// Discarding from a commit has no key: it runs from the palette, with its confirmation.
+		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Discard file changes")).
@@ -153,7 +159,10 @@ var DiscardOldFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("dir1")).
 			Press(keys.Universal.ToggleRangeSelect).
 			NavigateToLine(Contains("subd1")).
-			Press(keys.Universal.Remove)
+			Press(keys.Universal.OptionMenu)
+
+		// Discarding from a commit has no key: it runs from the palette, with its confirmation.
+		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Discard file changes")).

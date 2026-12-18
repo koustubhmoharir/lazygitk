@@ -180,7 +180,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
 | `` g v f `` | Uitchecken | Bestand uitchecken |
-| `` x `` | Bekijk 'veranderingen ongedaan maken' opties | Uitsluit deze commit zijn veranderingen aan dit bestand |
 | `` o `` | Open bestand | Open bestand in standaardapplicatie. |
 | `` e `` | Edit | Open bestand in externe editor. |
 | `` t d e `` | Diff using current comparison mode |  |
@@ -299,10 +298,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | Verander bestand | Open bestand in externe editor. |
 | `` <space>, g h s `` | Toggle staged | Toggle lijnen staged / unstaged |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | Voeg toe/verwijder lijn(en) in patch |  |
+| `` g h t `` | Voeg toe/verwijder lijn(en) in patch |  |
+| `` <space> `` | Voeg toe/verwijder lijn(en) in patch |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | Verwijdert change (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
-| `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | Edit hunk | Edit selected hunk in external editor. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
@@ -409,7 +408,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | Verander bestand | Open bestand in externe editor. |
 | `` <space>, g h s `` | Toggle staged | Toggle lijnen staged / unstaged |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | Voeg toe/verwijder lijn(en) in patch |  |
+| `` g h t `` | Voeg toe/verwijder lijn(en) in patch |  |
+| `` <space> `` | Voeg toe/verwijder lijn(en) in patch |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | Verwijdert change (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |

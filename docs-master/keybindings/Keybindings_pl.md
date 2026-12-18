@@ -133,7 +133,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
 | `` <space>, g h s `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | Przełącz linie w łatce |  |
+| `` g h t `` | Przełącz linie w łatce |  |
+| `` <space> `` | Przełącz linie w łatce |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | Odrzuć | Gdy zaznaczona jest niezatwierdzona zmiana, odrzuć ją używając `git reset`. Gdy zaznaczona jest zatwierdzona zmiana, cofnij zatwierdzenie. |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
@@ -271,10 +272,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
 | `` <space>, g h s `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | Przełącz linie w łatce |  |
+| `` g h t `` | Przełącz linie w łatce |  |
+| `` <space> `` | Przełącz linie w łatce |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | Odrzuć | Gdy zaznaczona jest niezatwierdzona zmiana, odrzuć ją używając `git reset`. Gdy zaznaczona jest zatwierdzona zmiana, cofnij zatwierdzenie. |
-| `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | Edytuj fragment | Edytuj wybrany fragment w zewnętrznym edytorze. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
@@ -372,7 +373,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
 | `` g v f `` | Przełącz | Przełącz plik. Zastępuje plik w twoim drzewie roboczym wersją z wybranego commita. |
-| `` x `` | Odrzuć | Odrzuć zmiany w tym pliku z tego commita. Uruchamia interaktywne przebazowanie w tle, więc możesz otrzymać konflikt scalania, jeśli późniejszy commit również zmienia ten plik. |
 | `` o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
 | `` e `` | Edytuj | Otwórz plik w zewnętrznym edytorze. |
 | `` t d e `` | Diff using current comparison mode |  |

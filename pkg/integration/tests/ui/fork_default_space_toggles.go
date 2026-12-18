@@ -19,6 +19,9 @@ var ForkDefaultSpaceToggles = NewIntegrationTest(NewIntegrationTestArgs{
 		loaded.Git.AutoRefresh = false
 		loaded.Git.AutoDetectExternalChanges = false
 		loaded.Git.Log.ShowGraph = "never"
+		// Keys come from the defaults; the renderer is git's own diff, so that the
+		// Enter check below reads the same whichever renderers are installed.
+		loaded.Git.DiffRenderers = []config.DiffRendererConfig{{Type: "rawGit"}}
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "file1 content\n")

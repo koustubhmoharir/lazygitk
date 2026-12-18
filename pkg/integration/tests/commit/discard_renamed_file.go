@@ -33,7 +33,10 @@ var DiscardRenamedFile = NewIntegrationTest(NewIntegrationTestArgs{
 			Lines(
 				Contains("original → renamed").IsSelected(),
 			).
-			Press(keys.Universal.Remove)
+			Press(keys.Universal.OptionMenu)
+
+		// Discarding from a commit has no key: it runs from the palette, with its confirmation.
+		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Discard file changes")).

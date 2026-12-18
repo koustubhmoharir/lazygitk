@@ -79,10 +79,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | 編輯檔案 | 使用外部編輯器開啟 |
 | `` <space>, g h s `` | 切換預存 | 切換現有行的狀態 (已預存/未預存) |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | 向 (或從) 補丁中添加/刪除行 |  |
+| `` g h t `` | 向 (或從) 補丁中添加/刪除行 |  |
+| `` <space> `` | 向 (或從) 補丁中添加/刪除行 |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | 刪除變更 (git reset) | 選取未暫存的變更時，使用 `git reset` 捨棄變更。選取已暫存的變更時，取消暫存變更。 |
-| `` x `` | 從提交中移除行 | 從本次提交中移除所選行。此操作會在背景執行互動式變基，因此如果後續提交也修改了這些行，您可能會遇到合併衝突。 |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | 編輯程式碼塊 | 在外部編輯器中編輯選中的程式碼塊。 |
 | `` y d `` | Copy selected diff lines to clipboard |  |
@@ -263,7 +263,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
 | `` g v f `` | 檢出 | 檢出檔案 |
-| `` x `` | 捨棄 | 放棄對此檔案的提交變更。 |
 | `` o `` | 開啟檔案 | 使用預設軟體開啟 |
 | `` e `` | 編輯 | 使用外部編輯器開啟 |
 | `` t d e `` | Diff using current comparison mode |  |
@@ -456,7 +455,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | 編輯檔案 | 使用外部編輯器開啟 |
 | `` <space>, g h s `` | 切換預存 | 切換現有行的狀態 (已預存/未預存) |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | 向 (或從) 補丁中添加/刪除行 |  |
+| `` g h t `` | 向 (或從) 補丁中添加/刪除行 |  |
+| `` <space> `` | 向 (或從) 補丁中添加/刪除行 |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | 刪除變更 (git reset) | 選取未暫存的變更時，使用 `git reset` 捨棄變更。選取已暫存的變更時，取消暫存變更。 |
 | `` x `` | 從提交中移除行 | 從本次提交中移除所選行。此操作會在背景執行互動式變基，因此如果後續提交也修改了這些行，您可能會遇到合併衝突。 |

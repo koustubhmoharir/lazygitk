@@ -139,7 +139,9 @@ re-apply it if upstream changes that code.
   `style.ColorMap` keeps the terminal's blue for config values.
 - `pkg/config/diff_renderer_config_manager.go`: every read of
   `Git.DiffRenderers` goes through `forkEffectiveDiffRenderers`, which turns
-  an empty list into delta plus Git's diff. Route any new read through it.
+  an empty list into the built-in view, delta and Git's diff (the fallback
+  without delta is the built-in view and Git's diff; `fork_diff_renderers.go`).
+  Route any new read through it.
   The default delta renderer's command is built in Go from the render values
   (`forkDeltaCommand`): `resolveCommand` returns
   `DiffRendererConfig.forkResolveCommand` (`user_config.go`) when it is set,
@@ -344,6 +346,16 @@ re-apply it if upstream changes that code.
 
 ### Keys and dispatch
 
+- `fork_command_projection.go` (the read-only diff and the Space route):
+  `forkSpaceRouteSplit` lifts Space off the primary selection's toggle as its
+  own binding, so over a commit's built-in view Space does nothing while `g h t`
+  still toggles (`gui.State.Contexts.Normal.ShowsCommitFileDiff`, set in
+  `main_panels.go` `RefreshMainView` through `types.ShowsCommitFileDiff` in
+  `types/fork_file_diff_task.go`). `forkShowWhileActive` hides an inactive
+  discard route's description, so the palette lists only the discard that x
+  runs. `forkKeylessCommand` gives `commit.discard-file-changes` no key, and
+  `projectForkBinding` drops any legacy key setting for it, so a key setting
+  cannot bring it back.
 - `pkg/gui/types/keybindings.go`: `Binding` gains `CommandID`,
   `CommandIDFunc`, `Verb`, `VerbFunc`, `CommandPaths`, `DefaultCommand` and
   `CommandActive`.
@@ -954,6 +966,12 @@ unreachable` marker that names its replacement. Do not reconnect them.
 - `helpers/refs_helper.go`: `CheckoutPreviousRef`. Replaced by
   `CheckoutPreviousFlat` (`controllers/fork_checkout_previous.go`). It runs
   plain `git checkout` and offers an autostash.
+- `controllers/commit_diff_actions.go`: `CommitDiffActions.DiscardSelection`.
+  A commit's and a stash entry's diff is read-only, so no route reaches it from
+  the diff: `commit.discard-selection` is not bound to the main pane
+  (`projectForkBindings` skips it there), and the custom patch keeps its own
+  actions. Discarding a file's changes from a commit is the palette's
+  `commit.discard-file-changes` (no key; `forkKeylessCommand`).
 
 ### Appearance
 

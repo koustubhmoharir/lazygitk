@@ -117,12 +117,12 @@ of a stash entry:
 
 | Keys | Action |
 | --- | --- |
-| Space | Stage or unstage the selected lines; while building a patch, toggle them in it |
-| `x` | Discard the selected unstaged lines, with confirmation; unstage staged lines immediately; in a commit, remove them from the commit |
+| Space | Stage or unstage the selected lines; while building a patch, toggle them in it. In a commit's changed file in the built-in view, it does nothing |
+| `x` | Discard the selected unstaged lines, with confirmation; unstage staged lines immediately. In a commit's or a stash entry's diff it does nothing: the diff is read-only |
 | `]`, `[` | Next, previous hunk |
 | `}`, `{` | Next, previous file |
 | `e` | Edit the file |
-| `g h s`, `g h u`, `g h t` | Stage, unstage, toggle in patch (the same as Space) |
+| `g h s`, `g h u`, `g h t` | Stage, unstage, toggle in patch (the same as Space, except in a commit's changed file in the built-in view, where `g h t` still toggles the line in the custom patch) |
 | `g e h` | Edit the hunk in the external editor |
 | `g e c`, `g e n` | Commit with the Git editor; without hooks |
 | `g p v` | Open the pull request at this line |
@@ -140,8 +140,12 @@ of a stash entry:
 Line actions (Space, `x`, `y d`, `g p v`, and the hunk and line selection) need
 a diff renderer that says which line each row is. Delta doesn't, so focusing
 keeps delta's view with those actions crossed out, and `t d n` switches to
-Git's diff. The built-in view (the last renderer `t d n` reaches) does say
-which line each row is.
+Git's diff. The built-in view does say which line each row is.
+
+To take lines out of a commit, put them in the custom patch with Space, then
+open the patch's menu (`g h o`) and choose Remove patch from original commit
+(`d`). Removing a commit's lines by `x` is not offered: a commit's diff is
+read-only.
 
 In the built-in view, a working file is shown as one comparison at a time, named
 by the tabs in the title: Committed ↔ Working (every change since the last
@@ -250,7 +254,7 @@ Commits only:
 | `d w`, `d p`, `d c` | Difftool against the working file, the previous commit, or a pasted commit hash |
 | `t d f` | Difftool against any working file you choose |
 | `g v f` | Restore this version of the file into the working tree |
-| `x` | Remove this file's changes from the commit |
+| `?`, then Discard | Remove this file's changes from the commit, with confirmation. It has no key, since it rewrites the commit; the `?` palette runs it, and says why when it can't |
 | `e`, `o` | Edit, open |
 | `g h t`, `g h a` | Toggle the file (the same as Space), or all files, in the custom patch |
 | Left, Right; `t t t`, `t t c`, `t t e` | Tree navigation and view, as in Files |
@@ -354,8 +358,8 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   `bat --color=always --paging=never --style=numbers --file-name={{filename}}`.
   If the command fails, its error output appears after whatever it printed.
 - A changed file's diff is drawn by the built-in view once `t d n` selects it.
-  It is the last renderer in the default list, after delta and Git's diff, and
-  it shows one file: both sides' line numbers, the changed words, and a row for
+  It is the first renderer in the default list, where a file's diff starts,
+  and it shows one file: both sides' line numbers, the changed words, and a row for
   each run of unchanged lines that is folded away. Both versions of the file are
   read, so a binary file, or one over 1 MiB, is shown as Git's diff instead, and
   so is a symlink, a file with a Git filter such as Git LFS, and a file of which
@@ -363,13 +367,16 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   each change, `t d a` shows the whole file, and `t d w` ignores whitespace
   (line endings included, as in Git's `--ignore-all-space`), all for the
   session. `t d a` is crossed out unless the built-in view shows the file. `]`,
-  `[`, `y d`, `g h t`, `e`, Space and `x` act on its rows as they do on Git's
-  diff. While it is selected, folders, submodules and whole commits are
-  shown by the first renderer that isn't the built-in view (delta, or Git's diff
-  when delta is missing). `v f` keeps showing each file's contents, changed or
+  `[`, `y d`, `g h t` and `e` act on its rows as they do on Git's diff. A
+  commit's diff is read-only, so Space and `x` do nothing on its rows; `g h t`
+  still toggles the lines in the custom patch, which changes nothing in the
+  commit until the patch is removed from it. While the built-in view is
+  selected, folders, submodules and whole commits are shown by the first
+  renderer that isn't the built-in view (delta, or Git's diff when delta is
+  missing). `v f` keeps showing each file's contents, changed or
   not, whichever renderer is selected.
 - In the full listing, `d w`, `d c`, `g v f`, `y c`, `e`, `o` and `w p` work
-  on any file. `d p`, `t d e`, `x` and the custom-patch toggles (`g h t`,
+  on any file. `d p`, `t d e` and the custom-patch toggles (`g h t`,
   `g h a`) need a file the commit changed: on an unchanged file they are
   crossed out with the reason, and on a folder they act only on the changed
   files under it (crossed out when there are none).
@@ -779,10 +786,12 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   (commit dates, reflog hashes, remote branch counts) uses the palette's Blue,
   which stays readable on a black background. The focused pane has a heavy
   frame.
-- Diffs render through delta when it is on `PATH`, with Git's own diff one
-  `t d n` away. Without delta, Git's diff is used and a notice says so once.
-  Notices appear one at a time, each for two seconds, in this order: unreadable
-  usage counts, ignored key settings, then missing delta.
+- A single file's diff opens in the built-in view. Folders and whole commits
+  are shown by delta when it is on `PATH`, and by Git's own diff otherwise.
+  `t d n` cycles through the built-in view, delta and Git's own diff. Without
+  delta, folders and whole commits use Git's own diff, and a notice says so
+  once. Notices appear one at a time, each for two seconds, in this order:
+  unreadable usage counts, ignored key settings, then missing delta.
   The default delta command draws file names, hunk headers and line-number
   columns in the palette's Blue instead of the terminal's. On a dark terminal
   with true colour, changed lines get dark green and red backgrounds, a little
@@ -832,6 +841,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 | Left/Right or Tab between panes | `h`/`l` or numbers; Tab changes tabs |
 | `n`/`N` search results | F3 / Shift+F3 |
 | `d` delete, `R` rename, `r` reword | Delete, F2, F2 |
+| `d` discards a file's changes from a commit, or the lines of a commit's diff | `?`, then Discard for a file (it has no key); for lines, Space and the custom patch's menu. `x` does nothing in a commit's diff |
 | Space to check out a branch | `s c` |
 | `-` previous branch | `s p` |
 | `c` checkout by name | "Checkout by name" in `?`; normally select the branch and `s c` |

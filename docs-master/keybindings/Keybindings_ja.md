@@ -140,7 +140,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
 | `` g v f `` | チェックアウト（ブランチの切り替え） | ファイルをチェックアウトします。これにより、作業ツリー内のファイルが選択したコミットのバージョンに置き換えられます。 |
-| `` x `` | 破棄 | このコミットのこのファイルへの変更を破棄します。これはバックグラウンドで対話的なリベースを実行するため、後のコミットでもこのファイルが変更されている場合、マージコンフリクトが発生する可能性があります。 |
 | `` o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
 | `` e `` | 編集 | 外部エディタでファイルを開きます。 |
 | `` t d e `` | Diff using current comparison mode |  |
@@ -255,7 +254,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
 | `` <space>, g h s `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | パッチ内の行を切り替え |  |
+| `` g h t `` | パッチ内の行を切り替え |  |
+| `` <space> `` | パッチ内の行を切り替え |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | 破棄 | ステージされていない変更が選択されている場合、`git reset`を使用して変更を破棄します。ステージされた変更が選択されている場合、変更をアンステージします。 |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
@@ -378,10 +378,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
 | `` <space>, g h s `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | パッチ内の行を切り替え |  |
+| `` g h t `` | パッチ内の行を切り替え |  |
+| `` <space> `` | パッチ内の行を切り替え |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | 破棄 | ステージされていない変更が選択されている場合、`git reset`を使用して変更を破棄します。ステージされた変更が選択されている場合、変更をアンステージします。 |
-| `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | ハンクを編集 | 選択したハンクを外部エディタで編集します。 |
 | `` y d `` | Copy selected diff lines to clipboard |  |

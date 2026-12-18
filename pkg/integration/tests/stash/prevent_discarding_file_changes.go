@@ -26,12 +26,15 @@ var PreventDiscardingFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			PressEnter()
 
+		// Discarding has no key, so the palette runs it, and says why it is refused.
 		t.Views().CommitFiles().
 			IsFocused().
 			Lines(
 				Contains("file").IsSelected(),
 			).
-			Press(keys.Universal.Remove)
+			Press(keys.Universal.OptionMenu)
+
+		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Error")).

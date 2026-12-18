@@ -120,7 +120,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | 파일 편집 | Open file in external editor. |
 | `` <space>, g h s `` | Staged 전환 | 선택한 행을 staged / unstaged |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | Line(s)을 패치에 추가/삭제 |  |
+| `` g h t `` | Line(s)을 패치에 추가/삭제 |  |
+| `` <space> `` | Line(s)을 패치에 추가/삭제 |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | 변경을 삭제 (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
@@ -240,10 +241,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | 파일 편집 | Open file in external editor. |
 | `` <space>, g h s `` | Staged 전환 | 선택한 행을 staged / unstaged |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | Line(s)을 패치에 추가/삭제 |  |
+| `` g h t `` | Line(s)을 패치에 추가/삭제 |  |
+| `` <space> `` | Line(s)을 패치에 추가/삭제 |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | 변경을 삭제 (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
-| `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | Edit hunk | Edit selected hunk in external editor. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
@@ -439,7 +440,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
 | `` g v f `` | 체크아웃 | Checkout file |
-| `` x `` | View 'discard changes' options | Discard this commit's changes to this file |
 | `` o `` | 파일 닫기 | Open file in default application. |
 | `` e `` | Edit | Open file in external editor. |
 | `` t d e `` | Diff using current comparison mode |  |

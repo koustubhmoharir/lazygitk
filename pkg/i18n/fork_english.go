@@ -912,7 +912,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RepoSwitchOpenedToast:                 "Opened {{.repo}}",
 		CommandUsageReset:                     "Command usage counts were unreadable and have been reset.",
 		IgnoredKeyConfig:                      "Key settings are fixed in lazygitk; ignored %s in %s",
-		DiffRendererDeltaNotFound:             "delta was not found on PATH; showing git's own diff",
+		DiffRendererDeltaNotFound:             "delta was not found on PATH; folders and whole commits show git's own diff",
 		ResetCommandUsageCounts:               "Reset command usage counts",
 		ResetCommandUsageCountsPrompt:         "Reset all command usage counts?",
 		OpenRepoByPath:                        "Open repository by path",

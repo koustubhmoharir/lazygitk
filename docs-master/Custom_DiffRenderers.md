@@ -1,9 +1,7 @@
 # Custom Diff Renderers
 
 > **lazygitk:** when `git.diffRenderers` is empty or not set, the default list
-> is `delta --{{colorScheme}} --paging=never --tabs=4` followed by git's own diff
-> (`t d n` and `t d p` cycle between them, see the [user guide](fork/Guide.md)), followed by the built-in view (`type: builtin`). If `delta` is not on `PATH`, git's own diff and the built-in view are used
-> and a notice is shown once per session. A list you configure is used as is.
+> is the built-in view (`type: builtin`), then `delta --{{colorScheme}} --paging=never --tabs=4`, then git's own diff. A single file's diff opens in the built-in view; folders and whole commits use the first renderer that isn't the built-in view. `t d n` and `t d p` cycle through the list (see the [user guide](fork/Guide.md)). If `delta` is not on `PATH`, the list is the built-in view and git's own diff, and a notice is shown once per session. A list you configure is used as is.
 
 Custom diff renderers are useful for showing a better rendering of a diff than git's builtin raw diff, and using one is strongly recommended (I personally prefer delta myself, but that's a matter of personal preference). There are three types of diff renderers that lazygit supports:
 

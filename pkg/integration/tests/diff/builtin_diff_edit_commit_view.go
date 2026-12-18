@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffEditCommitView = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "While a commit's diff is in the built-in view, a working file selected in Files is not edited by x, u u or Ctrl+S: they act on the commit's diff",
+	Description:  "While a commit's changed file is in the built-in view, x and Space do nothing, and a working file selected in Files is not edited by u u or Ctrl+S: they act on the commit's diff",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -22,21 +22,27 @@ var BuiltinDiffEditCommitView = NewIntegrationTest(NewIntegrationTestArgs{
 		savedWorking := notesWith("committed five", "unstaged fifteen")
 
 		openBuiltinWorkingFile(t, "notes.txt")
+
+		// The changed file of commit "second" is shown in the built-in view from Commit files, while
+		// the Files selection still names the working file.
 		t.Views().Commits().
 			Focus().
 			NavigateToLine(Contains("second")).
-			Tap(func() {
-				t.Views().Main().Content(Contains("+committed five"))
-			})
-		t.Views().Commits().Press(config.Keybinding{"0"})
-		t.Views().Main().IsFocused()
+			PressEnter()
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("notes.txt")).
+			PressEnter()
+		t.Views().Main().
+			IsFocused().
+			Content(Contains("committed five"))
 
-		// The Files selection still names the working file, but the view shows the commit's diff.
-		t.Views().Main().NavigateToLine(Contains("-line 5"))
+		// A commit's diff is read-only: x and Space do nothing, with no prompt and no patch built.
+		t.Views().Main().NavigateToLine(Contains("- line 5"))
 		t.Views().Main().Press(config.Keybinding{"x"})
-		// x on a commit's diff asks about discarding those lines from the commit; that question is
-		// declined, so the rest of the check runs in the same state.
-		t.ExpectPopup().Confirmation().Title(Contains("")).Content(Contains("discard the selected lines from this commit")).Cancel()
+		t.Views().Main().Press(config.Keybinding{"<space>"})
+		t.Views().Confirmation().IsInvisible()
+		t.Views().Information().Content(DoesNotContain("Building patch"))
 		t.Views().Main().IsFocused()
 
 		// u u in a commit's diff is the reflog undo, which asks first; that question is declined.
@@ -55,6 +61,11 @@ var BuiltinDiffEditCommitView = NewIntegrationTest(NewIntegrationTestArgs{
 		t.FileSystem().FileContent("notes.txt", Equals(savedWorking))
 		dumpToFile(t, "git show :notes.txt", "index-notes.txt")
 		t.FileSystem().FileContent("index-notes.txt", Equals(notesWith("committed five", "line 15")))
-		t.Views().Main().Content(Contains("+committed five"))
+		t.Views().Main().Content(Contains("committed five"))
+
+		// g h t still toggles the line into the custom patch, which changes nothing in the commit.
+		pressEditPath(t, t.Views().Main(), "g", "h", "t")
+		t.Views().Information().Content(Contains("Building patch"))
+		t.FileSystem().FileContent("notes.txt", Equals(savedWorking))
 	},
 })

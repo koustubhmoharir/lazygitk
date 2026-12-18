@@ -240,7 +240,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
 | `` g v f `` | 检出 | 检出文件 |
-| `` x `` | 查看'放弃变更'选项 | 放弃对此文件的提交变更 |
 | `` o `` | 打开文件 | 使用默认程序打开该文件 |
 | `` e `` | 编辑(Edit) | 使用外部编辑器打开文件 |
 | `` t d e `` | Diff using current comparison mode |  |
@@ -383,7 +382,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | 编辑文件 | 使用外部编辑器打开文件 |
 | `` <space>, g h s `` | 切换暂存状态 | 切换行暂存状态 |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | 添加/移除 行到补丁 |  |
+| `` g h t `` | 添加/移除 行到补丁 |  |
+| `` <space> `` | 添加/移除 行到补丁 |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | 取消变更(git reset) | 当选择未暂存的变更时，使用git reset丢弃该变更。当选择已暂存的变更时，取消暂存该变更 |
 | `` x `` | 从提交中移除行 | 从本次提交中移除所选行。此操作会在后台运行交互式变基，因此如果后续提交也修改了这些行，您可能会遇到合并冲突。 |
@@ -434,10 +434,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | 编辑文件 | 使用外部编辑器打开文件 |
 | `` <space>, g h s `` | 切换暂存状态 | 切换行暂存状态 |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | 添加/移除 行到补丁 |  |
+| `` g h t `` | 添加/移除 行到补丁 |  |
+| `` <space> `` | 添加/移除 行到补丁 |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | 取消变更(git reset) | 当选择未暂存的变更时，使用git reset丢弃该变更。当选择已暂存的变更时，取消暂存该变更 |
-| `` x `` | 从提交中移除行 | 从本次提交中移除所选行。此操作会在后台运行交互式变基，因此如果后续提交也修改了这些行，您可能会遇到合并冲突。 |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | 编辑代码块 | 在外部编辑器中编辑选中的代码块 |
 | `` y d `` | Copy selected diff lines to clipboard |  |

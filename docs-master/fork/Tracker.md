@@ -67,17 +67,15 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
 ## Remaining tasks
 
 The built-in view shows one changed file of a commit, or a working file as one of
-three comparisons, inline. It is reached with `t d n`. A working file is edited
+three comparisons, inline, and is the default renderer. A working file is edited
 there with `x`, `u u`, `u r`, Ctrl+S and F6. The matching and rows are in
 `pkg/gui/filediff`, whose `Matcher` is replaceable for a syntax-aware one later.
 See the user guide and merge guide.
 
-1. Make the built-in view the default. Remove `x` from commits' and stash
-   entries' diffs, in every renderer, and from the Commit files list.
-2. Side-by-side layout and its switch.
-3. Blame view; then its navigation, commit details and options.
-4. Typing in the editor, with the live diff.
-5. List the other unusual and destructive operations that have easy keys, in
+1. Side-by-side layout and its switch.
+2. Blame view; then its navigation, commit details and options.
+3. Typing in the editor, with the live diff.
+4. List the other unusual and destructive operations that have easy keys, in
    every pane, and ask the user which to move before changing any.
 
 Afterwards, as separate work: a syntax-aware matcher for some languages

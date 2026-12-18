@@ -227,6 +227,10 @@ func (self *CommitDiffActions) removePatchLines(
 //
 // The patch it needs is its own, so a patch being built is given up first — which the
 // prompt says, there being no way to get it back.
+//
+// Fork: unreachable. A commit's diff is read-only, so x has no route to this from the
+// diff (fork_command_projection.go), and the custom patch pane is refused before this
+// runs (DiscardSelectionDisabledReason). Do not reconnect it; the merge guide lists it.
 func (self *CommitDiffActions) DiscardSelection(pane types.DiffPaneContext, firstBufferLine int, lastBufferLine int) error {
 	target := self.target()
 	if target == nil {

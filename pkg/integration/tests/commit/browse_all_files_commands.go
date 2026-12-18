@@ -40,11 +40,16 @@ var BrowseAllFilesCommands = NewIntegrationTest(NewIntegrationTestArgs{
 			)
 
 		// top.txt is unchanged: removing it from the commit and toggling it into the
-		// custom patch are crossed out with the reason.
+		// custom patch are crossed out with the reason. Removing has no key, so the palette
+		// runs it.
 		t.Views().CommitFiles().
 			NavigateToLine(Equals("    top.txt")).
-			Press(keys.Universal.Remove)
+			Press(keys.Universal.OptionMenu)
+		palette := t.ExpectPopup().Menu().Title(Equals("Keybindings"))
+		palette.Filter("Discard").Confirm()
 		t.ExpectToast(Equals("Disabled: This file is unchanged in this commit."))
+		palette.Cancel()
+		palette.Cancel()
 
 		t.Views().CommitFiles().
 			Press(keys.Universal.Select)

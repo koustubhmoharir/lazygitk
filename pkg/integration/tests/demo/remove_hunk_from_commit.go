@@ -68,13 +68,11 @@ var RemoveHunkFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains(`fmt.Println("DEBUG: saying bye to", name)`),
 			).
 			Wait(1000).
-			Press(keys.Universal.Remove).
+			// Space puts the line in the custom patch, and the patch's menu removes it from its commit.
+			PressPrimaryAction().
+			Wait(1000).
 			Tap(func() {
-				t.ExpectPopup().Confirmation().
-					Title(Equals("Discard lines from commit")).
-					Content(AnyString()).
-					Wait(1000).
-					Confirm()
+				t.Common().SelectPatchOption(Contains("Remove patch from original commit"))
 			}).
 			Wait(1000).
 			Content(Contains(`fmt.Println("hello there", name)`).DoesNotContain("DEBUG"))

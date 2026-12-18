@@ -88,6 +88,8 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 		// Fork: the editing keys of a working file act on the pane only while it shows one (see
 		// showsWorkingFileIn in controllers/fork_working_file_edit.go).
 		mainContext.SetShowsWorkingFileComparison(types.ShowsWorkingFileComparison(opts.Task))
+		// Fork: a commit's built-in diff is read-only, where Space does nothing (see fork_command_projection.go).
+		mainContext.SetShowsCommitFileDiff(types.ShowsCommitFileDiff(opts.Task))
 		// A diff is wrapped as the user asks; anything else a main pane shows is prose
 		// or a log, and reads as badly cut off at the edge of the pane as it would
 		// anywhere else.
@@ -397,6 +399,7 @@ func (gui *Gui) clearMainView(mainContext types.Context) {
 		pane.SetContentIsDiff(false)
 		pane.SetRowsCanBePlaced(false)
 		pane.SetShowsWorkingFileComparison(false)
+		pane.SetShowsCommitFileDiff(false)
 	}
 	// Fork: nothing is shown in the view, so it has no tabs (fork_working_file_tabs.go).
 	setTabsOfTask(view, nil)

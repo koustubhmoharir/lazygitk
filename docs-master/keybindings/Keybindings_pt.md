@@ -193,7 +193,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
 | `` g v f `` | Verificar | Arquivo de check-out. Isso substitui o arquivo em sua árvore de trabalho com a versão do commit selecionado. |
-| `` x `` | Descartar | Descartar as alterações desse commit para este arquivo. Isso executa uma rebase interativa em segundo plano, então você pode ter um conflito de merge se um commit posterior também alterar este arquivo. |
 | `` o `` | Abrir arquivo | Abrir arquivo no aplicativo padrão. |
 | `` e `` | Editar | Abrir arquivo no editor externo. |
 | `` t d e `` | Diff using current comparison mode |  |
@@ -323,10 +322,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | Editar arquivo | Abrir arquivo no editor externo. |
 | `` <space>, g h s `` | Etapa | Ativar/desativar seleção em staged/unstaged |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | Alternar linhas no caminho |  |
+| `` g h t `` | Alternar linhas no caminho |  |
+| `` <space> `` | Alternar linhas no caminho |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | Descartar | Quando a mudança não desejada for selecionada, descarte a mudança usando `git reset`. Quando a mudança em fase é selecionada, despare a mudança. |
-| `` x `` | Remover linhas do commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | Editar hunk | Editar o local selecionado no editor externo. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
@@ -428,7 +427,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | Editar arquivo | Abrir arquivo no editor externo. |
 | `` <space>, g h s `` | Etapa | Ativar/desativar seleção em staged/unstaged |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | Alternar linhas no caminho |  |
+| `` g h t `` | Alternar linhas no caminho |  |
+| `` <space> `` | Alternar linhas no caminho |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | Descartar | Quando a mudança não desejada for selecionada, descarte a mudança usando `git reset`. Quando a mudança em fase é selecionada, despare a mudança. |
 | `` x `` | Remover linhas do commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |

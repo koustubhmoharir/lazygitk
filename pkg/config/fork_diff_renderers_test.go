@@ -49,14 +49,15 @@ func TestForkDefaultDiffRenderersWhenDeltaIsFound(t *testing.T) {
 	setForkLookPath(t, true)
 	config := GetDefaultConfig()
 	manager := newForkDiffRendererTestManager(config)
+	tr := &i18n.TranslationSet{DefaultDiffRendererName: "(default)", ForkTranslationSet: i18n.ForkTranslationSet{BuiltinDiffRendererName: "built-in"}}
 
+	// The built-in view starts, and its command answers for folders and whole commits with delta.
 	current, total := manager.CurrentDiffRendererIndex()
 	assert.Equal(t, 0, current)
 	assert.Equal(t, 3, total)
 	assert.False(t, manager.DefaultDiffRendererFellBack())
-
-	tr := &i18n.TranslationSet{DefaultDiffRendererName: "(default)"}
-	assert.Equal(t, "delta", manager.CurrentDiffRendererName(tr))
+	assert.True(t, manager.IsBuiltinSelected())
+	assert.Equal(t, "built-in", manager.CurrentDiffRendererName(tr))
 	assert.Equal(t, DiffRendererType_StdinFilter, manager.GetDiffRendererType())
 	command, err := manager.GetStdinFilterCommand(DiffRendererValues{Width: 80, LightBackground: true})
 	assert.NoError(t, err)
@@ -64,28 +65,41 @@ func TestForkDefaultDiffRenderersWhenDeltaIsFound(t *testing.T) {
 	assert.Equal(t, "always", manager.GetColorArg())
 
 	manager.CycleDiffRenderers()
+	assert.Equal(t, DiffRendererType_StdinFilter, manager.GetDiffRendererType())
+	assert.Equal(t, "delta", manager.CurrentDiffRendererName(tr))
+	current, total = manager.CurrentDiffRendererIndex()
+	assert.Equal(t, 1, current)
+	assert.Equal(t, 3, total)
+
+	manager.CycleDiffRenderers()
 	assert.Equal(t, DiffRendererType_RawGit, manager.GetDiffRendererType())
 	assert.Equal(t, "default", manager.CurrentDiffRendererName(tr))
 	current, total = manager.CurrentDiffRendererIndex()
-	assert.Equal(t, 1, current)
+	assert.Equal(t, 2, current)
 	assert.Equal(t, 3, total)
 }
 
 func TestForkDefaultDiffRenderersWhenDeltaIsNotFound(t *testing.T) {
 	setForkLookPath(t, false)
 	manager := newForkDiffRendererTestManager(GetDefaultConfig())
+	tr := &i18n.TranslationSet{DefaultDiffRendererName: "(default)", ForkTranslationSet: i18n.ForkTranslationSet{BuiltinDiffRendererName: "built-in"}}
 
 	current, total := manager.CurrentDiffRendererIndex()
 	assert.Equal(t, 0, current)
 	assert.Equal(t, 2, total)
 	assert.True(t, manager.DefaultDiffRendererFellBack())
+	assert.True(t, manager.IsBuiltinSelected())
+	// Folders and whole commits are shown by git's own diff, which the notice says.
 	assert.Equal(t, DiffRendererType_RawGit, manager.GetDiffRendererType())
-	assert.Equal(t, "default", manager.CurrentDiffRendererName(&i18n.TranslationSet{}))
 
-	// The built-in view is the second renderer, and cycling wraps round between the two.
+	// Cycling reaches git's own diff, and wraps round to the built-in view.
+	manager.CycleDiffRenderers()
+	assert.Equal(t, "default", manager.CurrentDiffRendererName(tr))
+	current, total = manager.CurrentDiffRendererIndex()
+	assert.Equal(t, 1, current)
+	assert.Equal(t, 2, total)
 	manager.CycleDiffRenderers()
 	assert.True(t, manager.IsBuiltinSelected())
-	manager.CycleDiffRenderersBackward()
 	current, total = manager.CurrentDiffRendererIndex()
 	assert.Equal(t, 0, current)
 	assert.Equal(t, 2, total)
@@ -252,12 +266,10 @@ func TestBuiltinDiffRendererFallsBackToTheFirstOtherRenderer(t *testing.T) {
 	manager := newForkDiffRendererTestManager(GetDefaultConfig())
 	tr := &i18n.TranslationSet{DefaultDiffRendererName: "(default)", ForkTranslationSet: i18n.ForkTranslationSet{BuiltinDiffRendererName: "built-in"}}
 
-	// Cycle to the built-in view, which is the last of the three.
-	manager.CycleDiffRenderers()
-	manager.CycleDiffRenderers()
+	// The built-in view is the first of the three, and it is the one that starts.
 	assert.True(t, manager.IsBuiltinSelected())
 	current, total := manager.CurrentDiffRendererIndex()
-	assert.Equal(t, 2, current)
+	assert.Equal(t, 0, current)
 	assert.Equal(t, 3, total)
 	assert.Equal(t, "built-in", manager.CurrentDiffRendererName(tr))
 
@@ -315,12 +327,12 @@ func TestWholeFileSwitchIsKeptForTheSession(t *testing.T) {
 	manager.ToggleWholeFile()
 	assert.True(t, manager.ShowsWholeFile())
 
-	// Cycling to the built-in view and to another renderer keeps the choice.
-	manager.CycleDiffRenderers()
-	assert.True(t, manager.IsBuiltinSelected())
-	assert.True(t, manager.ShowsWholeFile())
+	// Cycling to another renderer and back to the built-in view keeps the choice.
 	manager.CycleDiffRenderers()
 	assert.False(t, manager.IsBuiltinSelected())
+	assert.True(t, manager.ShowsWholeFile())
+	manager.CycleDiffRenderers()
+	assert.True(t, manager.IsBuiltinSelected())
 	assert.True(t, manager.ShowsWholeFile())
 }
 

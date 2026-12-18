@@ -95,7 +95,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | Редактировать файл | Open file in external editor. |
 | `` <space>, g h s `` | Переключить индекс | Переключить строку в проиндексированные / непроиндексированные |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | Добавить/удалить строку(и) для патча |  |
+| `` g h t `` | Добавить/удалить строку(и) для патча |  |
+| `` <space> `` | Добавить/удалить строку(и) для патча |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | Отменить изменение (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
@@ -129,10 +130,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e `` | Редактировать файл | Open file in external editor. |
 | `` <space>, g h s `` | Переключить индекс | Переключить строку в проиндексированные / непроиндексированные |
 | `` <space>, g h u `` | Unstage selected changes |  |
-| `` <space>, g h t `` | Добавить/удалить строку(и) для патча |  |
+| `` g h t `` | Добавить/удалить строку(и) для патча |  |
+| `` <space> `` | Добавить/удалить строку(и) для патча |  |
 | `` <space>, g h t `` | Remove selected lines from custom patch |  |
 | `` x `` | Отменить изменение (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
-| `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | Изменить эту часть | Edit selected hunk in external editor. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
@@ -388,7 +389,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
 | `` g v f `` | Переключить | Переключить файл |
-| `` x `` | Просмотреть параметры «отмены изменении» | Отменить изменения коммита в этом файле |
 | `` o `` | Открыть файл | Open file in default application. |
 | `` e `` | Edit | Open file in external editor. |
 | `` t d e `` | Diff using current comparison mode |  |

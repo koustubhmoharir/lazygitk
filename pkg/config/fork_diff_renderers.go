@@ -10,10 +10,11 @@ import (
 )
 
 // Fork: when git.diffRenderers is empty, which includes unset and an explicit
-// [], the fork uses delta followed by git's own diff, so that t d n and t d p
-// cycle between them (roadmap item 15). Upstream's empty list meant git's own diff, with no
-// GIT_PAGER. If delta is not on PATH, the delta entry is dropped and git's own
-// diff is used, with a notice at startup (see pkg/gui/fork_diff_renderer_notice.go).
+// [], the fork uses the built-in view first, then delta, then git's own diff, so
+// that t d n and t d p cycle through all of them (roadmap item 15). Upstream's
+// empty list meant git's own diff, with no GIT_PAGER. If delta is not on PATH,
+// the delta entry is dropped, and folders and whole commits are shown by git's
+// own diff, with a notice at startup (see pkg/gui/fork_diff_renderer_notice.go).
 // A non-empty list the user configured is never changed, not even when it names
 // delta.
 
@@ -96,24 +97,25 @@ func forkDeltaCommand(gitDeltaConfig string, values DiffRendererValues) string {
 var forkLookPath = exec.LookPath
 
 // forkDefaultDiffRenderers is the list used when the user's list is empty and
-// delta is on PATH. The built-in view comes last, so that t d n reaches it after
-// the other renderers.
+// delta is on PATH. The built-in view comes first, so it is the renderer a file's
+// diff starts with; delta and git's own diff follow for folders, whole commits and
+// the other renderers that t d n reaches.
 func forkDefaultDiffRenderers(gitDeltaConfig string) []DiffRendererConfig {
 	return []DiffRendererConfig{
+		{Type: "builtin"},
 		{Name: "delta", ColorArg: "always", forkResolveCommand: func(values DiffRendererValues) string {
 			return forkDeltaCommand(gitDeltaConfig, values)
 		}},
 		{Type: "rawGit", Name: "default"},
-		{Type: "builtin"},
 	}
 }
 
 // forkFallbackDiffRenderers is the list used when the user's list is empty and
-// delta is not on PATH: git's own diff, then the built-in view.
+// delta is not on PATH: the built-in view, then git's own diff.
 func forkFallbackDiffRenderers() []DiffRendererConfig {
 	return []DiffRendererConfig{
-		{Type: "rawGit", Name: "default"},
 		{Type: "builtin"},
+		{Type: "rawGit", Name: "default"},
 	}
 }
 

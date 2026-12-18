@@ -3,14 +3,18 @@ package main_view
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var DiscardLinesFromACommit = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Discard the selected lines of a commit's diff from the commit itself, in the focused main view",
+	Description:  "x does nothing over a commit's diff in git's own renderer: the lines stay in the commit, with no prompt",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
-	SetupConfig: func(config *config.AppConfig) {
-		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
+	SetupConfig: func(cfg *config.AppConfig) {
+		// The real keys, with git's own diff, which the commit's diff is shown in.
+		shared.UseDefaultKeymap(cfg)
+		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
+		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{{Type: "rawGit"}}
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\nfour\nfive\n")
@@ -33,30 +37,27 @@ var DiscardLinesFromACommit = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectedLines(
 				Contains("-two"),
 			).
-			Press(keys.Universal.ToggleRangeSelect).
-			NavigateToLine(Contains("+TWO")).
+			Press(config.Keybinding{"<shift+down>"}).
 			SelectedLines(
 				Contains("-two"),
 				Contains("+TWO"),
 			).
-			Press(keys.Universal.Remove)
+			Press(config.Keybinding{"x"})
 
-		t.ExpectPopup().Confirmation().
-			Title(Equals("Discard lines from commit")).
-			Content(Contains("Are you sure you want to discard the selected lines from this commit?")).
-			Confirm()
-
-		// The commit keeps its other change and has given up the one discarded, and the
-		// selection carries on from the change that has taken its place.
+		// A commit's diff is read-only, so x has no prompt to give and nothing to change.
+		t.Views().Confirmation().IsInvisible()
 		t.Views().Main().
 			IsFocused().
-			Content(DoesNotContain("+TWO")).
+			Content(Contains("+TWO")).
+			Content(Contains("+FOUR")).
 			SelectedLines(
-				Contains("-four"),
+				Contains("-two"),
+				Contains("+TWO"),
 			)
-
-		// The rewrite is the commit's own business: nothing is left lying in the working
-		// tree.
-		t.Views().Files().IsEmpty()
+		t.Views().Commits().
+			Lines(
+				Contains("second commit").IsSelected(),
+				Contains("first commit"),
+			)
 	},
 })

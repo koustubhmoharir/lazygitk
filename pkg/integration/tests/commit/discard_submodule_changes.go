@@ -41,7 +41,10 @@ var DiscardSubmoduleChanges = NewIntegrationTest(NewIntegrationTestArgs{
 			Lines(
 				Equals("M submodule").IsSelected(),
 			).
-			Press(keys.Universal.Remove)
+			Press(keys.Universal.OptionMenu)
+
+		// Discarding from a commit has no key: it runs from the palette, with its confirmation.
+		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Discard file changes")).

@@ -216,15 +216,15 @@ func TestGetExternalDiffCommand(t *testing.T) {
 }
 
 func TestCurrentDiffRendererNameWithoutDiffRenderers(t *testing.T) {
-	// Fork: an empty list is the fork default, delta or else git's own diff
-	// named "default" (fork_diff_renderers.go), so this is no longer "(default)".
+	// Fork: an empty list is the fork default, which starts with the built-in view
+	// (fork_diff_renderers.go), so this is no longer "(default)".
 	tests := []struct {
 		name       string
 		deltaFound bool
 		expected   string
 	}{
-		{name: "delta not on PATH", deltaFound: false, expected: "default"},
-		{name: "delta on PATH", deltaFound: true, expected: "delta"},
+		{name: "delta not on PATH", deltaFound: false, expected: "built-in"},
+		{name: "delta on PATH", deltaFound: true, expected: "built-in"},
 	}
 
 	for _, tt := range tests {

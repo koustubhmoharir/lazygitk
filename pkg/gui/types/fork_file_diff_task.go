@@ -144,6 +144,13 @@ type FileDiffOptions struct {
 	NoChangesNote string
 }
 
+// ShowsCommitFileDiff reports whether the render of task is a file's diff in the built-in view that
+// is not a working file's comparison, which is how a commit's or stash entry's changed file is shown.
+func ShowsCommitFileDiff(task UpdateTask) bool {
+	fileDiff, ok := task.(*FileDiffTask)
+	return ok && !fileDiff.Working
+}
+
 // ShowsPlaceableRows reports whether the render of task fills a main pane with rows that state
 // which line of which file each row shows. The built-in view's rows do so whatever renderer
 // would show them otherwise, so the line actions work on them (see DiffRowsCanBePlaced).

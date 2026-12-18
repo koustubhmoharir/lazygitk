@@ -88,13 +88,20 @@ func TestForkProjectionKeepsModeRoutesLiveWithoutReusingStageForPatch(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	assert.Len(t, bindings, 4)
+	// Space is a route of its own, after the toggle, so that a commit's built-in view can silence it
+	// while g h t still toggles (see forkSpaceRouteSplit).
+	assert.Len(t, bindings, 5)
 	byID := map[string]*types.Binding{}
 	for _, binding := range bindings {
-		byID[binding.CommandID] = binding
+		if _, seen := byID[binding.CommandID]; !seen {
+			byID[binding.CommandID] = binding
+		}
 	}
 	assert.Equal(t, []string{"<space>", "g h s"}, byID["diff.stage-selection"].KeyLabels())
-	assert.Equal(t, []string{"<space>", "g h t"}, byID["patch.toggle-selection"].KeyLabels())
+	assert.Equal(t, []string{"g h t"}, byID["patch.toggle-selection"].KeyLabels())
+	assert.Equal(t, "patch.toggle-selection", bindings[2].CommandID)
+	assert.Equal(t, []string{"<space>"}, bindings[3].KeyLabels())
+	assert.Equal(t, "patch.toggle-selection", bindings[3].CommandID)
 	assert.Nil(t, byID["diff.stage-selection"].GetDisabledReason())
 	assert.True(t, byID["patch.toggle-selection"].GetDisabledReason().Inapplicable)
 	id = "patch.toggle-selection"
@@ -409,4 +416,66 @@ func TestForkListingYieldsToExplicitSpaceClaim(t *testing.T) {
 		t.Fatalf("Space should hold only the explicit checkout leaf, got %d bindings", len(node.Bindings))
 	}
 	assert.False(t, forkExplicitDescendants(node), "the listing menu under Space must stay default so the explicit leaf wins")
+}
+
+// Fork: a commit's diff is read-only, so x has no route in its main pane. The custom patch pane keeps
+// its discard route, which explains that it can't discard, and the palette lists no discard that x
+// would run where it isn't the one that applies.
+func TestForkProjectionCommitDiffHasNoDiscardRouteOutsideTheCustomPatch(t *testing.T) {
+	gui := newForkKeymapTestGui(t)
+	id := "commit.discard-selection"
+	for _, view := range []string{"main", "secondary"} {
+		bindings, err := gui.projectForkBindings([]*types.Binding{{
+			CommandID: "diff.discard-selection", ViewName: view, CommandIDFunc: func() string { return id },
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var commitRoutes []*types.Binding
+		for _, binding := range bindings {
+			if binding.CommandID == "commit.discard-selection" {
+				commitRoutes = append(commitRoutes, binding)
+			}
+		}
+		if view == "main" {
+			assert.Empty(t, commitRoutes, "the commit's diff has no discard route")
+			continue
+		}
+		if assert.Len(t, commitRoutes, 1) {
+			assert.Equal(t, []string{"x"}, commitRoutes[0].KeyLabels())
+		}
+	}
+
+	// Over a commit's diff no discard route is listed, so the palette has no x entry there either.
+	bindings, err := gui.projectForkBindings([]*types.Binding{{
+		CommandID: "diff.discard-selection", ViewName: "main", CommandIDFunc: func() string { return id },
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, binding := range bindings {
+		if binding.GetDescription() != "" && binding.CommandActive != nil && !binding.CommandActive() {
+			t.Errorf("%s is listed while it is not the discard that x runs", binding.CommandID)
+		}
+	}
+}
+
+// Fork: discarding a file's changes from a commit has no key, and a legacy key setting does not
+// bring one back. The palette still lists it.
+func TestForkProjectionDiscardFileChangesFromACommitHasNoKey(t *testing.T) {
+	cfg := config.NewDummyAppConfig()
+	cfg.GetUserConfig().CommandBindings = map[string]config.CommandBindingPaths{
+		"commit.discard-file-changes": {{"x"}},
+	}
+	gui := newForkKeymapTestGuiWithConfig(t, cfg)
+	bindings, err := gui.projectForkBindings([]*types.Binding{
+		{CommandID: "commit.discard-file-changes", ViewName: "commitFiles", Description: "Discard"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if assert.Len(t, bindings, 1) {
+		assert.Empty(t, bindings[0].KeyLabels())
+		assert.Equal(t, "Discard", bindings[0].GetDescription())
+	}
 }

@@ -19,6 +19,9 @@ var ForkShortKeysEditing = NewIntegrationTest(NewIntegrationTestArgs{
 		// Line mode makes Space stage exactly the selected change, so the two
 		// one-line additions can be staged separately.
 		loaded.Gui.UseHunkModeInDiffView = false
+		// Space stages only where the renderer places lines; the built-in view is
+		// the default and does not stage from a working file, so use git's diff.
+		loaded.Git.DiffRenderers = []config.DiffRendererConfig{{Type: "rawGit"}}
 		loaded.DisableStartupPopups = true
 		loaded.PromptToReturnFromSubprocess = false
 		loaded.Git.AutoDetectExternalChanges = false

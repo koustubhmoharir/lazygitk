@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/config"
@@ -77,6 +78,11 @@ func (gui *Gui) projectForkBindings(bindings []*types.Binding) ([]*types.Binding
 			continue
 		}
 		for _, variant := range variants {
+			// Fork: a commit's diff is read-only, so x has no route there. The custom patch pane
+			// keeps its discard route, which explains that it can't discard (commit_diff_actions.go).
+			if variant.id == "commit.discard-selection" && original.ViewName != "secondary" {
+				continue
+			}
 			copy := *original
 			copy.CommandID, copy.Verb = variant.id, variant.verb
 			copy.CommandIDFunc, copy.VerbFunc = nil, nil
@@ -94,7 +100,15 @@ func (gui *Gui) projectForkBindings(bindings []*types.Binding) ([]*types.Binding
 			if err := gui.projectForkBinding(&copy, original.CommandID); err != nil {
 				return nil, err
 			}
+			if original.CommandID == "diff.discard-selection" {
+				forkShowWhileActive(&copy)
+			}
 			output = append(output, &copy)
+			if original.CommandID == "diff.primary-selection" && variant.id == "patch.toggle-selection" {
+				if spaceRoute := gui.forkSpaceRouteSplit(&copy, original.ViewName); spaceRoute != nil {
+					output = append(output, spaceRoute)
+				}
+			}
 		}
 	}
 	return output, nil
@@ -125,6 +139,10 @@ func (gui *Gui) projectForkBinding(binding *types.Binding, sourceID string) erro
 	}
 	if !known {
 		paths = forkNavigationPaths(binding.CommandID)
+	}
+	if forkKeylessCommand(binding.CommandID) {
+		// Fork: a legacy key setting does not bring back a command that has no key (Design.md).
+		paths, explicit = nil, false
 	}
 	if forkListingCommand(binding.CommandID) && !gui.forkCommandOverridden(binding.CommandID) {
 		// Fork: the listing routes are the fork's default routes, so an explicit
@@ -186,6 +204,64 @@ func (gui *Gui) projectForkBinding(binding *types.Binding, sourceID string) erro
 	}
 	binding.SetCommandPaths(paths)
 	return nil
+}
+
+// forkKeylessCommand reports whether a command has no key by design, and is run from the palette
+// alone. Discarding a file's changes from a commit is destructive, so it gets no easy key.
+func forkKeylessCommand(id string) bool {
+	return id == "commit.discard-file-changes"
+}
+
+// forkShowWhileActive lists a route of the shared discard key in the palette only while it is the
+// one x runs here. Over a commit's diff none is, so the palette does not offer the key there either
+// (Design.md: a commit's diff is read-only). Its description is otherwise the one the route has.
+func forkShowWhileActive(binding *types.Binding) {
+	active := binding.CommandActive
+	previous, static := binding.DescriptionFunc, binding.Description
+	binding.DescriptionFunc = func() string {
+		if !active() {
+			return ""
+		}
+		if previous != nil {
+			return previous()
+		}
+		return static
+	}
+}
+
+// forkSpaceRouteSplit takes Space off the primary selection's toggle of lines in the custom patch,
+// and returns it as a route of its own, while binding keeps g h t and the other routes. Over a
+// commit's built-in view Space does nothing, as it does over a working file, but g h t still toggles
+// the lines; the split lets the two routes differ. The route is listed after binding, so the
+// palette's entry for the command is the one that works. It returns nil when there is no Space route.
+func (gui *Gui) forkSpaceRouteSplit(binding *types.Binding, view string) *types.Binding {
+	spaceKey, _ := config.KeyFromLabel("space")
+	spacePath := []gocui.Key{spaceKey}
+	routes := make([][]gocui.Key, 0, len(binding.Keys)+len(binding.CommandPaths))
+	for _, key := range binding.Keys {
+		routes = append(routes, []gocui.Key{key})
+	}
+	routes = append(routes, binding.CommandPaths...)
+
+	var space, others [][]gocui.Key
+	for _, path := range routes {
+		if slices.Equal(path, spacePath) {
+			space = append(space, path)
+		} else {
+			others = append(others, path)
+		}
+	}
+	if len(space) == 0 {
+		return nil
+	}
+	spaceRoute := *binding
+	spaceRoute.SetCommandPaths(space)
+	toggles := binding.CommandActive
+	spaceRoute.CommandActive = func() bool {
+		return toggles() && !(view == "main" && gui.State.Contexts.Normal.ShowsCommitFileDiff())
+	}
+	binding.SetCommandPaths(others)
+	return &spaceRoute
 }
 
 func forkReplacedCommand(id string) bool {

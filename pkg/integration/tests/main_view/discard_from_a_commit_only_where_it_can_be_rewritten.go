@@ -3,14 +3,18 @@ package main_view
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var DiscardFromACommitOnlyWhereItCanBeRewritten = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Discarding lines is refused over a diff that belongs to no commit we may rewrite, and over the custom patch itself",
+	Description:  "x does nothing over a stash entry's diff, which is read-only, and is refused over the custom patch itself",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
-	SetupConfig: func(config *config.AppConfig) {
-		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
+	SetupConfig: func(cfg *config.AppConfig) {
+		// The real keys, with git's own diff, which the commit's diff is shown in.
+		shared.UseDefaultKeymap(cfg)
+		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
+		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{{Type: "rawGit"}}
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\n")
@@ -20,8 +24,7 @@ var DiscardFromACommitOnlyWhereItCanBeRewritten = NewIntegrationTest(NewIntegrat
 		shell.Stash("a stashed change")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		// A stash entry is no commit of ours to rewrite, so its lines can go into a
-		// patch but can't be taken out of what they are part of.
+		// A stash entry's diff is read-only, so x does nothing over it: no prompt and no error.
 		t.Views().Stash().
 			Focus().
 			Lines(
@@ -34,26 +37,29 @@ var DiscardFromACommitOnlyWhereItCanBeRewritten = NewIntegrationTest(NewIntegrat
 			SelectedLines(
 				Contains("-two"),
 			).
-			Press(keys.Universal.Remove)
+			Press(config.Keybinding{"x"})
 
-		t.ExpectPopup().Alert().
-			Title(Equals("Error")).
-			Content(Contains("Changes can only be discarded from local commits")).
-			Confirm()
+		t.Views().Confirmation().IsInvisible()
+		t.Views().Main().
+			IsFocused().
+			Content(Contains("+TWO"))
 
 		// The pane previewing the patch shows the patch's own lines, which are not the
-		// commit's to discard; space takes them back out of the patch instead.
+		// commit's to discard; space takes them back out of the patch instead. Its x is
+		// refused, with the reason.
 		t.Views().Main().
 			IsFocused().
 			PressPrimaryAction().
-			Press(keys.Universal.TogglePanel)
+			Press(config.Keybinding{"t"})
+		t.Views().Menu().Press(config.Keybinding{"n"})
+		t.Views().Menu().Press(config.Keybinding{"d"})
 
 		t.Views().Secondary().
 			IsFocused().
 			SelectedLines(
 				Contains("-two"),
 			).
-			Press(keys.Universal.Remove)
+			Press(config.Keybinding{"x"})
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
