@@ -71,8 +71,14 @@ three comparisons, inline and read-only. It is reached with `t d n`. The matchin
 and rows are in `pkg/gui/filediff`, whose `Matcher` is replaceable for a
 syntax-aware one later. See the user guide and merge guide.
 
-1. Side text with undo, saving to the working file and the index with the
-   conflict checks, and `x` on top of it; then make the view the default. Record
+The edit buffer with undo, what `x` takes (`filediff.Buffer`, `filediff.Take`),
+and saving a side with the check for changes made elsewhere
+(`git_commands/fork_working_file_save.go`) are written, but nothing calls them yet.
+
+1. `x`, undo, redo and Ctrl+S in the view, the unsaved marker and the question
+   on leaving. `x` on all of a file that the other side does not have removes it
+   on saving (from the index, or from disk), and the view says so before. Then
+   make the view the default. Record
    in the design principles why `x` does not confirm here. Remove `x` from
    commits' and stash entries' diffs, in every renderer, and from the Commit
    files list.

@@ -41,8 +41,8 @@ func (c WorkingFileComparison) Previous() WorkingFileComparison {
 }
 
 // IndexEntry returns what the index holds at path: its mode, its object and its size. It is
-// the zero entry when the index has no path there, and git's entry of a conflicted path is
-// the first of its stages, which the caller never shows.
+// the zero entry when the index has no path there. A conflicted path is an error: it has an
+// entry for each version, and writing one entry over them would mark the conflict as resolved.
 func (self *WorkingTreeCommands) IndexEntry(path string) (TreeEntry, error) {
 	cmdArgs := NewGitCmd("--literal-pathspecs").
 		Arg("ls-files", "--stage", "-z", "--", path).
@@ -74,8 +74,8 @@ func (self *WorkingTreeCommands) IndexEntry(path string) (TreeEntry, error) {
 }
 
 // indexEntriesFromStageListing parses the output of ls-files --stage -z: a NUL-terminated record
-// per entry, each of the form "<mode> SP <object> SP <stage> TAB <path>". Only stage 0 is kept,
-// so a conflicted path's entries are not listed twice.
+// per entry, each of the form "<mode> SP <object> SP <stage> TAB <path>". A stage other than 0
+// is a version of a conflicted path, which is an error (see IndexEntry).
 func indexEntriesFromStageListing(output string) ([]TreeEntry, error) {
 	records := strings.Split(output, "\x00")
 	entries := make([]TreeEntry, 0, len(records))
@@ -89,7 +89,7 @@ func indexEntriesFromStageListing(output string) ([]TreeEntry, error) {
 			return nil, fmt.Errorf("malformed git index entry: %q", record)
 		}
 		if fields[2] != "0" {
-			continue
+			return nil, fmt.Errorf("%s has merge conflicts", path)
 		}
 		entries = append(entries, TreeEntry{
 			Path:   path,
