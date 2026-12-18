@@ -66,19 +66,20 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
 
 ## Remaining tasks
 
-1. Line matching, rows, folding and changed words, as a package without GUI
-   dependencies. The matcher is replaceable, for a syntax-aware one later.
-2. Inline renderer that states each row's line (OSC 1717 records), the whole-file
+Line matching, rows, folding and changed words are in `pkg/gui/filediff`. Its
+`Matcher` is replaceable, for a syntax-aware one later.
+
+1. Inline renderer that states each row's line (OSC 1717 records), the whole-file
    switch, and the comparison tabs. Reached with `t d n` at first.
-3. Side text with undo, saving to the working file and the index with the
+2. Side text with undo, saving to the working file and the index with the
    conflict checks, and `x` on top of it; then make the view the default. Record
    in the design principles why `x` does not confirm here. Remove `x` from
    commits' and stash entries' diffs, in every renderer, and from the Commit
    files list.
-4. Side-by-side layout and its switch.
-5. Blame view; then its navigation, commit details and options.
-6. Typing in the editor, with the live diff.
-7. List the other unusual and destructive operations that have easy keys, in
+3. Side-by-side layout and its switch.
+4. Blame view; then its navigation, commit details and options.
+5. Typing in the editor, with the live diff.
+6. List the other unusual and destructive operations that have easy keys, in
    every pane, and ask the user which to move before changing any.
 
 Afterwards, as separate work: a syntax-aware matcher for some languages
