@@ -30,8 +30,9 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
   asks, writes nothing until Ctrl+S, and can be undone. It works without
   entering the editor, where `u u` and `u r` undo and redo unsaved edits and
   Ctrl+S saves.
-- In a commit's diff, `x` removes the lines from the commit, as before, and
-  `g h t` toggles them in the custom patch.
+- A commit's or stash entry's diff is read-only, in every renderer: `x` no
+  longer removes lines from the commit. `g h t` still toggles lines in the
+  custom patch, which changes nothing by itself.
 
 ### Editing
 
@@ -67,7 +68,8 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
    switch, and the comparison tabs. Reached with `t d n` at first.
 3. Side text with undo, saving to the working file and the index with the
    conflict checks, and `x` on top of it; then make the view the default. Record
-   in the design principles why `x` does not confirm here.
+   in the design principles why `x` does not confirm here. Remove `x` from
+   commits' and stash entries' diffs, in every renderer.
 4. Side-by-side layout and its switch.
 5. Blame view; then its navigation, commit details and options.
 6. Typing in the editor, with the live diff.
