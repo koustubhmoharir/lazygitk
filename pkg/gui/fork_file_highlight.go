@@ -80,6 +80,25 @@ func highlightFileContent(path string, content []byte, appearance fileHighlightA
 // numLines in number. Each line is formatted on its own, so a token that spans lines
 // doesn't carry its colour onto the next line's number or leave it open at the end of one.
 func colourFileLines(path string, text string, numLines int, style *chroma.Style, formatter chroma.Formatter) ([]string, error) {
+	lineTokens, err := tokeniseFileLines(path, text, numLines)
+	if err != nil {
+		return nil, err
+	}
+	coloured := make([]string, numLines)
+	for i := range coloured {
+		var buf bytes.Buffer
+		if err := formatter.Format(&buf, style, chroma.Literator(lineTokens[i]...)); err != nil {
+			return nil, err
+		}
+		coloured[i] = buf.String()
+	}
+	return coloured, nil
+}
+
+// tokeniseFileLines returns the tokens of the first numLines lines of text, which is the file
+// at path. It fails when the path names no language, when chroma can't tokenise the text, or
+// when chroma gives fewer lines than the file has.
+func tokeniseFileLines(path string, text string, numLines int) ([][]chroma.Token, error) {
 	lexer := lexers.Match(path)
 	if lexer == nil {
 		return nil, fmt.Errorf("no lexer for %s", path)
@@ -93,15 +112,7 @@ func colourFileLines(path string, text string, numLines int, style *chroma.Style
 	if len(lineTokens) < numLines {
 		return nil, fmt.Errorf("chroma gave %d lines for %d", len(lineTokens), numLines)
 	}
-	coloured := make([]string, numLines)
-	for i := range coloured {
-		var buf bytes.Buffer
-		if err := formatter.Format(&buf, style, chroma.Literator(lineTokens[i]...)); err != nil {
-			return nil, err
-		}
-		coloured[i] = buf.String()
-	}
-	return coloured, nil
+	return lineTokens[:numLines], nil
 }
 
 // splitTokensIntoLines splits tokens at their newlines. The lines have no newlines in

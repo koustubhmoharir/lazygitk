@@ -53,3 +53,32 @@ func ForkPaletteBlue(lightBackground bool) string {
 func ForkPaletteSubtext(lightBackground bool) string {
 	return lo.Ternary(lightBackground, "#6c6f85", "#a6adc8")
 }
+
+// ForkDiffTints are the backgrounds of the removed and added lines of a diff: the whole
+// line, and the words that changed within it, which are a little stronger.
+type ForkDiffTints struct {
+	RemovedLine, RemovedWord string
+	AddedLine, AddedWord     string
+}
+
+// ForkPaletteDiffTints returns the diff tints for a background: dark greens and reds on a
+// dark background, and pale ones on a light background.
+func ForkPaletteDiffTints(lightBackground bool) ForkDiffTints {
+	return lo.Ternary(lightBackground, forkLightDiffTints, forkDarkDiffTints)
+}
+
+// forkDarkDiffTints are delta's dark tints (see forkDeltaStyles for why they are dark).
+var forkDarkDiffTints = ForkDiffTints{
+	RemovedLine: "#4a1218",
+	RemovedWord: "#6e1e28",
+	AddedLine:   "#0a300c",
+	AddedWord:   "#104a14",
+}
+
+// forkLightDiffTints are pale greens and reds, which keep Latte's dark text readable.
+var forkLightDiffTints = ForkDiffTints{
+	RemovedLine: "#fbdfe4",
+	RemovedWord: "#f5bfca",
+	AddedLine:   "#e2f4dc",
+	AddedWord:   "#c4e8b6",
+}

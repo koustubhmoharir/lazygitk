@@ -50,12 +50,12 @@ var forkDeltaStyles = []forkDeltaStyle{
 	// changed part of a line and the marker of an empty line. The 256-colour
 	// palette has no dark greens or reds, so without true colour delta keeps
 	// its own.
-	{"plus-style", forkDeltaDarkTint("syntax #0a300c")},
-	{"plus-emph-style", forkDeltaDarkTint("syntax #104a14")},
-	{"plus-empty-line-marker-style", forkDeltaDarkTint("normal #104a14")},
-	{"minus-style", forkDeltaDarkTint("normal #4a1218")},
-	{"minus-emph-style", forkDeltaDarkTint("normal #6e1e28")},
-	{"minus-empty-line-marker-style", forkDeltaDarkTint("normal #6e1e28")},
+	{"plus-style", forkDeltaDarkTint("syntax " + forkDarkDiffTints.AddedLine)},
+	{"plus-emph-style", forkDeltaDarkTint("syntax " + forkDarkDiffTints.AddedWord)},
+	{"plus-empty-line-marker-style", forkDeltaDarkTint("normal " + forkDarkDiffTints.AddedWord)},
+	{"minus-style", forkDeltaDarkTint("normal " + forkDarkDiffTints.RemovedLine)},
+	{"minus-emph-style", forkDeltaDarkTint("normal " + forkDarkDiffTints.RemovedWord)},
+	{"minus-empty-line-marker-style", forkDeltaDarkTint("normal " + forkDarkDiffTints.RemovedWord)},
 }
 
 func forkDeltaBlue(attributes string) func(DiffRendererValues) string {

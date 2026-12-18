@@ -67,10 +67,13 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
 ## Remaining tasks
 
 Line matching, rows, folding and changed words are in `pkg/gui/filediff`. Its
-`Matcher` is replaceable, for a syntax-aware one later.
+`Matcher` is replaceable, for a syntax-aware one later. The inline diff is drawn
+by `renderInlineFileDiff` (`pkg/gui/fork_file_diff_render.go`), which nothing
+calls yet.
 
-1. Inline renderer that states each row's line (OSC 1717 records), the whole-file
-   switch, and the comparison tabs. Reached with `t d n` at first.
+1. The inline diff as a renderer in the main view, the whole-file switch, and the
+   comparison tabs. Reached with `t d n` at first. A path with control characters
+   keeps the existing renderers, since it would break the rows' records.
 2. Side text with undo, saving to the working file and the index with the
    conflict checks, and `x` on top of it; then make the view the default. Record
    in the design principles why `x` does not confirm here. Remove `x` from
@@ -87,6 +90,9 @@ Afterwards, as separate work: a syntax-aware matcher for some languages
 
 ## Open follow-ups
 
+- The full listing's file contents reach the view with their control characters,
+  so an escape sequence in a file can change how it is drawn. The new diff view
+  shows them in caret notation; the file contents should do the same.
 - Untracked files saved with `git stash -u` (the stash's third parent) appear
   in neither Stash listing (`Enter`/`v d`, `v f`). This predates the work
   above. Showing them would change Stash's changed-files listing; present
