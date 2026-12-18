@@ -15,6 +15,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d < `` | 降低重新命名相似度閾值 | 降低將刪除和新增對視為重新命名所需的相似度閾值。<br><br>預設值可在設定檔中透過鍵 'git.renameSimilarityThreshold' 更改。 |
 | `` t d + `` | 增加差異檢視中顯示變更周圍上下文的大小 | 增加差異檢視中變更周圍顯示的上下文量。<br><br>預設值可在設定檔中透過鍵 'git.diffContextSize' 更改。 |
 | `` t d - `` | 減小差異檢視中顯示變更周圍上下文的大小 | 減少差異檢視中變更周圍顯示的上下文量。<br><br>預設值可在設定檔中透過鍵 'git.diffContextSize' 更改。 |
+| `` t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
 | `` c p `` | 揀選 (Cherry-pick) |  |
 | `` c c `` | Continue the operation in progress |  |
 | `` f `` | 擷取 | 同步遠端異動 |

@@ -15,6 +15,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d < `` | リネーム検出の類似度しきい値を下げる | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
 | `` t d + `` | 差分コンテキストサイズを増やす | Increase the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
 | `` t d - `` | 差分コンテキストサイズを減らす | Decrease the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
+| `` t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
 | `` c p `` | チェリーピック |  |
 | `` c c `` | Continue the operation in progress |  |
 | `` f `` | フェッチ | リモートから変更をフェッチします。 |

@@ -8,10 +8,22 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/stretchr/testify/assert"
 )
 
 const testFoldFormat = "⋯ %d unchanged lines"
+
+// testDiffOptions returns the options of a test's diff, which show context lines around each
+// change.
+func testDiffOptions(context int) types.FileDiffOptions {
+	return types.FileDiffOptions{
+		Context:            context,
+		FoldFormat:         testFoldFormat,
+		NoFinalNewlineNote: "[no final newline]",
+		CarriageReturnNote: "␍",
+	}
+}
 
 var indexedAppearance = fileHighlightAppearance{lightBackground: false, trueColor: false}
 
@@ -138,7 +150,7 @@ var (
 )
 
 func TestRenderInlineFileDiffShowsEachRowWithItsNumbersAndMarker(t *testing.T) {
-	out := renderInlineFileDiff("f.txt", "one\ntwo\nthree\n", "one\n2\nthree\nfour\n", filediff.WholeFile, testFoldFormat, darkTrueColor)
+	out := renderInlineFileDiff("f.txt", "one\ntwo\nthree\n", "one\n2\nthree\nfour\n", testDiffOptions(filediff.WholeFile), darkTrueColor)
 	v := renderedView(t, out)
 
 	assert.Equal(t, []string{
@@ -160,15 +172,15 @@ func TestRenderInlineFileDiffShowsEachRowWithItsNumbersAndMarker(t *testing.T) {
 func TestRenderInlineFileDiffStatesARemovedLineAsGitNumbersIt(t *testing.T) {
 	// A removal is stated at the new-file line that follows it, whether or not a line was
 	// added in its place. That is how git's diff with context lines numbers it.
-	pure := renderInlineFileDiff("f.txt", "a\nb\nc\n", "a\nc\n", filediff.WholeFile, testFoldFormat, indexedAppearance)
+	pure := renderInlineFileDiff("f.txt", "a\nb\nc\n", "a\nc\n", testDiffOptions(filediff.WholeFile), indexedAppearance)
 	assert.Equal(t, []string{"1;c;1;;f.txt", "1;d;2;2;f.txt", "1;c;2;;f.txt"}, recordsOf(renderedView(t, pure)))
 
-	replaced := renderInlineFileDiff("f.txt", "a\nb\nc\n", "a\nX\nc\n", filediff.WholeFile, testFoldFormat, indexedAppearance)
+	replaced := renderInlineFileDiff("f.txt", "a\nb\nc\n", "a\nX\nc\n", testDiffOptions(filediff.WholeFile), indexedAppearance)
 	assert.Equal(t, []string{"1;c;1;;f.txt", "1;d;2;2;f.txt", "1;a;2;;f.txt", "1;c;3;;f.txt"}, recordsOf(renderedView(t, replaced)))
 }
 
 func TestRenderInlineFileDiffOfADeletedFileShowsEveryLineRemoved(t *testing.T) {
-	out := renderInlineFileDiff("f.txt", "a\nb\n", "", filediff.WholeFile, testFoldFormat, darkTrueColor)
+	out := renderInlineFileDiff("f.txt", "a\nb\n", "", testDiffOptions(filediff.WholeFile), darkTrueColor)
 	v := renderedView(t, out)
 
 	assert.Equal(t, []string{"1   - a", "2   - b"}, v.BufferLines())
@@ -176,7 +188,7 @@ func TestRenderInlineFileDiffOfADeletedFileShowsEveryLineRemoved(t *testing.T) {
 }
 
 func TestRenderInlineFileDiffOfANewFileShowsEveryLineAdded(t *testing.T) {
-	out := renderInlineFileDiff("f.txt", "", "x\ny\n", filediff.WholeFile, testFoldFormat, darkTrueColor)
+	out := renderInlineFileDiff("f.txt", "", "x\ny\n", testDiffOptions(filediff.WholeFile), darkTrueColor)
 	v := renderedView(t, out)
 
 	assert.Equal(t, []string{"  1 + x", "  2 + y"}, v.BufferLines())
@@ -184,11 +196,11 @@ func TestRenderInlineFileDiffOfANewFileShowsEveryLineAdded(t *testing.T) {
 }
 
 func TestRenderInlineFileDiffOfIdenticalContents(t *testing.T) {
-	assert.Equal(t, "", renderInlineFileDiff("f.txt", "", "", filediff.WholeFile, testFoldFormat, darkTrueColor))
+	assert.Equal(t, "", renderInlineFileDiff("f.txt", "", "", testDiffOptions(filediff.WholeFile), darkTrueColor))
 
 	// Shown with a few lines of context, nothing changed folds into one row. Its record is
 	// the last line, as no line follows the fold.
-	out := renderInlineFileDiff("f.txt", "a\nb\n", "a\nb\n", 3, testFoldFormat, darkTrueColor)
+	out := renderInlineFileDiff("f.txt", "a\nb\n", "a\nb\n", testDiffOptions(3), darkTrueColor)
 	v := renderedView(t, out)
 	assert.Equal(t, []string{"⋯ 2 unchanged lines"}, v.BufferLines())
 	assert.Equal(t, []string{"1;h;2;;f.txt"}, recordsOf(v))
@@ -204,7 +216,7 @@ func TestRenderInlineFileDiffFoldsAllButTheContextNextToAChange(t *testing.T) {
 	oldText := strings.Join(lines, "\n") + "\n"
 	newText := strings.Join(newLines, "\n") + "\n"
 
-	folded := renderedView(t, renderInlineFileDiff("f.txt", oldText, newText, 1, testFoldFormat, indexedAppearance))
+	folded := renderedView(t, renderInlineFileDiff("f.txt", oldText, newText, testDiffOptions(1), indexedAppearance))
 	assert.Equal(t, []string{
 		"⋯ 4 unchanged lines",
 		" 5  5   l5",
@@ -222,7 +234,7 @@ func TestRenderInlineFileDiffFoldsAllButTheContextNextToAChange(t *testing.T) {
 		"1;h;12;;f.txt",
 	}, recordsOf(folded))
 
-	whole := renderedView(t, renderInlineFileDiff("f.txt", oldText, newText, filediff.WholeFile, testFoldFormat, indexedAppearance))
+	whole := renderedView(t, renderInlineFileDiff("f.txt", oldText, newText, testDiffOptions(filediff.WholeFile), indexedAppearance))
 	assert.Len(t, whole.BufferLines(), 13)
 	assert.NotContains(t, strings.Join(whole.BufferLines(), "\n"), "⋯")
 }
@@ -232,8 +244,8 @@ func TestRenderInlineFileDiffColoursAMultiLineCommentAsTheWholeFileDoes(t *testi
 	// line must be coloured as it is in the whole file, where the comment is known to be open.
 	old := "/* open\nstill open\n*/\nvar x = 1\n"
 	new := "/* open\nstill open\n*/\nvar x = 2\n"
-	folded := renderInlineFileDiff("main.go", old, new, 1, testFoldFormat, darkTrueColor)
-	whole := renderInlineFileDiff("main.go", old, new, filediff.WholeFile, testFoldFormat, darkTrueColor)
+	folded := renderInlineFileDiff("main.go", old, new, testDiffOptions(1), darkTrueColor)
+	whole := renderInlineFileDiff("main.go", old, new, testDiffOptions(filediff.WholeFile), darkTrueColor)
 
 	foldedRows := strings.Split(folded, "\n")
 	wholeRows := strings.Split(whole, "\n")
@@ -242,7 +254,7 @@ func TestRenderInlineFileDiffColoursAMultiLineCommentAsTheWholeFileDoes(t *testi
 }
 
 func TestRenderInlineFileDiffPairsALineThatDiffersOnlyInItsEnding(t *testing.T) {
-	out := renderInlineFileDiff("f.txt", "a\nb\n", "a\r\nb\n", filediff.WholeFile, testFoldFormat, darkTrueColor)
+	out := renderInlineFileDiff("f.txt", "a\nb\n", "a\r\nb\n", testDiffOptions(filediff.WholeFile), darkTrueColor)
 	v := renderedView(t, out)
 
 	assert.Equal(t, []string{"1   - a", "  1 + a ␍", "2 2   b"}, v.BufferLines())
@@ -250,19 +262,19 @@ func TestRenderInlineFileDiffPairsALineThatDiffersOnlyInItsEnding(t *testing.T) 
 }
 
 func TestRenderInlineFileDiffNotesAFileWithoutAFinalNewline(t *testing.T) {
-	changed := renderedView(t, renderInlineFileDiff("f.txt", "a\nb\n", "a\nb", filediff.WholeFile, testFoldFormat, indexedAppearance))
+	changed := renderedView(t, renderInlineFileDiff("f.txt", "a\nb\n", "a\nb", testDiffOptions(filediff.WholeFile), indexedAppearance))
 	assert.Equal(t, []string{"1 1   a", "2   - b", "  2 + b [no final newline]"}, changed.BufferLines())
 
-	unchanged := renderedView(t, renderInlineFileDiff("f.txt", "a\nb", "a\nb", filediff.WholeFile, testFoldFormat, indexedAppearance))
+	unchanged := renderedView(t, renderInlineFileDiff("f.txt", "a\nb", "a\nb", testDiffOptions(filediff.WholeFile), indexedAppearance))
 	assert.Equal(t, []string{"1 1   a", "2 2   b [no final newline]"}, unchanged.BufferLines())
 }
 
 func TestRenderInlineFileDiffShowsControlCharactersInCaretNotation(t *testing.T) {
 	// The ESC must not reach the view as a sequence: the text after it stays, as "^[".
-	highlighted := renderedView(t, renderInlineFileDiff("main.go", "", "var s = \"a\x1b[31mb\"\n", filediff.WholeFile, testFoldFormat, darkTrueColor))
+	highlighted := renderedView(t, renderInlineFileDiff("main.go", "", "var s = \"a\x1b[31mb\"\n", testDiffOptions(filediff.WholeFile), darkTrueColor))
 	assert.Equal(t, []string{"  1 + var s = \"a^[[31mb\""}, highlighted.BufferLines())
 
-	plain := renderedView(t, renderInlineFileDiff("notes.unknownext", "", "x\x7f\ry\n", filediff.WholeFile, testFoldFormat, indexedAppearance))
+	plain := renderedView(t, renderInlineFileDiff("notes.unknownext", "", "x\x7f\ry\n", testDiffOptions(filediff.WholeFile), indexedAppearance))
 	assert.Equal(t, []string{"  1 + x^?^My"}, plain.BufferLines())
 }
 
@@ -279,7 +291,7 @@ func TestRenderInlineFileDiffTintsRemovedAndAddedRows(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			out := renderInlineFileDiff("notes.unknownext", "let x = one\nkeep\n", "let x = two\nkeep\n", filediff.WholeFile, testFoldFormat, test.appearance)
+			out := renderInlineFileDiff("notes.unknownext", "let x = one\nkeep\n", "let x = two\nkeep\n", testDiffOptions(filediff.WholeFile), test.appearance)
 			rows := strings.Split(out, "\n")
 
 			assert.Equal(t, test.want.removed, backgroundOf(t, rows[0], "- "))
@@ -293,7 +305,7 @@ func TestRenderInlineFileDiffTintsRemovedAndAddedRows(t *testing.T) {
 }
 
 func TestRenderInlineFileDiffDoesNotLeakATintIntoTheNextRow(t *testing.T) {
-	out := renderInlineFileDiff("main.go", "package main\nfunc a() {}\nend\n", "package main\nfunc b() {}\nend\n", filediff.WholeFile, testFoldFormat, darkTrueColor)
+	out := renderInlineFileDiff("main.go", "package main\nfunc a() {}\nend\n", "package main\nfunc b() {}\nend\n", testDiffOptions(filediff.WholeFile), darkTrueColor)
 	rows := strings.Split(out, "\n")
 
 	for _, row := range rows {
@@ -304,12 +316,38 @@ func TestRenderInlineFileDiffDoesNotLeakATintIntoTheNextRow(t *testing.T) {
 }
 
 func TestRenderInlineFileDiffShowsAnUnknownLanguageUncoloured(t *testing.T) {
-	out := renderInlineFileDiff("notes.unknownext", "alpha\n", "beta\n", filediff.WholeFile, testFoldFormat, darkTrueColor)
+	out := renderInlineFileDiff("notes.unknownext", "alpha\n", "beta\n", testDiffOptions(filediff.WholeFile), darkTrueColor)
 	rows := strings.Split(out, "\n")
 
 	assert.Equal(t, darkTrueColourBackgrounds.added, backgroundOf(t, rows[1], "beta"))
 	chars := styledChars(rows[1])
 	for _, c := range chars[len("  1 + "):] {
 		assert.Equal(t, "", c.fg, "the text %q has no colour of its own", c.char)
+	}
+}
+
+func TestRenderInlineFileDiffIgnoringWhitespaceShowsTheNewSideOfAMatchedLine(t *testing.T) {
+	opts := testDiffOptions(filediff.WholeFile)
+	opts.IgnoreWhitespace = true
+	out := renderInlineFileDiff("f.go", "func f() {\n\treturn 1\n}\n", "func f() {\n    return 1\n}\nend\n", opts, indexedAppearance)
+	v := renderedView(t, out)
+
+	assert.Equal(t, []string{
+		"1 1   func f() {",
+		"2 2       return 1",
+		"3 3   }",
+		"  4 + end",
+	}, v.BufferLines())
+}
+
+func TestRenderInlineFileDiffWithoutIgnoringWhitespaceShowsTheIndentationChange(t *testing.T) {
+	out := renderInlineFileDiff("f.go", "a\n\tb\n", "a\n    b\n", testDiffOptions(filediff.WholeFile), indexedAppearance)
+	lines := renderedView(t, out).BufferLines()
+
+	// The indentation is a change: the old line is removed and the new one added.
+	if assert.Len(t, lines, 3) {
+		assert.Equal(t, "1 1   a", lines[0])
+		assert.True(t, strings.HasPrefix(lines[1], "2   - "), lines[1])
+		assert.True(t, strings.HasPrefix(lines[2], "  2 + "), lines[2])
 	}
 }

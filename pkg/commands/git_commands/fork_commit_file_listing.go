@@ -131,6 +131,17 @@ func (self *CommitFileLoader) GetTreeEntries(ref string, pathspec string) ([]Tre
 	return treeEntriesFromLongListing(output)
 }
 
+// BlobContent returns the content of the blob with the given object name, as it is
+// stored. Callers that need only a file's size should read it from GetTreeEntries first,
+// since a large blob is read whole here.
+func (self *CommitFileLoader) BlobContent(object string) (string, error) {
+	cmdArgs := NewGitCmd("cat-file").
+		Arg("blob", object).
+		ToArgv()
+
+	return self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+}
+
 // SubmoduleSubject returns the subject of the commit hash in the checkout of a
 // submodule at dir, or "" when there is no checkout there or the commit is not in it.
 // Git is not run in dir unless it has a .git of its own, so that an empty directory

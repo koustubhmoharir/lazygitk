@@ -300,7 +300,7 @@ type GitConfig struct {
 	// [dev] The following documentation is duplicated from the DiffRendererConfig struct below.
 	//
 	//   # The type of diff renderer. One of: 'stdinFilter' (default) | 'extDiff'
-	//   # | 'rawGit'
+	//   # | 'rawGit' | 'builtin'
 	//   type: "stdinFilter"
 	//
 	//   # A name for the diff renderer, shown in the notification when cycling
@@ -421,8 +421,8 @@ func (DiffRendererCommandType) JSONSchemaExtend(schema *jsonschema.Schema) {
 
 // [dev] This documentation is duplicated in the GitConfig struct. If you make changes here, make them there too.
 type DiffRendererConfig struct {
-	// The type of diff renderer. One of: 'stdinFilter' (default) | 'extDiff' | 'rawGit'
-	Type string `yaml:"type" jsonschema:"enum=stdinFilter,enum=extDiff,enum=rawGit"`
+	// The type of diff renderer. One of: 'stdinFilter' (default) | 'extDiff' | 'rawGit' | 'builtin'
+	Type string `yaml:"type" jsonschema:"enum=stdinFilter,enum=extDiff,enum=rawGit,enum=builtin"`
 	// A name for the diff renderer, shown in the notification when cycling renderers. If not set, the name is derived from the first word of the renderer command.
 	Name string `yaml:"name"`
 	// Value of the --color arg in the git diff command. Only used for type 'stdinFilter'. Some renderers want this to be set to 'always' and some want it set to 'never'.

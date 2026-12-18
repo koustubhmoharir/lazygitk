@@ -1018,6 +1018,49 @@ unreachable` marker that names its replacement. Do not reconnect them.
 
 ### Diff rendering
 
+- `pkg/config/diff_renderer_config_manager.go` (addition): the `builtin` type,
+  `DiffRendererType_Builtin`, and the accessors that answer for a fallback
+  entry while it is current (`activeDiffRendererConfig`, in
+  `fork_diff_renderers.go`). `CurrentDiffRendererName` names it, and
+  `validateDiffRenderers` accepts it. Keep the fallback behind the accessors:
+  the upstream callers of `GetDiffRendererType`, `GetRawGitArgs` and the
+  commands then work unchanged.
+- `gui/tasks_adapter.go` `newCmdTaskWithRender`: the render takes its key from
+  `newCmdTaskWithRenderKeyed`, which the built-in view uses (the same key as
+  before for every other render).
+- `gui/main_panels.go` `runTaskForView` (addition), `RefreshMainView` (records
+  `SetRowsCanBePlaced` per pane beside `SetContentIsDiff`), `clearMainView`
+  (clears it) and `diffPaneHasSomethingToSelect`, which asks the pane through
+  `PaneRowsCanBePlaced`. `types/rendering.go` `ContentIsDiff` (addition): the
+  built-in view's render is a diff.
+- `controllers/helpers/diff_line_raw_fallback.go` `PaneRowsCanBePlaced`: a pane
+  showing the built-in view can place its rows whatever the configured renderer
+  is; every other pane asks `DiffRowsCanBePlaced` as before. The callers that
+  used `DiffRowsCanBePlaced` for a pane (`main_panels.go`,
+  `main_view_controller.go` `diffSelectionDisabledReason`) now ask the pane.
+  When merging, a new caller that asks about a pane's rows should do the same.
+- `gui/context/main_context.go`: the pane's `rowsCanBePlaced` flag.
+- `controllers/commits_files_controller.go` `GetOnRenderToMain`: one call,
+  `renderBuiltinFileDiff`, before the full listing's file content (both in
+  `controllers/fork_commit_builtin_diff.go`). The decision of which files the
+  built-in view shows is `CommitFilesContext.ShowsBuiltinDiff`, through
+  `CommitFileShowBuiltinDiff` in `context/fork_commit_file_content.go`; the
+  context reads the current renderer through `builtinDiffSelected`, set in
+  `NewCommitFilesContext`. `ShowsNoDiff` counts that kind as a diff, so the
+  patch builder is unchanged.
+- `controllers/context_lines_controller.go`: adds the `diff.toggle-whole-file`
+  binding (`t d a`, in `fork_context_lines.go`), and `applyChange` is split so
+  that the toggle re-renders the same way (`rerender`).
+- `types/keybindings.go` `Binding.Checked` (addition): a toggle's state, which
+  `fork_prefix_menu.go` shows as a checkbox.
+- `i18n/fork_english.go`: the built-in view's strings (`DiffFoldedLines`,
+  `DiffNoFinalNewlineNote`, `DiffCarriageReturnNote`,
+  `DiffNotBuiltinLargeSubtitle`, `ToggleWholeFileInDiffView` and its tooltip,
+  `DiffWholeFileShown`, `DiffContextShown`, `WholeFileNeedsBuiltinDiffReason`,
+  `BuiltinDiffRendererName`). `english.go` has no change from this work.
+- `pkg/gui/filediff/matcher.go`: `LineMatcher.IgnoreWhitespace`, which the
+  built-in view sets from `git.ignoreWhitespaceInDiffView`.
+
 - `helpers/diff_line_raw_fallback.go` `MainViewDiffMode`: always returns the
   rendered mode, so focusing a diff keeps the renderer's output. Upstream
   returns `DiffModeRaw` while the main view is focused and the renderer's rows

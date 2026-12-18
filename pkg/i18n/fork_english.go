@@ -455,6 +455,16 @@ type ForkTranslationSet struct {
 	RebaseOntoTrackingCheckoutFirst       string
 	RebaseOntoTrackingSelectCheckedOut    string
 	RebaseOntoTrackingNoCandidates        string
+	BuiltinDiffRendererName               string
+	DiffFoldedLines                       string
+	DiffNoFinalNewlineNote                string
+	DiffCarriageReturnNote                string
+	DiffNotBuiltinLargeSubtitle           string
+	ToggleWholeFileInDiffView             string
+	ToggleWholeFileInDiffViewTooltip      string
+	DiffWholeFileShown                    string
+	DiffContextShown                      string
+	WholeFileNeedsBuiltinDiffReason       string
 }
 
 // forkIntroPopupMessage is the fork's first-run popup. It only says that this is
@@ -913,6 +923,16 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RebaseOntoTrackingCheckoutFirst:       "Check out '{{.branch}}' first",
 		RebaseOntoTrackingSelectCheckedOut:    "Select the checked-out branch '{{.branch}}' in Branches first",
 		RebaseOntoTrackingNoCandidates:        "'{{.branch}}' has no remote tracking branch",
+		BuiltinDiffRendererName:               "built-in",
+		DiffFoldedLines:                       "⋯ %d unchanged lines",
+		DiffNoFinalNewlineNote:                "[no final newline]",
+		DiffCarriageReturnNote:                "␍",
+		DiffNotBuiltinLargeSubtitle:           "Too large for the built-in view, so git's diff is shown",
+		ToggleWholeFileInDiffView:             "Show the whole file",
+		ToggleWholeFileInDiffViewTooltip:      "Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session.",
+		DiffWholeFileShown:                    "Showing the whole file",
+		DiffContextShown:                      "Showing the changes, with context size %d",
+		WholeFileNeedsBuiltinDiffReason:       "Only the built-in diff view shows the whole file",
 	}
 	set.MustExitFilterModePrompt = "Command not available while the commit log is filtered. Exit filter mode?"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"

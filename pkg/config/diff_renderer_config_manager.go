@@ -17,6 +17,9 @@ type DiffRendererConfigManager struct {
 	// Fork: the git config's delta settings, which keep the default delta
 	// renderer from overriding the styles they set (fork_diff_renderers.go).
 	getForkGitDeltaConfig func() string
+	// Fork: whether the built-in view shows the whole file, not the context
+	// around each change (fork_diff_renderers.go).
+	wholeFile bool
 }
 
 type DiffRendererType int
@@ -25,6 +28,8 @@ const (
 	DiffRendererType_StdinFilter DiffRendererType = iota
 	DiffRendererType_ExtDiff
 	DiffRendererType_RawGit
+	// Fork: the built-in view of one file's inline diff (fork_diff_renderers.go).
+	DiffRendererType_Builtin
 )
 
 func NewDiffRendererConfigManager(getUserConfig func() *UserConfig) *DiffRendererConfigManager {
@@ -56,12 +61,17 @@ func (self *DiffRendererConfig) getType() DiffRendererType {
 		return DiffRendererType_ExtDiff
 	case "rawGit":
 		return DiffRendererType_RawGit
+	// Fork: the built-in view, which has no command of its own.
+	case "builtin":
+		return DiffRendererType_Builtin
 	}
 	panic("invalid diff renderer type: " + self.Type)
 }
 
 func (self *DiffRendererConfigManager) GetDiffRendererType() DiffRendererType {
-	currentDiffRendererConfig := self.currentDiffRendererConfig()
+	// Fork: the accessors answer for the fallback entry while the built-in view is
+	// current (see activeDiffRendererConfig).
+	currentDiffRendererConfig := self.activeDiffRendererConfig()
 	if currentDiffRendererConfig == nil {
 		return DiffRendererType_RawGit
 	}
@@ -82,7 +92,7 @@ type DiffRendererValues struct {
 }
 
 func (self *DiffRendererConfigManager) GetStdinFilterCommand(values DiffRendererValues) (string, error) {
-	currentDiffRendererConfig := self.currentDiffRendererConfig()
+	currentDiffRendererConfig := self.activeDiffRendererConfig()
 	if currentDiffRendererConfig == nil || currentDiffRendererConfig.getType() != DiffRendererType_StdinFilter {
 		return "", nil
 	}
@@ -91,7 +101,7 @@ func (self *DiffRendererConfigManager) GetStdinFilterCommand(values DiffRenderer
 }
 
 func (self *DiffRendererConfigManager) GetColorArg() string {
-	currentDiffRendererConfig := self.currentDiffRendererConfig()
+	currentDiffRendererConfig := self.activeDiffRendererConfig()
 	if currentDiffRendererConfig == nil || currentDiffRendererConfig.getType() != DiffRendererType_StdinFilter {
 		return "always"
 	}
@@ -104,7 +114,7 @@ func (self *DiffRendererConfigManager) GetColorArg() string {
 }
 
 func (self *DiffRendererConfigManager) GetExternalDiffCommand(values DiffRendererValues) (string, error) {
-	currentDiffRendererConfig := self.currentDiffRendererConfig()
+	currentDiffRendererConfig := self.activeDiffRendererConfig()
 	if currentDiffRendererConfig == nil || currentDiffRendererConfig.getType() != DiffRendererType_ExtDiff {
 		return "", nil
 	}
@@ -134,7 +144,7 @@ func (self *DiffRendererConfig) resolveCommand(values DiffRendererValues) (strin
 		variables["columnWidth"] = values.Width/2 - 6
 	case DiffRendererType_ExtDiff:
 		variables["diffContext"] = values.DiffContext
-	case DiffRendererType_RawGit:
+	case DiffRendererType_RawGit, DiffRendererType_Builtin:
 		// has no command
 	}
 
@@ -151,7 +161,7 @@ func (self *DiffRendererConfig) resolveCommand(values DiffRendererValues) (strin
 }
 
 func (self *DiffRendererConfigManager) GetRawGitArgs() []string {
-	currentDiffRendererConfig := self.currentDiffRendererConfig()
+	currentDiffRendererConfig := self.activeDiffRendererConfig()
 	if currentDiffRendererConfig == nil || currentDiffRendererConfig.getType() != DiffRendererType_RawGit {
 		return nil
 	}
@@ -187,6 +197,11 @@ func (self *DiffRendererConfigManager) CurrentDiffRendererName(tr *i18n.Translat
 
 	if name := currentDiffRendererConfig.displayName(); name != "" {
 		return name
+	}
+
+	// Fork: the built-in view is named in the i18n, unless the config names it.
+	if currentDiffRendererConfig.getType() == DiffRendererType_Builtin {
+		return tr.BuiltinDiffRendererName
 	}
 
 	if currentDiffRendererConfig.getType() == DiffRendererType_ExtDiff && currentDiffRendererConfig.Command == "" {

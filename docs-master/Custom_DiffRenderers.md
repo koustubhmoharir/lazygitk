@@ -2,7 +2,7 @@
 
 > **lazygitk:** when `git.diffRenderers` is empty or not set, the default list
 > is `delta --{{colorScheme}} --paging=never --tabs=4` followed by git's own diff
-> (`t d n` and `t d p` cycle between them, see the [user guide](fork/Guide.md)). If `delta` is not on `PATH`, git's own diff is used
+> (`t d n` and `t d p` cycle between them, see the [user guide](fork/Guide.md)), followed by the built-in view (`type: builtin`). If `delta` is not on `PATH`, git's own diff and the built-in view are used
 > and a notice is shown once per session. A list you configure is used as is.
 
 Custom diff renderers are useful for showing a better rendering of a diff than git's builtin raw diff, and using one is strongly recommended (I personally prefer delta myself, but that's a matter of personal preference). There are three types of diff renderers that lazygit supports:
@@ -15,7 +15,7 @@ Diff renderers are configured with the `diffRenderers` array in the `git` sectio
 
 Fields that are shared by all renderer types:
 
-- **type** The type of diff renderer; choices are `stdinFilter`, `extDiff`, or `rawGit`. `stdinFilter` is the default, because it's the most common one; so you can omit this if you use delta.
+- **type** The type of diff renderer; choices are `stdinFilter`, `extDiff`, `rawGit`, or `builtin`. `stdinFilter` is the default, because it's the most common one; so you can omit this if you use delta.
 - **name** A name that is shown in the status bar toast when cycling renderers; defaults to the first word of the renderer command, but can be useful e.g. to distinguish "delta" from "delta side-by-side" if you have entries for both.
 
 Fields only for `stdinFilter`:
@@ -31,6 +31,10 @@ Fields only for `extDiff`:
 Fields only for `rawGit`:
 
 - **args** The additional arguments to use in the `git diff` or `git show` call (e.g. `--color-words`), as an array of strings.
+
+Fields only for `builtin` (which takes no `command` or `args`):
+
+`builtin` is lazygitk's built-in view of one file's diff, drawn with both versions' line numbers, changed words and folded unchanged lines (see the [user guide](fork/Guide.md)). It shows one file, the one a commit changed in the commit files, so while it is the current renderer, folders, submodules and whole commits are shown by the first entry of the list that is not `builtin`, or by git's own diff when there is none. Its name is `built-in` unless you set `name`. `t d a` switches it between the context size and the whole file.
 
 The `command` of a `stdinFilter` or `extDiff` renderer is a [Go template](https://pkg.go.dev/text/template) with these variables:
 

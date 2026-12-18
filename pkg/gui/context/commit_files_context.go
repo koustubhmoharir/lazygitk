@@ -21,6 +21,10 @@ type CommitFilesContext struct {
 	// SetFullListingMode in commit_files_listing.go.
 	changedTitleFormat  string
 	allFilesTitleFormat string
+
+	// Fork: whether the built-in diff view is the diff renderer that is current (see
+	// fork_commit_file_content.go).
+	builtinDiffSelected func() bool
 }
 
 var (
@@ -80,6 +84,7 @@ func NewCommitFilesContext(c *ContextCommon) *CommitFilesContext {
 	}
 
 	ctx := &CommitFilesContext{
+		builtinDiffSelected:     func() bool { return c.State().GetDiffRendererConfigManager().IsBuiltinSelected() },
 		CommitFileTreeViewModel: viewModel,
 		DynamicTitleBuilder:     NewDynamicTitleBuilder(c.Tr.CommitFilesDynamicTitle),
 		changedTitleFormat:      c.Tr.CommitFilesDynamicTitle,

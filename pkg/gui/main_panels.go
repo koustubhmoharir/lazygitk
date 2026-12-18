@@ -33,6 +33,10 @@ func (gui *Gui) runTaskForView(view *gocui.View, task types.UpdateTask) error {
 	// Fork: text produced by a render's own goroutine, see fork_loaded_string.go.
 	case *types.LoadedStringTask:
 		return gui.newLoadedStringTask(view, v)
+
+	// Fork: the built-in view of one file's inline diff, see fork_file_diff_task.go.
+	case *types.FileDiffTask:
+		return gui.newFileDiffTask(view, v)
 	}
 
 	return nil
@@ -78,6 +82,9 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 
 	if mainContext := gui.mainContextForView(view); mainContext != nil {
 		mainContext.SetContentIsDiff(types.ContentIsDiff(opts.Task))
+		// Fork: whether the rows of this render can be placed in their files is recorded
+		// per pane, as the content is (see DiffLineHelper.PaneRowsCanBePlaced).
+		mainContext.SetRowsCanBePlaced(types.ShowsPlaceableRows(opts.Task))
 		// A diff is wrapped as the user asks; anything else a main pane shows is prose
 		// or a log, and reads as badly cut off at the edge of the pane as it would
 		// anywhere else.
@@ -87,7 +94,7 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 		// files they show. The writer is told here, on the UI thread, since it is asked
 		// on the one reading the command's output.
 		gui.diffStatLinkWriter(view).BeginRender(
-			mainContext.ContentIsDiff() && gui.helpers.DiffLine.DiffRowsCanBePlaced())
+			mainContext.ContentIsDiff() && gui.helpers.DiffLine.PaneRowsCanBePlaced(mainContext))
 	}
 
 	if err := gui.runTaskForView(view, opts.Task); err != nil {
@@ -313,6 +320,9 @@ func diffTaskCommandKey(task types.UpdateTask) (string, bool) {
 		return strings.Join(task.Cmd.Args, " "), true
 	case *types.RunDiffRendererTask:
 		return strings.Join(task.Cmd.Args, " "), true
+	// Fork: the built-in view's key says which file's diff it is (see fork_file_diff_task.go).
+	case *types.FileDiffTask:
+		return task.Key, true
 	}
 	return "", false
 }
@@ -376,6 +386,7 @@ func (gui *Gui) clearMainView(mainContext types.Context) {
 	mainContext.SetHasSelectableContent(false)
 	if pane := gui.mainContextForView(view); pane != nil {
 		pane.SetContentIsDiff(false)
+		pane.SetRowsCanBePlaced(false)
 	}
 	gui.State.ContextMgr.UpdateSelectionHighlights()
 	if manager := gui.getViewBufferManagerForView(view); manager != nil {
@@ -498,7 +509,7 @@ func (gui *Gui) diffPaneHasSomethingToSelect(
 	// Fork: a renderer that doesn't say which line each row is leaves nothing to select,
 	// even where the buffer parses as a unified diff (see ViewHasChangeLines). Its rows
 	// can't be placed, so the pane shows no selection and the line actions say why.
-	if !gui.helpers.DiffLine.DiffRowsCanBePlaced() {
+	if !gui.helpers.DiffLine.PaneRowsCanBePlaced(mainContext) {
 		return false, true
 	}
 

@@ -178,6 +178,9 @@ func ContentIsDiff(task UpdateTask) bool {
 		return task.contentIsDiff
 	case *RunDiffRendererTask:
 		return task.contentIsDiff
+	// Fork: the built-in view's rows are a diff (see fork_file_diff_task.go).
+	case *FileDiffTask:
+		return true
 	}
 	return false
 }

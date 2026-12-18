@@ -269,6 +269,10 @@ func (flow *forkPrefixFlow) show(tree *keymap.CommandTree, bindings []*types.Bin
 				return flow.invokeLeaf(binding, tree.Fallbacks)
 			},
 		}
+		// Fork: a toggle shows its state as a checkbox.
+		if binding.Checked != nil {
+			item.Widget = types.MakeMenuCheckBox(binding.Checked())
+		}
 		if binding.GetDisabledReason != nil {
 			item.DisabledReason = binding.GetDisabledReason()
 		}

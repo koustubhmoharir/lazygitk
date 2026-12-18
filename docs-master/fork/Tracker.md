@@ -66,14 +66,16 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
 
 ## Remaining tasks
 
-Line matching, rows, folding and changed words are in `pkg/gui/filediff`. Its
-`Matcher` is replaceable, for a syntax-aware one later. The inline diff is drawn
-by `renderInlineFileDiff` (`pkg/gui/fork_file_diff_render.go`), which nothing
-calls yet.
+The built-in view shows one changed file of a commit, inline, reached with
+`t d n`; the matching and rows are in `pkg/gui/filediff`, whose `Matcher` is
+replaceable for a syntax-aware one later. See the user guide and merge guide.
 
-1. The inline diff as a renderer in the main view, the whole-file switch, and the
-   comparison tabs. Reached with `t d n` at first. A path with control characters
-   keeps the existing renderers, since it would break the rows' records.
+1. Working files in the built-in view, with the three comparisons as tabs. Space
+   does nothing there. Until task 2, the other staging and discarding commands
+   are crossed out with the reason. A file with a `filter` attribute (such as
+   Git LFS) shows Git's diff, since its filters may be slow or use the network.
+   Where the two versions have equal contents but another mode or name, in a
+   commit too, Git's diff is shown, which says what changed.
 2. Side text with undo, saving to the working file and the index with the
    conflict checks, and `x` on top of it; then make the view the default. Record
    in the design principles why `x` does not confirm here. Remove `x` from

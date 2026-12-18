@@ -152,8 +152,16 @@ func validateDiffRenderers(diffRenderers []DiffRendererConfig) error {
 			if diffRenderer.Command != "" {
 				return errors.New("git.diffRenderers: 'command' cannot be used with diff renderer type 'rawGit'.")
 			}
+		// Fork: the built-in view has no command or args of its own (see fork_diff_renderers.go).
+		case "builtin":
+			if diffRenderer.Command != "" {
+				return errors.New("git.diffRenderers: 'command' cannot be used with diff renderer type 'builtin'.")
+			}
+			if len(diffRenderer.Args) > 0 {
+				return errors.New("git.diffRenderers: 'args' cannot be used with diff renderer type 'builtin'.")
+			}
 		default:
-			return fmt.Errorf("git.diffRenderers: unknown type '%s'. Allowed values: stdinFilter, extDiff, rawGit", diffRenderer.Type)
+			return fmt.Errorf("git.diffRenderers: unknown type '%s'. Allowed values: stdinFilter, extDiff, rawGit, builtin", diffRenderer.Type)
 		}
 	}
 	return nil

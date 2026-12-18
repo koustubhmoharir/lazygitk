@@ -9,6 +9,7 @@ import (
 	"github.com/alecthomas/chroma/v2"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
 // Fork: renders the inline diff of one file as text for the diff view. The rows are laid out
@@ -23,29 +24,32 @@ const resetStyle = "\x1b[0m"
 // line's tint runs the full width of the view (see gocui's trailing fill).
 const clearToLineEnd = "\x1b[K"
 
-// noFinalNewlineNote marks the last line of a file that has no newline at its end.
-const noFinalNewlineNote = "[no final newline]"
-
-// crNote marks a line that ends in a carriage return before its newline, where the line it is
-// paired with doesn't. The carriage return is otherwise invisible.
-const crNote = "␍"
-
 // plainStyle colours nothing: text in it is written as it is.
 var plainStyle = chroma.MustNewStyle("fork-plain", chroma.StyleEntries{})
 
+// diffNotes are the notes the built-in view shows at the end of a row, as the interface's text
+// gives them.
+type diffNotes struct {
+	// noFinalNewline marks the last line of a file that has no newline at its end.
+	noFinalNewline string
+	// carriageReturn marks a line that ends in a carriage return before its newline, where the
+	// line it is paired with doesn't. The carriage return is otherwise invisible.
+	carriageReturn string
+}
+
 // renderInlineFileDiff returns the inline diff of a file, whose old and new contents are given,
-// as text with one line per row and no file header. context is how many unchanged lines are
-// shown next to each change, or filediff.WholeFile for the whole file. Each run of unchanged
-// lines that is folded away becomes one row, which foldFormat words, with the number of lines
-// it stands for as its argument.
-func renderInlineFileDiff(path, oldContent, newContent string, context int, foldFormat string, appearance fileHighlightAppearance) string {
-	var matcher filediff.Matcher = filediff.LineMatcher{}
+// as text with one line per row and no file header. Each run of unchanged lines that is folded
+// away becomes one row, which opts.FoldFormat words, with the number of lines it stands for as
+// its argument.
+func renderInlineFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance) string {
+	var matcher filediff.Matcher = filediff.LineMatcher{IgnoreWhitespace: opts.IgnoreWhitespace}
 	oldLines := filediff.SplitLines(oldContent)
 	newLines := filediff.SplitLines(newContent)
 	blocks := matcher.Match(oldLines, newLines)
 
-	d := newInlineDiff(path, oldLines, newLines, blocks, foldFormat, appearance)
-	rows := filediff.BuildRows(blocks, len(oldLines), len(newLines), filediff.RowOptions{Context: context})
+	notes := diffNotes{noFinalNewline: opts.NoFinalNewlineNote, carriageReturn: opts.CarriageReturnNote}
+	d := newInlineDiff(path, oldLines, newLines, blocks, opts.FoldFormat, notes, appearance)
+	rows := filediff.BuildRows(blocks, len(oldLines), len(newLines), filediff.RowOptions{Context: opts.Context})
 	drawn := make([]string, len(rows))
 	for i, row := range rows {
 		drawn[i] = d.drawRow(row)
@@ -72,11 +76,11 @@ type inlineDiff struct {
 
 // newInlineDiff prepares the diff of the two sides, which are split into lines, and of the
 // blocks that differ between them.
-func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []filediff.Block, foldFormat string, appearance fileHighlightAppearance) *inlineDiff {
+func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []filediff.Block, foldFormat string, notes diffNotes, appearance fileHighlightAppearance) *inlineDiff {
 	d := &inlineDiff{
 		path:         path,
-		old:          newFileSide(path, oldLines, appearance),
-		new:          newFileSide(path, newLines, appearance),
+		old:          newFileSide(path, oldLines, notes, appearance),
+		new:          newFileSide(path, newLines, notes, appearance),
 		formatter:    forkFileHighlightFormatter(appearance.trueColor),
 		subduedStyle: forkLineNumberStyle(appearance.lightBackground),
 		bgs:          forkDiffBackgrounds(appearance),
@@ -90,7 +94,7 @@ func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []fil
 			d.deletedAt[i] = deletionNewLine(blk, len(newLines))
 		}
 	}
-	markPairedLines(blocks, &d.old, &d.new)
+	markPairedLines(blocks, &d.old, &d.new, notes)
 	return d
 }
 
@@ -215,7 +219,7 @@ type lineMarks struct {
 // newFileSide prepares one version of the file. The whole file is highlighted at once, so
 // that a token which spans lines, such as a comment, is coloured correctly on every line of
 // it. A file that can't be highlighted is shown as plain text.
-func newFileSide(path string, lines []filediff.Line, appearance fileHighlightAppearance) fileSide {
+func newFileSide(path string, lines []filediff.Line, notes diffNotes, appearance fileHighlightAppearance) fileSide {
 	side := fileSide{
 		lines: lines,
 		shown: make([]string, len(lines)),
@@ -232,7 +236,7 @@ func newFileSide(path string, lines []filediff.Line, appearance fileHighlightApp
 			text.WriteString("\n")
 		}
 		if line.Ending == "" {
-			side.marks[i].note = noFinalNewlineNote
+			side.marks[i].note = notes.noFinalNewline
 		}
 	}
 
@@ -251,14 +255,14 @@ func newFileSide(path string, lines []filediff.Line, appearance fileHighlightApp
 // markPairedLines marks the lines of each block that pair up by position, as a side-by-side
 // diff would pair them. A pair's changed words are found, and a pair whose lines differ only
 // in their line ending is noted, so that the change is not invisible.
-func markPairedLines(blocks []filediff.Block, old, new *fileSide) {
+func markPairedLines(blocks []filediff.Block, old, new *fileSide, notes diffNotes) {
 	for _, blk := range blocks {
 		for k := range min(blk.OldEnd-blk.OldStart, blk.NewEnd-blk.NewStart) {
 			o, n := blk.OldStart+k, blk.NewStart+k
 			old.marks[o].spans, new.marks[n].spans = filediff.ChangedSpans(old.shown[o], new.shown[n])
 			if old.lines[o].Text == new.lines[n].Text && old.lines[o].Ending != new.lines[n].Ending {
-				old.marks[o].note = endingNote(old.lines[o].Ending, old.marks[o].note)
-				new.marks[n].note = endingNote(new.lines[n].Ending, new.marks[n].note)
+				old.marks[o].note = endingNote(old.lines[o].Ending, old.marks[o].note, notes)
+				new.marks[n].note = endingNote(new.lines[n].Ending, new.marks[n].note, notes)
 			}
 		}
 	}
@@ -266,9 +270,9 @@ func markPairedLines(blocks []filediff.Block, old, new *fileSide) {
 
 // endingNote returns the note for a line whose ending differs from its pair's. A CRLF ending
 // is shown as a carriage return; a missing ending keeps the note it already has.
-func endingNote(ending string, note string) string {
+func endingNote(ending string, note string, notes diffNotes) string {
 	if ending == "\r\n" {
-		return crNote
+		return notes.carriageReturn
 	}
 	return note
 }

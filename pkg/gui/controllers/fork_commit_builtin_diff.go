@@ -1,0 +1,89 @@
+package controllers
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
+)
+
+// Fork: the built-in view shows the diff of one file that a commit changed, in the changed-files
+// listing, in place of the renderer the user chose (see types.FileDiffTask). The full listing
+// shows contents instead. Which files it shows is decided by
+// context.CommitFilesContext.ShowsBuiltinDiff, which the main view and the renderer keys ask as well. The file's two versions are read by the render, from the revisions
+// the diff compares; git's own coloured diff of the file is the fallback.
+
+// renderBuiltinFileDiff renders the selected file in the built-in view, and reports whether it
+// did. It reports false for anything else, which the other renderers keep.
+func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFileNode) bool {
+	if !self.context().ShowsBuiltinDiff() {
+		return false
+	}
+
+	from, to := self.context().GetFromAndToForDiff()
+	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
+	oldSide, newSide := fileDiffRevisions(node.File, from, to, reverse)
+
+	// The fallback is the diff of the same paths that the other renderers would show.
+	cmdObj := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, reverse, self.pathsForDiff(node), git_commands.DiffModeRaw)
+
+	options := self.builtinDiffOptions()
+	task := &types.FileDiffTask{
+		Key:      fmt.Sprintf("builtin\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t", oldSide.Rev, oldSide.Path, newSide.Rev, newSide.Path, options.Context, options.IgnoreWhitespace),
+		Path:     newSide.Path,
+		Old:      oldSide,
+		New:      newSide,
+		Reader:   self.c.Git().Loaders.CommitFileLoader,
+		Fallback: cmdObj.GetCmd(),
+		Options:  options,
+	}
+
+	self.c.RenderToMainViews(types.RefreshMainOpts{
+		Pair: self.c.MainViewPairs().Normal,
+		Main: &types.ViewUpdateOpts{
+			Title:    self.c.Tr.Patch,
+			SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
+			Task:     task,
+		},
+		Secondary: secondaryPatchPanelUpdateOpts(self.c),
+	})
+	return true
+}
+
+// builtinDiffOptions returns how the built-in view lays out the diff now: the whole file when
+// the user has chosen it, otherwise the configured context size, and whitespace as the user has
+// set it. The notes are the interface's text, as the view shows them.
+func (self *CommitFilesController) builtinDiffOptions() types.FileDiffOptions {
+	contextLines := filediff.WholeFile
+	if !self.c.State().GetDiffRendererConfigManager().ShowsWholeFile() {
+		contextLines = int(min(self.c.UserConfig().Git.DiffContextSize, math.MaxInt32))
+	}
+	tr := self.c.Tr
+	return types.FileDiffOptions{
+		Context:            contextLines,
+		IgnoreWhitespace:   self.c.UserConfig().Git.IgnoreWhitespaceInDiffView,
+		FoldFormat:         tr.DiffFoldedLines,
+		NoFinalNewlineNote: tr.DiffNoFinalNewlineNote,
+		CarriageReturnNote: tr.DiffCarriageReturnNote,
+		LargeSubtitle:      tr.DiffNotBuiltinLargeSubtitle,
+	}
+}
+
+// fileDiffRevisions returns the two versions of a changed file that its diff compares: the file
+// at from, under its previous path when the commit renamed it, and the file at to. A reverse
+// diff compares them the other way round. A side the revision doesn't have is empty when read.
+func fileDiffRevisions(file *models.CommitFile, from string, to string, reverse bool) (types.FileRevision, types.FileRevision) {
+	oldSide := types.FileRevision{Rev: from, Path: file.Path}
+	if file.PreviousPath != "" {
+		oldSide.Path = file.PreviousPath
+	}
+	newSide := types.FileRevision{Rev: to, Path: file.Path}
+	if reverse {
+		return newSide, oldSide
+	}
+	return oldSide, newSide
+}

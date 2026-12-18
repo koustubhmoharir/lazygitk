@@ -660,7 +660,7 @@ func (self *MainViewController) diffSelectionDescriptionText(description string)
 func (self *MainViewController) diffSelectionDisabledReason() *types.DisabledReason {
 	// Fork: a renderer whose rows can't be placed has no lines to act on, whatever it
 	// shows; say why rather than that there is nothing to select.
-	if self.context.ContentIsDiff() && !self.c.Helpers().DiffLine.DiffRowsCanBePlaced() {
+	if self.context.ContentIsDiff() && !self.c.Helpers().DiffLine.PaneRowsCanBePlaced(self.context) {
 		return &types.DisabledReason{Text: self.c.Tr.DiffRendererNamesNoLines}
 	}
 	if !self.context.GetView().Highlight {

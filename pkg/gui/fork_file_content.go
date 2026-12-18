@@ -72,15 +72,20 @@ func (gui *Gui) highlightFileStream(spec renderSpec, cmd tasks.Cmd, path string,
 	return cmd, strings.NewReader(highlightFileContent(path, data, appearance))
 }
 
-// showFileNotHighlighted says in the view's subtitle that the file isn't highlighted. The
-// subtitle is set on the UI thread, and only if no newer render has been asked for since
-// this one, which would set the subtitle for its own content.
+// showFileNotHighlighted says in the view's subtitle that the file isn't highlighted.
 func (gui *Gui) showFileNotHighlighted(spec renderSpec) {
+	gui.setSubtitleIfCurrent(spec, gui.c.Tr.FileContentNotHighlightedLarge)
+}
+
+// setSubtitleIfCurrent sets the view's subtitle to text. The subtitle is set on the UI thread,
+// and only if no newer render has been asked for since this one, which would set the subtitle
+// for its own content.
+func (gui *Gui) setSubtitleIfCurrent(spec renderSpec, text string) {
 	err := gui.g.OnUIThreadAndWaitBackground(func() {
 		if spec.isSuperseded != nil && spec.isSuperseded() {
 			return
 		}
-		spec.view.Subtitle = gui.c.Tr.FileContentNotHighlightedLarge
+		spec.view.Subtitle = text
 	})
 	if err != nil {
 		gui.c.Log.Error(err)

@@ -96,22 +96,60 @@ func forkDeltaCommand(gitDeltaConfig string, values DiffRendererValues) string {
 var forkLookPath = exec.LookPath
 
 // forkDefaultDiffRenderers is the list used when the user's list is empty and
-// delta is on PATH.
+// delta is on PATH. The built-in view comes last, so that t d n reaches it after
+// the other renderers.
 func forkDefaultDiffRenderers(gitDeltaConfig string) []DiffRendererConfig {
 	return []DiffRendererConfig{
 		{Name: "delta", ColorArg: "always", forkResolveCommand: func(values DiffRendererValues) string {
 			return forkDeltaCommand(gitDeltaConfig, values)
 		}},
 		{Type: "rawGit", Name: "default"},
+		{Type: "builtin"},
 	}
 }
 
 // forkFallbackDiffRenderers is the list used when the user's list is empty and
-// delta is not on PATH: git's own diff only.
+// delta is not on PATH: git's own diff, then the built-in view.
 func forkFallbackDiffRenderers() []DiffRendererConfig {
 	return []DiffRendererConfig{
 		{Type: "rawGit", Name: "default"},
+		{Type: "builtin"},
 	}
+}
+
+// activeDiffRendererConfig returns the entry that the command accessors answer for. The
+// built-in view has no command of its own, and it shows one file only, so while it is
+// current, a folder, a whole commit or a submodule is shown by the first entry that is
+// not the built-in view, or by git's own diff when there is none.
+func (self *DiffRendererConfigManager) activeDiffRendererConfig() *DiffRendererConfig {
+	current := self.currentDiffRendererConfig()
+	if current == nil || current.getType() != DiffRendererType_Builtin {
+		return current
+	}
+	diffRenderers, _ := self.forkEffectiveDiffRenderers()
+	for i := range diffRenderers {
+		if diffRenderers[i].getType() != DiffRendererType_Builtin {
+			return &diffRenderers[i]
+		}
+	}
+	return &DiffRendererConfig{Type: "rawGit"}
+}
+
+// IsBuiltinSelected reports whether the current diff renderer is the built-in view.
+func (self *DiffRendererConfigManager) IsBuiltinSelected() bool {
+	current := self.currentDiffRendererConfig()
+	return current != nil && current.getType() == DiffRendererType_Builtin
+}
+
+// ShowsWholeFile reports whether the built-in view shows the whole file rather than the
+// context around each change. It is kept for the session, whichever renderer is current.
+func (self *DiffRendererConfigManager) ShowsWholeFile() bool {
+	return self.wholeFile
+}
+
+// ToggleWholeFile switches the built-in view between the whole file and the context size.
+func (self *DiffRendererConfigManager) ToggleWholeFile() {
+	self.wholeFile = !self.wholeFile
 }
 
 // forkDeltaAvailability caches the PATH lookup for delta, which does not change

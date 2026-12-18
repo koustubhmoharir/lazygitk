@@ -52,7 +52,7 @@ func TestForkDefaultDiffRenderersWhenDeltaIsFound(t *testing.T) {
 
 	current, total := manager.CurrentDiffRendererIndex()
 	assert.Equal(t, 0, current)
-	assert.Equal(t, 2, total)
+	assert.Equal(t, 3, total)
 	assert.False(t, manager.DefaultDiffRendererFellBack())
 
 	tr := &i18n.TranslationSet{DefaultDiffRendererName: "(default)"}
@@ -68,7 +68,7 @@ func TestForkDefaultDiffRenderersWhenDeltaIsFound(t *testing.T) {
 	assert.Equal(t, "default", manager.CurrentDiffRendererName(tr))
 	current, total = manager.CurrentDiffRendererIndex()
 	assert.Equal(t, 1, current)
-	assert.Equal(t, 2, total)
+	assert.Equal(t, 3, total)
 }
 
 func TestForkDefaultDiffRenderersWhenDeltaIsNotFound(t *testing.T) {
@@ -77,17 +77,18 @@ func TestForkDefaultDiffRenderersWhenDeltaIsNotFound(t *testing.T) {
 
 	current, total := manager.CurrentDiffRendererIndex()
 	assert.Equal(t, 0, current)
-	assert.Equal(t, 1, total)
+	assert.Equal(t, 2, total)
 	assert.True(t, manager.DefaultDiffRendererFellBack())
 	assert.Equal(t, DiffRendererType_RawGit, manager.GetDiffRendererType())
 	assert.Equal(t, "default", manager.CurrentDiffRendererName(&i18n.TranslationSet{}))
 
-	// With one renderer left, cycling is a no-op and does not divide by zero.
+	// The built-in view is the second renderer, and cycling wraps round between the two.
 	manager.CycleDiffRenderers()
+	assert.True(t, manager.IsBuiltinSelected())
 	manager.CycleDiffRenderersBackward()
 	current, total = manager.CurrentDiffRendererIndex()
 	assert.Equal(t, 0, current)
-	assert.Equal(t, 1, total)
+	assert.Equal(t, 2, total)
 }
 
 func TestForkDefaultDiffRendererLookPathIsCached(t *testing.T) {
@@ -141,7 +142,7 @@ func TestUnsetDiffRenderersGetTheForkDefault(t *testing.T) {
 	manager := newForkDiffRendererTestManager(loaded)
 
 	_, total := manager.CurrentDiffRendererIndex()
-	assert.Equal(t, 2, total)
+	assert.Equal(t, 3, total)
 	assert.Equal(t, DiffRendererType_StdinFilter, manager.GetDiffRendererType())
 }
 
@@ -244,4 +245,95 @@ func TestForkDeltaCommandLeavesSettingsOfTheGitConfigToDelta(t *testing.T) {
 		` --plus-empty-line-marker-style="normal #104a14"`+
 		` --minus-style="normal #4a1218"`+
 		` --minus-empty-line-marker-style="normal #6e1e28"`, command)
+}
+
+func TestBuiltinDiffRendererFallsBackToTheFirstOtherRenderer(t *testing.T) {
+	setForkLookPath(t, true)
+	manager := newForkDiffRendererTestManager(GetDefaultConfig())
+	tr := &i18n.TranslationSet{DefaultDiffRendererName: "(default)", ForkTranslationSet: i18n.ForkTranslationSet{BuiltinDiffRendererName: "built-in"}}
+
+	// Cycle to the built-in view, which is the last of the three.
+	manager.CycleDiffRenderers()
+	manager.CycleDiffRenderers()
+	assert.True(t, manager.IsBuiltinSelected())
+	current, total := manager.CurrentDiffRendererIndex()
+	assert.Equal(t, 2, current)
+	assert.Equal(t, 3, total)
+	assert.Equal(t, "built-in", manager.CurrentDiffRendererName(tr))
+
+	// Its command answers for the first entry that is not the built-in view.
+	assert.Equal(t, DiffRendererType_StdinFilter, manager.GetDiffRendererType())
+	command, err := manager.GetStdinFilterCommand(DiffRendererValues{Width: 80})
+	assert.NoError(t, err)
+	assert.Equal(t, "delta --dark --paging=never --tabs=4"+forkDeltaArgs(false, false), command)
+}
+
+func TestBuiltinDiffRendererFallsBackToGitsOwnDiffWhenNoOtherRendererIsLeft(t *testing.T) {
+	loaded := loadForkDiffRendererConfig(t, `git:
+  diffRenderers:
+    - type: builtin
+    - type: rawGit
+      args: ["--stat"]
+`)
+	manager := newForkDiffRendererTestManager(loaded)
+	tr := &i18n.TranslationSet{DefaultDiffRendererName: "(default)", ForkTranslationSet: i18n.ForkTranslationSet{BuiltinDiffRendererName: "built-in"}}
+
+	assert.True(t, manager.IsBuiltinSelected())
+	assert.Equal(t, "built-in", manager.CurrentDiffRendererName(tr))
+	// The first entry is the built-in view, so its fallback is the git diff that follows it.
+	assert.Equal(t, DiffRendererType_RawGit, manager.GetDiffRendererType())
+	assert.Equal(t, []string{"--stat"}, manager.GetRawGitArgs())
+
+	loaded = loadForkDiffRendererConfig(t, `git:
+  diffRenderers:
+    - type: builtin
+`)
+	manager = newForkDiffRendererTestManager(loaded)
+	assert.Equal(t, DiffRendererType_RawGit, manager.GetDiffRendererType())
+	assert.Empty(t, manager.GetRawGitArgs())
+	assert.Equal(t, "built-in", manager.CurrentDiffRendererName(tr))
+}
+
+func TestBuiltinDiffRendererNameCanBeConfigured(t *testing.T) {
+	loaded := loadForkDiffRendererConfig(t, `git:
+  diffRenderers:
+    - type: rawGit
+    - type: builtin
+      name: highlighted
+`)
+	manager := newForkDiffRendererTestManager(loaded)
+	manager.CycleDiffRenderers()
+
+	assert.Equal(t, "highlighted", manager.CurrentDiffRendererName(&i18n.TranslationSet{ForkTranslationSet: i18n.ForkTranslationSet{BuiltinDiffRendererName: "built-in"}}))
+}
+
+func TestWholeFileSwitchIsKeptForTheSession(t *testing.T) {
+	setForkLookPath(t, false)
+	manager := newForkDiffRendererTestManager(GetDefaultConfig())
+
+	assert.False(t, manager.ShowsWholeFile())
+	manager.ToggleWholeFile()
+	assert.True(t, manager.ShowsWholeFile())
+
+	// Cycling to the built-in view and to another renderer keeps the choice.
+	manager.CycleDiffRenderers()
+	assert.True(t, manager.IsBuiltinSelected())
+	assert.True(t, manager.ShowsWholeFile())
+	manager.CycleDiffRenderers()
+	assert.False(t, manager.IsBuiltinSelected())
+	assert.True(t, manager.ShowsWholeFile())
+}
+
+func TestBuiltinDiffRendererValidation(t *testing.T) {
+	for _, content := range []string{
+		"git:\n  diffRenderers:\n    - type: builtin\n      command: cat\n",
+		"git:\n  diffRenderers:\n    - type: builtin\n      args: [\"--stat\"]\n",
+	} {
+		path := filepath.Join(t.TempDir(), "config.yml")
+		assert.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+		_, err := loadUserConfigWithDefaults([]*ConfigFile{{Path: path, Policy: ConfigFilePolicyErrorIfMissing}}, false)
+		assert.Error(t, err, content)
+	}
+	loaded := loadForkDiffRendererConfig(t, "git:\n  diffRenderers:\n    - type: builtin\n")
+	assert.Equal(t, DiffRendererType_Builtin, loaded.Git.DiffRenderers[0].getType())
 }

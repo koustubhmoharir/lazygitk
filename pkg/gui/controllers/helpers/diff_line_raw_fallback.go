@@ -7,6 +7,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/tasks"
 )
@@ -81,6 +82,14 @@ func (self *DiffLineHelper) mainViewIsFocused() bool {
 	current := self.c.Context().CurrentStatic().GetKey()
 	return current == self.c.Contexts().Normal.GetKey() ||
 		current == self.c.Contexts().NormalSecondary.GetKey()
+}
+
+// PaneRowsCanBePlaced is DiffRowsCanBePlaced for what the given main pane shows. A pane that
+// shows the built-in view is placed by the records its rows state, whatever the diff renderer
+// that is configured would need (see types.ShowsPlaceableRows); any other pane is asked as
+// DiffRowsCanBePlaced asks.
+func (self *DiffLineHelper) PaneRowsCanBePlaced(pane *context.MainContext) bool {
+	return pane.RowsCanBePlaced() || self.DiffRowsCanBePlaced()
 }
 
 // diffNeedsMetadata reports whether the diff we would show is one whose rows can only

@@ -406,7 +406,7 @@ git:
   # Array of diff renderers. Each entry has the following format:
   #
   #   # The type of diff renderer. One of: 'stdinFilter' (default) | 'extDiff'
-  #   # | 'rawGit'
+  #   # | 'rawGit' | 'builtin'
   #   type: "stdinFilter"
   #
   #   # A name for the diff renderer, shown in the notification when cycling

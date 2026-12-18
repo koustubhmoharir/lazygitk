@@ -24,6 +24,9 @@ type MainContext struct {
 	// types.ContentIsDiff). It is known as the render is asked for, well before there
 	// is any content to look at.
 	contentIsDiff bool
+	// rowsCanBePlaced says the render this pane was last given has rows that state the line
+	// and file each shows, so that they can be placed (see types.ShowsPlaceableRows).
+	rowsCanBePlaced bool
 }
 
 var (
@@ -79,6 +82,17 @@ func (self *MainContext) ContentIsDiff() bool {
 // SetContentIsDiff records what kind of render the pane is being given.
 func (self *MainContext) SetContentIsDiff(value bool) {
 	self.contentIsDiff = value
+}
+
+// RowsCanBePlaced reports whether the render this pane was last given has rows that can be
+// placed in their files, whatever the diff renderer (see rowsCanBePlaced).
+func (self *MainContext) RowsCanBePlaced() bool {
+	return self.rowsCanBePlaced
+}
+
+// SetRowsCanBePlaced records whether the render the pane is being given has such rows.
+func (self *MainContext) SetRowsCanBePlaced(value bool) {
+	self.rowsCanBePlaced = value
 }
 
 func NewMainContext(

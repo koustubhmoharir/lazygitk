@@ -226,3 +226,58 @@ func TestLineMatcherRandomFilesGiveValidBlocks(t *testing.T) {
 		checkBlocks(t, old, newLines, LineMatcher{}.Match(old, newLines))
 	}
 }
+
+func TestLineMatcherIgnoringWhitespace(t *testing.T) {
+	tests := []struct {
+		name string
+		old  []Line
+		new  []Line
+		want []Block
+	}{
+		{
+			name: "a line that differs only in its indentation matches",
+			old:  linesOf("func f() {", "\treturn 1", "}"),
+			new:  linesOf("func f() {", "    return 1", "}"),
+			want: nil,
+		},
+		{
+			name: "whitespace inside a line is removed too",
+			old:  linesOf("a b  c"),
+			new:  linesOf("abc"),
+			want: nil,
+		},
+		{
+			name: "a change of text is still a change",
+			old:  linesOf("a", "b", "c"),
+			new:  linesOf("a", "  x ", "c"),
+			want: []Block{{1, 2, 1, 2}},
+		},
+		{
+			name: "a CRLF ending matches an LF ending, as git ignores it",
+			old:  []Line{{Text: "a", Ending: "\n"}},
+			new:  []Line{{Text: "a", Ending: "\r\n"}},
+			want: nil,
+		},
+		{
+			name: "a last line without a newline matches one with it",
+			old:  []Line{{Text: "a", Ending: "\n"}, {Text: "b", Ending: ""}},
+			new:  []Line{{Text: "a", Ending: "\n"}, {Text: "b", Ending: "\n"}},
+			want: nil,
+		},
+		{
+			name: "a line that is only whitespace is an added line",
+			old:  linesOf("a", "c"),
+			new:  linesOf("a", " ", "c"),
+			want: []Block{{1, 1, 1, 2}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, LineMatcher{IgnoreWhitespace: true}.Match(tt.old, tt.new))
+		})
+	}
+}
+
+func TestLineMatcherWithoutIgnoringWhitespaceSeesIndentation(t *testing.T) {
+	assert.Equal(t, []Block{{0, 1, 0, 1}}, LineMatcher{}.Match(linesOf("a b"), linesOf("ab")))
+}

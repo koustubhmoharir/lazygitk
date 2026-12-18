@@ -287,6 +287,8 @@ var tests = []*components.IntegrationTest{
 	demo.StageHunksOrLines,
 	demo.Undo,
 	demo.WorktreeCreateFromBranches,
+	diff.BuiltinDiffCommitFile,
+	diff.BuiltinDiffLineActions,
 	diff.CopyToClipboard,
 	diff.CycleDiffRenderers,
 	diff.Diff,

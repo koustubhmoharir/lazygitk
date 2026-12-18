@@ -175,6 +175,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("diff.renderer.previous", "t d p")
 	add("diff.context.increase", "t d +")
 	add("diff.context.decrease", "t d -")
+	add("diff.toggle-whole-file", "t d a")
 	add("diff.rename-threshold.increase", "t d >")
 	add("diff.rename-threshold.decrease", "t d <")
 	// Fork: commit scope filters, declared before the menu entries so they list first.

@@ -70,6 +70,10 @@ type Binding struct {
 	// invoke it. When left nil, the command is always enabled. Note that this
 	// function must not do expensive calls.
 	GetDisabledReason func() *DisabledReason
+
+	// Fork: Checked, when set, says whether the toggle the binding makes is on. Menus show it
+	// as a checkbox (see fork_prefix_menu.go).
+	Checked func() bool
 }
 
 func (b *Binding) IsDisabled() bool {

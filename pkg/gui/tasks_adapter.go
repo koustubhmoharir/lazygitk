@@ -19,10 +19,15 @@ func (gui *Gui) newCmdTask(view *gocui.View, cmd *exec.Cmd, prefix types.Prefix)
 // Fork: newCmdTaskWithRender is newCmdTask with the way the command is run given, so that
 // a render can look at the output before the view takes it (see fork_file_content.go).
 func (gui *Gui) newCmdTaskWithRender(view *gocui.View, cmd *exec.Cmd, prefix types.Prefix, run runRender) error {
-	cmdStr := strings.Join(cmd.Args, " ")
+	return gui.newCmdTaskWithRenderKeyed(view, cmd, prefix, strings.Join(cmd.Args, " "), run)
+}
+
+// Fork: newCmdTaskWithRenderKeyed is newCmdTaskWithRender with the key of the render given,
+// for a render whose command doesn't say what it shows (see fork_file_diff_task.go).
+func (gui *Gui) newCmdTaskWithRenderKeyed(view *gocui.View, cmd *exec.Cmd, prefix types.Prefix, key string, run runRender) error {
 	gui.c.Log.WithField(
 		"command",
-		cmdStr,
+		strings.Join(cmd.Args, " "),
 	).Debug("RunCommand")
 
 	manager := gui.getManager(view)
@@ -59,7 +64,7 @@ func (gui *Gui) newCmdTaskWithRender(view *gocui.View, cmd *exec.Cmd, prefix typ
 			width:        gui.renderWidth(view),
 			isSuperseded: func() bool { return manager.IsSuperseded(reservation) },
 		}
-		return gui.newTaskForRender(reservation, spec, prefix, cmdStr, run)
+		return gui.newTaskForRender(reservation, spec, prefix, key, run)
 	})
 
 	return nil

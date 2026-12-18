@@ -1,6 +1,9 @@
 package context
 
 import (
+	"strings"
+	"unicode"
+
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 )
@@ -30,6 +33,10 @@ const (
 	// CommitFileShowSubmodule: the commit a submodule records at the commit, and the
 	// one before it when the commit changed the submodule.
 	CommitFileShowSubmodule
+	// CommitFileShowBuiltinDiff: a changed file of the changed-files listing, shown as its
+	// inline diff in the built-in view. It is a diff of the file, so the patch can be built
+	// from it as from any diff (see ShowsBuiltinDiff). The full listing never shows it.
+	CommitFileShowBuiltinDiff
 )
 
 // CommitFileShowFor decides what the main view shows for the selected node. node is nil
@@ -62,6 +69,9 @@ func (self *CommitFilesContext) Show() CommitFileShow {
 	if self.GetRef() == nil {
 		return CommitFileShowDiff
 	}
+	if self.showsBuiltinDiff(self.GetSelected()) {
+		return CommitFileShowBuiltinDiff
+	}
 	from, _ := self.GetFromAndToForDiff()
 	return CommitFileShowFor(self.IsFullListing(), self.GetSelected(), CommitFileHasParent(from))
 }
@@ -76,7 +86,32 @@ func (self *CommitFilesContext) ShowsFileContent() bool {
 // ShowsNoDiff reports whether the main view shows something other than a diff of the
 // selection: file content, a folder listing or a submodule.
 func (self *CommitFilesContext) ShowsNoDiff() bool {
-	return self.Show() != CommitFileShowDiff
+	show := self.Show()
+	return show != CommitFileShowDiff && show != CommitFileShowBuiltinDiff
+}
+
+// ShowsBuiltinDiff reports whether the main view shows the selection in the built-in view.
+func (self *CommitFilesContext) ShowsBuiltinDiff() bool {
+	return self.Show() == CommitFileShowBuiltinDiff
+}
+
+// showsBuiltinDiff reports whether the built-in view shows node, the selection, as a diff. It
+// is when the built-in view is the current renderer and node is one file of the changed-files
+// listing, which holds only files the commit changed. The full listing shows the content of
+// every file, changed or not, whichever renderer is current, so it is never the built-in view.
+// A submodule is not a file the view can show, and neither is a path with control characters,
+// which would break the rows' records (see types.FileDiffTask).
+func (self *CommitFilesContext) showsBuiltinDiff(node *filetree.CommitFileNode) bool {
+	if node == nil || !node.IsFile() || self.IsFullListing() || !self.builtinDiffSelected() {
+		return false
+	}
+	file := node.File
+	return !file.Submodule && !hasControlCharacter(file.Path) && !hasControlCharacter(file.PreviousPath)
+}
+
+// hasControlCharacter reports whether s has a control character in it.
+func hasControlCharacter(s string) bool {
+	return strings.ContainsFunc(s, unicode.IsControl)
 }
 
 // CommitFileHasParent reports whether the parent named by from is a commit, rather than

@@ -134,7 +134,8 @@ of a stash entry:
 Line actions (Space, `x`, `y d`, `g p v`, and the hunk and line selection) need
 a diff renderer that says which line each row is. Delta doesn't, so focusing
 keeps delta's view with those actions crossed out, and `t d n` switches to
-Git's diff.
+Git's diff. The built-in view does say which line each row is, for a file in
+the commit files.
 
 ### Merge conflicts view
 
@@ -253,7 +254,7 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | `u` undo | `u` undo, `r` redo |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
 | `g` Git | `c` combine, `l` pull, `f` fast-forward, `t` upstream, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e c`/`e n`/`e r`/`e a`/`e h` editor commit, commit without hooks, editor reword, commit attributes, edit hunk; `p c`/`p o`/`p v` pull request; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
-| `t` view and tools | `d` diff display: `e` external diff, `f` diff with a chosen file, `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `>`/`<` rename threshold; `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `c` config, `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h s`/`h r` hunk selection, range selection |
+| `t` view and tools | `d` diff display: `e` external diff, `f` diff with a chosen file, `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `>`/`<` rename threshold; `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `c` config, `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h s`/`h r` hunk selection, range selection |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
 ## How behaviour differs from upstream
@@ -305,6 +306,20 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   `{{filename}}` replaced by the file's path, for example
   `bat --color=always --paging=never --style=numbers --file-name={{filename}}`.
   If the command fails, its error output appears after whatever it printed.
+- A changed file's diff is drawn by the built-in view once `t d n` selects it.
+  It is the last renderer in the default list, after delta and Git's diff, and
+  it shows one file: both sides' line numbers, the changed words, and a row for
+  each run of unchanged lines that is folded away. Both versions of the file are
+  read, so a binary file, or one over 1 MiB, is shown as Git's diff instead; the
+  subtitle says so for a large file. `t d +` and `t d -` set the context around
+  each change, `t d a` shows the whole file, and `t d w` ignores whitespace
+  (line endings included, as in Git's `--ignore-all-space`), all for the
+  session. `t d a` is crossed out unless the built-in view shows the file. `]`,
+  `[`, `y d`, `g h t`, `e`, Space and `x` act on its rows as they do on Git's
+  diff. While it is selected, folders, submodules and whole commits are
+  shown by the first renderer that isn't the built-in view (delta, or Git's diff
+  when delta is missing). `v f` keeps showing each file's contents, changed or
+  not, whichever renderer is selected.
 - In the full listing, `d w`, `d c`, `g v f`, `y c`, `e`, `o` and `w p` work
   on any file. `d p`, `t d e`, `x` and the custom-patch toggles (`g h t`,
   `g h a`) need a file the commit changed: on an unchanged file they are

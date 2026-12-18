@@ -43,6 +43,16 @@ func (self *ContextLinesController) GetKeybindings(opts types.KeybindingsOpts) [
 			Description: self.c.Tr.DecreaseContextInDiffView,
 			Tooltip:     self.c.Tr.DecreaseContextInDiffViewTooltip,
 		},
+		// Fork: the whole file in place of the context, in the built-in view (see ToggleWholeFile).
+		{
+			CommandID:         "diff.toggle-whole-file",
+			Verb:              "toggle-whole-file",
+			Handler:           self.ToggleWholeFile,
+			GetDisabledReason: self.canToggleWholeFile,
+			Description:       self.c.Tr.ToggleWholeFileInDiffView,
+			Tooltip:           self.c.Tr.ToggleWholeFileInDiffViewTooltip,
+			Checked:           func() bool { return self.c.State().GetDiffRendererConfigManager().ShowsWholeFile() },
+		},
 	}
 
 	return bindings
@@ -68,7 +78,12 @@ func (self *ContextLinesController) Decrease() error {
 
 func (self *ContextLinesController) applyChange() error {
 	self.c.Toast(fmt.Sprintf(self.c.Tr.DiffContextSizeChanged, self.c.UserConfig().Git.DiffContextSize))
+	return self.rerender()
+}
 
+// rerender renders the diff again with the changed options, keeping the place the user is
+// reading (see PreserveDiffPositionOnRerender).
+func (self *ContextLinesController) rerender() error {
 	currentContext := self.c.Context().CurrentSide()
 	// The diff is about to be rendered again with more or less context around
 	// each change, which reads as the lines you were looking at moving up or down

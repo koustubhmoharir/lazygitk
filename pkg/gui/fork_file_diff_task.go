@@ -1,0 +1,53 @@
+package gui
+
+import (
+	"io"
+	"strings"
+
+	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/tasks"
+)
+
+// Fork: renders a types.FileDiffTask, the built-in view of one file's inline diff (see
+// fork_file_diff_render.go). The render's start function reads both versions of the file, on
+// the task's goroutine and not on the UI thread, and draws the rows from them. A file the rows
+// can't show is run as git's own diff instead, through the plain render of the task's command,
+// which streams it as any diff is shown.
+
+func (gui *Gui) newFileDiffTask(view *gocui.View, task *types.FileDiffTask) error {
+	// The terminal's appearance is read here, on the UI thread, as the task is made.
+	appearance := fileHighlightAppearance{
+		lightBackground: gui.terminalHasLightBackground(),
+		trueColor:       gui.g.TrueColor(),
+	}
+	run := func(spec renderSpec) (startRender, onCloseRender) {
+		return gui.fileDiffRender(spec, task, appearance)
+	}
+	return gui.newCmdTaskWithRenderKeyed(view, task.Fallback, nil, task.Key, run)
+}
+
+// fileDiffRender returns the start and close functions of a render of the task. The start
+// function reads the sides; it returns the rows as text, or runs the fallback command when the
+// view can't show the file, and shows a git failure as the text of the error.
+func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appearance fileHighlightAppearance) (startRender, onCloseRender) {
+	fallbackStart, fallbackClose := gui.plainRender(spec)
+	start := func() (tasks.Cmd, io.Reader) {
+		// The view wraps to this width, as a plain render does (see plainRender).
+		spec.view.SetContentWidth(spec.width)
+
+		sides, err := readFileDiffSides(task.Reader, task.Old, task.New)
+		if err != nil {
+			return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(err.Error() + "\n")
+		}
+		if sides.fallback {
+			if sides.tooLarge {
+				gui.setSubtitleIfCurrent(spec, task.Options.LargeSubtitle)
+			}
+			return fallbackStart()
+		}
+		text := renderInlineFileDiff(task.Path, sides.old, sides.new, task.Options, appearance)
+		return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(text)
+	}
+	return start, fallbackClose
+}

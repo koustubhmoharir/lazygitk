@@ -235,6 +235,12 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 			return
 		}
 
+		// Fork: a changed file of the changed-files listing shows in the built-in view, when
+		// that is the renderer (fork_commit_builtin_diff.go). Nothing above applies to it.
+		if self.renderBuiltinFileDiff(node) {
+			return
+		}
+
 		// Fork: a folder with no changed file in view shows the reason, never the whole commit's diff.
 		paths := self.pathsForDiff(node)
 		if len(paths) == 0 {
