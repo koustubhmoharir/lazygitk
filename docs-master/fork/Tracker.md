@@ -33,6 +33,10 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
 - A commit's or stash entry's diff is read-only, in every renderer: `x` no
   longer removes lines from the commit. `g h t` still toggles lines in the
   custom patch, which changes nothing by itself.
+- `x` does nothing in the Commit files list either. Discarding a file's changes
+  from a commit has no key; it stays in the `?` palette, with its confirmation.
+  The rule, for the design principles: unusual and destructive operations do not
+  get easy keys.
 
 ### Editing
 
@@ -69,10 +73,13 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
 3. Side text with undo, saving to the working file and the index with the
    conflict checks, and `x` on top of it; then make the view the default. Record
    in the design principles why `x` does not confirm here. Remove `x` from
-   commits' and stash entries' diffs, in every renderer.
+   commits' and stash entries' diffs, in every renderer, and from the Commit
+   files list.
 4. Side-by-side layout and its switch.
 5. Blame view; then its navigation, commit details and options.
 6. Typing in the editor, with the live diff.
+7. List the other unusual and destructive operations that have easy keys, in
+   every pane, and ask the user which to move before changing any.
 
 Afterwards, as separate work: a syntax-aware matcher for some languages
 (difftastic is the first candidate to look at).
