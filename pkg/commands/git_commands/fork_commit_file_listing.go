@@ -76,6 +76,9 @@ func MergeTreePathsIntoCommitFiles(diffFiles []*models.CommitFile, treeFiles []*
 type TreeEntry struct {
 	// Path is the entry's path from the repository root.
 	Path string
+	// Mode is git's mode of the entry, such as 100644 for a file, 100755 for an executable one,
+	// 120000 for a symlink and 160000 for a submodule.
+	Mode string
 	// Type is "blob" for a file, "tree" for a folder and "commit" for a submodule.
 	Type string
 	// Object is the hash of the entry's object: the blob, the tree or, for a
@@ -108,7 +111,7 @@ func treeEntriesFromLongListing(output string) ([]TreeEntry, error) {
 			}
 			size = parsed
 		}
-		entries = append(entries, TreeEntry{Path: path, Type: fields[1], Object: fields[2], Size: size})
+		entries = append(entries, TreeEntry{Path: path, Mode: fields[0], Type: fields[1], Object: fields[2], Size: size})
 	}
 	return entries, nil
 }
@@ -129,17 +132,6 @@ func (self *CommitFileLoader) GetTreeEntries(ref string, pathspec string) ([]Tre
 	}
 
 	return treeEntriesFromLongListing(output)
-}
-
-// BlobContent returns the content of the blob with the given object name, as it is
-// stored. Callers that need only a file's size should read it from GetTreeEntries first,
-// since a large blob is read whole here.
-func (self *CommitFileLoader) BlobContent(object string) (string, error) {
-	cmdArgs := NewGitCmd("cat-file").
-		Arg("blob", object).
-		ToArgv()
-
-	return self.cmd.New(cmdArgs).DontLog().RunWithOutput()
 }
 
 // SubmoduleSubject returns the subject of the commit hash in the checkout of a

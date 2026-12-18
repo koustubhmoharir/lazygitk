@@ -36,7 +36,7 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 		// The view wraps to this width, as a plain render does (see plainRender).
 		spec.view.SetContentWidth(spec.width)
 
-		sides, err := readFileDiffSides(task.Reader, task.Old, task.New)
+		sides, err := loadFileDiffSides(task)
 		if err != nil {
 			return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(err.Error() + "\n")
 		}
@@ -46,8 +46,26 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 			}
 			return fallbackStart()
 		}
-		text := renderInlineFileDiff(task.Path, sides.old, sides.new, task.Options, appearance)
+		if sides.hiddenStaged {
+			gui.setSubtitleIfCurrent(spec, joinSubtitles(task.Options.Subtitle, task.Options.HiddenStagedNote))
+		}
+
+		// Identical sides would be drawn as one row of folded lines, which says nothing changed in
+		// a less useful way than the note does, so the note is shown instead when there is one.
+		text := task.Options.NoChangesNote
+		if sides.old != sides.new || text == "" {
+			text = renderInlineFileDiff(task.Path, sides.old, sides.new, task.Options, appearance)
+		}
 		return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(text)
 	}
 	return start, fallbackClose
+}
+
+// joinSubtitles returns the subtitle that says both of the notes, which are either of them when
+// the other is empty.
+func joinSubtitles(base string, note string) string {
+	if base == "" {
+		return note
+	}
+	return base + ", " + note
 }

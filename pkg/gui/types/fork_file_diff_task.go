@@ -1,16 +1,15 @@
 package types
 
 import (
+	"fmt"
 	"os/exec"
-
-	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 )
 
-// Fork: FileDiffTask shows the inline diff of one file, between two revisions of it, in the
-// built-in view (see fork_file_diff_render.go). Its two versions are read on the render's own
+// Fork: FileDiffTask shows the inline diff of one file, between two of its versions, in the
+// built-in view (see fork_file_diff_render.go). The two versions are read on the render's own
 // goroutine, through Reader, and the rows are drawn from them. A file the built-in view can't
-// show (binary, or over the size the view highlights) is shown as git's own coloured diff,
-// Fallback, instead.
+// show (binary, over the size it highlights, a symlink, or a path with a filter) is shown as
+// git's own coloured diff, Fallback, instead.
 type FileDiffTask struct {
 	// Key says what the diff is of, so that a re-render of the same diff keeps its place in the
 	// view, and a render of other content does not.
@@ -18,32 +17,83 @@ type FileDiffTask struct {
 	// Path is the file's path after the change, which the rows state and the highlighter reads
 	// the language from.
 	Path string
-	// Old and New are the revisions and paths of the file's two versions.
+	// Old and New are the two versions the diff compares.
 	Old, New FileRevision
-	Reader   FileReader
+	// Staged, when set, is the index's version of the file, whose changes the comparison may
+	// not show: the view says so when some are hidden (see filediff.HiddenBlocks).
+	Staged *FileRevision
+	Reader FileReader
 	// Fallback is git's own coloured diff of the file, run in place of the rows when the file
 	// can't be shown by the built-in view.
 	Fallback *exec.Cmd
 	Options  FileDiffOptions
+	// Tabs, when set, are the comparisons that the main view's tabs name, and TabIndex is the
+	// one the diff shows. Only a working file has them.
+	Tabs     []string
+	TabIndex int
 }
 
 func (t *FileDiffTask) IsUpdateTask() {}
 
-// FileRevision names a file as it is in one revision. A file that the revision doesn't have is
-// empty on that side of the diff.
+// FileSource says where a FileRevision's file is kept.
+type FileSource int
+
+const (
+	// FileInCommit is the file as the commit Rev has it.
+	FileInCommit FileSource = iota
+	// FileInHead is the file as HEAD has it, which is absent when HEAD has no commit yet.
+	FileInHead
+	// FileInIndex is the file's entry in the index.
+	FileInIndex
+	// FileInWorkingTree is the file on disk.
+	FileInWorkingTree
+	// FileAbsent is no file at all, such as the committed side of a repository without commits.
+	FileAbsent
+)
+
+// FileRevision names one side of a FileDiffTask: a file of a commit, the index, or the working
+// tree. Rev is the commit, for FileInCommit only.
 type FileRevision struct {
-	Rev  string
-	Path string
+	Source FileSource
+	Rev    string
+	Path   string
 }
 
-// FileReader reads files out of the repository for a FileDiffTask. It is called on the render's
-// own goroutine, so it may run git.
+// Key returns a string that tells the sides of a diff apart, for FileDiffTask.Key.
+func (r FileRevision) Key() string {
+	return fmt.Sprintf("%d\x00%s\x00%s", r.Source, r.Rev, r.Path)
+}
+
+// FileStat says what a side holds, without its content: whether there is a file at the path,
+// and if so its mode and size, and the object name of a file that git stores.
+type FileStat struct {
+	// Exists is false when the side has no file at its path.
+	Exists bool
+	// Mode is git's mode of the file, such as 100644, 100755, 120000 or 160000; "" when there is
+	// no file.
+	Mode string
+	// Size is the file's size in bytes.
+	Size int64
+	// Object is the object name of the file's blob, for a side that git stores.
+	Object string
+}
+
+// IsRegularFile reports whether the stat is a file that the built-in view can show as text: a
+// regular file, or no file at all.
+func (s FileStat) IsRegularFile() bool {
+	return !s.Exists || s.Mode == "100644" || s.Mode == "100755"
+}
+
+// FileReader reads the sides of a FileDiffTask. Its methods are called on the render's own
+// goroutine, so they may run git or read the disk.
 type FileReader interface {
-	// GetTreeEntries lists the entries of ref that pathspec names, which is none when ref has
-	// no such path.
-	GetTreeEntries(ref string, pathspec string) ([]git_commands.TreeEntry, error)
-	// BlobContent returns the content of a blob, by its object name.
-	BlobContent(object string) (string, error)
+	// Stat says what the side holds, without reading its content.
+	Stat(side FileRevision) (FileStat, error)
+	// Read returns the content of a side that Stat found to be a regular file, in working-tree
+	// form for a file that git stores.
+	Read(side FileRevision, stat FileStat) (string, error)
+	// HasFilter reports whether git applies a filter to any of the paths.
+	HasFilter(paths []string) (bool, error)
 }
 
 // FileDiffOptions is how the built-in view lays out its rows and what it says about them.
@@ -60,6 +110,12 @@ type FileDiffOptions struct {
 	CarriageReturnNote string
 	// LargeSubtitle is the view's subtitle when the file is too large for the built-in view.
 	LargeSubtitle string
+	// Subtitle is the view's subtitle as the user has set it, which a note about the diff keeps.
+	Subtitle string
+	// HiddenStagedNote is the subtitle's note when Staged has changes that the comparison hides.
+	HiddenStagedNote string
+	// NoChangesNote is the one line shown when the two sides are the same.
+	NoChangesNote string
 }
 
 // ShowsPlaceableRows reports whether the render of task fills a main pane with rows that state

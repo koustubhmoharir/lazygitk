@@ -2,6 +2,7 @@ package components
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/config"
@@ -57,6 +58,30 @@ func (self *ViewDriver) Subtitle(expected *TextMatcher) *ViewDriver {
 	self.t.assertWithRetries(func() (bool, string) {
 		actual := self.getView().Subtitle
 		return expected.context(fmt.Sprintf("%s subtitle", self.context)).test(actual)
+	})
+
+	return self
+}
+
+// asserts that the view's tabs are the expected ones, in order: none for a view without tabs
+func (self *ViewDriver) Tabs(expected ...string) *ViewDriver {
+	self.t.assertWithRetries(func() (bool, string) {
+		actual := self.getView().Tabs
+		return slices.Equal(expected, actual), fmt.Sprintf("%s tabs: expected %q, got %q", self.context, expected, actual)
+	})
+
+	return self
+}
+
+// asserts that the tab the view shows is the expected one
+func (self *ViewDriver) SelectedTab(expected *TextMatcher) *ViewDriver {
+	self.t.assertWithRetries(func() (bool, string) {
+		view := self.getView()
+		actual := ""
+		if view.TabIndex < len(view.Tabs) {
+			actual = view.Tabs[view.TabIndex]
+		}
+		return expected.context(fmt.Sprintf("%s selected tab", self.context)).test(actual)
 	})
 
 	return self

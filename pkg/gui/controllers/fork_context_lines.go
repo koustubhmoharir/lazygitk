@@ -3,7 +3,6 @@ package controllers
 import (
 	"fmt"
 
-	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -33,9 +32,15 @@ func (self *ContextLinesController) canToggleWholeFile() *types.DisabledReason {
 	return nil
 }
 
+// builtinDiffShower is a side panel whose selected file the built-in view shows as a diff: the
+// commit files and the working tree.
+type builtinDiffShower interface {
+	ShowsBuiltinDiff() bool
+}
+
 // showsBuiltinDiff reports whether the main view shows a file in the built-in view, which is
 // what the side panel beneath it is showing.
 func (self *ContextLinesController) showsBuiltinDiff() bool {
-	commitFiles, ok := self.c.Context().CurrentSide().(*context.CommitFilesContext)
-	return ok && commitFiles.ShowsBuiltinDiff()
+	shower, ok := self.c.Context().CurrentSide().(builtinDiffShower)
+	return ok && shower.ShowsBuiltinDiff()
 }

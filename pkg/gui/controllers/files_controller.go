@@ -267,6 +267,8 @@ func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types
 	bindings = append(bindings, self.mergeToolBindings()...)
 	// Fork: the v menu's routes to a conflicted file or submodule entry (fork_files_inspect_menu.go).
 	bindings = append(bindings, self.inspectMenuBindings()...)
+	// Fork: t n d shows the next comparison of a working file in the built-in view (fork_working_file_keys.go).
+	bindings = append(bindings, self.workingFileComparisonBindings()...)
 	return append(bindings, treeNavigationBindings(
 		self.c.Tr.CollapseTreeNode,
 		self.c.Tr.ExpandTreeNode,
@@ -489,6 +491,12 @@ func (self *FilesController) renderNonTextualConflict(node *filetree.FileNode) {
 
 func (self *FilesController) renderWorkingTreeDiff(node *filetree.FileNode) {
 	self.c.Helpers().MergeConflicts.ResetMergeState()
+
+	// Fork: a working file shows as one comparison in the built-in view, when that is the renderer
+	// (fork_working_file_diff.go).
+	if self.renderBuiltinWorkingDiff(node) {
+		return
+	}
 
 	// The unstaged side of a file's diff is shown in the main pane and the staged side
 	// in the secondary one, each only where there is a side to show — so a side is

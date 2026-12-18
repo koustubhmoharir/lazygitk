@@ -107,6 +107,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `w s` | Filter by status |
 | `t t t`, `t t c`, `t t e` | Tree or flat view; collapse all; expand all |
 | `t d e` | External diff tool |
+| `t n d` | Next comparison of the file, in the built-in view |
 | `y n`, `y p`, `y f`, `y d`, `y w` | Copy name, path, absolute path, file diff, all files' diff |
 
 ### Diff views
@@ -125,7 +126,8 @@ of a stash entry:
 | `g e h` | Edit the hunk in the external editor |
 | `g e c`, `g e n` | Commit with the Git editor; without hooks |
 | `g p v` | Open the pull request at this line |
-| `t n d` | Switch between the staged and unstaged diff |
+| `t n d` | Switch between the staged and unstaged diff; in the built-in view of a working file, the next comparison |
+| Tab, Shift+Tab | Next, previous comparison, in the built-in view of a working file |
 | `t h s`, `t h r` | Line or hunk selection; sticky range selection |
 | `t n j` | Jump to a file in the diff |
 | `y d` | Copy the selected lines |
@@ -134,8 +136,26 @@ of a stash entry:
 Line actions (Space, `x`, `y d`, `g p v`, and the hunk and line selection) need
 a diff renderer that says which line each row is. Delta doesn't, so focusing
 keeps delta's view with those actions crossed out, and `t d n` switches to
-Git's diff. The built-in view does say which line each row is, for a file in
-the commit files.
+Git's diff. The built-in view (the last renderer `t d n` reaches) does say
+which line each row is.
+
+In the built-in view, a working file is shown as one comparison at a time, named
+by the tabs in the title: Committed ↔ Working (every change since the last
+commit), Committed ↔ Staged (what a commit would contain) and Staged ↔ Working
+(what is not staged). Tab, Shift+Tab, `t n d` or a click switch them, and the
+choice stays from file to file.
+
+- A comparison without changes says so; it never switches by itself.
+- A change that you staged and then undid in the file is not visible in
+  Committed ↔ Working. The subtitle says so, and names Committed ↔ Staged.
+- The view of a working file is read-only for now: Space does nothing, and the
+  commands that stage, unstage, discard or edit a hunk are crossed out. `t d n`
+  switches to a renderer where they work. Space in Files stages the whole file
+  as always.
+- Git's own diff of the same comparison is shown for a binary file, a file over
+  1 MiB, a symlink, a file with a Git filter such as Git LFS, and a file of which
+  only the name or mode changed.
+- Folders, submodules and conflicted files keep the other renderers.
 
 ### Merge conflicts view
 
@@ -310,8 +330,9 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   It is the last renderer in the default list, after delta and Git's diff, and
   it shows one file: both sides' line numbers, the changed words, and a row for
   each run of unchanged lines that is folded away. Both versions of the file are
-  read, so a binary file, or one over 1 MiB, is shown as Git's diff instead; the
-  subtitle says so for a large file. `t d +` and `t d -` set the context around
+  read, so a binary file, or one over 1 MiB, is shown as Git's diff instead, and
+  so is a symlink, a file with a Git filter such as Git LFS, and a file of which
+  only the name or mode changed; the subtitle says so for a large file. `t d +` and `t d -` set the context around
   each change, `t d a` shows the whole file, and `t d w` ignores whitespace
   (line endings included, as in Git's `--ignore-all-space`), all for the
   session. `t d a` is crossed out unless the built-in view shows the file. `]`,

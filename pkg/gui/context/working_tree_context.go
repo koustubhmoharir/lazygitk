@@ -1,6 +1,7 @@
 package context
 
 import (
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
@@ -12,6 +13,12 @@ import (
 type WorkingTreeContext struct {
 	*filetree.FileTreeViewModel
 	*ListContextTrait
+
+	// Fork: the comparison the built-in view shows for a working file, kept for the session
+	// (see fork_working_file.go).
+	comparison git_commands.WorkingFileComparison
+	// Fork: whether the built-in view is the diff renderer that is current.
+	builtinDiffSelected func() bool
 }
 
 var (
@@ -41,7 +48,8 @@ func NewWorkingTreeContext(c *ContextCommon) *WorkingTreeContext {
 	}
 
 	ctx := &WorkingTreeContext{
-		FileTreeViewModel: viewModel,
+		builtinDiffSelected: func() bool { return c.State().GetDiffRendererConfigManager().IsBuiltinSelected() },
+		FileTreeViewModel:   viewModel,
 		ListContextTrait: &ListContextTrait{
 			Context: NewSimpleContext(NewBaseContext(NewBaseContextOpts{
 				View:       c.Views().Files,

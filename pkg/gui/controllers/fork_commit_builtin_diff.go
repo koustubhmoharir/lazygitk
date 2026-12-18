@@ -31,13 +31,13 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 	// The fallback is the diff of the same paths that the other renderers would show.
 	cmdObj := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, reverse, self.pathsForDiff(node), git_commands.DiffModeRaw)
 
-	options := self.builtinDiffOptions()
+	options := builtinDiffOptions(self.c)
 	task := &types.FileDiffTask{
 		Key:      fmt.Sprintf("builtin\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t", oldSide.Rev, oldSide.Path, newSide.Rev, newSide.Path, options.Context, options.IgnoreWhitespace),
 		Path:     newSide.Path,
 		Old:      oldSide,
 		New:      newSide,
-		Reader:   self.c.Git().Loaders.CommitFileLoader,
+		Reader:   newFileSideReader(self.c),
 		Fallback: cmdObj.GetCmd(),
 		Options:  options,
 	}
@@ -54,22 +54,23 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 	return true
 }
 
-// builtinDiffOptions returns how the built-in view lays out the diff now: the whole file when
-// the user has chosen it, otherwise the configured context size, and whitespace as the user has
-// set it. The notes are the interface's text, as the view shows them.
-func (self *CommitFilesController) builtinDiffOptions() types.FileDiffOptions {
+// builtinDiffOptions returns how the built-in view lays out a diff now: the whole file when the
+// user has chosen it, otherwise the configured context size, and whitespace as the user has set it.
+// The notes are the interface's text, as the view shows them.
+func builtinDiffOptions(c *ControllerCommon) types.FileDiffOptions {
 	contextLines := filediff.WholeFile
-	if !self.c.State().GetDiffRendererConfigManager().ShowsWholeFile() {
-		contextLines = int(min(self.c.UserConfig().Git.DiffContextSize, math.MaxInt32))
+	if !c.State().GetDiffRendererConfigManager().ShowsWholeFile() {
+		contextLines = int(min(c.UserConfig().Git.DiffContextSize, math.MaxInt32))
 	}
-	tr := self.c.Tr
+	tr := c.Tr
 	return types.FileDiffOptions{
 		Context:            contextLines,
-		IgnoreWhitespace:   self.c.UserConfig().Git.IgnoreWhitespaceInDiffView,
+		IgnoreWhitespace:   c.UserConfig().Git.IgnoreWhitespaceInDiffView,
 		FoldFormat:         tr.DiffFoldedLines,
 		NoFinalNewlineNote: tr.DiffNoFinalNewlineNote,
 		CarriageReturnNote: tr.DiffCarriageReturnNote,
 		LargeSubtitle:      tr.DiffNotBuiltinLargeSubtitle,
+		Subtitle:           c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
 	}
 }
 
@@ -77,11 +78,11 @@ func (self *CommitFilesController) builtinDiffOptions() types.FileDiffOptions {
 // at from, under its previous path when the commit renamed it, and the file at to. A reverse
 // diff compares them the other way round. A side the revision doesn't have is empty when read.
 func fileDiffRevisions(file *models.CommitFile, from string, to string, reverse bool) (types.FileRevision, types.FileRevision) {
-	oldSide := types.FileRevision{Rev: from, Path: file.Path}
+	oldSide := types.FileRevision{Source: types.FileInCommit, Rev: from, Path: file.Path}
 	if file.PreviousPath != "" {
 		oldSide.Path = file.PreviousPath
 	}
-	newSide := types.FileRevision{Rev: to, Path: file.Path}
+	newSide := types.FileRevision{Source: types.FileInCommit, Rev: to, Path: file.Path}
 	if reverse {
 		return newSide, oldSide
 	}

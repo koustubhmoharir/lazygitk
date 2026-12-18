@@ -295,6 +295,11 @@ type DisabledReason struct {
 	// these silently while menus may still explain why the action is unavailable.
 	Inapplicable bool
 
+	// Fork: SilentAsSingleKey makes a press of the command's single key do nothing, where a
+	// longer key path and a menu item still say why the command is unavailable. It is for a
+	// command that a view leaves out on purpose, whose key would otherwise nag.
+	SilentAsSingleKey bool
+
 	// When trying to invoke a disabled key binding or menu item, we normally
 	// show the disabled reason as a toast; setting this to true shows it as an
 	// error panel instead. This is useful if the text is very long, or if it is

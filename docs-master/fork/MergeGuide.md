@@ -1058,6 +1058,23 @@ unreachable` marker that names its replacement. Do not reconnect them.
   `DiffNotBuiltinLargeSubtitle`, `ToggleWholeFileInDiffView` and its tooltip,
   `DiffWholeFileShown`, `DiffContextShown`, `WholeFileNeedsBuiltinDiffReason`,
   `BuiltinDiffRendererName`). `english.go` has no change from this work.
+- `controllers/files_controller.go` `renderWorkingTreeDiff`: one call,
+  `renderBuiltinWorkingDiff` (`controllers/fork_working_file_diff.go`), before
+  upstream's two panes. It shows one of three comparisons in the main pane only;
+  the choice is in `WorkingTreeContext` (`context/fork_working_file.go`).
+- The comparisons are the main view's tabs: `gui/main_panels.go` sets and clears
+  them with each render (`setTabsOfTask`), `gui/view_helpers.go` `handleNextTab`
+  and `handlePrevTab` step them, `gui/keybindings.go` binds the click, and
+  `main_view_controller.go` `togglePanel` steps them for `t n d`
+  (`fork_working_file_tabs.go`, `fork_working_file_keys.go`).
+- `controllers/working_tree_diff_actions.go`: upstream tells the staged side from
+  the pane, which is wrong for a comparison. `PlainDiff` therefore asks for the
+  comparison shown, and the actions that write are disabled over it
+  (`builtinReadOnlyReason`, and `stagingDisabledReason` in
+  `main_view_controller.go`). A new upstream action on this diff needs the same.
+- `types/common.go` `DisabledReason.SilentAsSingleKey` (addition): a press of the
+  command's single key does nothing, while menus still say why it is off
+  (`fork_prefix_menu.go`). Space uses it over a working file's comparison.
 - `pkg/gui/filediff/matcher.go`: `LineMatcher.IgnoreWhitespace`, which the
   built-in view sets from `git.ignoreWhitespaceInDiffView`.
 

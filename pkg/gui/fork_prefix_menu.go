@@ -153,10 +153,23 @@ func (flow *forkPrefixFlow) run(tree *keymap.CommandTree, path []gocui.Key, pare
 			return nil
 		}
 		if len(bindings) == 1 {
+			if len(path) == 1 && forkSilentAsSingleKey(bindings[0]) {
+				return nil
+			}
 			return flow.invokeLeaf(bindings[0], tree.Fallbacks)
 		}
 	}
 	return flow.show(tree, bindings, path, parent)
+}
+
+// forkSilentAsSingleKey reports whether the binding is disabled for a reason that a press of its
+// single key doesn't show (see DisabledReason.SilentAsSingleKey).
+func forkSilentAsSingleKey(binding *types.Binding) bool {
+	if binding.GetDisabledReason == nil {
+		return false
+	}
+	reason := binding.GetDisabledReason()
+	return reason != nil && reason.SilentAsSingleKey
 }
 
 // forkTreeHasApplicable reports whether a continuation still leads to an

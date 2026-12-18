@@ -98,10 +98,10 @@ func TestTreeEntriesFromLongListing(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, []TreeEntry{
-		{Path: "new.go", Type: "blob", Object: "1111111111111111111111111111111111111111", Size: 312},
-		{Path: "gui", Type: "tree", Object: "2222222222222222222222222222222222222222", Size: -1},
-		{Path: "libs/foo", Type: "commit", Object: "3333333333333333333333333333333333333333", Size: -1},
-		{Path: "dir with spaces.txt", Type: "blob", Object: "4444444444444444444444444444444444444444", Size: 12345},
+		{Path: "new.go", Mode: "100644", Type: "blob", Object: "1111111111111111111111111111111111111111", Size: 312},
+		{Path: "gui", Mode: "040000", Type: "tree", Object: "2222222222222222222222222222222222222222", Size: -1},
+		{Path: "libs/foo", Mode: "160000", Type: "commit", Object: "3333333333333333333333333333333333333333", Size: -1},
+		{Path: "dir with spaces.txt", Mode: "100644", Type: "blob", Object: "4444444444444444444444444444444444444444", Size: 12345},
 	}, entries)
 }
 

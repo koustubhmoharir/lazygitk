@@ -486,6 +486,8 @@ func (gui *Gui) resetKeybindings() {
 			gui.g.SetTabClickBinding(viewName, tabClickCallback)
 		}
 	}
+	// Fork: the comparisons of a working file are the main view's tabs (fork_working_file_tabs.go).
+	gui.setWorkingFileTabClickBinding()
 }
 
 func (gui *Gui) SetKeybinding(binding *types.Binding) {

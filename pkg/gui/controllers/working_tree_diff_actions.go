@@ -37,12 +37,27 @@ func (self *WorkingTreeDiffActions) PlainDiff(pane types.DiffPaneContext, paths 
 	if node == nil {
 		return ""
 	}
+	// Fork: the built-in view shows a comparison, which the pane doesn't tell apart, so the copy
+	// is of the comparison the view shows (fork_working_file_diff.go).
+	cmdObj := self.c.Git().WorkingTree.WorktreeFileDiffCmdObj(node, git_commands.DiffModePlain, self.showsStagedSide(pane), paths)
+	if self.context().ShowsBuiltinDiff() {
+		cmdObj = self.c.Git().WorkingTree.ComparisonDiffCmdObj(node, self.context().Comparison(), headIsUnborn(self.c), git_commands.DiffModePlain, paths)
+	}
 	// An error means there is no diff to be had, which for our purposes is the same as
 	// an empty one.
-	diff, _ := self.c.Git().WorkingTree.
-		WorktreeFileDiffCmdObj(node, git_commands.DiffModePlain, self.showsStagedSide(pane), paths).
-		RunWithOutput()
+	diff, _ := cmdObj.RunWithOutput()
 	return diff
+}
+
+// builtinReadOnlyReason says why the selection can't be staged, unstaged or discarded while the
+// built-in view shows the selected file's comparison: that view is read-only for now. It names
+// the way out, which is the key that moves to another renderer. nil when it isn't the view.
+func (self *WorkingTreeDiffActions) builtinReadOnlyReason() *types.DisabledReason {
+	if !self.context().ShowsBuiltinDiff() {
+		return nil
+	}
+	return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.WorkingBuiltinReadOnlyReason,
+		self.c.CommandKeyLabel("diff.renderer.next", ""))}
 }
 
 // showsStagedSide reports whether the given main pane is the one showing the staged
@@ -98,10 +113,11 @@ func (self *WorkingTreeDiffActions) DiscardSelection(pane types.DiffPaneContext,
 	})
 }
 
-// DiscardSelectionDisabledReason is nil: a change of the working tree can always be
-// thrown away, and one in the index always taken back out of it.
+// DiscardSelectionDisabledReason is nil, since a change of the working tree can always be
+// thrown away, and one in the index always taken back out of it; the built-in view of a
+// working file is the exception, as it is read-only (see builtinReadOnlyReason).
 func (self *WorkingTreeDiffActions) DiscardSelectionDisabledReason(types.DiffPaneContext) *types.DisabledReason {
-	return nil
+	return self.builtinReadOnlyReason()
 }
 
 // EditHunk opens the git hunk holding the selection in an editor, as a patch against

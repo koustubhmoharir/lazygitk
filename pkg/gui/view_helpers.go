@@ -93,6 +93,12 @@ func (gui *Gui) onViewTabClick(windowName string, tabIndex int) error {
 }
 
 func (gui *Gui) handleNextTab() error {
+	// Fork: in the focused main view, Tab steps to the next comparison of a working file
+	// (fork_working_file_tabs.go).
+	if gui.stepWorkingFileComparisonByTab(true) {
+		return nil
+	}
+
 	view := getTabbedView(gui)
 	if view == nil {
 		return nil
@@ -111,6 +117,12 @@ func (gui *Gui) handleNextTab() error {
 }
 
 func (gui *Gui) handlePrevTab() error {
+	// Fork: in the focused main view, Shift+Tab steps to the previous comparison of a working file
+	// (fork_working_file_tabs.go).
+	if gui.stepWorkingFileComparisonByTab(false) {
+		return nil
+	}
+
 	view := getTabbedView(gui)
 	if view == nil {
 		return nil

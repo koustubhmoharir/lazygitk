@@ -112,7 +112,7 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			// the thing users know it for; over a commit's diff it says so for itself.
 			Description:       self.c.Tr.Stage,
 			DescriptionFunc:   self.diffActionDescription(self.c.Tr.Stage, self.c.Tr.ToggleSelectionForPatch),
-			GetDisabledReason: self.diffSelectionDisabledReason,
+			GetDisabledReason: self.stagingDisabledReason,
 			Tooltip:           self.c.Tr.StageSelectionTooltip,
 			// Over a commit's diff the key toggles lines in the custom patch, which the
 			// description says for itself; there is nothing to add to it.
@@ -143,7 +143,7 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Handler:           self.editHunk,
 			Description:       self.c.Tr.EditHunk,
 			DescriptionFunc:   self.workingTreeActionDescription(self.c.Tr.EditHunk),
-			GetDisabledReason: self.diffSelectionDisabledReason,
+			GetDisabledReason: self.stagingDisabledReason,
 			Tooltip:           self.c.Tr.EditHunkTooltip,
 		},
 		{
@@ -398,6 +398,10 @@ func (self *MainViewController) Context() types.Context {
 }
 
 func (self *MainViewController) togglePanel() error {
+	// Fork: over a working file's comparisons, which have one pane, t n d steps to the next one.
+	if self.nextWorkingComparison() {
+		return nil
+	}
 	if !self.otherContext.GetView().Visible {
 		return nil
 	}

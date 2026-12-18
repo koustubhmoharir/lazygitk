@@ -465,6 +465,15 @@ type ForkTranslationSet struct {
 	DiffWholeFileShown                    string
 	DiffContextShown                      string
 	WholeFileNeedsBuiltinDiffReason       string
+	WorkingSideCommitted                  string
+	WorkingSideStaged                     string
+	WorkingSideWorking                    string
+	WorkingComparisonLabel                string
+	WorkingComparisonNoChanges            string
+	WorkingComparisonHiddenStaged         string
+	WorkingBuiltinReadOnlyReason          string
+	NextWorkingComparison                 string
+	NoWorkingComparisonReason             string
 }
 
 // forkIntroPopupMessage is the fork's first-run popup. It only says that this is
@@ -933,6 +942,15 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DiffWholeFileShown:                    "Showing the whole file",
 		DiffContextShown:                      "Showing the changes, with context size %d",
 		WholeFileNeedsBuiltinDiffReason:       "Only the built-in diff view shows the whole file",
+		WorkingSideCommitted:                  "Committed",
+		WorkingSideStaged:                     "Staged",
+		WorkingSideWorking:                    "Working",
+		WorkingComparisonLabel:                "%s ↔ %s",
+		WorkingComparisonNoChanges:            "No changes between %s and %s",
+		WorkingComparisonHiddenStaged:         "staged changes undone in the working file are hidden; %s shows them",
+		WorkingBuiltinReadOnlyReason:          "The built-in view can't stage, unstage or discard yet; %s switches to another renderer",
+		NextWorkingComparison:                 "Next comparison of the file",
+		NoWorkingComparisonReason:             "Comparisons of a file are shown by the built-in view",
 	}
 	set.MustExitFilterModePrompt = "Command not available while the commit log is filtered. Exit filter mode?"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"

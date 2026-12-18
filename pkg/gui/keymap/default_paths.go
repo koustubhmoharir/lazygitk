@@ -213,6 +213,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("navigation.conflict.next", "t n c")
 	add("navigation.conflict.previous", "t p c")
 	add("navigation.diff.switch-pane", "t n d")
+	// Fork: t n d in Files shows the next comparison of a working file (fork_working_file_keys.go).
+	add("diff.working-file.next-comparison", "t n d")
 	add("diff.jump-to-file-menu", "t n j")
 	add("selection.diff.toggle-hunk", "t h s")
 	add("selection.diff.toggle-range selection.list.toggle-range", "t h r")

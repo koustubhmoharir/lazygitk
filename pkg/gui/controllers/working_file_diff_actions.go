@@ -4,11 +4,9 @@ import (
 	"errors"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
-	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/samber/lo"
 )
 
 // Fork: Files-panel external-difftool comparisons of the selected working-tree
@@ -55,7 +53,7 @@ func (self *FilesController) workingFileHeadDisabledReason(node *filetree.FileNo
 		return reason
 	}
 	// The model's current branch has no commit when HEAD is unborn.
-	if head, found := lo.Find(self.c.Model().Branches, func(branch *models.Branch) bool { return branch.Head }); found && head.CommitHash == "" {
+	if headIsUnborn(self.c) {
 		return &types.DisabledReason{Text: self.c.Tr.WorkingFileUnbornHead}
 	}
 	return nil

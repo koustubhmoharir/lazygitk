@@ -5,128 +5,174 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/stretchr/testify/assert"
 )
 
-// fakeFileReader is a repository for the built-in view's loader: the entries of each revision and
-// the content of each blob, by object name. A failure is returned for a revision or an object
-// that names it.
+// fakeFileReader is a repository for the built-in view's loader: what each side holds, and the
+// content of each side. A failure is returned for the side that names it, and the reads are recorded.
 type fakeFileReader struct {
-	entries  map[string][]git_commands.TreeEntry
-	blobs    map[string]string
-	failRev  string
-	failBlob string
+	stats    map[string]types.FileStat
+	contents map[string]string
+	filtered bool
+	failStat string
+	failRead string
 	reads    []string
 }
 
 var errGitFailed = errors.New("fatal: bad object")
 
-func (r *fakeFileReader) GetTreeEntries(ref string, pathspec string) ([]git_commands.TreeEntry, error) {
-	if ref == r.failRev {
-		return nil, errGitFailed
-	}
-	return r.entries[ref+":"+pathspec], nil
+func newFakeFileReader() *fakeFileReader {
+	return &fakeFileReader{stats: map[string]types.FileStat{}, contents: map[string]string{}}
 }
 
-func (r *fakeFileReader) BlobContent(object string) (string, error) {
-	r.reads = append(r.reads, object)
-	if object == r.failBlob {
+func (r *fakeFileReader) Stat(side types.FileRevision) (types.FileStat, error) {
+	if side.Key() == r.failStat {
+		return types.FileStat{}, errGitFailed
+	}
+	return r.stats[side.Key()], nil
+}
+
+func (r *fakeFileReader) Read(side types.FileRevision, _ types.FileStat) (string, error) {
+	r.reads = append(r.reads, side.Key())
+	if side.Key() == r.failRead {
 		return "", errGitFailed
 	}
-	return r.blobs[object], nil
+	return r.contents[side.Key()], nil
 }
 
-// fileAt is a blob of the given size, at path in revision rev, with the object name object.
-func fileAt(r *fakeFileReader, rev, path, object string, size int64) {
-	if r.entries == nil {
-		r.entries = map[string][]git_commands.TreeEntry{}
-	}
-	r.entries[rev+":"+path] = []git_commands.TreeEntry{{Path: path, Type: "blob", Object: object, Size: size}}
+func (r *fakeFileReader) HasFilter([]string) (bool, error) {
+	return r.filtered, nil
 }
 
-func TestFileDiffSidesReadsBothVersions(t *testing.T) {
-	r := &fakeFileReader{blobs: map[string]string{"new": "two\n", "old": "one\n"}}
-	fileAt(r, "from", "a.txt", "old", 4)
-	fileAt(r, "to", "a.txt", "new", 4)
+// fileAt makes side hold a regular file with the given content and mode.
+func (r *fakeFileReader) fileAt(side types.FileRevision, content string, mode string) {
+	r.stats[side.Key()] = types.FileStat{Exists: true, Mode: mode, Size: int64(len(content)), Object: side.Key()}
+	r.contents[side.Key()] = content
+}
 
-	sides, err := readFileDiffSides(r, types.FileRevision{Rev: "from", Path: "a.txt"}, types.FileRevision{Rev: "to", Path: "a.txt"})
+// symlinkAt makes side hold a symlink, whose content is the target.
+func (r *fakeFileReader) symlinkAt(side types.FileRevision, target string) {
+	r.stats[side.Key()] = types.FileStat{Exists: true, Mode: "120000", Size: int64(len(target)), Object: side.Key()}
+	r.contents[side.Key()] = target
+}
+
+var (
+	committedSide = types.FileRevision{Source: types.FileInCommit, Rev: "from", Path: "a.txt"}
+	workingSide   = types.FileRevision{Source: types.FileInWorkingTree, Path: "a.txt"}
+	indexSide     = types.FileRevision{Source: types.FileInIndex, Path: "a.txt"}
+)
+
+// taskOf is a task that compares the two sides of a file, with no staged side.
+func taskOf(r *fakeFileReader, oldSide types.FileRevision, newSide types.FileRevision) *types.FileDiffTask {
+	return &types.FileDiffTask{Path: newSide.Path, Old: oldSide, New: newSide, Reader: r}
+}
+
+func TestLoadFileDiffSidesReadsBothVersions(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(committedSide, "one\n", "100644")
+	r.fileAt(workingSide, "two\n", "100644")
+
+	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
 
 	assert.NoError(t, err)
 	assert.Equal(t, fileDiffSides{old: "one\n", new: "two\n"}, sides)
 }
 
-func TestFileDiffSidesOfAFileThatIsAddedIsEmptyBeforeIt(t *testing.T) {
-	r := &fakeFileReader{blobs: map[string]string{"new": "x\n"}}
-	fileAt(r, "to", "new.txt", "new", 2)
+func TestLoadFileDiffSidesOfAFileThatIsAddedIsEmptyBeforeIt(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(workingSide, "x\n", "100644")
 
-	sides, err := readFileDiffSides(r,
-		types.FileRevision{Rev: "from", Path: "new.txt"},
-		types.FileRevision{Rev: "to", Path: "new.txt"})
+	sides, err := loadFileDiffSides(taskOf(r, types.FileRevision{Source: types.FileAbsent, Path: "a.txt"}, workingSide))
 
 	assert.NoError(t, err)
 	assert.Equal(t, fileDiffSides{old: "", new: "x\n"}, sides)
 }
 
-func TestFileDiffSidesOfAFileThatIsDeletedIsEmptyAfterIt(t *testing.T) {
-	r := &fakeFileReader{blobs: map[string]string{"old": "x\n"}}
-	fileAt(r, "from", "gone.txt", "old", 2)
+func TestLoadFileDiffSidesOfAFileThatIsDeletedIsEmptyAfterIt(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(committedSide, "x\n", "100644")
 
-	sides, err := readFileDiffSides(r,
-		types.FileRevision{Rev: "from", Path: "gone.txt"},
-		types.FileRevision{Rev: "to", Path: "gone.txt"})
+	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
 
 	assert.NoError(t, err)
 	assert.Equal(t, fileDiffSides{old: "x\n", new: ""}, sides)
 }
 
-func TestFileDiffSidesReadsTheRenamedFileUnderItsPreviousPath(t *testing.T) {
-	r := &fakeFileReader{blobs: map[string]string{"old": "body\n", "new": "body\n"}}
-	fileAt(r, "from", "old name.txt", "old", 5)
-	fileAt(r, "to", "new name.txt", "new", 5)
+func TestLoadFileDiffSidesOfAFileWithNoSidesAtAllHasNoChanges(t *testing.T) {
+	r := newFakeFileReader()
 
-	sides, err := readFileDiffSides(r,
-		types.FileRevision{Rev: "from", Path: "old name.txt"},
-		types.FileRevision{Rev: "to", Path: "new name.txt"})
+	sides, err := loadFileDiffSides(taskOf(r, types.FileRevision{Source: types.FileAbsent, Path: "a.txt"}, indexSide))
 
 	assert.NoError(t, err)
-	assert.Equal(t, "body\n", sides.old)
-	assert.Equal(t, "body\n", sides.new)
-}
-
-func TestFileDiffSidesIgnoresEntriesOfOtherPaths(t *testing.T) {
-	// git may list a path that starts with the one asked for; it is not the file.
-	r := &fakeFileReader{blobs: map[string]string{}}
-	r.entries = map[string][]git_commands.TreeEntry{
-		"to:a": {{Path: "a b", Type: "blob", Object: "other", Size: 1}},
-	}
-
-	sides, err := readFileDiffSides(r, types.FileRevision{Rev: "from", Path: "a"}, types.FileRevision{Rev: "to", Path: "a"})
-
-	assert.NoError(t, err)
-	assert.Equal(t, fileDiffSides{}, sides)
+	assert.False(t, sides.fallback)
 	assert.Empty(t, r.reads)
 }
 
-func TestFileDiffSidesFallsBackForABinaryFile(t *testing.T) {
-	r := &fakeFileReader{blobs: map[string]string{"old": "text\n", "new": "PNG\x00\x01"}}
-	fileAt(r, "from", "a.bin", "old", 5)
-	fileAt(r, "to", "a.bin", "new", 6)
+func TestLoadFileDiffSidesOfAFileWithoutAContentChangeAndNoChangeOfModeOrNameHasNoRows(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(committedSide, "same\n", "100644")
+	r.fileAt(workingSide, "same\n", "100644")
 
-	sides, err := readFileDiffSides(r, types.FileRevision{Rev: "from", Path: "a.bin"}, types.FileRevision{Rev: "to", Path: "a.bin"})
+	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
+
+	assert.NoError(t, err)
+	assert.False(t, sides.fallback)
+	assert.Equal(t, sides.old, sides.new)
+}
+
+func TestLoadFileDiffSidesShowsGitsDiffForEqualContentsWithAChangedMode(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(committedSide, "same\n", "100644")
+	r.fileAt(workingSide, "same\n", "100755")
+
+	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
+
+	assert.NoError(t, err)
+	assert.True(t, sides.fallback)
+}
+
+func TestLoadFileDiffSidesShowsGitsDiffForAnEmptyFileThatIsAdded(t *testing.T) {
+	// Empty on both sides, but the file's mode is new, which git's diff says.
+	r := newFakeFileReader()
+	r.fileAt(workingSide, "", "100644")
+
+	sides, err := loadFileDiffSides(taskOf(r, types.FileRevision{Source: types.FileAbsent, Path: "a.txt"}, workingSide))
+
+	assert.NoError(t, err)
+	assert.True(t, sides.fallback)
+}
+
+func TestLoadFileDiffSidesShowsGitsDiffForEqualContentsWithAChangedName(t *testing.T) {
+	r := newFakeFileReader()
+	renamedFrom := types.FileRevision{Source: types.FileInCommit, Rev: "from", Path: "old name.txt"}
+	r.fileAt(renamedFrom, "same\n", "100644")
+	r.fileAt(types.FileRevision{Source: types.FileInIndex, Path: "new name.txt"}, "same\n", "100644")
+
+	sides, err := loadFileDiffSides(taskOf(r, renamedFrom, types.FileRevision{Source: types.FileInIndex, Path: "new name.txt"}))
+
+	assert.NoError(t, err)
+	assert.True(t, sides.fallback)
+}
+
+func TestLoadFileDiffSidesShowsGitsDiffForABinaryFile(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(committedSide, "text\n", "100644")
+	r.fileAt(workingSide, "PNG\x00\x01", "100644")
+
+	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
 
 	assert.NoError(t, err)
 	assert.True(t, sides.fallback)
 	assert.False(t, sides.tooLarge)
 }
 
-func TestFileDiffSidesFallsBackForAFileThatIsTooLargeWithoutReadingIt(t *testing.T) {
-	r := &fakeFileReader{blobs: map[string]string{"new": "x"}}
-	fileAt(r, "from", "big.txt", "old", maxHighlightedFileSize+1)
-	fileAt(r, "to", "big.txt", "new", 1)
+func TestLoadFileDiffSidesShowsGitsDiffForAFileThatIsTooLargeWithoutReadingIt(t *testing.T) {
+	r := newFakeFileReader()
+	r.stats[committedSide.Key()] = types.FileStat{Exists: true, Mode: "100644", Size: maxHighlightedFileSize + 1}
+	r.fileAt(workingSide, "x", "100644")
 
-	sides, err := readFileDiffSides(r, types.FileRevision{Rev: "from", Path: "big.txt"}, types.FileRevision{Rev: "to", Path: "big.txt"})
+	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
 
 	assert.NoError(t, err)
 	assert.True(t, sides.fallback)
@@ -134,48 +180,126 @@ func TestFileDiffSidesFallsBackForAFileThatIsTooLargeWithoutReadingIt(t *testing
 	assert.Empty(t, r.reads, "a large file is decided by its size, before any of it is read")
 }
 
-func TestFileDiffSidesAFileOfExactlyTheLimitIsShown(t *testing.T) {
-	r := &fakeFileReader{blobs: map[string]string{"new": "x\n"}}
-	fileAt(r, "from", "edge.txt", "old", maxHighlightedFileSize)
-	fileAt(r, "to", "edge.txt", "new", 2)
-	r.blobs["old"] = strings.Repeat("a", maxHighlightedFileSize)
+func TestLoadFileDiffSidesShowsAFileOfExactlyTheLimit(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(committedSide, strings.Repeat("a", maxHighlightedFileSize), "100644")
+	r.fileAt(workingSide, "x\n", "100644")
 
-	sides, err := readFileDiffSides(r, types.FileRevision{Rev: "from", Path: "edge.txt"}, types.FileRevision{Rev: "to", Path: "edge.txt"})
+	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
 
 	assert.NoError(t, err)
 	assert.False(t, sides.fallback)
 }
 
-func TestFileDiffSidesFallsBackForAFolderOrSubmoduleAtThePath(t *testing.T) {
-	r := &fakeFileReader{blobs: map[string]string{}}
-	r.entries = map[string][]git_commands.TreeEntry{
-		"to:sub": {{Path: "sub", Type: "commit", Object: "abc", Size: -1}},
-	}
+func TestLoadFileDiffSidesShowsGitsDiffForASymlink(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(committedSide, "target\n", "100644")
+	r.symlinkAt(workingSide, "elsewhere")
 
-	sides, err := readFileDiffSides(r, types.FileRevision{Rev: "from", Path: "sub"}, types.FileRevision{Rev: "to", Path: "sub"})
+	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
 
 	assert.NoError(t, err)
 	assert.True(t, sides.fallback)
-	assert.False(t, sides.tooLarge)
+	assert.Empty(t, r.reads, "a symlink's content is not read as text")
 }
 
-func TestFileDiffSidesShowsAGitFailureAsAnErrorNotAnEmptySide(t *testing.T) {
-	r := &fakeFileReader{failRev: "from", blobs: map[string]string{}}
-	fileAt(r, "to", "a.txt", "new", 2)
+func TestLoadFileDiffSidesShowsGitsDiffForASubmodule(t *testing.T) {
+	r := newFakeFileReader()
+	r.stats[committedSide.Key()] = types.FileStat{Exists: true, Mode: "160000", Size: -1}
 
-	_, err := readFileDiffSides(r, types.FileRevision{Rev: "from", Path: "a.txt"}, types.FileRevision{Rev: "to", Path: "a.txt"})
+	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
+
+	assert.NoError(t, err)
+	assert.True(t, sides.fallback)
+}
+
+func TestLoadFileDiffSidesShowsGitsDiffForAPathWithAFilter(t *testing.T) {
+	r := newFakeFileReader()
+	r.filtered = true
+	r.fileAt(committedSide, "one\n", "100644")
+	r.fileAt(workingSide, "two\n", "100644")
+
+	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
+
+	assert.NoError(t, err)
+	assert.True(t, sides.fallback)
+	assert.Empty(t, r.reads, "a filter may be slow, so no side is read through it")
+}
+
+func TestLoadFileDiffSidesShowsAFailedStatAsAnErrorNotAnEmptySide(t *testing.T) {
+	r := newFakeFileReader()
+	r.failStat = committedSide.Key()
+	r.fileAt(workingSide, "x\n", "100644")
+
+	_, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
 
 	assert.ErrorIs(t, err, errGitFailed)
 }
 
-func TestFileDiffSidesShowsAFailedBlobReadAsAnError(t *testing.T) {
-	r := &fakeFileReader{failBlob: "new", blobs: map[string]string{"old": "x\n"}}
-	fileAt(r, "from", "a.txt", "old", 2)
-	fileAt(r, "to", "a.txt", "new", 2)
+func TestLoadFileDiffSidesShowsAFailedReadAsAnErrorNotAnEmptySide(t *testing.T) {
+	r := newFakeFileReader()
+	r.fileAt(committedSide, "x\n", "100644")
+	r.fileAt(workingSide, "y\n", "100644")
+	r.failRead = workingSide.Key()
 
-	_, err := readFileDiffSides(r, types.FileRevision{Rev: "from", Path: "a.txt"}, types.FileRevision{Rev: "to", Path: "a.txt"})
+	_, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
 
 	assert.ErrorIs(t, err, errGitFailed)
+}
+
+func TestLoadFileDiffSidesFindsHiddenStagedChanges(t *testing.T) {
+	stagedSide := indexSide
+	tests := []struct {
+		name    string
+		staged  string
+		working string
+		want    bool
+	}{
+		{"a staged change the working file has undone is hidden", "one\nTWO\n", "one\ntwo\n", true},
+		{"a staged change the working file keeps is shown", "one\nTWO\n", "one\nTWO\n", false},
+		{"no staged change hides nothing", "one\ntwo\n", "one\nthree\n", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newFakeFileReader()
+			r.fileAt(committedSide, "one\ntwo\n", "100644")
+			r.fileAt(stagedSide, tt.staged, "100644")
+			r.fileAt(workingSide, tt.working, "100644")
+			task := taskOf(r, committedSide, workingSide)
+			task.Staged = &stagedSide
+
+			sides, err := loadFileDiffSides(task)
+
+			assert.NoError(t, err)
+			assert.Equal(t, tt.want, sides.hiddenStaged)
+		})
+	}
+}
+
+func TestLoadFileDiffSidesSaysThatAStagedVersionItCannotCompareIsHidden(t *testing.T) {
+	stagedSide := indexSide
+	stage := map[string]func(r *fakeFileReader){
+		"a symlink":     func(r *fakeFileReader) { r.symlinkAt(stagedSide, "target") },
+		"a binary file": func(r *fakeFileReader) { r.fileAt(stagedSide, "PNG\x00", "100644") },
+		"a large file": func(r *fakeFileReader) {
+			r.fileAt(stagedSide, strings.Repeat("a", maxHighlightedFileSize+1), "100644")
+		},
+	}
+	for name, stageVersion := range stage {
+		t.Run(name, func(t *testing.T) {
+			r := newFakeFileReader()
+			r.fileAt(committedSide, "one\n", "100644")
+			r.fileAt(workingSide, "one\n", "100644")
+			stageVersion(r)
+			task := taskOf(r, committedSide, workingSide)
+			task.Staged = &stagedSide
+
+			sides, err := loadFileDiffSides(task)
+
+			assert.NoError(t, err)
+			assert.True(t, sides.hiddenStaged)
+		})
+	}
 }
 
 func TestLooksBinaryOnlyLooksAtTheDetectionSize(t *testing.T) {

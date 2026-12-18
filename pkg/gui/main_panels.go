@@ -97,6 +97,9 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 			mainContext.ContentIsDiff() && gui.helpers.DiffLine.PaneRowsCanBePlaced(mainContext))
 	}
 
+	// Fork: the tabs of the view are those of its render, if any: the comparisons of a working file.
+	setTabsOfTask(view, opts.Task)
+
 	if err := gui.runTaskForView(view, opts.Task); err != nil {
 		gui.c.Log.Error(err)
 	}
@@ -388,6 +391,8 @@ func (gui *Gui) clearMainView(mainContext types.Context) {
 		pane.SetContentIsDiff(false)
 		pane.SetRowsCanBePlaced(false)
 	}
+	// Fork: nothing is shown in the view, so it has no tabs (fork_working_file_tabs.go).
+	setTabsOfTask(view, nil)
 	gui.State.ContextMgr.UpdateSelectionHighlights()
 	if manager := gui.getViewBufferManagerForView(view); manager != nil {
 		manager.ForgetRenderedContent()
