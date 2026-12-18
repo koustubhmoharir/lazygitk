@@ -26,8 +26,10 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
 - `x` gives the side it acts on the other side's content for the selection, and
   changes only that side: Working in Committed and Working, Staged in Committed
   and Staged, and the focused side in Staged and Working (so on Staged it
-  stages, on Working it discards). Changing the working file is confirmed;
-  changing the index is immediate.
+  stages, on Working it discards). It is an unsaved edit like typing: it never
+  asks, writes nothing until Ctrl+S, and can be undone. It works without
+  entering the editor, where `u u` and `u r` undo and redo unsaved edits and
+  Ctrl+S saves.
 - In a commit's diff, `x` removes the lines from the commit, as before, and
   `g h t` toggles them in the custom patch.
 
@@ -41,8 +43,9 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
   click to switch sides. Each side has its own undo history and unsaved marker.
 - Undo, redo, selection and clipboard. Ctrl+S saves the side being edited. The
   diff updates while typing.
-- Escape with unsaved changes asks, per unsaved side: save, discard, or keep
-  editing.
+- Leaving a file with unsaved changes (Escape from the diff, another file,
+  another comparison, quitting) asks, per unsaved side: save, discard, or keep
+  editing. Escape from the editor to the focused diff keeps them, unsaved.
 - A refresh never replaces unsaved text. If the side changed elsewhere since it
   was loaded, saving asks before overwriting. Line endings, encoding and file
   mode are kept.
@@ -61,12 +64,13 @@ in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models
 1. Line matching, rows, folding and changed words, as a package without GUI
    dependencies. The matcher is replaceable, for a syntax-aware one later.
 2. Inline renderer that states each row's line (OSC 1717 records), the whole-file
-   switch, and the comparison tabs; then make it the default.
-3. `x` in the three comparisons.
+   switch, and the comparison tabs. Reached with `t d n` at first.
+3. Side text with undo, saving to the working file and the index with the
+   conflict checks, and `x` on top of it; then make the view the default. Record
+   in the design principles why `x` does not confirm here.
 4. Side-by-side layout and its switch.
 5. Blame view; then its navigation, commit details and options.
-6. Editor: text buffer with undo, then live diff, then saving to the working file
-   and the index, with the conflict checks.
+6. Typing in the editor, with the live diff.
 
 Afterwards, as separate work: a syntax-aware matcher for some languages
 (difftastic is the first candidate to look at).
