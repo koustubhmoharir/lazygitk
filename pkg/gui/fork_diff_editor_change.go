@@ -102,10 +102,12 @@ func (gui *Gui) runDiffEditorChange(session *filediff.EditSession, op editOp, sc
 			}
 			if d.blockSelected {
 				d.blockSelected = false
-				editor.MoveTo(editor.Caret().Cursor, false)
+				editor.MoveTo(d.blockOrigin, false)
+				d.reveal = true
 				return
 			}
-			d.changeRow, d.hasChangeRow, d.blockSelected = first, true, true
+			d.blockOrigin = editor.Caret().Cursor
+			d.changeRow, d.hasChangeRow, d.blockSelected = row, true, true
 			d.changeContent, d.changeSide = session.Content(), session.Active()
 			start, end := block.NewStart, block.NewEnd
 			if session.Active() == filediff.SideOld {
@@ -113,12 +115,13 @@ func (gui *Gui) runDiffEditorChange(session *filediff.EditSession, op editOp, sc
 			}
 			lines := session.Document(session.Active()).Lines
 			if start < end {
-				editor.MoveTo(filediff.Position{Line: start}, false)
 				if end < filediff.LineCount(lines) {
-					editor.MoveTo(filediff.Position{Line: end}, true)
+					editor.MoveTo(filediff.Position{Line: end}, false)
 				} else {
-					editor.MoveTo(filediff.Position{Line: end - 1, Offset: len(lines[end-1].Text)}, true)
+					editor.MoveTo(filediff.Position{Line: end - 1, Offset: len(lines[end-1].Text)}, false)
 				}
+				editor.MoveTo(filediff.Position{Line: start}, true)
+				d.reveal = true
 			}
 			return
 		}
@@ -163,7 +166,7 @@ func (gui *Gui) runDiffEditorChange(session *filediff.EditSession, op editOp, sc
 	} else {
 		add(row)
 	}
-	if session.TakeEditing(old, newLines) {
+	if session.TakeEditing(old, newLines, layout.sideBySide) {
 		d.hasChangeRow, d.blockSelected = false, false
 		d.reveal = true
 	}

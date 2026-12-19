@@ -27,6 +27,7 @@ type diffEditorState struct {
 	changeRow     int
 	hasChangeRow  bool
 	blockSelected bool
+	blockOrigin   filediff.Position
 	changeContent uint64
 	changeSide    filediff.Side
 	// wantX is the pane column that vertical moves keep; hasWantX is set while it is. Every other action clears it.
@@ -122,6 +123,8 @@ func (d *diffEditorState) layoutFor(session *filediff.EditSession, screen diffEd
 	if d.layout != nil && d.layoutKey == key {
 		return d.layout
 	}
+	// Stored row numbers belong to the previous layout.
+	d.hasChangeRow, d.blockSelected = false, false
 	highlights := d.syncHighlights(session, screen.opts.appearance)
 	var sides [2]editSide
 	for _, side := range []filediff.Side{filediff.SideOld, filediff.SideNew} {

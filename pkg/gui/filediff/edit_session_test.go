@@ -214,7 +214,7 @@ func TestEditSessionTakeEditingKeepsCaretAndIsSeparateFromTyping(t *testing.T) {
 	e := s.ActiveEditor()
 	e.MoveTo(Position{Line: 0, Offset: 2}, false)
 	before := e.Caret()
-	assert.True(t, s.TakeEditing(map[int]bool{0: true}, map[int]bool{0: true}))
+	assert.True(t, s.TakeEditing(map[int]bool{0: true}, map[int]bool{0: true}, true))
 	assert.Equal(t, "old\n", s.Document(SideNew).Content())
 	assert.True(t, s.Edit(func(e *TextEditor) bool { return e.Type("!") }))
 	assert.True(t, s.Edit((*TextEditor).Undo))

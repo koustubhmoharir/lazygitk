@@ -23,6 +23,12 @@ const (
 // own old lines go before the other side's new lines. Selected lines outside all blocks change
 // nothing, and an empty edit means nothing was selected that differs.
 func Take(oldDoc, newDoc Document, blocks []Block, target Side, selectedOld, selectedNew map[int]bool) Edit {
+	return takeRows(oldDoc, newDoc, blocks, target, selectedOld, selectedNew, false)
+}
+
+// In a split view a selected row replaces its counterpart in place. Inline
+// selections retain patch order, with removed lines before added lines.
+func takeRows(oldDoc, newDoc Document, blocks []Block, target Side, selectedOld, selectedNew map[int]bool, paired bool) Edit {
 	targetDoc, otherDoc := newDoc, oldDoc
 	if target == SideOld {
 		targetDoc, otherDoc = oldDoc, newDoc
@@ -36,7 +42,20 @@ func Take(oldDoc, newDoc Document, blocks []Block, target Side, selectedOld, sel
 			continue
 		}
 		start, end := targetRange(blk, target)
-		added := takenLines(oldDoc.Lines, newDoc.Lines, blk, target, selectedOld, selectedNew)
+		var added []Line
+		if paired {
+			for k := range max(blk.OldEnd-blk.OldStart, blk.NewEnd-blk.NewStart) {
+				i, j := blk.OldStart+k, blk.NewStart+k
+				if i < blk.OldEnd && keeps(target, SideOld, selectedOld[i]) {
+					added = append(added, oldDoc.Lines[i])
+				}
+				if j < blk.NewEnd && keeps(target, SideNew, selectedNew[j]) {
+					added = append(added, newDoc.Lines[j])
+				}
+			}
+		} else {
+			added = takenLines(oldDoc.Lines, newDoc.Lines, blk, target, selectedOld, selectedNew)
+		}
 		repl := Replacement{
 			Start:   start + offset,
 			Removed: slices.Clone(targetDoc.Lines[start:end]),

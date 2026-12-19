@@ -162,3 +162,18 @@ func TestEditorTakeWholeSelectedLines(t *testing.T) {
 	g.runEditKey(s, editKey{op: editTake}, editorTestScreen)
 	assert.Equal(t, "a\nold\nz\n", s.Document(filediff.SideNew).Content())
 }
+
+func TestEditorBlockToggleRestoresOriginalRowAndColumn(t *testing.T) {
+	s := newEditorTestSession("before\nold1\nold2\nafter\n", "before\nnew1\nnew2\nafter\n")
+	g := newEditorTestGui(&fakeClock{})
+	e := s.ActiveEditor()
+	origin := filediff.Position{Line: 2, Offset: 2}
+	e.MoveTo(origin, false)
+	g.runEditKey(s, editKey{op: editBlock}, editorTestScreen)
+	assert.Equal(t, "new1\nnew2\n", e.SelectedText())
+	g.runEditKey(s, editKey{op: editBlock}, editorTestScreen)
+	assert.False(t, e.Selected())
+	assert.Equal(t, origin, e.Caret().Cursor)
+	g.runEditKey(s, editKey{op: editTake}, editorTestScreen)
+	assert.Equal(t, "before\nnew1\nold2\nafter\n", s.Document(filediff.SideNew).Content())
+}

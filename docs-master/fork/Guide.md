@@ -213,6 +213,8 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
 | F6 | Switch the side being edited, in Staged ↔ Working, to the line that matches the cursor's |
 | Escape | Back to the diff, with the edits kept and unsaved |
 
+- In side-by-side Edit, taking one row replaces its counterpart in place,
+  keeping the surrounding rows in order.
 - Alt+X makes a single unsaved edit that Ctrl+Z undoes. A partial text
   selection is refused. On a deletion, Alt+B followed by Alt+X restores
   the missing lines. Ctrl+X still cuts text. The Alt shortcuts need a

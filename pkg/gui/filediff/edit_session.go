@@ -313,11 +313,16 @@ func (s *EditSession) Refresh(reading Reading, matcher LineMatcher) {
 // edit. The selections are the old and new lines of the rows on screen. It reports whether the
 // edit changed anything.
 func (s *EditSession) Take(selectedOld, selectedNew map[int]bool) bool {
+	return s.TakeRows(selectedOld, selectedNew, false)
+}
+
+// TakeRows applies the selection in the order of the displayed rows.
+func (s *EditSession) TakeRows(selectedOld, selectedNew map[int]bool, paired bool) bool {
 	if !s.RowsAreCurrent() {
 		return false
 	}
 	target := s.active
-	edit := Take(s.Document(SideOld), s.Document(SideNew), s.Blocks(), target, selectedOld, selectedNew)
+	edit := takeRows(s.Document(SideOld), s.Document(SideNew), s.Blocks(), target, selectedOld, selectedNew, paired)
 	if edit.IsEmpty() {
 		return false
 	}
@@ -329,11 +334,11 @@ func (s *EditSession) Take(selectedOld, selectedNew map[int]bool) bool {
 }
 
 // TakeEditing takes rows while preserving the editor's caret in the undo history.
-func (s *EditSession) TakeEditing(selectedOld, selectedNew map[int]bool) bool {
+func (s *EditSession) TakeEditing(selectedOld, selectedNew map[int]bool, paired bool) bool {
 	if !s.RowsAreCurrent() || s.ActiveEditor() == nil {
 		return false
 	}
-	edit := Take(s.Document(SideOld), s.Document(SideNew), s.Blocks(), s.active, selectedOld, selectedNew)
+	edit := takeRows(s.Document(SideOld), s.Document(SideNew), s.Blocks(), s.active, selectedOld, selectedNew, paired)
 	if edit.IsEmpty() {
 		return false
 	}
