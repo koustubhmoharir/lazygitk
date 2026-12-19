@@ -82,6 +82,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Вернуться к панели файлов |  |
 | `` / `` | Найти |  |
 
+## Editing the file in the diff
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` <esc> `` | Back to the diff |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
+
 ## Input prompt
 
 | Key | Action | Info |
@@ -127,6 +135,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Закоммитить изменения без предварительного хука коммита |  |
 | `` g e c `` | Сохранить изменения с помощью редактора git |  |
+| `` <enter> `` | Edit the file |  |
 | `` u u `` | Undo edit |  |
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
@@ -162,6 +171,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Закоммитить изменения без предварительного хука коммита |  |
 | `` g e c `` | Сохранить изменения с помощью редактора git |  |
+| `` <enter> `` | Edit the file |  |
 | `` u u `` | Undo edit |  |
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |

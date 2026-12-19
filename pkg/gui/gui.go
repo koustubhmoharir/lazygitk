@@ -173,6 +173,8 @@ type Gui struct {
 	itemOperationsMutex deadlock.Mutex
 
 	PrevLayout PrevLayout
+	// Fork: the diff editor's state between keys (see fork_diff_editor.go).
+	diffEditor diffEditorState
 
 	// this is the initial dir we are in upon opening lazygit. We hold onto this
 	// in case we want to restore it before quitting for users who have set up

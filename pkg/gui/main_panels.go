@@ -135,10 +135,16 @@ func (gui *Gui) allMainContextPairs() []types.MainContextPair {
 		gui.normalMainContextPair(),
 		gui.mergingMainContextPair(),
 		gui.blamingMainContextPair(),
+		gui.diffEditingMainContextPair(),
 	}
 }
 
 func (gui *Gui) refreshMainViews(opts types.RefreshMainOpts) {
+	// Fork: while the diff editor has the focus, a render of another main pane would cover it and take its
+	// place, so the render waits; Escape draws the diff again (see DiffEditorController).
+	if gui.State.ContextMgr.CurrentStatic().GetKey() == context.DIFF_EDITOR_CONTEXT_KEY && opts.Pair.Main.GetKey() != context.DIFF_EDITOR_CONTEXT_KEY {
+		return
+	}
 	panes := mainPanesFor(opts)
 
 	// Before the render is triggered, so that the pane the focus moves into can be

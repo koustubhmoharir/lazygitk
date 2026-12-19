@@ -302,6 +302,9 @@ func (gui *Gui) resetHelpersAndControllers() {
 
 	// TODO: add scroll controllers for main panels (need to bring some more functionality across for that e.g. reading more from the currently displayed git command)
 	controllers.AttachControllers(gui.State.Contexts.Blame, blameController)
+	// Fork: the diff editor's keys (see fork_diff_editor_controller.go).
+	controllers.AttachControllers(gui.State.Contexts.DiffEditor, controllers.NewDiffEditorController(common, gui.State.Contexts.DiffEditor))
+	gui.connectDiffEditor()
 	for _, pane := range []types.DiffPaneContext{gui.State.Contexts.Normal, gui.State.Contexts.NormalSecondary} {
 		controllers.AttachControllers(pane, controllers.NewBlameDiffController(common, pane))
 	}

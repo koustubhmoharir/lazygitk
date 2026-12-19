@@ -213,3 +213,24 @@ func openBuiltinWorkingFile(t *TestDriver, fileName string) {
 func dumpToFile(t *TestDriver, command string, target string) {
 	t.Shell().RunShellCommand(command + " > " + target)
 }
+
+// editorSetupRepo commits notes.txt and changes its line five in the working file, which is the side the editor
+// types into in the working comparison.
+func editorSetupRepo(shell *Shell) {
+	shell.CreateFileAndAdd("notes.txt", notesWith("line 5", "line 15"))
+	shell.Commit("first")
+	shell.UpdateFile("notes.txt", notesWith("line five", "line 15"))
+}
+
+// openEditorOn opens the built-in view of notes.txt, and Enter on the row that matches line opens the editor.
+func openEditorOn(t *TestDriver, line *TextMatcher) {
+	openBuiltinWorkingFile(t, "notes.txt")
+	t.Views().Main().NavigateToLine(line)
+	t.Views().Main().Press(config.Keybinding{"<enter>"})
+	t.Views().DiffEditor().IsFocused()
+}
+
+// clickFiles leaves the editor for the Files panel with the mouse, since the editor types the panel's number.
+func clickFiles(t *TestDriver) {
+	t.Views().Files().Click(1, 1)
+}

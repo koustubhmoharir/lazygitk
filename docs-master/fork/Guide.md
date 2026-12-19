@@ -37,10 +37,11 @@ in the [design principles](Design.md). The generated per-pane reference is
 - **Keys are fixed.** The `keybinding` section, `commandBindings` and
   custom-command `key` settings are ignored, with a startup notice naming the
   file. Custom commands run from `?`.
-- **Ctrl** is used only inside the commit message editor and popups: Ctrl+S or
-  Ctrl+Enter (Cmd+Enter on macOS) submits the description, Ctrl+O opens the
-  commit editor menu or copies a confirmation's text, and Ctrl+Left/Right move
-  by word in text fields.
+- **Ctrl** is used only inside the commit message editor, popups and the diff
+  editor: Ctrl+S or Ctrl+Enter (Cmd+Enter on macOS) submits the description,
+  Ctrl+O opens the commit editor menu or copies a confirmation's text, and
+  Ctrl+Left/Right move by word in text fields. In the diff editor the Ctrl keys
+  are the editing keys listed under Typing in the diff editor below.
 
 ## Keys
 
@@ -122,12 +123,13 @@ of a stash entry:
 | `]`, `[` | Next, previous hunk |
 | `}`, `{` | Next, previous file |
 | `e` | Edit the file |
+| Enter | In the built-in view of a working file, open the diff editor on the selected line (see below). In a commit's diff it does nothing |
 | `g h s`, `g h u`, `g h t` | Stage, unstage, toggle in patch (the same as Space, except in a commit's changed file in the built-in view, where `g h t` still toggles the line in the custom patch) |
 | `g e h` | Edit the hunk in the external editor |
 | `g e c`, `g e n` | Commit with the Git editor; without hooks |
 | `g p v` | Open the pull request at this line |
 | `t n d` | Switch between the staged and unstaged diff; in the built-in view of a working file, the next comparison |
-| Tab, Shift+Tab | Next, previous comparison, in the built-in view of a working file |
+| Tab, Shift+Tab | Next, previous comparison, in the built-in view of a working file; in the diff editor they indent and unindent |
 | `x` | In the built-in view of a working file, take the other side's lines (see below) |
 | `u u`, `u r` | In the built-in view of a working file, undo, redo the unsaved edits of the side being edited |
 | Ctrl+S | In the built-in view of a working file, save the side being edited |
@@ -164,6 +166,59 @@ choice stays from file to file.
   1 MiB, a symlink, a file with a Git filter such as Git LFS, and a file of which
   only the name or mode changed. It can't be edited.
 - Folders, submodules and conflicted files keep the other renderers.
+
+#### Typing in the diff editor
+
+Enter in the built-in view of a working file opens the diff editor on the side
+being edited: the working file in Committed ↔ Working, the staged version in
+Committed ↔ Staged, and in Staged ↔ Working the working file (F6 switches). The
+caret goes to the first character of the selected row's line on that side, and
+the editor shows the whole file with the edits and the diff around the text.
+A commit's diff has no editor, and Enter does nothing there.
+
+Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere.
+
+| Keys | Action |
+| --- | --- |
+| Enter | New line |
+| Tab, Shift+Tab | Indent, unindent the selected lines or the cursor's line |
+| Backspace, Delete | Delete the character before, after the cursor |
+| Ctrl+Backspace, Alt+Backspace, Ctrl+W | Delete the word before the cursor |
+| Ctrl+Delete, Alt+D | Delete the word after the cursor |
+| Arrows, Home, End, Page Up, Page Down | Move the cursor |
+| Ctrl+Left, Ctrl+Right, Alt+Left, Alt+Right | Move by word |
+| Ctrl+Home, Ctrl+End | To the start, to the end of the file |
+| Shift with any of the above | Extend the selection |
+| Ctrl+A | Select all |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste the selection through the clipboard; with no selection, Ctrl+C and Ctrl+X do nothing |
+| Ctrl+Z | Undo the last change of the side being edited |
+| Ctrl+Y, Ctrl+Shift+Z | Redo |
+| Ctrl+S | Save the side being edited, and stay in the editor |
+| F5 | Refresh: read the sides from disk again; the edits, the caret and the scroll stay |
+| F6 | Switch the side being edited, in Staged ↔ Working, to the line that matches the cursor's |
+| Escape | Back to the diff, with the edits kept and unsaved |
+
+- The other Ctrl and Alt keys, and the function keys other than F5 and F6, do
+  nothing while the editor has the focus, so no global command runs from it.
+- The mouse places the cursor with a click, selects a word with a double click,
+  extends the selection with Shift+click or a drag, and the wheel scrolls the
+  view without moving the cursor. The next key brings the cursor back into view.
+  In Staged ↔ Working a click on a column switches to that side.
+- A paste of several lines, or the text of a terminal paste, is one change: one
+  undo takes it back, and it is not indented.
+- Escape keeps the edits. The diff then selects the row of the line the cursor
+  is on, at the same place on the screen where possible. Enter in the diff goes
+  back into the editor with the same text, and keeps the cursor and its column
+  when that line is still selected.
+- Leaving the editor for the Files panel, another tab of the main view, or the
+  repository's other views asks the question about unsaved edits, the same as the
+  view does, and Cancel returns to the editor where it was. Going back to the diff with
+  Escape never asks. A popup over the editor is not leaving it.
+- Each side has its own undo history. Undoing a saved change makes the side
+  unsaved again.
+- `u u` and `u r` in the diff work on the same edits, also after Escape.
+- The editor has the title, the tabs and the subtitle of the diff it was opened
+  from. Its subtitle lists the sides with unsaved edits, as the view's does.
 
 #### Editing a working file in the built-in view
 

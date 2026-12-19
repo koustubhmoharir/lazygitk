@@ -82,6 +82,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | 返回檔案面板 |  |
 | `` / `` | 搜尋 |  |
 
+## Editing the file in the diff
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` <esc> `` | Back to the diff |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
+
 ## 主面板（一般）
 
 | Key | Action | Info |
@@ -110,6 +118,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | 退出回到側邊面板 |  |
 | `` g e n `` | 沒有預提交 hook 就提交更改 |  |
 | `` g e c `` | 使用 git 編輯器提交變更 |  |
+| `` <enter> `` | Edit the file |  |
 | `` u u `` | Undo edit |  |
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
@@ -490,6 +499,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | 退出回到側邊面板 |  |
 | `` g e n `` | 沒有預提交 hook 就提交更改 |  |
 | `` g e c `` | 使用 git 編輯器提交變更 |  |
+| `` <enter> `` | Edit the file |  |
 | `` u u `` | Undo edit |  |
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |

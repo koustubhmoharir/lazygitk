@@ -121,6 +121,7 @@ func localisedTitle(tr *i18n.TranslationSet, str string) string {
 		"main":              tr.NormalTitle,
 		"mergeConflicts":    tr.MergingTitle,
 		"blame":             tr.BlameViewTitle,
+		"diffEditor":        tr.DiffEditorTitle,
 		"menu":              tr.MenuTitle,
 		"search":            tr.SearchTitle,
 		"secondary":         tr.SecondaryTitle,

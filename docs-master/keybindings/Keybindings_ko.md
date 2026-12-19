@@ -82,6 +82,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | 파일 목록으로 돌아가기 |  |
 | `` / `` | 검색 시작 |  |
 
+## Editing the file in the diff
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` <esc> `` | Back to the diff |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
+
 ## Input prompt
 
 | Key | Action | Info |
@@ -152,6 +160,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Commit changes without pre-commit hook |  |
 | `` g e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
+| `` <enter> `` | Edit the file |  |
 | `` u u `` | Undo edit |  |
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
@@ -273,6 +282,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Commit changes without pre-commit hook |  |
 | `` g e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
+| `` <enter> `` | Edit the file |  |
 | `` u u `` | Undo edit |  |
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |

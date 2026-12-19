@@ -32,3 +32,24 @@ func OldLineFor(blocks []Block, newLine int, oldLen int) (oldLine int, ok bool) 
 func clampLine(line int, n int) int {
 	return min(max(line, 0), n-1)
 }
+
+// NewLineFor returns the index of the new line that corresponds to the old line at index oldLine, given
+// the blocks that differ between the two versions and the number of new lines. It is OldLineFor the
+// other way round: a line that changed is the line at the same place in the new side of its block.
+// ok is false when the new version has no lines to correspond to.
+func NewLineFor(blocks []Block, oldLine int, newLen int) (newLine int, ok bool) {
+	if newLen == 0 {
+		return 0, false
+	}
+	shift := 0
+	for _, blk := range blocks {
+		if oldLine < blk.OldStart {
+			break
+		}
+		if oldLine < blk.OldEnd {
+			return clampLine(blk.NewStart+(oldLine-blk.OldStart), newLen), true
+		}
+		shift += (blk.NewEnd - blk.NewStart) - (blk.OldEnd - blk.OldStart)
+	}
+	return clampLine(oldLine+shift, newLen), true
+}

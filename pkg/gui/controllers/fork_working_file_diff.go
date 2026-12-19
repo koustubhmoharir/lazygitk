@@ -6,6 +6,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -62,6 +63,12 @@ type viewPlace struct {
 // showWorkingFile). done, when set, is called then, so that the keys that changed the rows can wait
 // for them; place, when set, puts the view back where it was.
 func drawWorkingFile(c *ControllerCommon, session *filediff.EditSession, file *models.File, paths []string, done func(), place *viewPlace) {
+	drawWorkingFileThen(c, session, file, paths, done, place, nil)
+}
+
+// drawWorkingFileThen is drawWorkingFile, with afterPaint, when set, called with the main view once the rows are
+// on screen, after the session has taken what the render read.
+func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, file *models.File, paths []string, done func(), place *viewPlace, afterPaint func(view *gocui.View)) {
 	tr := c.Tr
 	comparison := session.Comparison()
 	headUnborn := headIsUnborn(c)
@@ -108,7 +115,15 @@ func drawWorkingFile(c *ControllerCommon, session *filediff.EditSession, file *m
 		},
 	}
 
-	view := c.MainViewPairs().Normal.Main.GetView()
+	// Fork: while the diff editor has the focus, the render is of its pair. Its rows are read here, and the
+	// editor draws its own lines once they are read (see the paint hook below), so the text the render
+	// writes is only what the view holds for the moment.
+	pair := c.MainViewPairs().Normal
+	editing := c.Context().CurrentStatic().GetKey() == context.DIFF_EDITOR_CONTEXT_KEY
+	if editing {
+		pair = c.MainViewPairs().Editing
+	}
+	view := pair.Main.GetView()
 	manager := c.GetOrCreateViewBufferManagerForView(view)
 	// The hook is for this render's key only: when the render ends without its paint, the hook is
 	// dropped, which adopts nothing and only releases the wait.
@@ -119,14 +134,20 @@ func drawWorkingFile(c *ControllerCommon, session *filediff.EditSession, file *m
 	}
 	manager.AddPaintHookForNextTask(task.Key, func() {
 		showWorkingFile(c, session, version, matcher, load)
+		if editing {
+			c.Contexts().DiffEditor.Redraw()
+		}
+		if afterPaint != nil {
+			afterPaint(view)
+		}
 		release()
 	}, release)
-	if place != nil && !manager.HasRestoreForNextTask() {
+	if place != nil && !editing && !manager.HasRestoreForNextTask() {
 		manager.SetRestoreForNextTask(placeRestore(view, *place))
 	}
 
 	c.RenderToMainViews(types.RefreshMainOpts{
-		Pair: c.MainViewPairs().Normal,
+		Pair: pair,
 		Main: &types.ViewUpdateOpts{
 			Title:    comparisonLabel(tr, comparison),
 			SubTitle: options.Subtitle,

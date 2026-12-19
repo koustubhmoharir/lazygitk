@@ -71,6 +71,13 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// Fork: Ctrl+S saves the side that is edited, and F6 switches the side in Staged and Working.
 	add("diff.working-file.save", "<c-s>")
 	add("diff.working-file.switch-side", "<f6>")
+	// Fork: Enter opens the built-in view's editor of a working file, and the editor's own commands
+	// have their keys there: Escape goes back to the diff, and Ctrl+S and F6 act on the side being
+	// edited. Ctrl+Z and Ctrl+Y are the editor's own undo and redo, typed in the editor (controllers/fork_diff_editor_controller.go).
+	add("diff.working-file.edit", "<enter>")
+	add("diff.editor.back", "<esc>")
+	add("diff.editor.save", "<c-s>")
+	add("diff.editor.switch-side", "<f6>")
 	add("app.quit", "q")
 	add("app.command-palette", "?")
 	add("search.open commit.search", "/")
@@ -267,7 +274,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 
 // editorControls are the commands whose default keys are the controls of an editor, which may use
 // a Ctrl key (see Design.md): Ctrl+S saves the side that a working file's built-in view edits.
-var editorControls = map[string]bool{"diff.working-file.save": true}
+var editorControls = map[string]bool{
+	"diff.working-file.save": true,
+	"diff.editor.save":       true,
+}
 
 // IsEditorControl reports whether a command is a control of an editor, which the no-Ctrl rule for
 // core actions does not cover.

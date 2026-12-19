@@ -44,4 +44,17 @@ func (gui *Gui) setWorkingFileTabClickBinding() {
 		gui.State.Contexts.Files.ShowComparison(git_commands.WorkingFileComparison(tabIndex))
 		return nil
 	})
+	// Fork: a click on a tab of the diff editor leaves the editor for the focused diff of that comparison, which
+	// asks about unsaved edits first, as the leave of any other view does.
+	gui.g.SetTabClickBinding(gui.Views.DiffEditor.Name(), func(tabIndex int) error {
+		files := gui.State.Contexts.Files
+		comparison := git_commands.WorkingFileComparison(tabIndex)
+		if comparison == files.Comparison() {
+			return nil
+		}
+		files.ShowComparisonLeaving(comparison, func() {
+			gui.State.ContextMgr.Push(gui.State.Contexts.Normal, types.OnFocusOpts{})
+		})
+		return nil
+	})
 }

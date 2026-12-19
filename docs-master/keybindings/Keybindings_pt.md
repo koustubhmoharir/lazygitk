@@ -284,6 +284,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` v f `` | All files |  |
 | `` / `` | Pesquisar na visualização atual por texto |  |
 
+## Editing the file in the diff
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` <esc> `` | Back to the diff |  |
+| `` <ctrl+s> `` | Save the side |  |
+| `` <f6> `` | Switch the side that is edited |  |
+
 ## Etiquetas
 
 | Key | Action | Info |
@@ -355,6 +363,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Fazer commit de alterações sem pré-commit |  |
 | `` g e c `` | Enviar alteração usando um editor Git |  |
+| `` <enter> `` | Edit the file |  |
 | `` u u `` | Undo edit |  |
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
@@ -462,6 +471,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Fazer commit de alterações sem pré-commit |  |
 | `` g e c `` | Enviar alteração usando um editor Git |  |
+| `` <enter> `` | Edit the file |  |
 | `` u u `` | Undo edit |  |
 | `` u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |

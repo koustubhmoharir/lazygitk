@@ -22,7 +22,8 @@ type WorkingTreeContext struct {
 	// fork_working_file.go).
 	edit *filediff.EditSession
 	// Fork: asks before the editing of the working file is left, and calls the function when it may be (see GuardLeaving).
-	leaveGuard func(then func())
+	// leaveGuard asks before the editing is left, from the focus it is left from (nil for the focused view).
+	leaveGuard func(focus types.Context, then func())
 	// Fork: whether the built-in view is the diff renderer that is current.
 	builtinDiffSelected func() bool
 }

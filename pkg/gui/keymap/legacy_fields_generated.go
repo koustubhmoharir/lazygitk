@@ -104,6 +104,7 @@ var legacyFields = map[string][]string{
 	"diff.context.increase":                      {"Universal.IncreaseContextInDiffView"},
 	"diff.discard-selection":                     {"Universal.Remove"},
 	"diff.edit-hunk":                             {"Main.EditSelectHunk"},
+	"diff.editor.back":                           {"Universal.Return"},
 	"diff.history-file.external":                 {"Universal.OpenDiffTool"},
 	"diff.history-file.previous":                 {"Universal.DiffWithPreviousCommit"},
 	"diff.history-file.working-file":             {"Universal.DiffWithWorkingFile"},

@@ -755,6 +755,96 @@ pane. Its pieces, and where upstream code takes them:
   `pkg/integration/tests/blame/`, the shared history in
   `pkg/integration/tests/shared/blame_history.go`.
 
+### Diff editor
+
+The diff editor types into a working file's comparison. It is a main-window view
+of its own, beside the blame view (`DIFF_EDITOR_CONTEXT_KEY`, window `main`), and
+draws itself from the file's editing session, which the Files context holds.
+Its pieces:
+
+- `pkg/gui/filediff/text_*.go` and `edit_session.go`: the text rules, the session's
+  `ActiveEditor`, `Edit`, `SetTabWidth`, `SwitchActiveToMatch` (F6 at the matching
+  line) and `ShowEdited` (the rows the editor draws are the current ones).
+  `counterpart.go`: `NewLineFor`, the line of the new side that an old line corresponds to.
+- `pkg/gui/fork_diff_editor.go`: the view's setup, the synchronous drawing (`drawDiffEditor`,
+  the layout cache `layoutFor`, the header), the dispatch of keys (`runEditKey`, which
+  routes undo and redo through `session.Edit` on `TextEditor`), the clipboard,
+  `editorSwallows`, and `connectDiffEditor`.
+- `pkg/gui/fork_diff_editor_highlight_pass.go`: the background highlight pass: one
+  per open editor, started 300 ms after the last change, adopted only if it is still
+  current, and dropped when the editor closes.
+- `pkg/gui/fork_diff_editor_mouse.go`: `types.DiffEditorPointer`: click, double click,
+  Shift+click and drag, and the wheel, which scrolls without moving the caret.
+- `pkg/gui/fork_diff_editor_keys.go`: `classifyEditKey`, the whole key table, and
+  `editorSwallows`, the Ctrl/Alt and function keys that do nothing in the editor.
+- `pkg/gui/fork_diff_editor_paste.go`: the paste buffer, so that a bracketed paste
+  is one change.
+- `pkg/gui/fork_diff_editor_pair.go`: the editor's main pair (the editor alone).
+- `pkg/gui/types/fork_diff_editor.go`: `DiffEditorHeader` (title, subtitle, tabs) and
+  `DiffEditorPointer`.
+- `pkg/gui/context/fork_diff_editor_context.go`: the context, its redraw hook, the
+  header, the pointer, and `SetOnLeave`.
+- `pkg/gui/controllers/fork_diff_editor_controller.go`: Escape, Ctrl+S and F6 in the
+  editor, with their command IDs `diff.editor.*`, the mouse bindings, and the return
+  to the diff with the selected row. Ctrl+Z and Ctrl+Y are not controller bindings:
+  the editor's key table takes them, so there is one route per key.
+- `pkg/gui/controllers/fork_diff_editor_open.go`: Enter in the focused diff opens
+  the editor (`diff.working-file.edit`), on the line of the selected row (`editorLineOfRow`,
+  which maps each kind of row on each side).
+- `pkg/gui/controllers/helpers/fork_diff_line_nearest.go`: the diff row nearest a line,
+  used when the editor returns to the diff.
+- `pkg/gui/filediff/text_moves.go` (`SelectWordAt`), `text_indent.go`, and
+  `edit_session.go` (`Content`, the counter of the sides' text that the layout cache is
+  keyed on).
+- `pkg/gui/controllers/fork_working_file_edit.go`: `showsWorkingFileIn` accepts the
+  editor's pane, and `redraw` draws the editor when it has the focus. The leave guard
+  (`workingFileLeave.guard(focus, then)`) asks about unsaved edits by the view it leaves,
+  and Cancel restores the focus and the place.
+- `pkg/gui/controllers/fork_working_file_diff.go`: `drawWorkingFileThen`, which draws
+  the working file into the editing pair while the editor has the focus, and runs the
+  paint hook that a Files refresh uses to read the sides again.
+
+Integration points in upstream files, each commented:
+
+- `pkg/gocui/gui.go`: `OnPasteEnd`, called when a bracketed paste ends.
+- `pkg/gui/context/context.go`, `setup.go`: the context key, the tree field and
+  its place in `Flatten`.
+- `pkg/gui/types/views.go`, `pkg/gui/views.go`: the view, its list entry, and
+  `setupDiffEditorView` (editable, with the editor).
+- `pkg/gui/gui.go`: the `diffEditor` state field.
+- `pkg/gui/controllers.go`: the attach of the editor's controller and `connectDiffEditor`.
+- `pkg/gui/types/rendering.go`, `pkg/gui/gui_common.go`: `MainViewPairs().Editing`, the
+  editor's pair that the working-file drawing uses while the editor has the focus.
+- `pkg/gui/context/working_tree_context.go`, `fork_working_file.go`: the leave guard is
+  given the focus it leaves to (`GuardLeavingFrom`), so that the editor and the Normal
+  diff ask (or not) by where they go; `ShowComparisonLeaving` is the tab-click path.
+- `pkg/gui/controllers/main_view_controller.go`: the focus-lost guard skips the question
+  when the focus goes to the editor.
+- `pkg/gui/fork_working_file_tabs.go`: `setWorkingFileTabClickBinding` also registers the
+  editor's tab row, which asks before it leaves.
+- `pkg/gui/layout.go`: `rerenderDiffEditorOnResize` after the blame view's resize.
+- `pkg/gui/main_panels.go`: the editor's pair in `allMainContextPairs`, and
+  `refreshMainViews`, which waits while the editor has the focus, so that another
+  main pane's render does not cover it.
+- `pkg/gui/controllers/fork_working_file_keys.go`: the Enter binding in
+  `workingFileEditBindings`.
+- `pkg/gui/keymap/default_paths.go`: the paths of `diff.working-file.edit` and
+  `diff.editor.back`, `diff.editor.save`, `diff.editor.switch-side`; `editorControls`
+  allows the editor's Ctrl+S. There are no undo or redo paths: the editor's keys
+  are typed, not bound.
+- `pkg/config/user_config_validation.go`: `diffEditor` is a context for custom commands.
+- `pkg/cheatsheet/generate.go`: the cheatsheet title of the view.
+- `pkg/i18n/fork_english.go`: the editor's strings.
+- `pkg/integration/components/views.go`: `Views().DiffEditor()`; the scenarios are
+  `pkg/integration/tests/diff/builtin_diff_type_*.go`, and the helpers they share
+  (`editorSetupRepo`, `openEditorOn`, `clickFiles`) are in `builtin_diff_working_file.go`.
+
+Gocui's editable views take the keys that no binding matches, before the global
+keys, so the editor declines only what is not its own (Escape, Ctrl+S, F6 and
+the view's bindings come first, and a global binding such as Ctrl+C never sees
+a key the editor takes). Merging a gocui change that reorders these steps breaks
+the editor's Ctrl+C.
+
 ### Helpers (replacements)
 
 - `helpers/refresh_helper.go` `captureCommitFilesState` and

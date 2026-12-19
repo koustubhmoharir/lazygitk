@@ -832,12 +832,13 @@ func (self *MainViewController) onDragRelease(gocui.ViewMouseBindingOpts) error 
 // mid-drag, e.g. because a popup appeared, and gives up the mouse capture with it —
 // otherwise the pointer would keep driving a view that no longer has focus.
 func (self *MainViewController) GetOnFocusLost() func(types.OnFocusLostOpts) {
-	return func(types.OnFocusLostOpts) {
+	return func(opts types.OnFocusLostOpts) {
 		// Fork: leaving a working file's comparison with unsaved edits asks first, once the focus has
 		// moved (fork_working_file_edit.go). The question is asked on the UI thread, as menus are.
-		if showsWorkingFileIn(self.c, self.context) {
+		// Fork: the move to the diff editor is not a leaving, which asks nothing.
+		if showsWorkingFileIn(self.c, self.context) && opts.NewContextKey != self.c.Contexts().DiffEditor.GetKey() {
 			self.c.OnUIThread(func() error {
-				self.c.Contexts().Files.GuardLeaving(func() {})
+				self.c.Contexts().Files.GuardLeavingFrom(self.context, func() {})
 				return nil
 			})
 		}

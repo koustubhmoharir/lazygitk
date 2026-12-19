@@ -195,3 +195,16 @@ func TestEditSessionCreatesAFileWithTheModeOfTheOtherSide(t *testing.T) {
 	s = newSession(git_commands.ComparisonCommittedWorking, reading)
 	assert.Equal(t, "100644", s.CreationMode(SideNew), "with no other file, a regular file is created")
 }
+
+func TestSwitchActiveToMatchPutsTheCursorOnTheMatchingLine(t *testing.T) {
+	// The staged side has one line more above "b" than the working side: the cursor on the working "b"
+	// moves to the staged "b" when the side switches, and back again.
+	s := newSession(git_commands.ComparisonStagedWorking, sessionReading("x\na\nb\n", "a\nb\n"))
+	s.ActiveEditor().MoveTo(Position{Line: 1}, false)
+	s.SwitchActiveToMatch()
+	assert.Equal(t, SideOld, s.Active())
+	assert.Equal(t, Position{Line: 2}, s.ActiveEditor().Caret().Cursor, "the staged line that matches the working line b")
+	s.SwitchActiveToMatch()
+	assert.Equal(t, SideNew, s.Active())
+	assert.Equal(t, Position{Line: 1}, s.ActiveEditor().Caret().Cursor)
+}

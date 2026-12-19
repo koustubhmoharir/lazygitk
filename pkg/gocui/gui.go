@@ -189,6 +189,10 @@ type Gui struct {
 
 	IsPasting bool
 
+	// Fork: OnPasteEnd, if set, is called when a bracketed paste ends, so that an editor can make
+	// the pasted text one change. It is called after IsPasting is cleared.
+	OnPasteEnd func() error
+
 	// If InputEsc is true, when ESC sequence is in the buffer and it doesn't
 	// match any known sequence, ESC means KeyEsc.
 	InputEsc bool
@@ -1273,6 +1277,9 @@ func (g *Gui) handleEvent(ev *GocuiEvent) error {
 		return g.onFocus(ev)
 	case eventPaste:
 		g.IsPasting = ev.Start
+		if !ev.Start && g.OnPasteEnd != nil {
+			return g.OnPasteEnd()
+		}
 		return nil
 	default:
 		return nil

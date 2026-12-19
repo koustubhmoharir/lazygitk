@@ -4,6 +4,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
 // Fork: the built-in view shows a working file as one of three comparisons, chosen by tabs in
@@ -44,19 +45,36 @@ func (self *WorkingTreeContext) ShowComparison(comparison git_commands.WorkingFi
 
 // SetLeaveGuard sets how the editing of the working file is asked about before it is left: the
 // controllers set it, as the question needs them (see controllers/fork_working_file_edit.go).
-func (self *WorkingTreeContext) SetLeaveGuard(guard func(then func())) {
+func (self *WorkingTreeContext) SetLeaveGuard(guard func(focus types.Context, then func())) {
 	self.leaveGuard = guard
 }
 
 // GuardLeaving runs then once the unsaved edits of the working file are dealt with: at once when
 // there are none, and otherwise when the user has chosen to save or discard them. Cancel runs nothing.
-// It is called before the file, its comparison or its renderer is left.
+// It is called before the file, its comparison or its renderer is left, while the focused view is the
+// one being left.
 func (self *WorkingTreeContext) GuardLeaving(then func()) {
+	self.GuardLeavingFrom(nil, then)
+}
+
+// GuardLeavingFrom is GuardLeaving for a view that has already lost the focus: focus is the view being
+// left, which a Cancel gives the focus back to. A nil focus is the focused view.
+func (self *WorkingTreeContext) GuardLeavingFrom(focus types.Context, then func()) {
 	if self.leaveGuard == nil {
 		then()
 		return
 	}
-	self.leaveGuard(then)
+	self.leaveGuard(focus, then)
+}
+
+// ShowComparisonLeaving shows the comparison of the selected file after the unsaved edits are dealt with,
+// with then called first, so that the caller can move the focus to the main view it shows it in.
+func (self *WorkingTreeContext) ShowComparisonLeaving(comparison git_commands.WorkingFileComparison, then func()) {
+	self.GuardLeaving(func() {
+		self.comparison = comparison
+		then()
+		self.HandleRenderToMain()
+	})
 }
 
 // ShowsBuiltinDiff reports whether the built-in view shows the selected entry as a working

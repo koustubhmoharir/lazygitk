@@ -183,6 +183,8 @@ func (self *guiCommon) MainViewPairs() types.MainViewPairs {
 		MergeConflicts: self.gui.mergingMainContextPair(),
 		// Fork: the blame view, see fork_blame_pair.go.
 		Blame: self.gui.blamingMainContextPair(),
+		// Fork: the diff editor's pair (see fork_diff_editor_pair.go).
+		Editing: self.gui.diffEditingMainContextPair(),
 	}
 }
 

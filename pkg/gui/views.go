@@ -42,6 +42,8 @@ func (gui *Gui) orderedViewNameMappings() []viewNameMapping {
 		{viewPtr: &gui.Views.MergeConflicts, name: "mergeConflicts"},
 		// Fork: the blame view, in the main window.
 		{viewPtr: &gui.Views.Blame, name: "blame"},
+		// Fork: the diff editor, in the main window.
+		{viewPtr: &gui.Views.DiffEditor, name: "diffEditor"},
 		{viewPtr: &gui.Views.Secondary, name: "secondary"},
 		{viewPtr: &gui.Views.Main, name: "main"},
 
@@ -111,6 +113,8 @@ func (gui *Gui) createAllViews() error {
 	gui.Views.MergeConflicts.Wrap = false
 	// Fork: the blame's lines are not wrapped, so that each line is one row of the blame.
 	gui.Views.Blame.Wrap = false
+	// Fork: the diff editor takes typed keys, and draws its own lines (see fork_diff_editor.go).
+	gui.setupDiffEditorView()
 	gui.Views.Limit.Wrap = true
 
 	gui.Views.AppStatus.BgColor = gocui.ColorDefault

@@ -119,3 +119,18 @@ func firstNonBlank(text string) int {
 	}
 	return len(text)
 }
+
+// SelectWordAt selects the word that the position is in, as a double click does, with the cursor at its
+// end. A position on a space or a separator selects nothing, and only moves the cursor there.
+func (e *TextEditor) SelectWordAt(p Position) {
+	lines := e.lines()
+	if _, cell, ok := cellAfter(lines, p); !ok || !isWordCell(cell) {
+		e.moveTo(p, false)
+		return
+	}
+	end := wordRight(lines, p)
+	start := wordLeft(lines, end)
+	e.caret = Caret{Cursor: end, Anchor: start, HasAnchor: true}
+	e.wantColumn = e.columnOf(end)
+	e.kind = changeOther
+}

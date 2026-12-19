@@ -45,7 +45,9 @@ func NewContextTree(c *ContextCommon) *ContextTree {
 			c,
 		),
 		// Fork: the blame view, see fork_blame_context.go.
-		Blame:         NewBlameContext(c),
+		Blame: NewBlameContext(c),
+		// Fork: the diff editor, see fork_diff_editor_context.go.
+		DiffEditor:    NewDiffEditorContext(c),
 		Confirmation:  NewConfirmationContext(c),
 		Prompt:        NewPromptContext(c),
 		CommitMessage: NewCommitMessageContext(c),

@@ -27,6 +27,8 @@ const (
 	MERGE_CONFLICTS_CONTEXT_KEY  types.ContextKey = "mergeConflicts"
 	// Fork: the blame view, see fork_blame_context.go.
 	BLAME_CONTEXT_KEY types.ContextKey = "blame"
+	// Fork: the diff editor, see fork_diff_editor_context.go.
+	DIFF_EDITOR_CONTEXT_KEY types.ContextKey = "diffEditor"
 
 	// these shouldn't really be needed for anything but I'm giving them unique keys nonetheless
 	OPTIONS_CONTEXT_KEY        types.ContextKey = "options"
@@ -66,6 +68,7 @@ var AllContextKeys = []types.ContextKey{
 	NORMAL_SECONDARY_CONTEXT_KEY,
 	MERGE_CONFLICTS_CONTEXT_KEY,
 	BLAME_CONTEXT_KEY,
+	DIFF_EDITOR_CONTEXT_KEY,
 
 	MENU_CONTEXT_KEY,
 	CONFIRMATION_CONTEXT_KEY,
@@ -116,6 +119,8 @@ type ContextTree struct {
 
 	// Fork: the blame view, see fork_blame_context.go.
 	Blame *BlameContext
+	// Fork: the diff editor, see fork_diff_editor_context.go.
+	DiffEditor *DiffEditorContext
 }
 
 // the order of this decides which context is initially at the top of its window
@@ -144,6 +149,7 @@ func (self *ContextTree) Flatten() []types.Context {
 
 		self.MergeConflicts,
 		self.Blame,
+		self.DiffEditor,
 		self.NormalSecondary,
 		self.Normal,
 

@@ -33,6 +33,9 @@ type MainViewPairs struct {
 	MergeConflicts MainContextPair
 	// Fork: the blame view and its details pane (see gui/fork_blame_pair.go).
 	Blame MainContextPair
+	// Fork: the diff editor, which shows a working file's comparison in place of the focused diff while it has
+	// the focus (see gui/fork_diff_editor_pair.go).
+	Editing MainContextPair
 }
 
 type ViewUpdateOpts struct {

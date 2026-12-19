@@ -219,6 +219,9 @@ func (gui *Gui) layout(g *gocui.Gui) error {
 	gui.rerenderDiffLayoutOnWidthChange()
 	// Fork: the blame's columns are sized from its width, so it is drawn again from its result when that changes.
 	gui.rerenderBlameOnWidthChange()
+	// Fork: the diff editor draws its own lines, so it is drawn again when its view changes size (see
+	// fork_diff_editor.go).
+	gui.rerenderDiffEditorOnResize()
 
 	for _, context := range contextsToRerender {
 		context.HandleRender()

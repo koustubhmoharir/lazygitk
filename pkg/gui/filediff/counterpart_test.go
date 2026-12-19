@@ -149,3 +149,21 @@ func mustOldLine(t *testing.T, blocks []Block, newLine int, oldLen int) int {
 	}
 	return line
 }
+
+func TestNewLineForIsTheOldLineForTheOtherWayRound(t *testing.T) {
+	// Lines 0-1 of the old side are replaced by one new line, and the old line 3 follows the new line 2.
+	blocks := []Block{{OldStart: 0, OldEnd: 2, NewStart: 0, NewEnd: 1}}
+	newLine, ok := NewLineFor(blocks, 0, 4)
+	assert.True(t, ok)
+	assert.Equal(t, 0, newLine, "a changed old line is the line at its place in the new side's block")
+
+	newLine, _ = NewLineFor(blocks, 3, 4)
+	assert.Equal(t, 2, newLine, "a line after the block is the same line, shifted by the block's change")
+
+	// The new line of a line after the block maps back to the old line it came from.
+	oldLine, _ := OldLineFor(blocks, newLine, 5)
+	assert.Equal(t, 3, oldLine)
+
+	_, ok = NewLineFor(nil, 0, 0)
+	assert.False(t, ok, "a new side with no lines has no line to correspond to")
+}

@@ -55,6 +55,10 @@ type EditSession struct {
 	// changes counts the changes made to the edits, so that a reading started before a change
 	// is not taken for the sides as they are now.
 	changes uint64
+	// content counts the replacements of the sides' text: an edit, undo, redo, take, reload, save or
+	// refresh that changes a side's lines. It is what the rows of a side are laid out from, so a
+	// layout made for one content is valid while the content stays the same.
+	content uint64
 }
 
 // NewEditSession returns the session of the comparison of the file at path. Nothing is loaded
@@ -94,6 +98,12 @@ func (s *EditSession) Show(version uint64, reading Reading, matcher LineMatcher)
 	s.hasShown, s.shownVersion = true, version
 }
 
+// ShowEdited records that the rows on screen are the sides as the session holds them now, as the diff
+// editor draws them: they are drawn from the edits themselves, so the next key may act on them.
+func (s *EditSession) ShowEdited() {
+	s.hasShown, s.shownVersion = true, s.changes
+}
+
 // ShowUnavailable records that the rows on screen are git's diff, drawn from the version of the
 // edits, so that nothing can be edited with them. The session is marked unavailable only when that
 // version is the one it holds.
@@ -129,6 +139,12 @@ func (s *EditSession) CreationMode(side Side) string {
 // Version returns the number of changes made to the edits so far.
 func (s *EditSession) Version() uint64 {
 	return s.changes
+}
+
+// Content returns the number of times the text of a side was replaced, which changes with every edit
+// and with every reading that changes a side's text (see the content field).
+func (s *EditSession) Content() uint64 {
+	return s.content
 }
 
 // Path returns the path of the file the session edits.
@@ -225,6 +241,27 @@ func (s *EditSession) SwitchActive() {
 	}
 }
 
+// SwitchActiveToMatch makes the other side the active one, as F6 does, and puts its cursor at the start of
+// the line that corresponds to the line the cursor was on, so that the editing goes on at the same place.
+// Like SwitchActive, it changes nothing when only one side can be edited.
+func (s *EditSession) SwitchActiveToMatch() {
+	if !s.CanSwitchSides() || !s.CanEdit() {
+		return
+	}
+	from := s.ActiveEditor().Caret().Cursor.Line
+	blocks := s.Blocks()
+	s.SwitchActive()
+	var line int
+	if s.active == SideNew {
+		line, _ = NewLineFor(blocks, from, LineCount(s.Document(SideNew).Lines))
+	} else {
+		line, _ = OldLineFor(blocks, from, LineCount(s.Document(SideOld).Lines))
+	}
+	editor := s.ActiveEditor()
+	editor.MoveTo(Position{Line: line}, false)
+	editor.MoveLineStart(false)
+}
+
 // IsIndexSide reports whether the side is the index's version of the file, for the save of it.
 func (s *EditSession) IsIndexSide(side Side) bool {
 	return s.isIndexSide(side)
@@ -286,6 +323,7 @@ func (s *EditSession) Take(selectedOld, selectedNew map[int]bool) bool {
 	s.buffers[target].Apply(edit)
 	s.resyncEditor(target)
 	s.changes++
+	s.content++
 	return true
 }
 
@@ -305,6 +343,7 @@ func (s *EditSession) Undo() (line int, ok bool) {
 		return 0, false
 	}
 	s.changes++
+	s.content++
 	line, ok = s.buffers[s.active].Undo()
 	s.resyncEditor(s.active)
 	return line, ok
@@ -316,6 +355,7 @@ func (s *EditSession) Redo() (line int, ok bool) {
 		return 0, false
 	}
 	s.changes++
+	s.content++
 	line, ok = s.buffers[s.active].Redo()
 	s.resyncEditor(s.active)
 	return line, ok
@@ -326,6 +366,7 @@ func (s *EditSession) Redo() (line int, ok bool) {
 func (s *EditSession) Saved(side Side, index git_commands.TreeEntry, working git_commands.SideContent) {
 	s.buffers[side].MarkSaved()
 	s.changes++
+	s.content++
 	if s.isIndexSide(side) {
 		s.index = index
 	} else if s.isWorkingSide(side) {
@@ -340,6 +381,7 @@ func (s *EditSession) Reload(side Side) {
 		buffer.Discard()
 		s.resyncEditor(side)
 		s.changes++
+		s.content++
 	}
 }
 
@@ -364,6 +406,7 @@ func (s *EditSession) Edit(change func(*TextEditor) bool) bool {
 		return false
 	}
 	s.changes++
+	s.content++
 	return true
 }
 
@@ -381,6 +424,7 @@ func (s *EditSession) SetTabWidth(width int) {
 // setBuffer makes the buffer the side's. The side's editor is kept when it has one, so that its cursor
 // is clamped into the new text and its selection dropped, rather than starting again at the top.
 func (s *EditSession) setBuffer(side Side, buffer *Buffer) {
+	s.content++
 	s.buffers[side] = buffer
 	if s.editors[side] == nil {
 		s.editors[side] = NewTextEditor(buffer, s.tabWidth)

@@ -98,16 +98,26 @@ recorded here or in the user guide.
   pane; only the selected object differs. Unrelated operations never share a
   path. Where a pane has nothing for that verb, the key does nothing: no
   fallback to another binding, no error toast.
+- **Typed keys are text in an editor.** While the diff editor has the focus,
+  every letter, digit, symbol and space is typed into the text. No prefix or
+  command starts from them, so `q`, `x`, `v`, `?`, `+` and space are text, and
+  Ctrl+C does not quit. The editor's other keys are its own (see the user guide).
+  A Ctrl or Alt key the editor does not use does nothing there, and so does a
+  function key other than F5 (refresh) and F6 (switch side), so no global key
+  runs from the text.
 - **Letters are case-insensitive; punctuation is literal.** `p` and `P` are
   the same key. Shift+J and Shift+K are the one exception: they extend the
   selection like Shift+Down and Shift+Up, since `j` and `k` move it.
   Shifted punctuation is its own key, so `<` and `>` move commits while `,`
   and `.` do nothing.
 - **No Ctrl for core actions.** The only Ctrl keys are editor controls inside
-  modal text fields, and Ctrl+S in the built-in view of a working file, which
-  saves the side that the view edits. F6 is the other editor control there, to
-  switch that side in Staged ↔ Working. Both decline outside that view, where
-  Ctrl+S keeps its global filter menu.
+  modal text fields, and the controls of the diff editor: Ctrl+S saves the side
+  it edits, and its typing keys (Ctrl+Z and Ctrl+Y for undo and redo, Ctrl+A,
+  Ctrl+C, Ctrl+X, Ctrl+V and the word keys). Each key has one route: the editor's
+  own undo and redo, not a view binding as well. Ctrl+S in the built-in view of a working
+  file saves the side that the view edits, and F6 is the other editor control
+  there, to switch that side in Staged ↔ Working. Both decline outside that
+  view, where Ctrl+S keeps its global filter menu.
 - **Prefix groups.** The first key of a path opens a visible menu and never
   changes anything by itself; the next key picks an item or a nested menu.
   There is no hidden chord state or timeout. Escape steps back one level.

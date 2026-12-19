@@ -43,6 +43,11 @@ func (self *Views) Blame() *ViewDriver {
 	return self.regularView("blame")
 }
 
+// DiffEditor is the editor of a working file in the built-in view, in the main window (see fork_diff_editor.go).
+func (self *Views) DiffEditor() *ViewDriver {
+	return self.regularView("diffEditor")
+}
+
 func (self *Views) Commits() *ViewDriver {
 	return self.regularView("commits")
 }

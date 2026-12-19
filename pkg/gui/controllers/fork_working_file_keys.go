@@ -79,6 +79,7 @@ func (self *MainViewController) stagingDisabledReason() *types.DisabledReason {
 func (self *MainViewController) workingFileEditBindings() []*types.Binding {
 	tr := self.c.Tr
 	return []*types.Binding{
+		self.openDiffEditorBinding(),
 		{
 			CommandID:         "diff.working-file.undo",
 			Verb:              "undo-edit",

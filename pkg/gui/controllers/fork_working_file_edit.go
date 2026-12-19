@@ -43,6 +43,10 @@ func (e workingFileEditor) session() *filediff.EditSession {
 // says nothing about what a pane shows: a commit's diff can be in the pane while a working file is
 // selected in Files.
 func showsWorkingFileIn(c *ControllerCommon, pane types.DiffPaneContext) bool {
+	// Fork: the diff editor shows a working file's comparison while it is open, with its edits.
+	if pane == types.DiffPaneContext(c.Contexts().DiffEditor) {
+		return c.Contexts().Files.EditSession() != nil
+	}
 	main, ok := pane.(*context.MainContext)
 	return ok && main == c.Contexts().Normal && main.ShowsWorkingFileComparison() && c.Contexts().Files.EditSession() != nil
 }
@@ -134,7 +138,7 @@ func (e workingFileEditor) switchSide(pane types.DiffPaneContext) error {
 	if session == nil {
 		return gocui.ErrKeybindingNotHandled
 	}
-	session.SwitchActive()
+	session.SwitchActiveToMatch()
 	e.redrawBlocking()
 	return nil
 }
@@ -208,6 +212,8 @@ func (e workingFileEditor) askSideChanged(session *filediff.EditSession, side fi
 			}},
 			{Label: tr.WorkingChangedReload, OnPress: func() error {
 				session.Reload(side)
+				// The side is read again, as the file is on disk now, by the render that the Files panel makes.
+				e.c.Contexts().Files.HandleRenderToMain()
 				done()
 				return nil
 			}},
@@ -229,6 +235,19 @@ func (e workingFileEditor) askSideChanged(session *filediff.EditSession, side fi
 // redraw draws the shown working file again from the session, with its edits. done, when set, is
 // called once its rows are on screen, and place, when set, is where the view is put back to.
 func (e workingFileEditor) redraw(done func(), place *viewPlace) {
+	e.redrawThen(done, place, nil)
+}
+
+// redrawThen is redraw, with afterPaint, when set, called with the main view once its rows are on screen.
+func (e workingFileEditor) redrawThen(done func(), place *viewPlace, afterPaint func(view *gocui.View)) {
+	// Fork: while the diff editor is open, it draws its own lines from the session.
+	if e.c.Context().Current().GetKey() == context.DIFF_EDITOR_CONTEXT_KEY {
+		e.c.Contexts().DiffEditor.Redraw()
+		if done != nil {
+			done()
+		}
+		return
+	}
 	session := e.session()
 	if session == nil {
 		if done != nil {
@@ -237,10 +256,10 @@ func (e workingFileEditor) redraw(done func(), place *viewPlace) {
 		return
 	}
 	if node := e.files().GetSelected(); node != nil && node.File != nil && node.File.Path == session.Path() {
-		drawWorkingFile(e.c, session, node.File, pathsForDiffOf(e.c, node), done, place)
+		drawWorkingFileThen(e.c, session, node.File, pathsForDiffOf(e.c, node), done, place, afterPaint)
 		return
 	}
-	drawWorkingFile(e.c, session, &models.File{Path: session.Path()}, []string{session.Path()}, done, place)
+	drawWorkingFileThen(e.c, session, &models.File{Path: session.Path()}, []string{session.Path()}, done, place, afterPaint)
 }
 
 // redrawBlocking redraws the file after a key changed its rows, and withholds the input until the new
@@ -391,16 +410,18 @@ func (e workingFileEditor) carryOut(session *filediff.EditSession, sides []filed
 	save(0)
 }
 
-// restoreFocus puts the focus back on the main view, with Files beneath it as it was when the view
-// was entered. A side panel the focus moved to has replaced the stack, so Files is pushed first.
-// When the main view has the focus already, nothing is pushed: pushing Files would lose its focus
-// and ask about its edits a second time.
-func (e workingFileEditor) restoreFocus() {
-	if e.c.Context().Current().GetKey() == e.c.Contexts().Normal.GetKey() {
+// restoreFocus puts the focus back on the view it was left from. A main view (the focused diff or the
+// diff editor) is put back with Files beneath it, as it was when the view was entered. A side panel the
+// focus moved to has replaced the stack, so Files is pushed first. When the view has the focus already,
+// nothing is pushed: pushing Files would lose its focus and ask about its edits a second time.
+func (e workingFileEditor) restoreFocus(focus types.Context) {
+	if e.c.Context().Current().GetKey() == focus.GetKey() {
 		return
 	}
-	e.c.Context().Push(e.c.Contexts().Files, types.OnFocusOpts{})
-	e.c.Context().Push(e.c.Contexts().Normal, types.OnFocusOpts{})
+	if focus.GetKey() != e.c.Contexts().Files.GetKey() {
+		e.c.Context().Push(e.c.Contexts().Files, types.OnFocusOpts{})
+	}
+	e.c.Context().Push(focus, types.OnFocusOpts{})
 }
 
 // workingFileLeave asks before the unsaved edits of a working file are left, which the Files
@@ -420,15 +441,18 @@ func newWorkingFileLeave(c *ControllerCommon) *workingFileLeave {
 	return &workingFileLeave{c: c}
 }
 
-// leaveSnapshot is what a Cancel puts back: the file that the view showed and the place it had in it.
+// leaveSnapshot is what a Cancel puts back: the file that the view showed, the view that had the focus
+// (the focused diff or the diff editor, or a side panel), and, for the focused diff, the place it had.
 type leaveSnapshot struct {
 	path  string
-	place viewPlace
+	focus types.Context
+	place *viewPlace
 }
 
 // guard runs then once the unsaved edits of the working file are dealt with, and at once when there
-// are none. It is the Files context's leave guard.
-func (l *workingFileLeave) guard(then func()) {
+// are none. It is the Files context's leave guard. focus is the view being left, or nil for the focused
+// view, which is the one that Cancel gives the focus back to.
+func (l *workingFileLeave) guard(focus types.Context, then func()) {
 	session := l.c.Contexts().Files.EditSession()
 	if session == nil || !session.AnyModified() || l.restoring {
 		then()
@@ -438,18 +462,37 @@ func (l *workingFileLeave) guard(then func()) {
 		l.waiting = append(l.waiting, then)
 		return
 	}
+	if focus == nil {
+		focus = l.viewLeft()
+	}
 	l.asking = true
-	snap := l.snapshot(session)
+	snap := l.snapshot(session, focus)
 	newWorkingFileEditor(l.c).answerUnsaved(session, func() { l.leave(then) }, func() { l.cancel(snap) })
 }
 
-// snapshot records the file and the place of the main view, as a Cancel will put them back.
-func (l *workingFileLeave) snapshot(session *filediff.EditSession) leaveSnapshot {
-	view := l.c.Contexts().Normal.GetView()
-	return leaveSnapshot{
-		path:  session.Path(),
-		place: viewPlace{origin: view.OriginY(), cursor: view.CursorY()},
+// viewLeft is the view of the working file that the focus leaves when no view is named. A leave that the
+// Files panel asks about comes after the panel has taken the focus, so the view is the main view that shows
+// the file: the diff editor when it is the static view, and otherwise the focused diff.
+func (l *workingFileLeave) viewLeft() types.Context {
+	current := l.c.Context().Current()
+	if current.GetKey() != l.c.Contexts().Files.GetKey() {
+		return current
 	}
+	if l.c.Context().CurrentStatic().GetKey() == context.DIFF_EDITOR_CONTEXT_KEY {
+		return l.c.Contexts().DiffEditor
+	}
+	return l.c.Contexts().Normal
+}
+
+// snapshot records the file, the view that is left, and, for the focused diff, the place of its view, as
+// a Cancel will put them back.
+func (l *workingFileLeave) snapshot(session *filediff.EditSession, focus types.Context) leaveSnapshot {
+	snap := leaveSnapshot{path: session.Path(), focus: focus}
+	if focus.GetKey() == l.c.Contexts().Normal.GetKey() {
+		view := l.c.Contexts().Normal.GetView()
+		snap.place = &viewPlace{origin: view.OriginY(), cursor: view.CursorY()}
+	}
+	return snap
 }
 
 // leave runs once every side is saved or discarded: the leave that asked goes on, then the ones that
@@ -487,9 +530,9 @@ func (l *workingFileLeave) cancel(snap leaveSnapshot) {
 	l.waiting = nil
 	l.restoring = true
 	l.reselect(snap.path)
-	newWorkingFileEditor(l.c).restoreFocus()
+	newWorkingFileEditor(l.c).restoreFocus(snap.focus)
 	l.restoring = false
-	newWorkingFileEditor(l.c).redraw(nil, &snap.place)
+	newWorkingFileEditor(l.c).redraw(nil, snap.place)
 }
 
 // reselect selects the file at path in Files, when it is still listed. A file that is no longer

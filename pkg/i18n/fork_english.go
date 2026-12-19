@@ -521,6 +521,9 @@ type ForkTranslationSet struct {
 	UndoWorkingEdit                       string
 	RedoWorkingEdit                       string
 	SwitchWorkingSide                     string
+	EditWorkingFile                       string
+	DiffEditorTitle                       string
+	BackToDiff                            string
 	WorkingEditingSide                    string
 	WorkingUnsavedSides                   string
 	WorkingSaveDeletesFile                string
@@ -1057,6 +1060,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		UndoWorkingEdit:                       "Undo edit",
 		RedoWorkingEdit:                       "Redo edit",
 		SwitchWorkingSide:                     "Switch the side that is edited",
+		EditWorkingFile:                       "Edit the file",
+		DiffEditorTitle:                       "Editing the file in the diff",
+		BackToDiff:                            "Back to the diff",
 		WorkingEditingSide:                    "editing %s",
 		WorkingUnsavedSides:                   "unsaved: %s",
 		WorkingSaveDeletesFile:                "saving deletes the file from disk",
