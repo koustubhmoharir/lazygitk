@@ -21,27 +21,16 @@ func (gui *Gui) noPopupPanel(f func() error) func() error {
 	}
 }
 
+// Fork: outsideFilterMode guards the commands that need the whole log, while a log filter is on.
+// Instead of refusing, it asks to remove the filter and continue; see fork_filter_guard.go.
 func (gui *Gui) outsideFilterMode(f func() error) func() error {
 	return func() error {
-		if !gui.validateNotInFilterMode() {
-			return nil
+		if !gui.State.Modes.Filtering.Active() {
+			return f()
 		}
 
-		return f()
+		return gui.askRemoveFilterAndRun(f)
 	}
-}
-
-func (gui *Gui) validateNotInFilterMode() bool {
-	if gui.State.Modes.Filtering.Active() {
-		gui.c.Confirm(types.ConfirmOpts{
-			Title:         gui.c.Tr.MustExitFilterModeTitle,
-			Prompt:        gui.c.Tr.MustExitFilterModePrompt,
-			HandleConfirm: gui.helpers.Mode.ExitFilterMode,
-		})
-
-		return false
-	}
-	return true
 }
 
 // only to be called from the cheatsheet generate script. This mutates the Gui struct.

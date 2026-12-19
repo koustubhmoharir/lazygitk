@@ -235,6 +235,14 @@ func (self *ModeHelper) setFiltering(setFilter func()) error {
 }
 
 func (self *ModeHelper) ClearFiltering() error {
+	return self.ClearFilteringThen(nil)
+}
+
+// Fork: ClearFilteringThen clears the filter as ClearFiltering does, and then calls then on the UI
+// thread, once the cursor has been placed and the screen has landed. The cursor may not be on the
+// commit it was on, when the list has no such commit; then is for the caller to check that. Used by
+// the guard of commands that need the whole log; see fork_filter_guard.go.
+func (self *ModeHelper) ClearFilteringThen(then func()) error {
 	selectedCommitHash := self.c.Contexts().LocalCommits.GetSelectedCommitHash()
 
 	// Fork: clearing a commit scope keeps the screen mode and focuses Commits (see fork_commit_scope_filter.go).
@@ -249,7 +257,12 @@ func (self *ModeHelper) ClearFiltering() error {
 			// Fork: find the commit that was last selected in filtering mode, or else the
 			// commit selected before filtering, and load the list further when it is outside
 			// the limited list. See fork_show_in_commits.go.
-			self.selectCommitAfterClearingFilter(selectedCommitHash, self.c.Modes().Filtering.GetSelectedCommitHash(), land)
+			self.selectCommitAfterClearingFilter(selectedCommitHash, self.c.Modes().Filtering.GetSelectedCommitHash(), func() {
+				land()
+				if then != nil {
+					then()
+				}
+			})
 		},
 		layout,
 	)

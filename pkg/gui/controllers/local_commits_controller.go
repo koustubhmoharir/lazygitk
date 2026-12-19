@@ -540,11 +540,14 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Tooltip:         self.c.Tr.DropCommitTooltip,
 			DisplayOnScreen: true,
 		},
+		// Fork: edit, pick, cherry-pick and mark-rebase-base act on captured hashes and refs, so a
+		// log filter does not mislead them and they run with it on. Move up and move down read the
+		// rows of the list, so they stay guarded, as do g i and g b, which need the whole log.
 		{
 			Keys:      opts.GetKeys(editCommitKey),
 			CommandID: "commit.edit",
 			Verb:      "edit",
-			Handler:   opts.Guards.OutsideFilterMode(self.withItemsRange(self.edit)),
+			Handler:   self.withItemsRange(self.edit),
 			// Fork: outside a rebase, the menu of g i starts one instead.
 			GetDisabledReason: self.require(
 				self.startInteractiveRebaseFirstReason,
@@ -574,7 +577,7 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Keys:      opts.GetKeys(opts.Config.Commits.PickCommit),
 			CommandID: "commit.mark-pick",
 			Verb:      "mark-pick",
-			Handler:   opts.Guards.OutsideFilterMode(self.withItems(self.pick)),
+			Handler:   self.withItems(self.pick),
 			GetDisabledReason: self.require(
 				self.itemRangeSelected(self.pickEnabled),
 			),
@@ -611,7 +614,7 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Keys:              opts.GetKeys(opts.Config.Commits.PasteCommits),
 			CommandID:         "commit.cherry-pick",
 			Verb:              "cherry-pick",
-			Handler:           opts.Guards.OutsideFilterMode(self.paste),
+			Handler:           self.paste,
 			GetDisabledReason: self.require(self.canPaste),
 			Description:       self.c.Tr.CherryPick,
 			DisplayStyle:      &style.FgCyan,
@@ -620,7 +623,7 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Keys:              opts.GetKeys(opts.Config.Commits.MarkCommitAsBaseForRebase),
 			CommandID:         "commit.mark-rebase-base",
 			Verb:              "mark-rebase-base",
-			Handler:           opts.Guards.OutsideFilterMode(self.withItem(self.markAsBaseCommit)),
+			Handler:           self.withItem(self.markAsBaseCommit),
 			GetDisabledReason: self.require(self.singleItemSelected()),
 			Description:       self.c.Tr.MarkAsBaseCommit,
 			Tooltip:           self.c.Tr.MarkAsBaseCommitTooltip,

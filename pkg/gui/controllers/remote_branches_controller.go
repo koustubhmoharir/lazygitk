@@ -67,11 +67,12 @@ func (self *RemoteBranchesController) GetKeybindings(opts types.KeybindingsOpts)
 			Description: self.c.Tr.NewWorktree,
 			OpensMenu:   true,
 		},
+		// Fork: merge and rebase act on the captured ref, not on the rows, so they run with a log filter on.
 		{
 			CommandID:         "branch.merge-selected-into-current",
 			Verb:              "merge",
 			Keys:              opts.GetKeys(opts.Config.Branches.MergeIntoCurrentBranch),
-			Handler:           opts.Guards.OutsideFilterMode(self.withItem(self.merge)),
+			Handler:           self.withItem(self.merge),
 			GetDisabledReason: self.require(self.singleItemSelected()),
 			Description:       self.c.Tr.Merge,
 			Tooltip:           self.c.Tr.MergeBranchTooltip,
@@ -81,7 +82,7 @@ func (self *RemoteBranchesController) GetKeybindings(opts types.KeybindingsOpts)
 			CommandID:         "branch.rebase-current-onto-selected",
 			Verb:              "rebase",
 			Keys:              opts.GetKeys(opts.Config.Branches.RebaseBranch),
-			Handler:           opts.Guards.OutsideFilterMode(self.withItem(self.rebase)),
+			Handler:           self.withItem(self.rebase),
 			GetDisabledReason: self.require(self.singleItemSelected()),
 			// Fork: name the current destination and selected source explicitly.
 			Description:     self.c.Tr.BranchSyncRebaseCurrentOntoSelected,

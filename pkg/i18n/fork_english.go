@@ -116,6 +116,13 @@ type ForkTranslationSet struct {
 	CherryPickMergeParentDetail          string
 	CherryPickIgnoredPrompt              string
 	CherryPickReviewPrompt               string
+	CherryPickNotInCurrentView           string
+	CherryPickNotInViewOne               string
+	CherryPickNotInViewMany              string
+	FilteredLogNeedsWholeLog             string
+	FilteredLogSelectRangeAgain          string
+	FilteredLogRemoveAndContinue         string
+	FilteredLogRemove                    string
 	CollapseTreeNode                     string
 	ExpandTreeNode                       string
 	BranchActionResetReviewPrompt        string
@@ -683,6 +690,13 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CherryPickMainlineChoice:              "Use parent " + promptmark.Count("%d") + " of each selected merge",
 		CherryPickMergeParentDetail:           " (relative to parent %d: %s)",
 		CherryPickIgnoredPrompt:               "Cherry-picking " + promptmark.Warn("may overwrite these ignored paths") + ". Approve this risk to proceed to the commit review.",
+		CherryPickNotInCurrentView:            " (not in the current view)",
+		CherryPickNotInViewOne:                promptmark.Warn("%d of these commits is not in the current view."),
+		CherryPickNotInViewMany:               promptmark.Warn("%d of these commits are not in the current view."),
+		FilteredLogNeedsWholeLog:              "This needs the whole log.",
+		FilteredLogSelectRangeAgain:           "Select the range again afterwards.",
+		FilteredLogRemoveAndContinue:          "Remove the filter and continue",
+		FilteredLogRemove:                     "Remove the filter",
 		CherryPickReviewPrompt:                promptmark.Label("Current destination:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\nCherry-pick these commits in this order:\n%s\n\nGit may stop for conflicts. No automatic stash, retry or rollback will run.",
 		CollapseTreeNode:                      "Collapse directory or select parent",
 		ExpandTreeNode:                        "Expand directory or select first child",
@@ -1124,7 +1138,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BaseCommitNotInCheckedOutBranch:       "The base commit for this change is not in the history of the checked-out branch",
 		MultipleBaseCommitsFound:              "Multiple base commits found",
 	}
-	set.MustExitFilterModePrompt = "Command not available while the commit log is filtered. Exit filter mode?"
+	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
+	set.MustExitFilterModeTitle = "Filtered log"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"
 	set.IntroPopupMessage = forkIntroPopupMessage
 	// Fork: g i opens a menu that chooses where the rebase starts, so the edit key no longer

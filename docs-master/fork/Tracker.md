@@ -1,37 +1,10 @@
-# Current work: facts come from Git, and simpler history commands
+# Current work: none
 
-Commits shows every branch by default, but several commands read facts from its
-rows: the row below a commit as its parent, the first row as HEAD, the rows down
-to the first merged commit as the branch. With another branch in the list, Delete
-on a branch's oldest commit moved the branch onto the other one, and `a` on the
-other branch's newest commit amended HEAD (both reproduced on 2026-12-19).
-
-## Agreed behaviour
-
-- A row only says which commit the user picked. Parents, HEAD, what belongs to
-  the checked-out branch and the state of an operation are read from Git when the
-  command runs.
-- A command that rewrites history refuses a commit that is not in the history of
-  the checked-out branch, with the reason.
-- `s p` (previous branch) is removed, key and palette entry. `-` in Checkout by
-  name stays.
-- Squash, fixup, set fixup message, create fixup commit and squash fixup commits
-  are removed, in a paused rebase too. The finder stays in the palette, renamed
-  "Find the commit these changes belong to"; it only finds, and stages nothing.
-- `g c` works in a paused rebase on the commits still to be replayed. It asks for
-  the message at once; the combined commit takes the place of the oldest selected
-  one, and the conflicts are solved once, when the rebase gets there.
-- A log filter does not block a command that works from commit hashes: `c p`,
-  `r`, `m`, `g r b`, and the history commands once they read Git. `c p` marks the
-  selected commits that the view does not show, and says how many there are. A
-  command that does need the whole list offers "Remove the filter and continue",
-  which keeps the cursor's commit and then runs; with a range it only removes the
-  filter and says to select again.
-
-## Remaining tasks
-
-1. The filter changes.
-2. Run the full integration suite once, at the end.
+Finished on 2026-12-19: the commands read facts from Git instead of the view, an
+action leaves the focus where it started, `g i` is the only start of an
+interactive rebase in Commits, `g c` works in a paused rebase, a log filter does
+not block commands, and `s p`, squash and fixup are removed. The diff editor and the
+blame view were finished just before. See the user guide and the design principles.
 
 ## Open follow-ups
 

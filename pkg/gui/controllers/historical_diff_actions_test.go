@@ -62,6 +62,11 @@ func (s *historicalDiffCommitsStub) GetSelectedItems() ([]*models.Commit, int, i
 	return s.items, s.start, s.end
 }
 
+// GetCommits returns the rows the list shows, which in these tests are the selected items.
+func (s *historicalDiffCommitsStub) GetCommits() []*models.Commit {
+	return s.items
+}
+
 func (s *historicalDiffCommitsStub) GetSelected() *models.Commit {
 	if len(s.items) == 0 {
 		return nil

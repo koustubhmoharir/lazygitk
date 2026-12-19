@@ -150,20 +150,42 @@ func (flow *forkCherryPickFlow) review(plan git_commands.CherryPickPlan, changed
 	if head == "" {
 		head = flow.c.Tr.BranchActionUnbornHead
 	}
+	// Fork: the picked commits the source list does not show, now, are named in the review. A
+	// filter or the commit limit can hide them, and the pick takes them all the same.
+	shown := make(map[string]bool, len(flow.source.GetCommits()))
+	for _, commit := range flow.source.GetCommits() {
+		shown[commit.Hash()] = true
+	}
+	notShown := 0
 	lines := make([]string, 0, len(plan.Commits()))
 	for i, commit := range plan.Commits() {
 		line := fmt.Sprintf("%d. %s %s", i+1, promptmark.Hash(commit.OID), commit.Subject)
 		if len(commit.Parents) > 1 {
 			line += fmt.Sprintf(flow.c.Tr.CherryPickMergeParentDetail, plan.Mainline(), promptmark.Hash(commit.Parents[plan.Mainline()-1]))
 		}
+		if !shown[commit.OID] {
+			line += flow.c.Tr.CherryPickNotInCurrentView
+			notShown++
+		}
 		lines = append(lines, line)
 	}
 	prompt := fmt.Sprintf(flow.c.Tr.CherryPickReviewPrompt, destination, head, strings.Join(lines, "\n"))
+	if notShown > 0 {
+		prompt = flow.notInCurrentViewNotice(notShown) + "\n\n" + prompt
+	}
 	if changed {
 		prompt = flow.c.Tr.CherryPickChangedNote + "\n\n" + prompt
 	}
 	flow.c.Confirm(types.ConfirmOpts{Title: flow.c.Tr.CherryPick, Prompt: prompt, HandleClose: flow.checkRepository, HandleConfirm: func() error { return flow.apply(plan) }})
 	return nil
+}
+
+// notInCurrentViewNotice says how many of the commits in the review the source list does not show.
+func (flow *forkCherryPickFlow) notInCurrentViewNotice(count int) string {
+	if count == 1 {
+		return fmt.Sprintf(flow.c.Tr.CherryPickNotInViewOne, count)
+	}
+	return fmt.Sprintf(flow.c.Tr.CherryPickNotInViewMany, count)
 }
 
 // markedPaths marks each ignored path in a prompt list.

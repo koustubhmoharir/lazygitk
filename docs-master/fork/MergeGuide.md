@@ -562,6 +562,11 @@ re-apply it if upstream changes that code.
   `canMoveUp`, `canMoveDown`, `drop` and the drag use the same blocks
   (`fork_todo_blocks.go`), and `move` finds the moved rows by identity after the
   refresh.
+- `pkg/gui/keybindings.go` `outsideFilterMode` (replacement): asks through
+  `fork_filter_guard.go` to remove the filter, and then runs the command
+  (`ModeHelper.ClearFilteringThen`). Upstream only leaves the filter. The guard is
+  removed from edit, pick, cherry-pick, mark base, and the branches' rebase and
+  merge, which act on captured hashes and refs; do not re-apply it there.
 - Focus stays where an action starts. Upstream pushes another pane's context
   after a success; the fork removes that push in `remotes_controller.go`
   (`fetchAndCheckoutReviewed`) and in `custom_patch_options_menu_action.go` (both

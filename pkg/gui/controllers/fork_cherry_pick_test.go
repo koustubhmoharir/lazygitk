@@ -16,6 +16,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/cherrypicking"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 type forkCherryPickTestContextMgr struct {
@@ -337,5 +338,41 @@ func TestForkCherryPickErrorKeepsSelection(t *testing.T) {
 	}
 	if len(ui.ui) != 0 || len(selection.items) != 2 {
 		t.Fatal("failed pick settled the selection")
+	}
+}
+
+// forkCherryPickShownSource is the selected list, but the list shows only the shown commits, as
+// a filter or the commit limit does.
+type forkCherryPickShownSource struct {
+	forkCherryPickPickSource
+	shown []*models.Commit
+}
+
+func (s forkCherryPickShownSource) GetCommits() []*models.Commit { return s.shown }
+
+func TestForkCherryPickReviewNamesCommitsNotInView(t *testing.T) {
+	c, ui, _, _, oids := forkCherryPickFixture(t)
+	source := ui.contextMgr.current.(forkCherryPickPickSource)
+	ui.contextMgr.current = forkCherryPickShownSource{forkCherryPickPickSource: source, shown: []*models.Commit{historicalTestCommit(oids[2])}}
+
+	// Only the second commit is shown, so the first is named, and the count is singular.
+	// The markers around the count are for the screen, so the text is compared without them.
+	confirm := forkCherryPickReview(t, c, ui)
+	prompt := promptmark.Strip(confirm.Prompt)
+	if !strings.HasPrefix(prompt, "1 of these commits is not in the current view.\n\n") {
+		t.Fatalf("missing singular count above the review: %s", prompt)
+	}
+	if !strings.Contains(prompt, "1. "+oids[1]+" first (not in the current view)\n") {
+		t.Fatalf("hidden row not named: %s", prompt)
+	}
+	if strings.Contains(prompt, " second (not in the current view)") {
+		t.Fatalf("shown row named as hidden: %s", prompt)
+	}
+
+	// Neither commit is shown, so the count is plural.
+	ui.contextMgr.current = forkCherryPickShownSource{forkCherryPickPickSource: source}
+	confirm = forkCherryPickReview(t, c, ui)
+	if prompt := promptmark.Strip(confirm.Prompt); !strings.HasPrefix(prompt, "2 of these commits are not in the current view.\n\n") {
+		t.Fatalf("missing plural count above the review: %s", prompt)
 	}
 }

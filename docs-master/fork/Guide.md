@@ -665,11 +665,15 @@ author, date and message, and its changes to the file. It follows the cursor.
   its full name. A name is read as checkout by name reads it: a local branch
   wins, and a remote branch and a tag with the same name are refused until you
   enter the full ref. The commit is then shown as `w v` shows it.
-- While the log is filtered, most commands that rewrite history offer to leave
-  the filter first, as upstream's path filter does. Reword (in the box or the
-  editor), drop, amend and attribute edits act on the selected commit in place
-  instead; reword and drop are upstream's choice (52be6964e). Unlike upstream,
-  applying or clearing any log filter, including a path or author filter, never
+- A filter does not get in the way of commands, and they leave it on: `c p`, drop,
+  amend, reword, author edits, `g c`, `g r b`, and `r` and `m` in the branch panes
+  act on the commits or branches you selected, as Git has them. `g i` and `g b` need
+  the whole log, and so does moving a commit in a paused rebase: they offer "Remove
+  the filter and continue", which keeps the cursor on its commit and then runs the
+  command. With a Shift range only the filter is removed, since the whole log can
+  have other commits between its ends; select the range again. Cancel keeps the
+  filter.
+- Applying or clearing any log filter, including a path or author filter, never
   changes the screen mode.
 
 ### Selecting commits
@@ -813,7 +817,8 @@ author, date and message, and its changes to the file. It follows the cursor.
   which lazygitk does not have.
 - `c p` cherry-picks the selection of the pane it is pressed in: the commits
   selected in Commits, the Shift range in Sub-commits, or in Reflog. It shows
-  the exact commits and destination before cherry-picking. A successful
+  the exact commits and destination before cherry-picking, and marks those that the
+  current view does not show, with a count above the list. A successful
   cherry-pick clears the selection. One that stops on conflicts keeps it while
   the operation is in progress, so an abort leaves it for a retry; continuing
   the operation to its end (`c c`, or the continue menu) clears it. If the

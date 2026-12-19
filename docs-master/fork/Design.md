@@ -82,6 +82,10 @@ recorded here or in the user guide.
   commits belong to a branch and whether an operation is in progress are read
   from Git when the command runs: lists are filtered, limited, sorted, can show
   other branches and can be out of date.
+- **A filter hides rows; it does not disable commands.** A command that acts on the
+  selected objects runs with the filter on and keeps it. One that needs the whole
+  list offers to remove the filter and then does what was asked. A review marks the
+  selected objects that the view does not show.
 - **Native Git, normal concurrency.** Operations use one native Git command
   or ref transaction where possible, recheck state just before writing, and
   rely on Git's own locks. The fork adds no locks, retries or assumed
