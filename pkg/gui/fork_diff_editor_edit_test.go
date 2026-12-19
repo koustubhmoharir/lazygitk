@@ -133,3 +133,32 @@ func TestTheLayoutIsKeptWhileTheContentDoesNotChange(t *testing.T) {
 	assert.Same(t, colouring, d.highlights[filediff.SideNew], "and keeps the colouring of the same content")
 	assert.Len(t, clock.background, 1, "the first drawing starts the pass at once, and the same content does not start another")
 }
+
+func TestEditorTakeBlockWithGapAndUndoRestoresCaret(t *testing.T) {
+	s := newEditorTestSession("before\nremoved\nafter\n", "before\nafter\n")
+	g := newEditorTestGui(&fakeClock{})
+	e := s.ActiveEditor()
+	e.MoveTo(filediff.Position{Line: 0, Offset: 2}, false)
+	g.runEditKey(s, editKey{op: editNextChange}, editorTestScreen)
+	assert.Equal(t, filediff.Position{Line: 1}, e.Caret().Cursor, "the gap's caret is at its insertion point")
+	g.runEditKey(s, editKey{op: editBlock}, editorTestScreen)
+	before := e.Caret()
+	g.runEditKey(s, editKey{op: editTake}, editorTestScreen)
+	assert.Equal(t, "before\nremoved\nafter\n", s.Document(filediff.SideNew).Content())
+	assert.True(t, s.Modified(filediff.SideNew))
+	s.ShowEdited()
+	g.runEditKey(s, editKey{op: editUndo}, editorTestScreen)
+	assert.Equal(t, "before\nafter\n", s.Document(filediff.SideNew).Content())
+	assert.Equal(t, before, e.Caret())
+	assert.False(t, s.Modified(filediff.SideNew))
+}
+
+func TestEditorTakeWholeSelectedLines(t *testing.T) {
+	s := newEditorTestSession("a\nold\nz\n", "a\nnew\nz\n")
+	g := newEditorTestGui(&fakeClock{})
+	e := s.ActiveEditor()
+	e.MoveTo(filediff.Position{Line: 1}, false)
+	e.MoveTo(filediff.Position{Line: 2}, true)
+	g.runEditKey(s, editKey{op: editTake}, editorTestScreen)
+	assert.Equal(t, "a\nold\nz\n", s.Document(filediff.SideNew).Content())
+}

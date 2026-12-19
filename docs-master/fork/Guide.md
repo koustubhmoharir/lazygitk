@@ -206,10 +206,18 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
 | Ctrl+Z | Undo the last change of the side being edited |
 | Ctrl+Y, Ctrl+Shift+Z | Redo |
 | Ctrl+S | Save the side being edited, and stay in the editor |
+| Alt+[, Alt+] | Previous, next change without leaving the editor |
+| Alt+B | Select the whole change, including gaps, or clear the block |
+| Alt+X | Take the other side's version of the current row, selected whole lines or selected block |
 | F5 | Refresh: read the sides from disk again; the edits, the caret and the scroll stay |
 | F6 | Switch the side being edited, in Staged ↔ Working, to the line that matches the cursor's |
 | Escape | Back to the diff, with the edits kept and unsaved |
 
+- Alt+X makes a single unsaved edit that Ctrl+Z undoes. A partial text
+  selection is refused. On a deletion, Alt+B followed by Alt+X restores
+  the missing lines. Ctrl+X still cuts text. The Alt shortcuts need a
+  terminal that reports the modified keys distinctly.
+- Clicking a line number selects the line including its line break.
 - The other Ctrl and Alt keys, and the function keys other than F5 and F6, do
   nothing while the editor has the focus, so no global command runs from it.
 - The mouse places the cursor with a click, selects a word with a double click,

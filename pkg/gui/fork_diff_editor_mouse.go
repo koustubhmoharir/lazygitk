@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -53,8 +54,33 @@ func (gui *Gui) pressDiffEditor(line int, column int, extend bool, word bool) er
 		session.SwitchActive()
 	}
 	editor := session.ActiveEditor()
+	gui.diffEditor.hasChangeRow, gui.diffEditor.blockSelected = false, false
+	if !extend && !word && line >= 0 && line < layout.height() {
+		row := layout.rowAt(line)
+		if layout.rows[row].Kind == filediff.RowChange && lineOfSide(layout.rows[row], side) < 0 {
+			gui.diffEditor.changeRow, gui.diffEditor.hasChangeRow = row, true
+			gui.diffEditor.changeContent, gui.diffEditor.changeSide = session.Content(), session.Active()
+			for _, block := range layout.blocks {
+				first, last := editorChangeRows(layout, block)
+				if first >= 0 && row >= first && row <= last {
+					pos = editorBlockStart(session, block)
+					break
+				}
+			}
+		}
+	}
 	if word {
 		editor.SelectWordAt(pos)
+	} else if !extend && !gui.diffEditor.hasChangeRow && column < layout.geometry[side].x+layout.geometry[side].prefix {
+		lines := session.Document(side).Lines
+		if pos.Line < len(lines) {
+			editor.MoveTo(filediff.Position{Line: pos.Line}, false)
+			if pos.Line+1 < filediff.LineCount(lines) {
+				editor.MoveTo(filediff.Position{Line: pos.Line + 1}, true)
+			} else {
+				editor.MoveTo(filediff.Position{Line: pos.Line, Offset: len(lines[pos.Line].Text)}, true)
+			}
+		}
 	} else {
 		editor.MoveTo(pos, extend)
 	}

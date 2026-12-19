@@ -107,7 +107,7 @@ var recordPattern = regexp.MustCompile(`\x1b\]1717;[^\x07]*\x07`)
 func TestEditDrawsWhatTheReadViewsDraw(t *testing.T) {
 	oldContent := "package main\n\nfunc main() {\n\tprintln(\"hello\", 1)\n}\n"
 	newContent := "package main\n\nfunc main() {\n\tprintln(\"hello, world\", 2)\n\treturn\n}\n"
-	const width = 61
+	const width = 81
 	opts := types.FileDiffOptions{
 		Context:            -1,
 		FoldFormat:         "⋯ %d unchanged lines",
@@ -122,7 +122,8 @@ func TestEditDrawsWhatTheReadViewsDraw(t *testing.T) {
 	appearance := fileHighlightAppearance{lightBackground: false, trueColor: true}
 
 	readRows := strings.Split(renderSideBySideFileDiff("main.go", oldContent, newContent, opts, appearance, types.ColumnWidthOf(width)), "\n")
-	l := newTestEditLayoutIn(appearance, "main.go", testDoc(oldContent), testDoc(newContent), [2]bool{false, false}, config.DiffLayoutSideBySide, width, 4, filediff.SideNew)
+	tabWidth := filediff.DisplayTabWidth(opts.TabWidth, filediff.NewDocument(oldContent).Lines, filediff.NewDocument(newContent).Lines)
+	l := newTestEditLayoutIn(appearance, "main.go", testDoc(oldContent), testDoc(newContent), [2]bool{false, false}, config.DiffLayoutSideBySide, width, tabWidth, filediff.SideNew)
 	// The read views tokenise each file whole, so the editor's tokens are the whole file's too.
 	for s, content := range []string{oldContent, newContent} {
 		l.sides[s].highlight.adopt(highlightWhole("main.go", filediff.NewDocument(content).Lines, 0))

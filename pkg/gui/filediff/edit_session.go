@@ -328,6 +328,27 @@ func (s *EditSession) Take(selectedOld, selectedNew map[int]bool) bool {
 	return true
 }
 
+// TakeEditing takes rows while preserving the editor's caret in the undo history.
+func (s *EditSession) TakeEditing(selectedOld, selectedNew map[int]bool) bool {
+	if !s.RowsAreCurrent() || s.ActiveEditor() == nil {
+		return false
+	}
+	edit := Take(s.Document(SideOld), s.Document(SideNew), s.Blocks(), s.active, selectedOld, selectedNew)
+	if edit.IsEmpty() {
+		return false
+	}
+	editor := s.ActiveEditor()
+	before := editor.caret
+	after := Caret{Cursor: ClampPosition(edit.apply(s.Document(s.active)).Lines, before.Cursor)}
+	editor.buffer.ApplyEditing(edit, before, after, false)
+	editor.caret = after
+	editor.wantColumn = editor.columnOf(after.Cursor)
+	editor.kind = changeOther
+	s.changes++
+	s.content++
+	return true
+}
+
 // CanUndo reports whether the active side has a change to take back.
 func (s *EditSession) CanUndo() bool {
 	return s.buffers[s.active] != nil && s.buffers[s.active].CanUndo()

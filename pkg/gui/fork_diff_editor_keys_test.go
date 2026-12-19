@@ -80,7 +80,7 @@ func TestClassifyEditKeyControlLetters(t *testing.T) {
 }
 
 func TestClassifyEditKeyAltLetters(t *testing.T) {
-	tests := map[string]editOp{"d": editDeleteWord, "b": editWordLeft, "f": editWordRight}
+	tests := map[string]editOp{"d": editDeleteWord, "b": editBlock, "f": editWordRight, "x": editTake, "[": editPreviousChange, "]": editNextChange}
 	for letter, want := range tests {
 		key, ok := classifyEditKey(gocui.NewKey(gocui.KeyName(0), letter, gocui.ModAlt))
 		assert.True(t, ok, letter)

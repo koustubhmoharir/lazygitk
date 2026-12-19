@@ -58,8 +58,11 @@ type editLayout struct {
 	geometry   [2]editGeometry
 	drawer     *inlineDiff
 	// selectedBg is the background of selected text.
-	selectedBg string
-	rows       []filediff.Row
+	selectedBg            string
+	blockFirst, blockLast int
+	showBlock             bool
+	rows                  []filediff.Row
+	blocks                []filediff.Block
 	// starts[r] is the first screen line of row r, and starts[len(rows)] is the number of screen lines.
 	starts []int
 	// The arrays below are per side, and per line of the side including its virtual line. notes is the
@@ -87,6 +90,7 @@ func newEditLayout(in editLayoutInput) *editLayout {
 	}
 	oldLines, newLines := in.sides[filediff.SideOld].lines, in.sides[filediff.SideNew].lines
 	blocks := in.matcher.Match(oldLines, newLines)
+	l.blocks = blocks
 	l.rows = filediff.BuildRows(blocks, len(oldLines), len(newLines), filediff.RowOptions{
 		SideBySide: l.sideBySide,
 		Context:    filediff.WholeFile,

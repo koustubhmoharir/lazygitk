@@ -115,7 +115,9 @@ recorded here or in the user guide.
 - **Typed keys are text in an editor.** While the diff editor has the focus,
   every letter, digit, symbol and space is typed into the text. No prefix or
   command starts from them, so `q`, `x`, `v`, `?`, `+` and space are text, and
-  Ctrl+C does not quit. The editor's other keys are its own (see the user guide).
+  Ctrl+C does not quit. Alt with a review key ([, ], b or x) performs the
+  corresponding change operation while typing. Taking changes requires
+  whole lines and is one unsaved, undoable edit. The editor's other keys are its own (see the user guide).
   A Ctrl or Alt key the editor does not use does nothing there, and so does a
   function key other than F5 (refresh) and F6 (switch side), so no global key
   runs from the text.

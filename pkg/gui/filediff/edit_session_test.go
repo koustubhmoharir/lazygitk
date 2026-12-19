@@ -208,3 +208,19 @@ func TestSwitchActiveToMatchPutsTheCursorOnTheMatchingLine(t *testing.T) {
 	assert.Equal(t, SideNew, s.Active())
 	assert.Equal(t, Position{Line: 1}, s.ActiveEditor().Caret().Cursor)
 }
+
+func TestEditSessionTakeEditingKeepsCaretAndIsSeparateFromTyping(t *testing.T) {
+	s := newSession(git_commands.ComparisonCommittedWorking, sessionReading("old\n", "new\n"))
+	e := s.ActiveEditor()
+	e.MoveTo(Position{Line: 0, Offset: 2}, false)
+	before := e.Caret()
+	assert.True(t, s.TakeEditing(map[int]bool{0: true}, map[int]bool{0: true}))
+	assert.Equal(t, "old\n", s.Document(SideNew).Content())
+	assert.True(t, s.Edit(func(e *TextEditor) bool { return e.Type("!") }))
+	assert.True(t, s.Edit((*TextEditor).Undo))
+	assert.Equal(t, "old\n", s.Document(SideNew).Content())
+	assert.True(t, s.Edit((*TextEditor).Undo))
+	assert.Equal(t, "new\n", s.Document(SideNew).Content())
+	assert.Equal(t, before, e.Caret())
+	assert.False(t, s.Modified(SideNew))
+}

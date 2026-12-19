@@ -858,6 +858,10 @@ Its pieces:
   Shift+click and drag, and the wheel, which scrolls without moving the caret.
 - `pkg/gui/fork_diff_editor_keys.go`: `classifyEditKey`, the whole key table, and
   `editorSwallows`, the Ctrl/Alt and function keys that do nothing in the editor.
+- `pkg/gui/fork_diff_editor_change.go` uses the layout's change blocks and
+  source indices for Alt navigation and selection. A highlighted gap also
+  keeps an insertion position in the text. `EditSession.TakeEditing` records
+  the caret with the take for editor undo.
 - `pkg/gui/fork_diff_editor_paste.go`: the paste buffer, so that a bracketed paste
   is one change.
 - `pkg/gui/fork_diff_editor_pair.go`: the editor's main pair (the editor alone).

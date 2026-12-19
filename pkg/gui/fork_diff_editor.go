@@ -23,7 +23,12 @@ import (
 // that vertical moves keep, whether the next draw brings the caret into view, the last layout, and the colouring
 // of the two sides with the pass that completes it. reset drops all of it when the editor loses the focus.
 type diffEditorState struct {
-	paste pasteBuffer
+	paste         pasteBuffer
+	changeRow     int
+	hasChangeRow  bool
+	blockSelected bool
+	changeContent uint64
+	changeSide    filediff.Side
 	// wantX is the pane column that vertical moves keep; hasWantX is set while it is. Every other action clears it.
 	wantX    int
 	hasWantX bool
@@ -93,12 +98,16 @@ func (d *diffEditorState) reset() {
 	d.hasWantX = false
 	d.reveal = false
 	d.paste = pasteBuffer{}
+	d.hasChangeRow, d.blockSelected = false, false
 }
 
 // layoutFor returns the layout of the session's sides for the screen. It is kept while the content, the width, the
 // active side and the options stay the same; otherwise it is made again, and the colouring of the sides is brought up
 // to the content, with a pass started for it when the content is new.
 func (d *diffEditorState) layoutFor(session *filediff.EditSession, screen diffEditorScreen) *editLayout {
+	if d.hasChangeRow && (d.changeContent != session.Content() || d.changeSide != session.Active()) {
+		d.hasChangeRow, d.blockSelected = false, false
+	}
 	if session.Comparison() == git_commands.ComparisonStagedWorking {
 		// Both sides are edited here, so both are always shown as columns, whatever the diff's layout is.
 		screen.opts.layout = config.DiffLayoutSideBySide
@@ -275,7 +284,13 @@ func (gui *Gui) runEditKey(session *filediff.EditSession, key editKey, screen di
 	d := &gui.diffEditor
 	editor := session.ActiveEditor()
 	d.reveal = true
+	if key.op != editPreviousChange && key.op != editNextChange && key.op != editBlock && key.op != editTake {
+		d.hasChangeRow, d.blockSelected = false, false
+	}
 	switch key.op {
+	case editPreviousChange, editNextChange, editBlock, editTake:
+		gui.runDiffEditorChange(session, key.op, screen)
+		return
 	case editUp:
 		d.moveScreenLines(session, screen, -1, key.extend)
 		return
@@ -424,6 +439,11 @@ func (gui *Gui) drawDiffEditor() {
 	layout := d.layoutFor(session, screen)
 	caret := session.ActiveEditor().Caret()
 	line, x, placed := layout.caretAt(caret.Cursor)
+	if d.hasChangeRow && d.changeRow >= 0 && d.changeRow < len(layout.rows) && lineOfSide(layout.rows[d.changeRow], session.Active()) < 0 {
+		line = layout.starts[d.changeRow]
+		x = layout.geometry[session.Active()].x + layout.geometry[session.Active()].prefix
+		placed = true
+	}
 
 	height := screen.height
 	openRow, opening := gui.State.Contexts.DiffEditor.TakeOpenRow()
@@ -438,6 +458,16 @@ func (gui *Gui) drawDiffEditor() {
 	top = clampTop(top, height, layout.height())
 	d.top = top
 	count := min(height, layout.height()-top)
+	layout.showBlock = false
+	if d.blockSelected {
+		for _, block := range layout.blocks {
+			first, last := editorChangeRows(layout, block)
+			if first >= 0 && d.changeRow >= first && d.changeRow <= last {
+				layout.blockFirst, layout.blockLast, layout.showBlock = first, last, true
+				break
+			}
+		}
+	}
 	lines := layout.frame(top, count, caret)
 
 	header := gui.State.Contexts.DiffEditor.Header(session)

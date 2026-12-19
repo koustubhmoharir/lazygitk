@@ -40,6 +40,10 @@ const (
 	editPaste
 	editUndo
 	editRedo
+	editPreviousChange
+	editNextChange
+	editBlock
+	editTake
 )
 
 // editKey is a key of the editor: what it does, whether it extends the selection (Shift), and the text
@@ -90,7 +94,13 @@ func classifyRune(key gocui.Key, shift bool) (editKey, bool) {
 	case mod&gocui.ModAlt != 0:
 		switch str {
 		case "b":
-			return editKey{op: editWordLeft, extend: shift}, true
+			return editKey{op: editBlock}, true
+		case "[":
+			return editKey{op: editPreviousChange}, true
+		case "]":
+			return editKey{op: editNextChange}, true
+		case "x":
+			return editKey{op: editTake}, true
 		case "f":
 			return editKey{op: editWordRight, extend: shift}, true
 		case "d":

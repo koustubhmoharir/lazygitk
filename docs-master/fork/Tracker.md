@@ -12,9 +12,6 @@ outside the built-in viewer intact except for the shared block shortcut.
   selects ranges, Escape clears first. Retire diff t h s and t h r. Use h/l
   and arrows to scroll columns or move by character, backslash for layout,
   tilde for whole file, Ctrl+Z/Y for working edits. Guard Text from row actions.
-- Edit. Alt+[ and Alt+] navigate, Alt+B selects the block, Alt+X takes rows
-  or blocks as a single undoable unsaved edit, including gaps. Refuse partial
-  text takes. Keep Ctrl+X for cut. Verify mouse, undo, save and leave behaviour.
 
 ## Open follow-ups
 

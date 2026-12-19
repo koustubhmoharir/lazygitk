@@ -197,6 +197,14 @@ func (l *editLayout) screenRuns(s filediff.Side, idx int, from, to int, caret fi
 	cursor := tokenCursor{tokens: tokens}
 	start, end, selected := caret.Range()
 	selected = selected && s == l.active
+	if l.showBlock && s != l.active && idx < len(l.rowOf[s]) {
+		r := l.rowOf[s][idx]
+		if r >= l.blockFirst && r <= l.blockLast && lineOfSide(l.rows[r], l.active) < 0 {
+			start = filediff.Position{Line: idx}
+			end = filediff.Position{Line: idx + 1}
+			selected = true
+		}
+	}
 	src.eachScreenCell(l.geometry[s].textWidth, func(k, _ int, c editCell) bool {
 		if k >= to {
 			return false
