@@ -526,6 +526,8 @@ title says which version is blamed, such as `Blame: notes.txt (working file)` or
 
 The details pane beside it shows the commit of the selected line: its hash,
 author, date and message, and its changes to the file. It follows the cursor.
+The split stays in place while the details load. Resizing keeps the selected
+line. Full shows blame alone, and shrinking it brings the details back.
 
 | Keys | Action |
 | --- | --- |

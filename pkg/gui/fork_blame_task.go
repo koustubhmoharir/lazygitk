@@ -24,6 +24,9 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 		gui.c.SetViewContent(view, task.Loading)
 	}
 
+	// A resize must not supersede an in-flight Git read with an older cached
+	// result. Once painted, the next layout compares the actual render width.
+	gui.PrevLayout.BlameWidth = -1
 	width := view.InnerWidth()
 	appearance := fileHighlightAppearance{
 		lightBackground: gui.terminalHasLightBackground(),
@@ -38,15 +41,17 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 	f := func(opts tasks.TaskOpts) error {
 		result, err := task.Load()
 		text := gui.drawBlame(task, result, err, width, appearance, formats)
-		select {
-		case <-opts.Stop:
-			return nil
-		default:
-		}
 		return gui.g.OnUIThreadAndWaitBackground(func() {
+			// A newer refresh can arrive while this paint waits in the UI queue.
+			select {
+			case <-opts.Stop:
+				return
+			default:
+			}
 			// The position is read before the text replaces the view's, which resets it.
 			previous := types.BlamePosition{Cursor: view.SelectedLineIdx(), Origin: view.OriginY()}
 			gui.c.SetViewContent(view, text)
+			gui.PrevLayout.BlameWidth = width
 			task.Shown(result, err, previous)
 			gui.reApplySearch(view)
 		})

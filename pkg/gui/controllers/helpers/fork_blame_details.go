@@ -51,11 +51,12 @@ func (self *BlameHelper) ShowDetails() {
 // drawDetails sets the details pane's task, which is the normal secondary pane of the blame view.
 func (self *BlameHelper) drawDetails(task types.UpdateTask) {
 	self.c.RenderToMainViews(types.RefreshMainOpts{
-		Pair:     self.c.MainViewPairs().Blame,
-		KeepMain: true,
-		Secondary: &types.ViewUpdateOpts{
-			Title: self.c.Tr.BlameDetailsTitle,
-			Task:  task,
-		},
+		Pair:      self.c.MainViewPairs().Blame,
+		KeepMain:  true,
+		Secondary: self.detailsPane(task),
 	})
+}
+
+func (self *BlameHelper) detailsPane(task types.UpdateTask) *types.ViewUpdateOpts {
+	return &types.ViewUpdateOpts{Title: self.c.Tr.BlameDetailsTitle, Task: task}
 }

@@ -49,6 +49,12 @@ func (self *ScreenModeActions) rerenderViewsWithScreenModeDependentContent() {
 		}
 	}
 
+	// Fork: blame owns the main window and reflows its cached text on resize.
+	// Rendering the underlying file here would replace both blame panes.
+	if self.c.Context().CurrentStatic() == self.c.Contexts().Blame {
+		return
+	}
+
 	// Rerender the main view; for views that display a diff this is necessary in case a custom diff
 	// renderer depends on the width of the view. For other views it isn't needed, but we don't
 	// bother making a distinction here, as rerendering the main view unnecessarily is not a big

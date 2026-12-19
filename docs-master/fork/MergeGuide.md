@@ -829,8 +829,15 @@ pane. Its pieces, and where upstream code takes them:
   Commits panel, or from the blame), and the state the blame saves and restores.
 - `pkg/utils/fork_binary.go`: `LooksBinary`, the NUL-byte test the built-in view and
   the blame share.
-- `pkg/gui/fork_blame_layout.go`: a width change of the blame view draws it again
-  from its result, without running git.
+- `pkg/gui/fork_blame_layout.go`, `fork_blame_task.go` and `gui.go` track the
+  width of the painted blame. Keep the details pane allocated while loading.
+  A width change redraws only the cached lines via `BlameHelper.ResizeTask`.
+  Removing the details pane here changes the side column width and causes
+  repeated redraws in horizontal layouts.
+- `controllers/screen_mode_actions.go` skips the underlying side panel's
+  main render while blame is focused. `fork_file_diff_layout.go` checks
+  which view owns the main window before requesting a diff. Exercise
+  `blame/width_change_keeps_line` after merging either path.
 - `pkg/commands/git_commands/fork_diff_sides.go`: `PreviousPathOfRange`, the old path
   of a file a commit's diff renamed.
 - `pkg/gui/controllers/working_tree_diff_actions.go`, `commit_diff_actions.go`:

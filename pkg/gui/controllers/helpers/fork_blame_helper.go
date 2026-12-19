@@ -116,7 +116,26 @@ func (self *BlameHelper) show(fresh bool) {
 			Title: self.title(frame.Version),
 			Task:  self.task(frame, key, options, cached, loading, reload),
 		},
+		// Reserve both panes while Git loads. Removing the details pane would
+		// change the blame width, triggering another resize as soon as it returns.
+		Secondary: self.detailsPane(types.NewRenderStringTask("")),
 	})
+}
+
+// ResizeTask reflows only the lines already shown. Running the full show path
+// here would clear the details and restart their Git command on every resize.
+func (self *BlameHelper) ResizeTask() *types.BlameTask {
+	frame, ok := self.context().Stack().Top()
+	result := self.context().Result()
+	if !ok || result == nil {
+		return nil
+	}
+	options := self.options()
+	key := blameKey(frame.Version, options)
+	if key != self.painted || key != self.key {
+		return nil
+	}
+	return self.task(frame, key, options, result, "", true)
 }
 
 // SaveTop records the line and scroll position of the view in the blame on top, so that a blame
