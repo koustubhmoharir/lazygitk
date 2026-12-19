@@ -12,12 +12,14 @@ type ScreenModeActions struct {
 func (self *ScreenModeActions) Next() error {
 	// Fork: the mode is recorded for the area of the focused window, and cycles from
 	// that area's own mode (fork_screen_mode_area.go)
-	self.setScreenModeInFocusedArea(
-		nextIntInCycle(
-			[]types.ScreenMode{types.SCREEN_NORMAL, types.SCREEN_HALF, types.SCREEN_FULL},
-			self.focusedAreaScreenMode(),
-		),
+	mode := nextIntInCycle(
+		[]types.ScreenMode{types.SCREEN_NORMAL, types.SCREEN_HALF, types.SCREEN_FULL},
+		self.focusedAreaScreenMode(),
 	)
+	if self.skipMainHalf(mode) {
+		mode = types.SCREEN_FULL
+	}
+	self.setScreenModeInFocusedArea(mode)
 
 	self.rerenderViewsWithScreenModeDependentContent()
 	return nil
@@ -25,12 +27,14 @@ func (self *ScreenModeActions) Next() error {
 
 func (self *ScreenModeActions) Prev() error {
 	// Fork: the mode is recorded for the area of the focused window (fork_screen_mode_area.go)
-	self.setScreenModeInFocusedArea(
-		prevIntInCycle(
-			[]types.ScreenMode{types.SCREEN_NORMAL, types.SCREEN_HALF, types.SCREEN_FULL},
-			self.c.State().GetRepoState().GetScreenMode(),
-		),
+	mode := prevIntInCycle(
+		[]types.ScreenMode{types.SCREEN_NORMAL, types.SCREEN_HALF, types.SCREEN_FULL},
+		self.c.State().GetRepoState().GetScreenMode(),
 	)
+	if self.skipMainHalf(mode) {
+		mode = types.SCREEN_NORMAL
+	}
+	self.setScreenModeInFocusedArea(mode)
 
 	self.rerenderViewsWithScreenModeDependentContent()
 	return nil

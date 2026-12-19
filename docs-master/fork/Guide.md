@@ -65,6 +65,10 @@ in the [design principles](Design.md). The generated per-pane reference is
 | Escape | Leave the current layer, mode or menu |
 | Enter | Run the selected menu item (Space does not) |
 
+In pane 0, half hides the command log and keeps the file list. Full also hides
+the side panes. With the log already hidden, the keys skip half. Edit fills
+the workspace temporarily. Escape restores the layout you came from.
+
 ### Moving around
 
 | Keys | Action |

@@ -30,6 +30,9 @@ func (gui *Gui) applyScreenModeForFocus(c types.Context) {
 		return
 	}
 
+	if mode == types.SCREEN_HALF && gui.State.ScreenModeArea == types.SCREEN_AREA_MAIN && !gui.stateAccessor.GetShowExtrasWindow() {
+		mode = types.SCREEN_NORMAL
+	}
 	gui.State.SetScreenModeInArea(mode, gui.State.GetScreenModeArea())
 	// The rendering of the contents that depend on the screen mode (for example
 	// the authorship column of the commits) must follow the new mode, just as it

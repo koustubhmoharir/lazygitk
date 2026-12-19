@@ -118,11 +118,17 @@ func (self *WindowArrangementHelper) GetWindowDimensions(informationStr string, 
 		SearchPrefix:     searchPrefix,
 	}
 
+	// Fork: editing temporarily fills the main area, including while a popup is open.
+	if self.c.Context().IsInStack(self.c.Contexts().DiffEditor) {
+		args.ScreenMode = types.SCREEN_FULL
+		args.ScreenModeArea = types.SCREEN_AREA_MAIN
+	}
+
 	return GetWindowDimensions(args)
 }
 
 func shouldUsePortraitMode(args WindowArrangementArgs) bool {
-	if args.ScreenMode == types.SCREEN_HALF {
+	if args.ScreenMode == types.SCREEN_HALF && args.ScreenModeArea == types.SCREEN_AREA_SIDE {
 		return args.UserConfig.Gui.EnlargedSideViewLocation == "top"
 	}
 
@@ -200,7 +206,7 @@ func mainPanelChildren(args WindowArrangementArgs) []*boxlayout.Box {
 			Weight:    1,
 		},
 	}
-	if args.ShowExtrasWindow {
+	if args.ShowExtrasWindow && !(args.ScreenModeArea == types.SCREEN_AREA_MAIN && args.ScreenMode != types.SCREEN_NORMAL) {
 		result = append(result, &boxlayout.Box{
 			Window: "extras",
 			Size:   getExtrasWindowSize(args),
@@ -257,7 +263,7 @@ func getMidSectionWeights(args WindowArrangementArgs) (int, int) {
 	// Fork: the screen mode's area decides which side is enlarged, not the focused
 	// window, so focusing a main view doesn't change the layout (fork_screen_mode_area.go).
 	if args.ScreenModeArea == types.SCREEN_AREA_MAIN {
-		if args.ScreenMode == types.SCREEN_HALF || args.ScreenMode == types.SCREEN_FULL {
+		if args.ScreenMode == types.SCREEN_FULL {
 			sideSectionWeight = 0
 		}
 	} else {
@@ -451,7 +457,7 @@ func sidePanelChildren(args WindowArrangementArgs) func(width int, height int) [
 			return boxes
 		}
 
-		if args.ScreenMode == types.SCREEN_FULL || args.ScreenMode == types.SCREEN_HALF {
+		if args.ScreenModeArea == types.SCREEN_AREA_SIDE && (args.ScreenMode == types.SCREEN_FULL || args.ScreenMode == types.SCREEN_HALF) {
 			fullHeightBox := func(window string) *boxlayout.Box {
 				if window == args.CurrentSideWindow {
 					return &boxlayout.Box{

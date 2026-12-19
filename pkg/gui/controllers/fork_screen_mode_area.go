@@ -33,3 +33,15 @@ func (self *ScreenModeActions) focusedAreaScreenMode() types.ScreenMode {
 	}
 	return repoState.GetScreenMode()
 }
+
+// skipMainHalf skips a layout identical to normal when no command log is shown.
+func (self *ScreenModeActions) skipMainHalf(mode types.ScreenMode) bool {
+	if mode != types.SCREEN_HALF || self.c.State().GetShowExtrasWindow() {
+		return false
+	}
+	area, ok := helpers.ScreenModeAreaForWindow(self.c.UserConfig(), self.c.Context().CurrentStatic().GetWindowName())
+	if !ok {
+		area = self.c.State().GetRepoState().GetScreenModeArea()
+	}
+	return area == types.SCREEN_AREA_MAIN
+}

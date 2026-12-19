@@ -26,10 +26,20 @@ func ScreenModeAreaForWindow(userConfig *config.UserConfig, window string) (area
 // ScreenModeAfterFocus returns the screen mode that focusing window requires, and
 // whether it differs from mode. Only a window in the hidden area can change it:
 // a side-area FULL layout hides the main views, so focusing one shrinks it to
-// HALF; a main-area HALF or FULL layout hides the side panels, so focusing one
-// returns to NORMAL. Focusing a window in the enlarged area, or a window that
+// HALF; a main-area FULL layout hides the side panels, so focusing one
+// returns to HALF. Focusing the hidden command log returns to NORMAL. Focusing a window in the enlarged area, or a window that
 // belongs to neither area, leaves the mode alone.
 func ScreenModeAfterFocus(mode types.ScreenMode, area types.ScreenModeArea, window string, userConfig *config.UserConfig) (types.ScreenMode, bool) {
+	// The command log is hidden whenever the main area is enlarged, and with
+	// the rest of the main section in side full. Reveal it on focus.
+	if window == "extras" {
+		if area == types.SCREEN_AREA_MAIN && mode != types.SCREEN_NORMAL {
+			return types.SCREEN_NORMAL, true
+		}
+		if area == types.SCREEN_AREA_SIDE && mode == types.SCREEN_FULL {
+			return types.SCREEN_HALF, true
+		}
+	}
 	focusedArea, ok := ScreenModeAreaForWindow(userConfig, window)
 	if !ok || focusedArea == area || mode == types.SCREEN_NORMAL {
 		return mode, false
@@ -38,8 +48,8 @@ func ScreenModeAfterFocus(mode types.ScreenMode, area types.ScreenModeArea, wind
 	if area == types.SCREEN_AREA_SIDE && mode == types.SCREEN_FULL && focusedArea == types.SCREEN_AREA_MAIN {
 		return types.SCREEN_HALF, true
 	}
-	if area == types.SCREEN_AREA_MAIN && focusedArea == types.SCREEN_AREA_SIDE {
-		return types.SCREEN_NORMAL, true
+	if area == types.SCREEN_AREA_MAIN && mode == types.SCREEN_FULL && focusedArea == types.SCREEN_AREA_SIDE {
+		return types.SCREEN_HALF, true
 	}
 	return mode, false
 }

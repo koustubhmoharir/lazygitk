@@ -4,8 +4,6 @@ Agreed 2026-12-20. Test each increment with focused unit tests and verify the
 combined interaction in named headless scenarios. Keep Git and delta behaviour
 outside the built-in viewer intact except for the shared block shortcut.
 
-- Layout. Main Half keeps the side list and hides the command log. Full hides
-  both. Skip redundant Half. Edit temporarily uses Full and restores on exit.
 - Header. Keep the path and active comparison visible. Use eight hash digits,
   Empty for unborn HEAD, Stgd, Work and vs. Keep tabs clickable and mark dirty sides.
 - Geometry. Automatic split at 100 columns with wrapping, 140 otherwise.

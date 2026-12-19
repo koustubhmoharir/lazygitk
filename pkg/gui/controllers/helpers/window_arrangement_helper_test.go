@@ -537,7 +537,7 @@ func TestGetWindowDimensions(t *testing.T) {
 			`,
 		},
 		{
-			name: "half screen mode in the main area hides the side panels when the main view is focused",
+			name: "half screen mode in the main area keeps the side panels",
 			mutateArgs: func(args *WindowArrangementArgs) {
 				args.Height = 20
 				args.ScreenMode = types.SCREEN_HALF
@@ -545,25 +545,25 @@ func TestGetWindowDimensions(t *testing.T) {
 				args.CurrentWindow = "main"
 			},
 			expected: `
-			╭main─────────────────────────────────────────────────────────────────────╮
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			│                                                                         │
-			╰─────────────────────────────────────────────────────────────────────────╯
+			<status─────────────────>╭main────────────────────────────────────────────╮
+			╭files──────────────────╮│                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			│                       ││                                                │
+			╰───────────────────────╯│                                                │
+			<branches───────────────>│                                                │
+			<commits────────────────>│                                                │
+			<stash──────────────────>╰────────────────────────────────────────────────╯
 			<options──────────────────────────────────────────────────────>A<B────────>
 			A: statusSpacer1
 			B: information
@@ -1199,4 +1199,23 @@ func renderLayout(windows map[string]boxlayout.Dimensions) string {
 	output = strings.TrimSpace(output)
 
 	return output
+}
+
+func TestMainScreenModesAndCommandLog(t *testing.T) {
+	args := WindowArrangementArgs{UserConfig: config.GetDefaultConfig(), ShowExtrasWindow: true, ScreenModeArea: types.SCREEN_AREA_MAIN}
+	for _, tc := range []struct {
+		mode                    types.ScreenMode
+		logVisible, sideVisible bool
+	}{
+		{types.SCREEN_NORMAL, true, true}, {types.SCREEN_HALF, false, true}, {types.SCREEN_FULL, false, false},
+	} {
+		args.ScreenMode = tc.mode
+		if got := len(mainPanelChildren(args)) == 2; got != tc.logVisible {
+			t.Errorf("mode %v: command log visibility = %t", tc.mode, got)
+		}
+		side, _ := getMidSectionWeights(args)
+		if got := side > 0; got != tc.sideVisible {
+			t.Errorf("mode %v: side visibility = %t", tc.mode, got)
+		}
+	}
 }

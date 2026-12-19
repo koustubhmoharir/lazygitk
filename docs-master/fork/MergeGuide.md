@@ -1265,7 +1265,10 @@ unreachable` marker that names its replacement. Do not reconnect them.
   `window_arrangement_helper.go` `getMidSectionWeights` and
   `mainSectionChildren` decide the enlarged area from `args.ScreenModeArea`
   instead of `CurrentWindow`; upstream changes that test `CurrentWindow`
-  for the screen mode should use the area. `screen_mode_actions.go` records
+  for the screen mode should use the area. Keep the editor's temporary Full
+  override in GetWindowDimensions, including beneath popups. Main Half keeps
+  the side panels and hides extras, Full also hides the sides. Skip Half when
+  extras are off, both while cycling and when revealing a side panel. `screen_mode_actions.go` records
   the focused area (`controllers/fork_screen_mode_area.go`), and
   `ContextMgr.Activate` (`context.go`) calls `applyScreenModeForFocus`
   (`gui/fork_screen_mode_area.go`). The integration `GuiDriver` gains
