@@ -523,6 +523,18 @@ re-apply it if upstream changes that code.
   `SetSelectionAfterRewrite` instead of `SetSelection`. The override would add a
   Shift run to the set first, and the rewrite would then leave those commits
   unreachable. Upstream's use of `SetSelection` there is otherwise unchanged.
+- `controllers/local_commits_controller.go` (replacement): `g i` opens the menu
+  in `controllers/fork_interactive_rebase_menu.go` instead of starting a rebase.
+  That file holds `quickStartInteractiveRebase`, and `startEditRebase`, which is
+  the half of upstream's `edit` that starts a rebase; apply upstream changes to
+  either there. `edit` keeps only the todo path. `commit.edit`,
+  `commit.move-up` and `commit.move-down` check
+  `startInteractiveRebaseFirstReason` first, and `handleCommitDragPress` falls
+  through outside a rebase. `canFindCommitForQuickStart` is removed, because the
+  menu item carries its reason. The overrides of `EditCommit`,
+  `EditCommitTooltip`, `QuickStartInteractiveRebaseTooltip` and
+  `CannotQuickStartInteractiveRebase` are in `i18n/fork_english.go`. The counts
+  come from `CountCommitsAbove` (`git_commands/fork_rebase_replay_count.go`).
 - `controllers/local_commits_controller.go` `move`, which the keys and the
   drag release both call, calls `ForgetRewrittenCommits` before it rewrites the
   block. A drag whose cursor moves mid-drag ends its run into the set first, so
@@ -1127,6 +1139,9 @@ unreachable` marker that names its replacement. Do not reconnect them.
   actions. Discarding a file's changes from a commit is the palette's
   `commit.discard-file-changes` (no key; `forkKeylessCommand`).
 
+- `controllers/local_commits_controller.go`: the part of `move` that starts a
+  rebase. Moves act only on the todos of a paused rebase.
+
 ### Appearance
 
 - `pkg/gocui/tcell_driver.go` `tcellInit`: passes
@@ -1535,6 +1550,9 @@ the same way:
   `pkg/integration/components/common.go`).
 - Per-repo config scenarios write `lazygitk.yml`.
 - `sync/push_stacked_branches` now proves single-branch push, and the stack-push success upstream's version covered was removed by design.
+- Scenarios that start a rebase from Commits with `e` or the quick-start key use
+  `StartInteractiveRebaseFromSelection` or `StartInteractiveRebaseForBranch`, and
+  scenarios that move or drag commits start a rebase first.
 - Scenarios that press Space in Commits to open a commit's files press `v`
   instead; Space toggles the selection there.
 - `controllers/fork_daemon_main_test.go` adds a `TestMain` to the controllers
@@ -1552,7 +1570,9 @@ the same way:
   pipe sharing some space, with selection", "when previous commit is
   selected, not a merge commit, and spawns a continuing pipe"). Update new
   upstream selection cases the same way.
-- Four upstream scenarios were deleted: `cherry_pick/cherry_pick_across_worktrees`,
+- Six upstream scenarios were deleted: `interactive_rebase/move` and
+  `interactive_rebase/swap_with_conflict` (their in-rebase versions remain),
+  `cherry_pick/cherry_pick_across_worktrees`,
   `cherry_pick/cherry_pick_range_after_paste`, `commit/history` and
   `commit/history_complex`. Do not restore them without checking the fork's
   replacement behaviour for each.

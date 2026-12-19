@@ -35,7 +35,9 @@ var EditRangeSelectOutsideRebase = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("CI ○ two"),
 				Contains("CI ○ one"),
 			).
-			Press(keys.Universal.Edit).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				Contains("merge CI Merge branch 'second-change-branch' into first-change-branch").IsSelected(),

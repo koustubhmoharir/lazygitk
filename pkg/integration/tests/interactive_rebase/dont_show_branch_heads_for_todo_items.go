@@ -39,7 +39,9 @@ var DontShowBranchHeadsForTodoItems = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("CI commit-01"),
 			).
 			NavigateToLine(Contains("commit-04")).
-			Press(keys.Universal.Edit).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				Contains("pick").Contains("CI commit-09"),

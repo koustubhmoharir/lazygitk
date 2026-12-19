@@ -36,7 +36,9 @@ var RevertMultipleCommitsInInteractiveRebase = NewIntegrationTest(NewIntegration
 				Contains("CI ○ add empty file"),
 			).
 			NavigateToLine(Contains("add second line")).
-			Press(keys.Universal.Edit).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
 			SelectNextItem().
 			Press(keys.Universal.RangeSelectDown).
 			Press(keys.Commits.RevertCommit).

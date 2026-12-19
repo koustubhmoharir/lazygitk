@@ -22,7 +22,9 @@ var EditFirstCommit = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit-01"),
 			).
 			NavigateToLine(Contains("commit-01")).
-			Press(keys.Universal.Edit).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				Contains("commit-02"),

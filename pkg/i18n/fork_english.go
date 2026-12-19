@@ -538,6 +538,17 @@ type ForkTranslationSet struct {
 	WorkingChangedOverwrite               string
 	WorkingChangedReload                  string
 	WorkingChangedCancel                  string
+
+	// Interactive rebase menu (g i): its two starts, and the reason that edit and move
+	// are disabled outside a rebase.
+	InteractiveRebaseBranchItem        string
+	InteractiveRebaseSelectedItem      string
+	InteractiveRebaseItemWithCount     string
+	InteractiveRebaseSelectedTooltip   string
+	ReplayCommitsOne                   string
+	ReplayCommitsMany                  string
+	StartInteractiveRebaseFirst        string
+	StartInteractiveRebaseFirstWithKey string
 }
 
 // forkIntroPopupMessage is the fork's first-run popup. It only says that this is
@@ -1077,10 +1088,24 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorkingChangedOverwrite:               "Overwrite the other change",
 		WorkingChangedReload:                  "Reload it and lose my edits",
 		WorkingChangedCancel:                  "Cancel, and keep editing",
+		InteractiveRebaseBranchItem:           "All commits of the branch",
+		InteractiveRebaseSelectedItem:         "From the selected commit",
+		InteractiveRebaseItemWithCount:        "%s (%s)",
+		InteractiveRebaseSelectedTooltip:      "The rebase pauses right after the selected commit so you can change it. If a range is selected, it pauses after each of its commits. Only the commits above the oldest selected commit are replayed.",
+		ReplayCommitsOne:                      promptmark.Count("%d") + " commit to replay",
+		ReplayCommitsMany:                     promptmark.Count("%d") + " commits to replay",
+		StartInteractiveRebaseFirst:           "Start an interactive rebase first",
+		StartInteractiveRebaseFirstWithKey:    "Start an interactive rebase first (%s)",
 	}
 	set.MustExitFilterModePrompt = "Command not available while the commit log is filtered. Exit filter mode?"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"
 	set.IntroPopupMessage = forkIntroPopupMessage
+	// Fork: g i opens a menu that chooses where the rebase starts, so the edit key no longer
+	// starts one and the strings that said so change. See fork_interactive_rebase_menu.go.
+	set.EditCommit = "Edit (pause the rebase after this commit)"
+	set.EditCommitTooltip = "During an interactive rebase, mark the selected commit so that the rebase pauses after it when you continue, to allow you to make changes."
+	set.QuickStartInteractiveRebaseTooltip = "Choose where the rebase starts. All commits of the branch starts from the base of the branch, which is the first merge commit or main branch commit below it, and pauses before its first commit. From the selected commit pauses right after it, so that you can change it. When the rebase is paused, use the rebase options menu to continue or abort it."
+	set.CannotQuickStartInteractiveRebase = "Cannot start interactive rebase: the HEAD commit is a merge commit or is present on the main branch, so there is no appropriate base commit to start the rebase from. You can start from the selected commit instead."
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 }

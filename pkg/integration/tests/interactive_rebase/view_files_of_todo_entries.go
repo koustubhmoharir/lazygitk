@@ -26,7 +26,9 @@ var ViewFilesOfTodoEntries = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Commits().
 			Focus().
-			Press(keys.Commits.StartInteractiveRebase).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseForBranch()
+			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				Contains("pick").Contains("CI commit-03").IsSelected(),

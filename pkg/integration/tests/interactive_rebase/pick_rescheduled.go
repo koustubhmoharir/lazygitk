@@ -24,7 +24,9 @@ var PickRescheduled = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("one"),
 			).
 			NavigateToLine(Contains("one")).
-			Press(keys.Universal.Edit).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				Contains("pick").Contains("three"),

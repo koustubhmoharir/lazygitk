@@ -49,12 +49,17 @@ var QuickStart = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("last main commit"),
 				Contains("initial commit"),
 			).
-			// Verify we can't quick start from main
+			// Verify we can't quick start from main: the branch item of the menu is disabled
 			Press(keys.Commits.StartInteractiveRebase)
+
+		t.ExpectPopup().Menu().
+			Title(Equals("Start interactive rebase")).
+			Select(Contains("All commits of the branch")).
+			Confirm()
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Equals("Cannot start interactive rebase: the HEAD commit is a merge commit or is present on the main branch, so there is no appropriate base commit to start the rebase from. You can start an interactive rebase from a specific commit by selecting the commit and pressing `e`.")).
+			Content(Equals("Cannot start interactive rebase: the HEAD commit is a merge commit or is present on the main branch, so there is no appropriate base commit to start the rebase from. You can start from the selected commit instead.")).
 			Confirm()
 
 		t.Views().Branches().
@@ -71,7 +76,9 @@ var QuickStart = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("initial commit"),
 			).
 			// Verify quick start picks the last commit on the main branch
-			Press(keys.Commits.StartInteractiveRebase).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseForBranch()
+			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				Contains("feature-branch two").IsSelected(),
@@ -104,7 +111,9 @@ var QuickStart = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("last main commit"),
 				Contains("initial commit"),
 			).
-			Press(keys.Commits.StartInteractiveRebase).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseForBranch()
+			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				Contains("branch-with-merge three").IsSelected(),

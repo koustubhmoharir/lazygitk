@@ -22,7 +22,9 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			NavigateToLine(Contains("commit-05")).
 			// Start a rebase
-			Press(keys.Universal.Edit).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
 			TopLines(
 				Contains("─── Pending rebase todos"),
 				Contains("pick").Contains("commit-10"),

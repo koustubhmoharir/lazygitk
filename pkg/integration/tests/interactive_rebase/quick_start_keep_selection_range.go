@@ -41,7 +41,9 @@ var QuickStartKeepSelectionRange = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("CI commit-02").IsSelected(),
 				Contains("CI commit-01"),
 			).
-			Press(keys.Commits.StartInteractiveRebase).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseForBranch()
+			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				Contains("CI commit-07"),

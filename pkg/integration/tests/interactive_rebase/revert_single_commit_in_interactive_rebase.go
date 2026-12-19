@@ -33,7 +33,9 @@ var RevertSingleCommitInInteractiveRebase = NewIntegrationTest(NewIntegrationTes
 				Contains("CI ○ add empty file"),
 			).
 			NavigateToLine(Contains("add second line")).
-			Press(keys.Universal.Edit).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
 			SelectNextItem().
 			Press(keys.Commits.RevertCommit).
 			Tap(func() {

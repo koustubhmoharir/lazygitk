@@ -30,7 +30,15 @@ var InteractiveRebase = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Commits().
 			IsFocused().
-			Press(keys.Commits.StartInteractiveRebase).
+			Press(keys.Commits.StartInteractiveRebase)
+
+		// The menu offers the branch's base or the selected commit; the branch's base is the first item.
+		t.ExpectPopup().Menu().
+			Title(Equals("Start interactive rebase")).
+			Select(Contains("All commits of the branch")).
+			Confirm()
+
+		t.Views().Commits().
 			PressFast(keys.Universal.RangeSelectDown).
 			PressFast(keys.Universal.RangeSelectDown).
 			Press(keys.Commits.MarkCommitAsFixup).

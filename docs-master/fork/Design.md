@@ -129,7 +129,7 @@ recorded here or in the user guide.
 - **Short keys for frequent or repeated actions.** Actions used often, or
   pressed several times in a row, get single keys; occasional ones get two-
   or three-key paths. Deliberate friction is kept where it prevents surprises:
-  pull has no single key, and moving commits needs the shifted `<` / `>`.
+  pull has no single key.
 - **Unusual and destructive operations get no easy keys.** An operation that
   rewrites history, or that few users want often, has no single key and no
   short path; the `?` palette runs it, with its confirmation. Discarding a
@@ -137,6 +137,12 @@ recorded here or in the user guide.
   has no key, and `x` does nothing in a commit's diff. The reason is that a key
   pressed by habit must never rewrite history, and a key that does nothing
   where the action would be dangerous is safer than one that prompts.
+- **History is rearranged only inside a rebase the user started.** Moving
+  commits and marking them for editing have easy keys (`<`, `>`, `e`, a mouse
+  drag) because they only edit the list of a paused rebase. Outside one they
+  change nothing and name the key that starts it, `g i`, whose menu says how many
+  commits each choice replays. Single edits that ask first (drop, amend, hard
+  reset) keep their keys.
 - **Shared roles.**
   - Enter goes in: it opens a layer that Escape leaves (a list, a focused
     diff, conflict resolution, a submodule). Switching worktree is not going

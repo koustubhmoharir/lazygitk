@@ -38,7 +38,9 @@ var AssociateBranchRebase = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Commits().
 			Focus().
 			NavigateToLine(Contains("commit 2")).
-			Press(keys.Universal.Edit)
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			})
 
 		t.Views().Information().Content(Contains("Rebasing"))
 
@@ -65,7 +67,9 @@ var AssociateBranchRebase = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Commits().
 			Focus().
 			NavigateToLine(Contains("commit 2")).
-			Press(keys.Universal.Edit)
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			})
 
 		t.Views().Information().Content(Contains("Rebasing"))
 

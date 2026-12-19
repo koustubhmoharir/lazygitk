@@ -37,8 +37,9 @@ func forkSelectionHashes(source ContainsCommits) []string {
 // Enabled with a set, because they take the set or do not use the selection: g c
 // (combine the set), c p (picks the set, in ancestry order), w a and w d (the set, see
 // forkSelectionHashes), Space, v (inspect the cursor commit), navigation, search, log
-// options, w o, /, g i (the
-// first merge-base commit, not the cursor), autosquash, open PR, c clear, g m n (moves
+// options, w o, /, g i (its menu:
+// the branch start is the first merge-base commit, not the cursor, and the selected start
+// is disabled, see fork_interactive_rebase_menu.go), autosquash, open PR, c clear, g m n (moves
 // commits to a new branch from the checked-out branch), t l s (moves the cursor and
 // starts a run) and focus-diff (it only shows the main view).
 //

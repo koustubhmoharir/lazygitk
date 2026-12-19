@@ -32,7 +32,9 @@ var Rebase = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("initial commit"),
 			).
 			NavigateToLine(Contains("first commit to edit")).
-			Press(keys.Universal.Edit).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				MatchesRegexp("pick.*commit to fixup"),

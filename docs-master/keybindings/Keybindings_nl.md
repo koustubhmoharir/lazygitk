@@ -225,7 +225,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e r `` | Hernoem commit met editor |  |
 | `` <delete> `` | Verwijder commit | Drop the selected commit. This will remove the commit from the branch via a rebase. If the commit makes changes that later commits depend on, you may need to resolve merge conflicts. |
 | `` e `` | Bewerken (start interactieve rebase) | Wijzig commit |
-| `` g i `` | Start interactieve rebase | Start an interactive rebase for the commits on your branch. This will include all commits from the HEAD commit down to the first merge commit or main branch commit.<br>If you would instead like to start an interactive rebase from the selected commit, press `e`. |
+| `` g i `` | Start interactieve rebase | Choose where the rebase starts. All commits of the branch starts from the base of the branch, which is the first merge commit or main branch commit below it, and pauses before its first commit. From the selected commit pauses right after it, so that you can change it. When the rebase is paused, use the rebase options menu to continue or abort it. |
 | `` g r p `` | Pick | Kies commit (wanneer midden in rebase) |
 | `` > `` | Verplaats commit 1 naar beneden |  |
 | `` < `` | Verplaats commit 1 naar boven |  |

@@ -26,7 +26,9 @@ var FixupKeepMessageRebase = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			// Start interactive rebase from the first commit
 			NavigateToLine(Contains("First Commit")).
-			Press(keys.Universal.Edit).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				Contains("pick CI Third Commit"),

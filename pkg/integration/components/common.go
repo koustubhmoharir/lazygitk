@@ -42,6 +42,32 @@ func (self *Common) AbortRebase() {
 		Confirm()
 }
 
+// StartInteractiveRebaseForBranch starts an interactive rebase from the base of the
+// checked-out branch, by choosing the branch item of the g i menu. Commits must be focused.
+func (self *Common) StartInteractiveRebaseForBranch() {
+	self.t.Views().Commits().
+		Focus().
+		Press(self.t.keys.Commits.StartInteractiveRebase)
+
+	self.t.ExpectPopup().Menu().
+		Title(Equals("Start interactive rebase")).
+		Select(Contains("All commits of the branch")).
+		Confirm()
+}
+
+// StartInteractiveRebaseFromSelection starts an interactive rebase from the selected commit,
+// by choosing the selected item of the g i menu. Commits must be focused.
+func (self *Common) StartInteractiveRebaseFromSelection() {
+	self.t.Views().Commits().
+		Focus().
+		Press(self.t.keys.Commits.StartInteractiveRebase)
+
+	self.t.ExpectPopup().Menu().
+		Title(Equals("Start interactive rebase")).
+		Select(Contains("From the selected commit")).
+		Confirm()
+}
+
 func (self *Common) AbortMerge() {
 	self.t.GlobalPress(self.t.keys.Universal.CreateRebaseOptionsMenu)
 

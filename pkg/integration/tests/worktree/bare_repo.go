@@ -59,10 +59,25 @@ var BareRepo = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit two"),
 				Contains("initial commit"),
 			).
+			NavigateToLine(Contains("initial commit")).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
+			NavigateToLine(Contains("commit three")).
 			Press(keys.Commits.MoveDownCommit).
 			Lines(
+				Contains("─── Pending rebase todos"),
+				Contains("pick").Contains("commit two"),
+				Contains("pick").Contains("commit three").IsSelected(),
+				Contains("─── Commits"),
+				Contains("initial commit"),
+			).
+			Tap(func() {
+				t.Common().ContinueRebase()
+			}).
+			Lines(
 				Contains("commit two"),
-				Contains("commit three").IsSelected(),
+				Contains("commit three"),
 				Contains("initial commit"),
 			).
 			// test that bisect works fine (same logic as above)

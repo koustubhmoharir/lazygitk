@@ -39,7 +39,9 @@ var ModeSpecificKeybindingSuggestions = NewIntegrationTest(NewIntegrationTestArg
 				)
 			}).
 			// Start an interactive rebase
-			Press(keys.Universal.Edit).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
 			Tap(func() {
 				// Confirm the rebase suggestion now appears
 				t.Views().Options().Content(Contains(rebaseSuggestion))

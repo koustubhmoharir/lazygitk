@@ -6,7 +6,7 @@ import (
 )
 
 var DragToReorderWithAutoscroll = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Keep scrolling commits while a dragged commit is held at the panel edge",
+	Description:  "Keep scrolling todos while a dragged todo is held at the panel edge in an interactive rebase",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -16,11 +16,17 @@ var DragToReorderWithAutoscroll = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Commits().
 			Focus().
+			NavigateToLine(Contains("commit-01")).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
+			NavigateToLine(Contains("commit-40")).
 			TopLines(
+				Contains("─── Pending rebase todos"),
 				Contains("commit-40").IsSelected(),
 			).
-			// Click and hold the first commit
-			ClickAndHold(1, 0).
+			// Click and hold the first todo, below the header of the todo list
+			ClickAndHold(1, 1).
 			// Move the mouse to the bottom of the panel to trigger autoscroll
 			MouseMoveToBottom(1).
 			// Verify that the view scrolls
@@ -34,9 +40,10 @@ var DragToReorderWithAutoscroll = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit-40"),
 			).
 			SelectedLineIdxAtLeast(3).
-			// Scroll back to verify that the original commit is no longer at the top
+			// Scroll back to verify that the original todo is no longer at the top
 			GotoTop().
 			TopLines(
+				Contains("─── Pending rebase todos"),
 				Contains("commit-39").IsSelected(),
 			)
 	},

@@ -37,6 +37,11 @@ func TestForkShortKeysDefaultRoutes(t *testing.T) {
 		assert.Equal(t, ">", gui.commandKeyLabel("commit.move-down", "commits"))
 	})
 
+	t.Run("interactive rebase is named by its path", func(t *testing.T) {
+		// The reason that edit and move give outside a rebase shows this label.
+		assert.Equal(t, "g i", gui.commandKeyLabel("commit.rebase-interactive", "commits"))
+	})
+
 	t.Run("comma and period are unbound in commits and global", func(t *testing.T) {
 		for _, binding := range bindings {
 			if binding.ViewName != "" && binding.ViewName != "commits" {

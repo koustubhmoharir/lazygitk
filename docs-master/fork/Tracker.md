@@ -1,90 +1,15 @@
-# Current work: diff editor and blame view
+# Current work: none
 
-A built-in view of one file's two versions in the main view, which can be edited
-in place, and a blame view. TortoiseGitMerge and TortoiseGitBlame are the models.
-
-## Agreed behaviour
-
-### Diff view
-
-- The default renderer for a single file's diff. Folders, whole commits,
-  binaries, submodules, conflicted files and files over 1 MiB keep the existing
-  renderers, and delta and Git's diff stay available with `t d n`. A
-  `git.diffRenderers` list that the user configured is not changed.
-- Syntax highlighted, with both sides' line numbers and changed words marked.
-  Side by side when the pane is wide, inline when narrow, with a manual switch
-  under `t d`.
-- `t d a` switches between the context size (`t d +`, `t d -`) and the whole
-  file. The choice stays until it is changed.
-- A working file shows one comparison at a time, as tabs in the title: Committed
-  and Working (the default), Committed and Staged, Staged and Working. Tab and
-  Shift+Tab switch in the focused diff, `t n d` also from Files. The choice stays
-  across files. A comparison without changes says so; it never switches by itself.
-- When a file has staged changes that Committed and Working cannot show (undone
-  in the working file), the title says so and names Committed and Staged.
-- Space does nothing in this view; Space in Files still stages whole files.
-- `x` gives the side it acts on the other side's content for the selection, and
-  changes only that side: Working in Committed and Working, Staged in Committed
-  and Staged, and the focused side in Staged and Working (so on Staged it
-  stages, on Working it discards). It is an unsaved edit like typing: it never
-  asks, writes nothing until Ctrl+S, and can be undone. It works without
-  entering the editor, where `u u` and `u r` undo and redo unsaved edits and
-  Ctrl+S saves.
-- A commit's or stash entry's diff is read-only, in every renderer: `x` no
-  longer removes lines from the commit. `g h t` still toggles lines in the
-  custom patch, which changes nothing by itself.
-- `x` does nothing in the Commit files list either. Discarding a file's changes
-  from a commit has no key; it stays in the `?` palette, with its confirmation.
-  The rule, for the design principles: unusual and destructive operations do not
-  get easy keys.
-
-### Editing
-
-- Enter in the focused diff edits at the selected line, always showing the whole
-  file, unfolded; any line can be edited. Escape returns to the view as it was.
-  `e` still opens the external editor. Commits' diffs are read-only.
-- Committed and Working edits the working file; Committed and Staged edits the
-  index only; Staged and Working edits both, always side by side, with F6 or a
-  click to switch sides. Each side has its own undo history and unsaved marker.
-- Undo, redo, selection and clipboard. Ctrl+S saves the side being edited. The
-  diff updates while typing.
-- Leaving a file with unsaved changes (Escape from the diff, another file,
-  another comparison, quitting) asks, per unsaved side: save, discard, or keep
-  editing. Escape from the editor to the focused diff keeps them, unsaved.
-- A refresh never replaces unsaved text. If the side changed elsewhere since it
-  was loaded, saving asks before overwriting. Line endings, encoding and file
-  mode are kept.
-
-### Blame
-
-- `v b` on a file in Files and Commit files, and on a line in a diff.
-- Enter opens the files of the line's commit, and Escape returns to the line;
-  `w v` shows the commit in Commits.
-- Blame again from before the line's commit; Escape steps back.
-- The second main pane shows the line's commit message and its diff of the file.
-- Options: ignore whitespace (`t d w`, shared with diffs); detect moved and copied
-  lines (`t d m`, off at first).
-- Enter is the first entry of `v` in the blame view (`v d`, the commit's files),
-  and `v b` there blames the version from before the line's commit.
-- From a diff, the blame is of the version the selected row shows: the new side,
-  or the old side for a removed line.
-
-## Remaining tasks
-
-The built-in view shows one changed file of a commit, or a working file as one of
-three comparisons, side by side or inline, and is the default renderer. A
-working file is edited there with `x`, `u u`, `u r`, Ctrl+S and F6, and by typing
-after Enter. The matching and rows are in `pkg/gui/filediff`, whose `Matcher` is
-replaceable for a syntax-aware one later. See the user guide and merge guide.
-
-1. List the other unusual and destructive operations that have easy keys, in
-   every pane, and ask the user which to move before changing any.
-
-Afterwards, as separate work: a syntax-aware matcher for some languages
-(difftastic is the first candidate to look at).
+The diff editor and the blame view were finished on 2026-12-19, with the review
+of easy keys for destructive operations: `g i` is now the only start of an
+interactive rebase in Commits. See the user guide (Diff views, Blame, Rebase,
+merge, reset) and the design principles (Keys).
 
 ## Open follow-ups
 
+- A syntax-aware matcher for some languages in the built-in diff view, as
+  separate work. difftastic is the first candidate to look at; `Matcher` in
+  `pkg/gui/filediff` is replaceable for it.
 - The full listing's file contents reach the view with their control characters,
   so an escape sequence in a file can change how it is drawn. The new diff view
   shows them in caret notation; the file contents should do the same.

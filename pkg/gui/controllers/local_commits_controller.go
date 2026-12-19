@@ -133,8 +133,9 @@ func (self *LocalCommitsController) GetMouseKeybindings(types.KeybindingsOpts) [
 func (self *LocalCommitsController) handleCommitDragPress(opts gocui.ViewMouseBindingOpts) error {
 	context := self.context()
 	// Fork: a drag moves the cursor commit or a range, never an explicit set (see
-	// fork_commit_multi_select.go), so a press with a set falls through to the list.
-	if context.HasCommitSet() {
+	// fork_commit_multi_select.go), so a press with a set falls through to the list. Outside
+	// a rebase a drag has nothing to move, so a press falls through as well.
+	if context.HasCommitSet() || !self.isRebasing() {
 		return gocui.ErrKeybindingNotHandled
 	}
 	pressedIndex := context.ViewIndexToModelIndex(opts.Y)
@@ -549,7 +550,9 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			CommandID: "commit.edit",
 			Verb:      "edit",
 			Handler:   opts.Guards.OutsideFilterMode(self.withItemsRange(self.edit)),
+			// Fork: outside a rebase, the menu of g i starts one instead.
 			GetDisabledReason: self.require(
+				self.startInteractiveRebaseFirstReason,
 				self.itemRangeSelected(self.midRebaseCommandEnabled),
 			),
 			Description:      self.c.Tr.EditCommit,
@@ -561,15 +564,16 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			// The user-facing description here is 'Start interactive rebase' but internally
 			// we're calling it 'quick-start interactive rebase' to differentiate it from
 			// when you manually select the base commit.
-			Keys:              opts.GetKeys(opts.Config.Commits.StartInteractiveRebase),
-			CommandID:         "commit.rebase-interactive",
-			Verb:              "interactive-rebase",
+			Keys:      opts.GetKeys(opts.Config.Commits.StartInteractiveRebase),
+			CommandID: "commit.rebase-interactive",
+			Verb:      "interactive-rebase",
+			// Fork: opens a menu of the two starts; see quickStartInteractiveRebase in
+			// fork_interactive_rebase_menu.go, which replaces the direct start of upstream.
 			Handler:           opts.Guards.OutsideFilterMode(self.quickStartInteractiveRebase),
-			GetDisabledReason: self.require(self.notMidRebase(self.c.Tr.AlreadyRebasing), self.canFindCommitForQuickStart),
+			GetDisabledReason: self.require(self.notMidRebase(self.c.Tr.AlreadyRebasing)),
 			Description:       self.c.Tr.QuickStartInteractiveRebase,
-			Tooltip: utils.ResolvePlaceholderString(self.c.Tr.QuickStartInteractiveRebaseTooltip, map[string]string{
-				"editKey": editCommitKey.String(),
-			}),
+			Tooltip:           self.c.Tr.QuickStartInteractiveRebaseTooltip,
+			OpensMenu:         true,
 		},
 		{
 			Keys:      opts.GetKeys(opts.Config.Commits.PickCommit),
@@ -613,7 +617,8 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			CommandID: "commit.move-down",
 			Verb:      "move-down",
 			Handler:   opts.Guards.OutsideFilterMode(self.withItemsRange(self.moveDown)),
-			GetDisabledReason: self.require(self.itemRangeSelected(
+			// Fork: outside a rebase, the menu of g i starts one instead.
+			GetDisabledReason: self.require(self.startInteractiveRebaseFirstReason, self.itemRangeSelected(
 				self.midRebaseMoveCommandEnabled,
 				self.canMoveDown,
 			)),
@@ -624,7 +629,8 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			CommandID: "commit.move-up",
 			Verb:      "move-up",
 			Handler:   opts.Guards.OutsideFilterMode(self.withItemsRange(self.moveUp)),
-			GetDisabledReason: self.require(self.itemRangeSelected(
+			// Fork: outside a rebase, the menu of g i starts one instead.
+			GetDisabledReason: self.require(self.startInteractiveRebaseFirstReason, self.itemRangeSelected(
 				self.midRebaseMoveCommandEnabled,
 				self.canMoveUp,
 			)),
@@ -1055,36 +1061,9 @@ func (self *LocalCommitsController) dropMergeCommit(commits []*models.Commit, co
 }
 
 func (self *LocalCommitsController) edit(selectedCommits []*models.Commit, startIdx int, endIdx int) error {
-	if self.isRebasing() {
-		return self.updateTodos(todo.Edit, selectedCommits)
-	}
-
-	commits := self.c.Model().Commits
-	if !commits[endIdx].IsMerge() {
-		return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
-			Message:              self.c.Tr.RebasingStatus,
-			HideWorkingTreeState: true,
-		}, func(gocui.Task) error {
-			// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
-			return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
-				return rebase.InteractiveRebase(commits, startIdx, endIdx, todo.Edit, "")
-			}, func(err error) error {
-				return self.c.Helpers().MergeAndRebase.CheckMergeOrRebaseWithRefreshOptions(
-					err, types.RefreshOptions{BatchUIUpdates: true})
-			})
-		})
-	}
-
-	return self.startInteractiveRebaseWithEdit(selectedCommits)
-}
-
-func (self *LocalCommitsController) quickStartInteractiveRebase() error {
-	commitToEdit, err := self.findCommitForQuickStartInteractiveRebase()
-	if err != nil {
-		return err
-	}
-
-	return self.startInteractiveRebaseWithEdit([]*models.Commit{commitToEdit})
+	// Fork: only the todo path remains. Outside a rebase the binding is disabled, and the menu of
+	// g i starts the rebase from the captured selection; see startEditRebase.
+	return self.updateTodos(todo.Edit, selectedCommits)
 }
 
 func (self *LocalCommitsController) startInteractiveRebaseWithEdit(
@@ -1124,11 +1103,7 @@ func (self *LocalCommitsController) findCommitForQuickStartInteractiveRebase() (
 	})
 
 	if !ok || index == 0 {
-		errorMsg := utils.ResolvePlaceholderString(self.c.Tr.CannotQuickStartInteractiveRebase, map[string]string{
-			"editKey": self.c.UserConfig().Keybinding.Universal.Edit.String(),
-		})
-
-		return nil, errors.New(errorMsg)
+		return nil, errors.New(self.c.Tr.CannotQuickStartInteractiveRebase)
 	}
 
 	return commit, nil
@@ -1243,6 +1218,8 @@ func (self *LocalCommitsController) move(
 		return nil
 	}
 
+	// Fork: unreachable from the UI, since move up, move down and the drag are disabled outside a
+	// rebase (see startInteractiveRebaseFirstReason). It is kept so that upstream merges stay simple.
 	commits := self.c.Model().Commits
 	// Fork: the moved commits leave the set, if a drag put them there; see ForgetRewrittenCommits.
 	self.context().ForgetRewrittenCommits(selectedCommits)
@@ -1902,14 +1879,6 @@ func (self *LocalCommitsController) notMidRebase(message string) func() *types.D
 
 		return nil
 	}
-}
-
-func (self *LocalCommitsController) canFindCommitForQuickStart() *types.DisabledReason {
-	if _, err := self.findCommitForQuickStartInteractiveRebase(); err != nil {
-		return &types.DisabledReason{Text: err.Error(), ShowErrorInPanel: true}
-	}
-
-	return nil
 }
 
 func (self *LocalCommitsController) canFindCommitForSquashFixupsInCurrentBranch() *types.DisabledReason {

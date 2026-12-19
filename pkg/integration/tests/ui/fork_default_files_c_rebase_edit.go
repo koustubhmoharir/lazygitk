@@ -24,10 +24,15 @@ var ForkDefaultFilesCRebaseEdit = NewIntegrationTest(NewIntegrationTestArgs{
 		shell.CreateNCommits(2)
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
+		// g i opens the start menu; s starts the rebase from the selected commit, which pauses there.
 		t.Views().Commits().
 			Focus().
 			NavigateToLine(Contains("commit-01")).
-			Press(config.Keybinding{"e"})
+			Press(config.Keybinding{"g"})
+		t.ExpectPopup().Menu().Title(Equals("g"))
+		t.Views().Menu().Press(config.Keybinding{"i"})
+		t.ExpectPopup().Menu().Title(Equals("Start interactive rebase"))
+		t.Views().Menu().Press(config.Keybinding{"s"})
 		t.Views().Status().Content(Contains("(rebasing)"))
 
 		// With a staged change, c commits it at the edit stop and the rebase stays stopped.

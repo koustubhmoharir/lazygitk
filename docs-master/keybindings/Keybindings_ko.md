@@ -410,8 +410,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f2> `` | 커밋메시지 변경 | Reword the selected commit's message. |
 | `` g e r `` | 에디터에서 커밋메시지 수정 |  |
 | `` <delete> `` | 커밋 삭제 | Drop the selected commit. This will remove the commit from the branch via a rebase. If the commit makes changes that later commits depend on, you may need to resolve merge conflicts. |
-| `` e `` | Edit (start interactive rebase) | 커밋을 편집 |
-| `` g i `` | Start interactive rebase | Start an interactive rebase for the commits on your branch. This will include all commits from the HEAD commit down to the first merge commit or main branch commit.<br>If you would instead like to start an interactive rebase from the selected commit, press `e`. |
+| `` e `` | Edit (pause the rebase after this commit) | 커밋을 편집 |
+| `` g i `` | Start interactive rebase | Choose where the rebase starts. All commits of the branch starts from the base of the branch, which is the first merge commit or main branch commit below it, and pauses before its first commit. From the selected commit pauses right after it, so that you can change it. When the rebase is paused, use the rebase options menu to continue or abort it. |
 | `` g r p `` | Pick | Pick commit (when mid-rebase) |
 | `` > `` | 커밋을 1개 아래로 이동 |  |
 | `` < `` | 커밋을 1개 위로 이동 |  |

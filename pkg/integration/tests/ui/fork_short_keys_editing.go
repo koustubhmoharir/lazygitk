@@ -87,8 +87,9 @@ var ForkShortKeysEditing = NewIntegrationTest(NewIntegrationTestArgs{
 		// removed to leave a clean tree for the commit and branch checks.
 		t.Shell().RunCommand([]string{"git", "reset", "--hard"})
 
-		// 2. Commits: , and . are unbound, so they leave the order alone;
-		// > moves the selected commit down one place and < moves it back.
+		// 2. Commits: , and . are unbound, so they leave the order alone. Outside a rebase
+		// > and < say that a rebase must be started first. g i s starts one from the
+		// selected commit, first, which pauses there with second and third to replay.
 		commits := t.Views().Commits()
 		commits.
 			Focus().
@@ -99,30 +100,86 @@ var ForkShortKeysEditing = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("first"),
 				Contains("base"),
 			)
-		commits.Press(config.Keybinding{","}).
-			Press(config.Keybinding{"."}).
+		commits.Press(config.Keybinding{">"})
+		t.ExpectToast(Contains("Disabled: Start an interactive rebase first"))
+		commits.
 			Lines(
 				Contains("third"),
 				Contains("second").IsSelected(),
+				Contains("first"),
+				Contains("base"),
+			)
+
+		commits.
+			NavigateToLine(Contains("first")).
+			Press(config.Keybinding{"g"})
+		t.ExpectPopup().Menu().Title(Equals("g"))
+		t.Views().Menu().Press(config.Keybinding{"i"})
+		t.ExpectPopup().Menu().Title(Equals("Start interactive rebase"))
+		t.Views().Menu().Press(config.Keybinding{"s"})
+
+		// The log shows every branch, and master keeps its old commits until the rebase
+		// ends, so second and third are listed under Commits as well.
+		commits.
+			Lines(
+				Contains("─── Pending rebase todos"),
+				Contains("third"),
+				Contains("second"),
+				Contains("─── Commits"),
+				Contains("third"),
+				Contains("second"),
+				Contains("first").IsSelected(),
+				Contains("base"),
+			)
+
+		// In the rebase, , and . still do nothing, and > moves the selected todo down
+		// one place and < moves it back.
+		commits.
+			NavigateToLine(Contains("pick").Contains("third")).
+			Press(config.Keybinding{","}).
+			Press(config.Keybinding{"."}).
+			Lines(
+				Contains("─── Pending rebase todos"),
+				Contains("third").IsSelected(),
+				Contains("second"),
+				Contains("─── Commits"),
+				Contains("third"),
+				Contains("second"),
 				Contains("first"),
 				Contains("base"),
 			)
 		commits.
 			Press(config.Keybinding{">"}).
 			Lines(
+				Contains("─── Pending rebase todos"),
+				Contains("second"),
+				Contains("third").IsSelected(),
+				Contains("─── Commits"),
 				Contains("third"),
+				Contains("second"),
 				Contains("first"),
-				Contains("second").IsSelected(),
 				Contains("base"),
 			)
 		commits.
 			Press(config.Keybinding{"<"}).
 			Lines(
+				Contains("─── Pending rebase todos"),
+				Contains("third").IsSelected(),
+				Contains("second"),
+				Contains("─── Commits"),
 				Contains("third"),
-				Contains("second").IsSelected(),
+				Contains("second"),
 				Contains("first"),
 				Contains("base"),
 			)
+
+		// g o, then a, aborts the rebase, so the branch checks below see the commits as they were.
+		commits.Press(config.Keybinding{"g"})
+		t.ExpectPopup().Menu().Title(Equals("g"))
+		t.Views().Menu().Press(config.Keybinding{"o"})
+		t.ExpectPopup().Menu().Title(Equals("Rebase options"))
+		t.Views().Menu().Press(config.Keybinding{"a"})
+		t.Views().Status().Content(DoesNotContain("rebasing"))
 
 		// 3. Branches: / filters the list; Escape clears the filter.
 		branches := t.Views().Branches()

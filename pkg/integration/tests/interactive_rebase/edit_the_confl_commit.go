@@ -26,15 +26,31 @@ var EditTheConflCommit = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit two"),
 				Contains("commit one"),
 			).
+			NavigateToLine(Contains("commit one")).
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			}).
+			NavigateToLine(Contains("commit three")).
 			Press(keys.Commits.MoveDownCommit).
+			Lines(
+				Contains("─── Pending rebase todos"),
+				Contains("pick").Contains("commit two"),
+				Contains("pick").Contains("commit three").IsSelected(),
+				Contains("─── Commits"),
+				Contains("commit one"),
+			).
+			// The conflict shows when the rebase continues, not when the todo is moved.
+			Tap(func() {
+				t.Common().ContinueRebase()
+			}).
 			Tap(func() {
 				t.Common().AcknowledgeConflicts()
 			}).
 			Focus().
 			Lines(
 				Contains("─── Pending rebase todos"),
-				Contains("pick").Contains("commit two").IsSelected(),
-				Contains("pick").Contains("<-- CONFLICT --- commit three"),
+				Contains("pick").Contains("commit two"),
+				Contains("pick").Contains("<-- CONFLICT --- commit three").IsSelected(),
 				Contains("─── Commits"),
 				Contains("commit one"),
 			).

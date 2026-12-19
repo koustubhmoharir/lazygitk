@@ -284,11 +284,11 @@ Commits only:
 | Space | Add the commit to the selection, or remove it; on a Shift run, toggle the whole run |
 | Escape | Cancel a lone Shift run; otherwise remove the log filter, then clear the selection |
 | F2, `g e r` | Reword; reword in the editor |
-| `e` | Edit: start an interactive rebase here, or mark for editing during one |
+| `e` | While a rebase is paused: pause again after this commit |
 | Delete | Drop |
 | `a` | Amend this commit with the staged changes |
-| `<`, `>` | Move the commit up, down (`,` and `.` do nothing) |
-| `g i` | Start an interactive rebase for the branch |
+| `<`, `>` | While a rebase is paused: move the commit up, down (`,` and `.` do nothing) |
+| `g i` | Start an interactive rebase: a menu offers all commits of the branch, or from the selected commit |
 | `g r p`, `g r b` | Mark as pick; mark as rebase base |
 | `g e a` | Commit attribute options (author, co-author) |
 | `g v c` | Revert |
@@ -720,9 +720,23 @@ author, date and message, and its changes to the file. It follows the cursor.
 - Rebases need no staged or unstaged tracked changes. Untracked files are fine
   and Git refuses real collisions. Nothing offers or performs autostash, even
   if Git's configuration enables it, and other branches' refs are not updated.
+- `g i` in Commits is the only way to start editing the commit list as a whole.
+  Its menu says how many commits each choice replays:
+  - `b`: all commits of the branch. The rebase pauses below them, at the first
+    merge or main branch commit, with all of them still to be replayed.
+  - `s`: from the selected commit. The rebase pauses right after that commit,
+    so `a` amends it and F2 rewords it. With a Shift range it pauses after each
+    commit of the range.
+- While the rebase is paused, the commits still to be replayed are a list to
+  edit: `<` and `>` or a mouse drag move them, Delete leaves them out, `e`
+  pauses after them, `g r p` sets them back to a plain replay, and Squash and
+  Fixup are in the `?` palette. Nothing is replayed until `c c`. `g o` aborts and
+  puts the branch back.
+- Outside a paused rebase, `e`, `<` and `>` change nothing and say to press `g i`
+  first, and a mouse drag selects a range.
 - If a rebase could overwrite ignored files, a separate menu lists them before
-  anything runs. This covers reword (in the message box or the editor), move up
-  and down, drop, squash, fixup, squash fixups above, edit, amend-to, author
+  anything runs. This covers starting an interactive rebase, reword (in the message
+  box or the editor), drop, squash, fixup, squash fixups above, amend-to, author
   edits, custom-patch moves and removals, and discarding changes from a commit. For amend-to and
   for placing a fixup, the review comes before the commit is created, so Cancel
   creates nothing. The approval is selected; choose Cancel or press Escape to
@@ -966,7 +980,8 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 | Up and Down in the commit message box step through earlier commits' messages | Up and Down step through the cancelled drafts; see the commit message box above |
 | Copy (`C`) and paste (`V`) commits for cherry-pick | `c p` picks the selection; the selection is the copy |
 | `z` undo, Ctrl+Z redo | `u u`, `u r` |
-| Ctrl+J / Ctrl+K move commit | `>` / `<` |
+| Ctrl+J / Ctrl+K or a mouse drag moves a commit at once | `g i`, then `>` / `<` or a drag, then `c c` |
+| `e` in Commits starts a rebase; `i` starts one for the branch | `g i`, then `s` or `b` |
 | `y` copy menus with submenus | Flat `y` menu |
 | Space or Enter to switch worktree | `s w` |
 | Space to enter a submodule | Enter (in Files, also `v s`) |

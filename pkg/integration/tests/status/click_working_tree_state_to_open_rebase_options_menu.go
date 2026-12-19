@@ -16,7 +16,9 @@ var ClickWorkingTreeStateToOpenRebaseOptionsMenu = NewIntegrationTest(NewIntegra
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Commits().
 			Focus().
-			Press(keys.Universal.Edit)
+			Tap(func() {
+				t.Common().StartInteractiveRebaseFromSelection()
+			})
 
 		t.Views().Status().
 			Content(Contains("(rebasing) repo")).

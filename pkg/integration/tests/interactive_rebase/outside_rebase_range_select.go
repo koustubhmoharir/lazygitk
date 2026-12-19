@@ -100,55 +100,6 @@ var OutsideRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit-04").IsSelected(),
 				Contains("commit-03").IsSelected(),
 				Contains("commit-02"),
-			).
-			// Move commits
-			Press(keys.Commits.MoveDownCommit).
-			TopLines(
-				Contains("commit-02"),
-				Contains("commit-04").IsSelected(),
-				Contains("commit-03").IsSelected(),
-				Contains("commit-01"),
-			).
-			Press(keys.Commits.MoveDownCommit).
-			TopLines(
-				Contains("commit-02"),
-				Contains("commit-01"),
-				Contains("commit-04").IsSelected(),
-				Contains("commit-03").IsSelected(),
-			).
-			Press(keys.Commits.MoveDownCommit).
-			TopLines(
-				Contains("commit-02"),
-				Contains("commit-01"),
-				Contains("commit-04").IsSelected(),
-				Contains("commit-03").IsSelected(),
-			).
-			Tap(func() {
-				t.ExpectToast(Contains("Disabled: Cannot move any further"))
-			}).
-			Press(keys.Commits.MoveUpCommit).
-			TopLines(
-				Contains("commit-02"),
-				Contains("commit-04").IsSelected(),
-				Contains("commit-03").IsSelected(),
-				Contains("commit-01"),
-			).
-			Press(keys.Commits.MoveUpCommit).
-			TopLines(
-				Contains("commit-04").IsSelected(),
-				Contains("commit-03").IsSelected(),
-				Contains("commit-02"),
-				Contains("commit-01"),
-			).
-			Press(keys.Commits.MoveUpCommit).
-			Tap(func() {
-				t.ExpectToast(Contains("Disabled: Cannot move any further"))
-			}).
-			TopLines(
-				Contains("commit-04").IsSelected(),
-				Contains("commit-03").IsSelected(),
-				Contains("commit-02"),
-				Contains("commit-01"),
 			)
 	},
 })
