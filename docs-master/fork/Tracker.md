@@ -30,16 +30,13 @@ other branch's newest commit amended HEAD (both reproduced on 2026-12-19).
 
 ## Remaining tasks
 
-1. The commands that rewrite history take their targets, base and HEAD from Git:
-   drop, amend, reword, author edits, `g i`, custom patch moves and removals,
-   discarding a file from a commit.
-2. The other uses of the view as a source: `t l s`, `a` in Files during a conflict
+1. The other uses of the view as a source: `t l s`, `a` in Files during a conflict
    under a path filter, undo and redo reading a stale reflog, the status colours of
    other branches' commits, the branch that `g p v` opens, and the finder.
-3. Remove `s p`.
-4. Remove squash, fixup and the two `fixup!` commands.
-5. `g c` in a paused rebase.
-6. The filter changes.
+2. Remove `s p`.
+3. Remove squash, fixup and the two `fixup!` commands.
+4. `g c` in a paused rebase.
+5. The filter changes.
 
 ## Open follow-ups
 

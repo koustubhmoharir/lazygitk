@@ -9,6 +9,7 @@ import (
 	"github.com/jesseduffield/generics/set"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
@@ -141,19 +142,8 @@ func (self *CustomPatchOptionsMenuAction) Call() error {
 	return self.c.Menu(types.CreateMenuOptions{Title: self.c.Tr.PatchOptionsTitle, Items: menuItems})
 }
 
-func (self *CustomPatchOptionsMenuAction) getPatchCommitIndex() int {
-	for index, commit := range self.c.Model().Commits {
-		if commit.Hash() == self.c.Git().Patch.PatchBuilder.To {
-			return index
-		}
-	}
-	return -1
-}
-
 func (self *CustomPatchOptionsMenuAction) handleDeletePatchFromCommit() error {
-	commits := self.c.Model().Commits
-	// Fork: refuses when the source is not in the list; see fork_patch_source.go.
-	commitIndex, err := self.patchSourceCommitIndex()
+	target, err := self.patchSourceTarget()
 	if err != nil {
 		return err
 	}
@@ -161,32 +151,46 @@ func (self *CustomPatchOptionsMenuAction) handleDeletePatchFromCommit() error {
 		self.c.LogAction(self.c.Tr.Actions.RemovePatchFromCommit)
 		// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
 		return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-			return self.c.Git().Patch.DeletePatchesFromCommit(commits, commitIndex)
+			if err := target.verify(); err != nil {
+				return err
+			}
+			return self.c.Git().Patch.DeletePatchesFromCommit(target.targets.Commits, 0)
 		}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
 	})
 }
 
 func (self *CustomPatchOptionsMenuAction) handleMovePatchToSelectedCommit() error {
-	commits := self.c.Model().Commits
-	// Fork: refuses when the source is not in the list; see fork_patch_source.go.
-	commitIndex, err := self.patchSourceCommitIndex()
+	// The source is checked first, so that its refusal comes before the selection is needed.
+	if _, err := self.patchSourceTarget(); err != nil {
+		return err
+	}
+	selected := self.c.Contexts().LocalCommits.GetSelected()
+	if selected == nil {
+		return errors.New(self.c.Tr.NoItemSelected)
+	}
+	// Fork: the source and the destination are resolved together, so that their order is Git's.
+	source := self.c.Git().Patch.PatchBuilder.To
+	target, err := captureHistoryTarget(self.c, source, selected.Hash())
 	if err != nil {
 		return err
 	}
-	toCommitIndex := self.c.Contexts().LocalCommits.GetSelectedLineIdx()
+	sourceIdx := lo.IndexOf(commitHashes(target.targets.Commits[:target.targets.Count]), source)
+	toCommitIndex := lo.IndexOf(commitHashes(target.targets.Commits[:target.targets.Count]), selected.Hash())
 	return self.c.WithWaitingStatus(self.c.Tr.RebasingStatus, func(gocui.Task) error {
 		self.c.LogAction(self.c.Tr.Actions.MovePatchToSelectedCommit)
 		// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
 		return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-			return self.c.Git().Patch.MovePatchToSelectedCommit(commits, commitIndex, toCommitIndex)
+			if err := target.verify(); err != nil {
+				return err
+			}
+			return self.c.Git().Patch.MovePatchToSelectedCommit(target.targets.Commits, sourceIdx, toCommitIndex)
 		}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
 	})
 }
 
 func (self *CustomPatchOptionsMenuAction) handleMovePatchIntoWorkingTree() error {
-	commits := self.c.Model().Commits
-	// Fork: refuses when the source is not in the list; see fork_patch_source.go.
-	commitIndex, err := self.patchSourceCommitIndex()
+	// Fork: refuses when the source is not reachable; see fork_patch_source.go.
+	target, err := self.patchSourceTarget()
 	if err != nil {
 		return err
 	}
@@ -196,23 +200,24 @@ func (self *CustomPatchOptionsMenuAction) handleMovePatchIntoWorkingTree() error
 		self.c.LogAction(self.c.Tr.Actions.MovePatchIntoIndex)
 		// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
 		return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-			return self.c.Git().Patch.MovePatchIntoIndex(commits, commitIndex)
+			if err := target.verify(); err != nil {
+				return err
+			}
+			return self.c.Git().Patch.MovePatchIntoIndex(target.targets.Commits, 0)
 		}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
 	})
 }
 
 func (self *CustomPatchOptionsMenuAction) handlePullPatchIntoNewCommit() error {
-	// Fork: refuses when the source is not in the list; see fork_patch_source.go.
-	commitIndex, err := self.patchSourceCommitIndex()
+	target, err := self.patchSourceTarget()
 	if err != nil {
 		return err
 	}
 	self.c.Helpers().Commits.OpenCommitMessagePanel(
 		&helpers.OpenCommitMessagePanelOpts{
 			// Fork: CommitIndex is inert; Up recalls the worktree's cancelled drafts
-			// (see OpenCommitMessagePanelOpts.CommitIndex). The value is kept so the
-			// call site matches upstream.
-			CommitIndex:      commitIndex - 1,
+			// (see OpenCommitMessagePanelOpts.CommitIndex).
+			CommitIndex:      context.NoCommitIndex,
 			InitialMessage:   "",
 			SummaryTitle:     self.c.Tr.CommitSummaryTitle,
 			DescriptionTitle: self.c.Tr.CommitDescriptionTitle,
@@ -222,13 +227,15 @@ func (self *CustomPatchOptionsMenuAction) handlePullPatchIntoNewCommit() error {
 			OnConfirm: func(summary string, description string) error {
 				// Fork: see TakeCommitMessageSubmitReporter.
 				reportSuccess := self.c.Helpers().Commits.TakeCommitMessageSubmitReporter()
-				commits := self.c.Model().Commits
 				// Fork: OpenCommitMessagePanel's onConfirm already closed the panel; a second pop would remove the focused main view.
 				return self.c.WithWaitingStatus(self.c.Tr.RebasingStatus, func(gocui.Task) error {
 					self.c.LogAction(self.c.Tr.Actions.MovePatchIntoNewCommit)
 					// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
 					return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-						return self.c.Git().Patch.PullPatchIntoNewCommit(commits, commitIndex, summary, description)
+						if err := target.verify(); err != nil {
+							return err
+						}
+						return self.c.Git().Patch.PullPatchIntoNewCommit(target.targets.Commits, 0, summary, description)
 					}, func(err error) error {
 						if err := self.c.Helpers().MergeAndRebase.CheckMergeOrRebase(err); err != nil {
 							return err
@@ -247,17 +254,20 @@ func (self *CustomPatchOptionsMenuAction) handlePullPatchIntoNewCommit() error {
 }
 
 func (self *CustomPatchOptionsMenuAction) handlePullPatchIntoNewCommitBefore() error {
-	// Fork: refuses when the source is not in the list; see fork_patch_source.go.
-	commitIndex, err := self.patchSourceCommitIndex()
+	target, err := self.patchSourceTarget()
 	if err != nil {
 		return err
+	}
+	// Fork: the commit before the source is edited, so a root source has nothing before it. It is
+	// refused here, before the message is asked for.
+	if target.targets.Commits[0].IsFirstCommit() {
+		return errors.New(self.c.Tr.MovePatchIntoNewCommitBeforeRoot)
 	}
 	self.c.Helpers().Commits.OpenCommitMessagePanel(
 		&helpers.OpenCommitMessagePanelOpts{
 			// Fork: CommitIndex is inert; Up recalls the worktree's cancelled drafts
-			// (see OpenCommitMessagePanelOpts.CommitIndex). The value is kept so the
-			// call site matches upstream.
-			CommitIndex:      commitIndex - 1,
+			// (see OpenCommitMessagePanelOpts.CommitIndex).
+			CommitIndex:      context.NoCommitIndex,
 			InitialMessage:   "",
 			SummaryTitle:     self.c.Tr.CommitSummaryTitle,
 			DescriptionTitle: self.c.Tr.CommitDescriptionTitle,
@@ -267,13 +277,15 @@ func (self *CustomPatchOptionsMenuAction) handlePullPatchIntoNewCommitBefore() e
 			OnConfirm: func(summary string, description string) error {
 				// Fork: see TakeCommitMessageSubmitReporter.
 				reportSuccess := self.c.Helpers().Commits.TakeCommitMessageSubmitReporter()
-				commits := self.c.Model().Commits
 				// Fork: OpenCommitMessagePanel's onConfirm already closed the panel; a second pop would remove the focused main view.
 				return self.c.WithWaitingStatus(self.c.Tr.RebasingStatus, func(gocui.Task) error {
 					self.c.LogAction(self.c.Tr.Actions.MovePatchIntoNewCommit)
 					// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
 					return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-						return self.c.Git().Patch.PullPatchIntoNewCommitBefore(commits, commitIndex, summary, description)
+						if err := target.verify(); err != nil {
+							return err
+						}
+						return self.c.Git().Patch.PullPatchIntoNewCommitBefore(target.targets.Commits, 0, summary, description)
 					}, func(err error) error {
 						if err := self.c.Helpers().MergeAndRebase.CheckMergeOrRebase(err); err != nil {
 							return err

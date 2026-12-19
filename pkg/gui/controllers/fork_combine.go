@@ -246,7 +246,7 @@ func (flow *forkCombineFlow) apply(plan git_commands.CapturedCombinePlan, messag
 // planError translates the refusal that names the selected commits not in the checked-out
 // history. Other errors are returned as they are.
 func (flow *forkCombineFlow) planError(err error) error {
-	var notInHead *git_commands.CombineCommitsNotInHeadError
+	var notInHead *git_commands.CommitsNotInHeadError
 	if !errors.As(err, &notInHead) {
 		return err
 	}
@@ -254,7 +254,7 @@ func (flow *forkCombineFlow) planError(err error) error {
 	for i, oid := range notInHead.OIDs {
 		shortOIDs[i] = utils.ShortHash(oid)
 	}
-	return fmt.Errorf(flow.c.Tr.CombineCommitsNotInHead, strings.Join(shortOIDs, ", "))
+	return fmt.Errorf(flow.c.Tr.CommitsNotInHead, strings.Join(shortOIDs, ", "))
 }
 
 func (flow *forkCombineFlow) runTerminal(cmd *oscommands.CmdObj, cleanup func()) error {

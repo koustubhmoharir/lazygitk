@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
@@ -21,14 +22,13 @@ import (
 // quickStartInteractiveRebase is the g i handler. It replaces upstream's direct start from
 // the base commit of the branch, or from the selected commit, with the menu.
 func (self *LocalCommitsController) quickStartInteractiveRebase() error {
-	commits := self.c.Model().Commits
-	selectedCommits, startIdx, endIdx := self.context().GetSelectedItems()
+	selectedCommits, startIdx, _ := self.context().GetSelectedItems()
 
 	branchItem, err := self.branchInteractiveRebaseItem()
 	if err != nil {
 		return err
 	}
-	selectedItem, err := self.selectedInteractiveRebaseItem(commits, selectedCommits, startIdx, endIdx)
+	selectedItem, err := self.selectedInteractiveRebaseItem(selectedCommits, startIdx)
 	if err != nil {
 		return err
 	}
@@ -39,8 +39,9 @@ func (self *LocalCommitsController) quickStartInteractiveRebase() error {
 	})
 }
 
-// branchInteractiveRebaseItem starts from the base commit of the branch, as upstream's quick
-// start did. If there is no base, the item is disabled with the reason.
+// branchInteractiveRebaseItem starts from the base commit of the checked-out branch, as upstream's
+// quick start did. The commits and the base come from Git. If the branch has no base to start
+// from, the item is disabled with the reason.
 func (self *LocalCommitsController) branchInteractiveRebaseItem() (*types.MenuItem, error) {
 	item := &types.MenuItem{
 		CommandID: "commit.rebase-interactive.branch",
@@ -49,27 +50,41 @@ func (self *LocalCommitsController) branchInteractiveRebaseItem() (*types.MenuIt
 		Keys:      menuKey('b'),
 	}
 
-	base, err := self.findCommitForQuickStartInteractiveRebase()
+	base, err := self.captureBranchBase()
 	if err != nil {
 		item.DisabledReason = &types.DisabledReason{Text: err.Error(), ShowErrorInPanel: true}
 		return item, nil
 	}
 
-	count, err := self.c.Git().Commit.CountCommitsAbove(base.Hash())
+	count, err := self.c.Git().Commit.CountCommitsAbove(base.targets.Commits[0].Hash())
 	if err != nil {
 		return nil, err
 	}
 	item.Label = self.interactiveRebaseItemLabel(self.c.Tr.InteractiveRebaseBranchItem, count)
 	item.OnPress = func() error {
-		return self.startInteractiveRebaseWithEdit([]*models.Commit{base})
+		return self.startInteractiveRebaseWithEdit(base)
 	}
 	return item, nil
 }
 
+// captureBranchBase captures the base that the quick start rebases the checked-out branch from,
+// as a target of its own. Git finds it; a branch with no base has the reason as its error.
+func (self *LocalCommitsController) captureBranchBase() (*historyTarget, error) {
+	_, base, err := self.c.Git().Rebase.CurrentBranchCommits(self.c.Model().MainBranches)
+	if errors.Is(err, git_commands.ErrNoOwnCommits) {
+		return nil, errors.New(self.c.Tr.CannotQuickStartInteractiveRebase)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return captureHistoryTarget(self.c, base)
+}
+
 // selectedInteractiveRebaseItem starts the rebase from the selected commits, as edit does
-// outside a rebase. It uses the cursor or a range, so an explicit set disables it.
+// outside a rebase. It uses the cursor or a range, so an explicit set disables it. The targets
+// are captured when the menu opens; a refusal from Git is the item's disabled reason.
 func (self *LocalCommitsController) selectedInteractiveRebaseItem(
-	commits []*models.Commit, selectedCommits []*models.Commit, startIdx int, endIdx int,
+	selectedCommits []*models.Commit, startIdx int,
 ) (*types.MenuItem, error) {
 	item := &types.MenuItem{
 		CommandID: "commit.rebase-interactive.selected",
@@ -83,19 +98,26 @@ func (self *LocalCommitsController) selectedInteractiveRebaseItem(
 		item.DisabledReason = &types.DisabledReason{Text: self.c.Tr.ClearCommitSelectionFirst}
 		return item, nil
 	}
-	if len(selectedCommits) == 0 || endIdx < 0 || endIdx >= len(commits) {
+	if len(selectedCommits) == 0 {
 		item.DisabledReason = &types.DisabledReason{Text: self.c.Tr.NoItemSelected}
 		return item, nil
 	}
 
-	// The rebase starts at the oldest selected commit, which is the last of the range.
-	count, err := self.c.Git().Commit.CountCommitsAbove(commits[endIdx].Hash())
+	target, err := captureHistoryTarget(self.c, commitHashes(selectedCommits)...)
+	if err != nil {
+		item.DisabledReason = &types.DisabledReason{Text: err.Error(), ShowErrorInPanel: true}
+		return item, nil
+	}
+
+	// The rebase starts at the oldest selected commit, which is the last of the targets.
+	oldest := target.targets.Commits[target.targets.Count-1]
+	count, err := self.c.Git().Commit.CountCommitsAbove(oldest.Hash())
 	if err != nil {
 		return nil, err
 	}
 	item.Label = self.interactiveRebaseItemLabel(self.c.Tr.InteractiveRebaseSelectedItem, count)
 	item.OnPress = func() error {
-		return self.startEditRebase(commits, selectedCommits, startIdx, endIdx)
+		return self.startEditRebase(target)
 	}
 	return item, nil
 }
@@ -109,21 +131,23 @@ func (self *LocalCommitsController) interactiveRebaseItemLabel(label string, cou
 	return fmt.Sprintf(self.c.Tr.InteractiveRebaseItemWithCount, label, countText)
 }
 
-// startEditRebase is the part of edit that starts a rebase outside one, on the commits and
-// selection captured when the menu opened. A non-merge commit is edited with a rebase that
-// changes the actions of the selection; a merge commit starts the rebase at that commit
-// instead, because it cannot be set to edit.
-func (self *LocalCommitsController) startEditRebase(
-	commits []*models.Commit, selectedCommits []*models.Commit, startIdx int, endIdx int,
-) error {
-	if !commits[endIdx].IsMerge() {
+// startEditRebase is the part of edit that starts a rebase outside one, on the targets captured
+// when the menu opened. A non-merge commit is edited with a rebase that changes the actions of
+// the selection; a merge commit starts the rebase at that commit instead, because it cannot be
+// set to edit.
+func (self *LocalCommitsController) startEditRebase(target *historyTarget) error {
+	oldest := target.targets.Commits[target.targets.Count-1]
+	if !oldest.IsMerge() {
 		return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
 			Message:              self.c.Tr.RebasingStatus,
 			HideWorkingTreeState: true,
 		}, func(gocui.Task) error {
 			// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
 			return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
-				return rebase.InteractiveRebase(commits, startIdx, endIdx, todo.Edit, "")
+				if err := target.verify(); err != nil {
+					return err
+				}
+				return rebase.InteractiveRebase(target.targets.Commits, 0, target.targets.Count-1, todo.Edit, "")
 			}, func(err error) error {
 				return self.c.Helpers().MergeAndRebase.CheckMergeOrRebaseWithRefreshOptions(
 					err, types.RefreshOptions{BatchUIUpdates: true})
@@ -131,7 +155,7 @@ func (self *LocalCommitsController) startEditRebase(
 		})
 	}
 
-	return self.startInteractiveRebaseWithEdit(selectedCommits)
+	return self.startInteractiveRebaseWithEdit(target)
 }
 
 // startInteractiveRebaseFirstReason disables edit, move up and move down outside a rebase.

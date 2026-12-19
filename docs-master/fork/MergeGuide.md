@@ -165,9 +165,9 @@ re-apply it if upstream changes that code.
   only by the full listing.
 
 - `git_commands/captured_combine_plan.go`: a selection that is not in HEAD's
-  history fails with `CombineCommitsNotInHeadError`, which lists the commits.
+  history fails with `CommitsNotInHeadError`, which lists the commits.
   The combine flow (`controllers/fork_combine.go`, `planError`) turns it into
-  the translated `CombineCommitsNotInHead`. Keep that mapping if the error
+  the translated `CommitsNotInHead`. Keep that mapping if the error
   changes.
 - `git_commands/rebase.go` (replacement): `PrepareInteractiveRebaseCommand`
   returns an error, checks for a clean start, passes `--no-autostash`, can set
@@ -519,6 +519,21 @@ re-apply it if upstream changes that code.
   from `SelectedCommitHashes`, through `forkSelectionHashes` in
   `controllers/fork_commit_multi_select.go`; `GetSelectedItems` still lists only
   the loaded commits.
+- History rewrites never read rows (replacement). Upstream indexes
+  `Model().Commits`, takes the next row as the parent (`getBaseHashOrRoot`) and
+  the first as HEAD (`models.IsHeadCommit`), which is wrong when the list shows
+  every branch or a filter. `controllers/fork_history_target.go`
+  (`captureHistoryTarget`) resolves the selected hashes with
+  `git_commands/fork_history_targets.go` (`ResolveHistoryTargets`), which returns
+  a short list, the targets and then their base, so the upstream functions that
+  use `commits[idx+1]` are right without changes; `verify` runs just before each
+  write. Callers: drop, amend, reword (`fork_reword_target.go`), author edits, the
+  `g i` menu, `custom_patch_options_menu_action.go` (`fork_patch_source.go`),
+  `commits_files_controller.go` `discard` and `commit_diff_actions.go`. In
+  `rebase.go`, `GenericAmend` compares with HEAD's hash and
+  `DiscardOldFileChanges` asks `IsFirstCommit`; in `patch.go`,
+  `PullPatchIntoNewCommitBefore` resolves the parent itself. Give a new upstream
+  caller of these functions a captured target, never a row index.
 - Focus stays where an action starts. Upstream pushes another pane's context
   after a success; the fork removes that push in `remotes_controller.go`
   (`fetchAndCheckoutReviewed`) and in `custom_patch_options_menu_action.go` (both

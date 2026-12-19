@@ -147,7 +147,7 @@ func TestRebaseDiscardOldFileChanges(t *testing.T) {
 			testName:               "checks out file if it already existed",
 			gitConfigMockResponses: nil,
 			commitOpts: []models.NewCommitOpts{
-				{Name: "commit", Hash: "123456"},
+				{Name: "commit", Hash: "123456", Parents: []string{"abcdef"}},
 				{Name: "commit2", Hash: "abcdef"},
 			},
 			commitIndex: 0,

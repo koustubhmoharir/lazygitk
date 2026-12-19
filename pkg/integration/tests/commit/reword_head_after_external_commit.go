@@ -32,7 +32,7 @@ var RewordHeadAfterExternalCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().CommitMessagePanel().Confirm()
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Contains("The branch changed since the reword started").Contains("Nothing was changed")).
+			Content(Contains("The checked-out branch changed since this started").Contains("Nothing was changed")).
 			Confirm()
 
 		t.Views().Commits().

@@ -188,7 +188,7 @@ type ForkTranslationSet struct {
 	CommitSetCountNotShown                string
 	CommitSetMissingNotice                string
 	CommitSetRewrittenNotice              string
-	CombineCommitsNotInHead               string
+	CommitsNotInHead                      string
 	CommitScopeNoRef                      string
 	CommitScopeSelectBranch               string
 	ShowingBranchWithUpstream             string
@@ -394,10 +394,9 @@ type ForkTranslationSet struct {
 	RewordFailedRebaseStopped             string
 	RewordFailedRebaseStoppedNoKey        string
 	RewordFailedMessageKept               string
-	RewordTargetChanged                   string
-	RewordRepositoryChanged               string
-	RewordListStale                       string
-	PatchSourceNotInCommits               string
+	HistoryTargetChanged                  string
+	HistoryRepositoryChanged              string
+	MovePatchIntoNewCommitBeforeRoot      string
 	FindingCommitStatus                   string
 	LoadingCommitsStatus                  string
 	CommandPaletteFocusedSectionTitle     string
@@ -738,7 +737,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CommitSetCountNotShown:                "%d selected, %d not shown",
 		CommitSetMissingNotice:                "These selected commits no longer exist, so they were removed from the selection: %s",
 		CommitSetRewrittenNotice:              "No branch, tag or HEAD reaches these selected commits any more, as if they were rewritten outside the selection. They stay selected: %s",
-		CombineCommitsNotInHead:               "Cannot combine commits that are not in the checked-out branch's history: %s",
+		CommitsNotInHead:                      "Not in the checked-out branch's history, so this can't change them: %s",
 		CommitScopeNoRef:                      "No branch or tag points at this commit.",
 		CommitScopeSelectBranch:               "Select a local branch to show it with its upstream.",
 		ShowingBranchWithUpstream:             "Showing %s and %s",
@@ -944,10 +943,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RewordFailedRebaseStopped:             "The rebase is still stopped. Press {{.key}} to abort or continue it before you try again.",
 		RewordFailedRebaseStoppedNoKey:        "The rebase is still stopped. Abort or continue it before you try again.",
 		RewordFailedMessageKept:               "Your message is saved. Press Up in the message box to get it back.",
-		RewordTargetChanged:                   "The branch changed since the reword started. Nothing was changed; your message is kept as a draft. Start the reword again.",
-		RewordRepositoryChanged:               "The repository changed since the reword started. Nothing was changed; your message is kept as a draft. Start the reword again.",
-		RewordListStale:                       "The commit list was out of date and has been refreshed. Select the commit and start the reword again.",
-		PatchSourceNotInCommits:               "The commit this patch was built from is not in the Commits list. Clear the filter, or reset the patch.",
+		HistoryTargetChanged:                  "The checked-out branch changed since this started. Nothing was changed. Start it again.",
+		HistoryRepositoryChanged:              "The repository changed since this started. Nothing was changed. Start it again.",
+		MovePatchIntoNewCommitBeforeRoot:      "Cannot move the patch into a commit before the first commit of the history.",
 		CommandPaletteFocusedSectionTitle:     "%s and global",
 		CommandPaletteAvailableIn:             "Available in %s",
 		FindingCommitStatus:                   "Finding commit",

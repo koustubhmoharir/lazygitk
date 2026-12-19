@@ -125,7 +125,7 @@ func rewordFailureFixture(t *testing.T) (*LocalCommitsController, *rewordFailure
 func TestRewordOlderCommitFailureRefreshesRepositoryState(t *testing.T) {
 	controller, ui, root := rewordFailureFixture(t)
 
-	target, err := controller.captureRewordTarget(ui.model.Commits[1], 1)
+	target, err := controller.captureRewordTarget(ui.model.Commits[1])
 	if err != nil {
 		t.Fatal(err)
 	}

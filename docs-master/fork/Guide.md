@@ -787,6 +787,12 @@ author, date and message, and its changes to the file. It follows the cursor.
 
 ### History editing
 
+- Drop, amend, reword, author edits, `g i`, custom patch moves and removals, and
+  discarding a file from a commit act on the selected commits as Git has them,
+  whatever the list shows: other branches' commits around them and a filter make
+  no difference. A commit that is not in the checked-out branch's history is
+  refused with the reason, before anything is asked. If the branch changes while
+  a question or a message box is open, nothing is written and you start again.
 - `g c` combines the selected commits into one commit at the position of the
   oldest selected one (by ancestry). It refuses commits that are not in the
   checked-out branch's history, and names them. Commits in between that are

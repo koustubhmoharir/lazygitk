@@ -93,9 +93,17 @@ func (self *RebaseCommands) AddCommitCoAuthor(commits []*models.Commit, start, e
 }
 
 func (self *RebaseCommands) GenericAmend(commits []*models.Commit, start, end int, f func(commit *models.Commit) error) error {
-	if start == end && models.IsHeadCommit(commits, start) {
-		// we've selected the top commit so no rebase is required
-		return f(commits[start])
+	// Fork: the top commit is HEAD, which needs no rebase. Upstream asked models.IsHeadCommit,
+	// which reads the first row as HEAD; Git says which commit HEAD is.
+	if start == end {
+		headHash, err := self.getHashOfLastCommitMade()
+		if err != nil {
+			return err
+		}
+		if commits[start].Hash() == headHash {
+			// we've selected the top commit so no rebase is required
+			return f(commits[start])
+		}
 	}
 
 	err := self.BeginInteractiveRebaseForCommitRange(commits, start, end, false)
@@ -593,7 +601,8 @@ func (self *RebaseCommands) DiscardOldFileChanges(commits []*models.Commit, comm
 
 	for _, filePath := range filePaths {
 		doesFileExistInPreviousCommit := false
-		if commitIndex < len(commits)-1 {
+		// Fork: the commit has a parent unless it is the first one; the rows no longer say so.
+		if !commits[commitIndex].IsFirstCommit() {
 			// check if file exists in previous commit (this command returns an empty string if the file doesn't exist)
 			cmdArgs := NewGitCmd("ls-tree").Arg("--name-only", "HEAD^", "--", filePath).ToArgv()
 			output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()

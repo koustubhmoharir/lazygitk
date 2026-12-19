@@ -356,12 +356,18 @@ func (self *CommitFilesController) discard(selectedNodes []*filetree.CommitFileN
 		self.c.Tr.DiscardFileChangesPromptResetPatch,
 		self.c.Tr.DiscardFileChangesPrompt)
 
+	// Fork: the commit is the one whose files this pane shows, and its targets are captured when the
+	// command starts; see fork_history_target.go.
+	_, to := self.context().GetFromAndToForDiff()
+	target, err := captureHistoryTarget(self.c, to)
+	if err != nil {
+		return err
+	}
+
 	self.c.Confirm(types.ConfirmOpts{
 		Title:  self.c.Tr.DiscardFileChangesTitle,
 		Prompt: prompt,
 		HandleConfirm: func() error {
-			commits := self.c.Model().Commits
-			selectedLineIdx := self.c.Contexts().LocalCommits.GetSelectedLineIdx()
 			return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
 				Message:              self.c.Tr.RebasingStatus,
 				HideWorkingTreeState: true,
@@ -380,7 +386,10 @@ func (self *CommitFilesController) discard(selectedNodes []*filetree.CommitFileN
 				// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
 				// The patch is reset in finish, after the start, so that a refusal keeps it.
 				return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-					return self.c.Git().Rebase.DiscardOldFileChanges(commits, selectedLineIdx, filePaths)
+					if err := target.verify(); err != nil {
+						return err
+					}
+					return self.c.Git().Rebase.DiscardOldFileChanges(target.targets.Commits, 0, filePaths)
 				}, func(err error) error {
 					// Reset the current patch if there is one.
 					if self.c.Git().Patch.PatchBuilder.Active() {

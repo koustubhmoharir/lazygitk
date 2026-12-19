@@ -4,29 +4,34 @@ import (
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/stretchr/testify/assert"
 )
 
-const patchSourceRefusal = "The commit this patch was built from is not in the Commits list. Clear the filter, or reset the patch."
+// patchSourceRefusal is the refusal for a source that is not in the checked-out branch's history.
+func patchSourceRefusal(oid string) string {
+	return "Not in the checked-out branch's history, so this can't change them: " + utils.ShortHash(oid)
+}
 
-// patchSourceFixture returns the patch menu action for a patch built from ids[1], a
-// commit that is not in the Commits list, and for one built from ids[0], which is.
-func patchSourceFixture(t *testing.T, sourceInList bool) (*CustomPatchOptionsMenuAction, *selectedRebaseFlowUI, []string) {
+// patchSourceFixture returns the patch menu action for a patch built from ids[1], which is HEAD,
+// or from ids[2], a commit on another branch that HEAD does not reach. The Commits list is not
+// consulted, so it does not matter what it holds.
+func patchSourceFixture(t *testing.T, sourceInHistory bool) (*CustomPatchOptionsMenuAction, *selectedRebaseFlowUI, []string) {
 	t.Helper()
 	basic, ui, _, ids := selectedRebaseFlowFixture(t)
-	ui.model.Commits = []*models.Commit{historicalTestCommit(ids[2]), historicalTestCommit(ids[0])}
-	source := ids[1]
-	if sourceInList {
-		source = ids[0]
+	ui.model.Commits = []*models.Commit{historicalTestCommit(ids[1]), historicalTestCommit(ids[0])}
+	source := ids[2]
+	if sourceInHistory {
+		source = ids[1]
 	}
 	ui.git.Patch.PatchBuilder.To = source
 	ui.git.Patch.PatchBuilder.CanRebase = true
 	return &CustomPatchOptionsMenuAction{c: basic.c}, ui, ids
 }
 
-// Each source-editing action refuses, before it queues any work, when the patch's source
-// commit is not in the Commits list. The index is -1 there, and the backend would panic.
-func TestPatchSourceEditingRefusesMissingSource(t *testing.T) {
+// Each source-editing action refuses, before it queues any work, when Git says the patch's
+// source is not in the checked-out branch's history, so the rebase it would make cannot reach it.
+func TestPatchSourceEditingRefusesSourceOutsideHistory(t *testing.T) {
 	actions := map[string]func(*CustomPatchOptionsMenuAction) error{
 		"remove from source": (*CustomPatchOptionsMenuAction).handleDeletePatchFromCommit,
 		"move to index":      (*CustomPatchOptionsMenuAction).handleMovePatchIntoWorkingTree,
@@ -36,21 +41,21 @@ func TestPatchSourceEditingRefusesMissingSource(t *testing.T) {
 	}
 	for name, action := range actions {
 		t.Run(name, func(t *testing.T) {
-			controller, ui, _ := patchSourceFixture(t, false)
+			controller, ui, ids := patchSourceFixture(t, false)
 			err := action(controller)
 			if assert.Error(t, err) {
-				assert.Equal(t, patchSourceRefusal, err.Error())
+				assert.Equal(t, patchSourceRefusal(ids[2]), err.Error())
 			}
 			assert.Empty(t, ui.workers, "no rebase may be started")
 		})
 	}
 }
 
-func TestPatchSourceDisabledReasonOnlyWhenSourceIsMissing(t *testing.T) {
-	controller, _, _ := patchSourceFixture(t, false)
+func TestPatchSourceDisabledReasonOnlyWhenSourceIsOutsideHistory(t *testing.T) {
+	controller, _, ids := patchSourceFixture(t, false)
 	reason := controller.patchSourceDisabledReason()
 	if assert.NotNil(t, reason) {
-		assert.Equal(t, patchSourceRefusal, reason.Text)
+		assert.Equal(t, patchSourceRefusal(ids[2]), reason.Text)
 	}
 
 	controller, _, _ = patchSourceFixture(t, true)

@@ -204,7 +204,7 @@ func TestCapturedCombineRefusalNamesCommitsNotInHead(t *testing.T) {
 
 	// base is on HEAD, and right and right two are on one line from base but not on HEAD.
 	_, err := commands.PrepareCombinePlan([]string{base, right, rightTwo})
-	var notInHead *CombineCommitsNotInHeadError
+	var notInHead *CommitsNotInHeadError
 	if assert.ErrorAs(t, err, &notInHead) {
 		assert.Equal(t, []string{right, rightTwo}, notInHead.OIDs)
 	}

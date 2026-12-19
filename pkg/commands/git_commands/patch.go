@@ -201,6 +201,9 @@ func (self *PatchCommands) DeletePatchesFromCommit(commits []*models.Commit, com
 	return self.rebase.ContinueRebase()
 }
 
+// MovePatchToSelectedCommit moves the custom patch from the source to the destination. Both are
+// in commits, which the caller resolved from Git with ResolveHistoryTargets, so the list is in
+// Git's order: a smaller index is the newer commit.
 func (self *PatchCommands) MovePatchToSelectedCommit(commits []*models.Commit, sourceCommitIdx int, destinationCommitIdx int) error {
 	// Fork: both indexes are checked first. A source of -1 (see requireCommitIndex) must
 	// not reach the forward branch, which would apply the patch to the destination.
@@ -403,11 +406,21 @@ func (self *PatchCommands) PullPatchIntoNewCommitBefore(
 	commitSummary string,
 	commitDescription string,
 ) error {
-	// Fork: checked before commitIdx+1, which would otherwise turn -1 into a valid index 0.
+	// Fork: the patch goes into the commit before, so that commit is edited. Its rebase base is
+	// its own parent, which the list does not hold, so the parent's targets are resolved from
+	// Git here. A root commit has no parent to put the patch into.
 	if err := requireCommitIndex(commits, commitIdx); err != nil {
 		return err
 	}
-	if err := self.rebase.BeginInteractiveRebaseForCommit(commits, commitIdx+1, true); err != nil {
+	source := commits[commitIdx]
+	if source.IsFirstCommit() {
+		return errors.New("cannot move a patch into a new commit before the first commit of the history")
+	}
+	parent, err := self.rebase.ResolveHistoryTargets([]string{source.Parents()[0]})
+	if err != nil {
+		return err
+	}
+	if err := self.rebase.BeginInteractiveRebaseForCommit(parent.Commits, 0, true); err != nil {
 		return err
 	}
 

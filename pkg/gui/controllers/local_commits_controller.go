@@ -921,14 +921,14 @@ func (self *LocalCommitsController) setFixupMessage(commit *models.Commit) error
 
 func (self *LocalCommitsController) reword(commit *models.Commit) error {
 	commitIdx := self.context().GetSelectedLineIdx()
-	if self.c.Git().Config.NeedsGpgSubprocessForCommit() && !self.isHeadCommit(commitIdx) {
+	if self.c.Git().Config.NeedsGpgSubprocessForCommit() && !self.isHeadCommit(commit) {
 		return errors.New(self.c.Tr.DisabledForGPG)
 	}
 	// Fork: the target is captured here, and both submit paths act only on it.
 	// captureRewordTarget replaces upstream's handleReword and
 	// switchFromCommitMessagePanelToEditor, which read the live commits and selection
 	// when the message was submitted. See fork_reword_target.go.
-	target, err := self.captureRewordTarget(commit, commitIdx)
+	target, err := self.captureRewordTarget(commit)
 	if err != nil {
 		return err
 	}
@@ -956,20 +956,24 @@ func (self *LocalCommitsController) reword(commit *models.Commit) error {
 	return nil
 }
 
-func (self *LocalCommitsController) doRewordEditor() error {
+func (self *LocalCommitsController) doRewordEditor(target *historyTarget) error {
 	self.c.LogAction(self.c.Tr.Actions.RewordCommit)
 
-	if self.isSelectedHeadCommit() {
+	if target.targets.TargetsHead() {
+		if err := target.verify(); err != nil {
+			return target.refuse(err)
+		}
 		return self.c.RunSubprocessAndRefresh(self.c.Git().Commit.RewordLastCommitInEditorCmdObj())
 	}
 
 	// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
-	commits := self.c.Model().Commits
-	commitIdx := self.context().GetSelectedLineIdx()
 	var subProcess *oscommands.CmdObj
 	return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
+		if err := target.verify(); err != nil {
+			return err
+		}
 		var err error
-		subProcess, err = rebase.RewordCommitInEditor(commits, commitIdx)
+		subProcess, err = rebase.RewordCommitInEditor(target.targets.Commits, 0)
 		return err
 	}, func(err error) error {
 		if err != nil || subProcess == nil {
@@ -982,11 +986,16 @@ func (self *LocalCommitsController) doRewordEditor() error {
 }
 
 func (self *LocalCommitsController) rewordEditor(commit *models.Commit) error {
+	// Fork: the target is captured when the command starts, before the warning; see fork_history_target.go.
+	target, err := captureHistoryTarget(self.c, commit.Hash())
+	if err != nil {
+		return err
+	}
 	return self.c.ConfirmIf(!self.c.UserConfig().Gui.SkipRewordInEditorWarning,
 		types.ConfirmOpts{
 			Title:         self.c.Tr.RewordInEditorTitle,
 			Prompt:        self.c.Tr.RewordInEditorPrompt,
-			HandleConfirm: self.doRewordEditor,
+			HandleConfirm: func() error { return self.doRewordEditor(target) },
 		})
 }
 
@@ -1027,13 +1036,17 @@ func (self *LocalCommitsController) drop(selectedCommits []*models.Commit, start
 		return self.updateTodos(todo.Drop, selectedCommits)
 	}
 
-	isMerge := selectedCommits[0].IsMerge()
+	// Fork: the targets are resolved from Git when the command starts; see fork_history_target.go.
+	target, err := captureHistoryTarget(self.c, commitHashes(selectedCommits)...)
+	if err != nil {
+		return err
+	}
+	isMerge := target.targets.Commits[0].IsMerge()
 
 	self.c.Confirm(types.ConfirmOpts{
 		Title:  self.c.Tr.DropCommitTitle,
 		Prompt: lo.Ternary(isMerge, self.c.Tr.DropMergeCommitPrompt, self.c.Tr.DropCommitPrompt),
 		HandleConfirm: func() error {
-			commits := self.c.Model().Commits
 			if !isMerge {
 				self.selectRebaseResultCommit(startIdx)
 			}
@@ -1043,9 +1056,9 @@ func (self *LocalCommitsController) drop(selectedCommits []*models.Commit, start
 			}, func(gocui.Task) error {
 				self.c.LogAction(self.c.Tr.Actions.DropCommit)
 				if isMerge {
-					return self.dropMergeCommit(commits, startIdx)
+					return self.dropMergeCommit(target)
 				}
-				return self.interactiveRebase(commits, todo.Drop, startIdx, endIdx)
+				return self.dropTargets(target)
 			})
 		},
 	})
@@ -1053,10 +1066,25 @@ func (self *LocalCommitsController) drop(selectedCommits []*models.Commit, start
 	return nil
 }
 
-func (self *LocalCommitsController) dropMergeCommit(commits []*models.Commit, commitIdx int) error {
-	// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
+// dropTargets drops the captured targets with one rebase. Fork: the rebase is the write, so the
+// target is verified on the worker just before it.
+func (self *LocalCommitsController) dropTargets(target *historyTarget) error {
 	return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
-		return rebase.DropMergeCommit(commits, commitIdx)
+		if err := target.verify(); err != nil {
+			return err
+		}
+		return rebase.InteractiveRebase(target.targets.Commits, 0, target.targets.Count-1, todo.Drop, "")
+	}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
+}
+
+// dropMergeCommit drops the captured merge commit, which is the first target. Fork: the start is
+// reviewed for ignored files; see fork_rebase_ignored_review.go.
+func (self *LocalCommitsController) dropMergeCommit(target *historyTarget) error {
+	return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
+		if err := target.verify(); err != nil {
+			return err
+		}
+		return rebase.DropMergeCommit(target.targets.Commits, 0)
 	}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
 }
 
@@ -1066,9 +1094,10 @@ func (self *LocalCommitsController) edit(selectedCommits []*models.Commit, start
 	return self.updateTodos(todo.Edit, selectedCommits)
 }
 
-func (self *LocalCommitsController) startInteractiveRebaseWithEdit(
-	commitsToEdit []*models.Commit,
-) error {
+// startInteractiveRebaseWithEdit starts the rebase that pauses at the captured targets, the oldest
+// last. Fork: see fork_interactive_rebase_menu.go, which captures them.
+func (self *LocalCommitsController) startInteractiveRebaseWithEdit(target *historyTarget) error {
+	commitsToEdit := target.targets.Commits[:target.targets.Count]
 	return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
 		Message:              self.c.Tr.RebasingStatus,
 		HideWorkingTreeState: true,
@@ -1076,6 +1105,9 @@ func (self *LocalCommitsController) startInteractiveRebaseWithEdit(
 		self.c.LogAction(self.c.Tr.Actions.EditCommit)
 		// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
 		return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
+			if err := target.verify(); err != nil {
+				return err
+			}
 			return rebase.EditRebase(commitsToEdit[len(commitsToEdit)-1].Hash())
 		}, func(err error) error {
 			return self.c.Helpers().MergeAndRebase.CheckMergeOrRebaseWithRefreshOptions(
@@ -1095,18 +1127,6 @@ func (self *LocalCommitsController) startInteractiveRebaseWithEdit(
 				}})
 		})
 	})
-}
-
-func (self *LocalCommitsController) findCommitForQuickStartInteractiveRebase() (*models.Commit, error) {
-	commit, index, ok := lo.FindIndexOf(self.c.Model().Commits, func(c *models.Commit) bool {
-		return c.IsMerge() || c.Status == models.StatusMerged
-	})
-
-	if !ok || index == 0 {
-		return nil, errors.New(self.c.Tr.CannotQuickStartInteractiveRebase)
-	}
-
-	return commit, nil
 }
 
 func (self *LocalCommitsController) pick(selectedCommits []*models.Commit) error {
@@ -1258,11 +1278,19 @@ func (self *LocalCommitsController) move(
 }
 
 func (self *LocalCommitsController) amendTo(commit *models.Commit) error {
+	// Fork: the target is captured when the command starts; see fork_history_target.go.
+	target, err := captureHistoryTarget(self.c, commit.Hash())
+	if err != nil {
+		return err
+	}
 	var handleCommit func() error
 
-	if self.isSelectedHeadCommit() {
+	if target.targets.TargetsHead() {
 		handleCommit = func() error {
 			return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(func() error {
+				if err := target.verify(); err != nil {
+					return target.refuse(err)
+				}
 				if err := self.c.Helpers().AmendHelper.AmendHead(); err != nil {
 					return err
 				}
@@ -1271,8 +1299,6 @@ func (self *LocalCommitsController) amendTo(commit *models.Commit) error {
 			})
 		}
 	} else {
-		commits := self.c.Model().Commits
-		selectedIdx := self.context().GetView().SelectedLineIdx()
 		handleCommit = func() error {
 			return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(func() error {
 				return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
@@ -1282,7 +1308,10 @@ func (self *LocalCommitsController) amendTo(commit *models.Commit) error {
 					self.c.LogAction(self.c.Tr.Actions.AmendCommit)
 					// Fork: AmendTo reviews ignored files before it creates the fixup; see fork_rebase_ignored_review.go.
 					return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
-						return rebase.AmendTo(commits, selectedIdx)
+						if err := target.verify(); err != nil {
+							return err
+						}
+						return rebase.AmendTo(target.targets.Commits, 0)
 					}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
 				})
 			})
@@ -1297,24 +1326,23 @@ func (self *LocalCommitsController) amendTo(commit *models.Commit) error {
 		})
 }
 
+// canAmendRange takes the selected commits, the slice of the list that the range covers.
 func (self *LocalCommitsController) canAmendRange(commits []*models.Commit, start, end int) *types.DisabledReason {
-	if (start != end || !self.isHeadCommit(start)) && self.isRebasing() {
+	if (start != end || !self.isHeadCommit(commits[0])) && self.isRebasing() {
 		return &types.DisabledReason{Text: self.c.Tr.AlreadyRebasing}
 	}
 
 	return nil
 }
 
-func (self *LocalCommitsController) canAmend(_ *models.Commit) *types.DisabledReason {
-	idx := self.context().GetSelectedLineIdx()
-	return self.canAmendRange(self.c.Model().Commits, idx, idx)
+func (self *LocalCommitsController) canAmend(commit *models.Commit) *types.DisabledReason {
+	return self.canAmendRange([]*models.Commit{commit}, 0, 0)
 }
 
-func (self *LocalCommitsController) amendAttribute(_ []*models.Commit, start, end int) error {
-	// The author operations index into the full commit list by absolute
-	// start/end, so capture that here on the UI thread rather than reading
-	// Model().Commits from the worker the menu items dispatch to.
-	commits := self.c.Model().Commits
+func (self *LocalCommitsController) amendAttribute(selectedCommits []*models.Commit, _ int, _ int) error {
+	// The menu's items act on the commits that were selected when it opened. Fork: their IDs are
+	// taken here, and each item captures its targets from them when it is chosen.
+	oids := commitHashes(selectedCommits)
 	opts := self.c.KeybindingsOpts()
 	return self.c.Menu(types.CreateMenuOptions{
 		Title: "Amend commit attribute",
@@ -1323,7 +1351,7 @@ func (self *LocalCommitsController) amendAttribute(_ []*models.Commit, start, en
 				Label:     self.c.Tr.ResetAuthor,
 				CommandID: "commit.reset-author",
 				Verb:      "reset-author",
-				OnPress:   func() error { return self.resetAuthor(commits, start, end) },
+				OnPress:   func() error { return self.resetAuthor(oids) },
 				Keys:      opts.GetKeys(opts.Config.AmendAttribute.ResetAuthor),
 				Tooltip:   self.c.Tr.ResetAuthorTooltip,
 			},
@@ -1331,7 +1359,7 @@ func (self *LocalCommitsController) amendAttribute(_ []*models.Commit, start, en
 				Label:     self.c.Tr.SetAuthor,
 				CommandID: "commit.set-author",
 				Verb:      "set-author",
-				OnPress:   func() error { return self.setAuthor(commits, start, end) },
+				OnPress:   func() error { return self.setAuthor(oids) },
 				Keys:      opts.GetKeys(opts.Config.AmendAttribute.SetAuthor),
 				Tooltip:   self.c.Tr.SetAuthorTooltip,
 			},
@@ -1339,7 +1367,7 @@ func (self *LocalCommitsController) amendAttribute(_ []*models.Commit, start, en
 				Label:     self.c.Tr.AddCoAuthor,
 				CommandID: "commit.add-coauthor",
 				Verb:      "add-coauthor",
-				OnPress:   func() error { return self.addCoAuthor(commits, start, end) },
+				OnPress:   func() error { return self.addCoAuthor(oids) },
 				Keys:      opts.GetKeys(opts.Config.AmendAttribute.AddCoAuthor),
 				Tooltip:   self.c.Tr.AddCoAuthorTooltip,
 			},
@@ -1356,7 +1384,13 @@ func (self *LocalCommitsController) refreshAfterAmendOrError(err error) error {
 	return nil
 }
 
-func (self *LocalCommitsController) resetAuthor(commits []*models.Commit, start, end int) error {
+// Fork: each author edit captures its targets from the IDs when it is chosen, and writes only
+// those; see fork_history_target.go.
+func (self *LocalCommitsController) resetAuthor(oids []string) error {
+	target, err := captureHistoryTarget(self.c, oids...)
+	if err != nil {
+		return err
+	}
 	return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
 		Message:              self.c.Tr.AmendingStatus,
 		HideWorkingTreeState: true,
@@ -1364,12 +1398,19 @@ func (self *LocalCommitsController) resetAuthor(commits []*models.Commit, start,
 		self.c.LogAction(self.c.Tr.Actions.ResetCommitAuthor)
 		// Fork: the rewrite is reviewed for ignored files; see fork_rebase_ignored_review.go.
 		return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
-			return rebase.ResetCommitAuthor(commits, start, end)
+			if err := target.verify(); err != nil {
+				return err
+			}
+			return rebase.ResetCommitAuthor(target.targets.Commits, 0, target.targets.Count-1)
 		}, self.refreshAfterAmendOrError)
 	})
 }
 
-func (self *LocalCommitsController) setAuthor(commits []*models.Commit, start, end int) error {
+func (self *LocalCommitsController) setAuthor(oids []string) error {
+	target, err := captureHistoryTarget(self.c, oids...)
+	if err != nil {
+		return err
+	}
 	self.c.Prompt(types.PromptOpts{
 		Title:               self.c.Tr.SetAuthorPromptTitle,
 		FindSuggestionsFunc: self.c.Helpers().Suggestions.GetAuthorsSuggestionsFunc(),
@@ -1381,7 +1422,10 @@ func (self *LocalCommitsController) setAuthor(commits []*models.Commit, start, e
 				self.c.LogAction(self.c.Tr.Actions.SetCommitAuthor)
 				// Fork: the rewrite is reviewed for ignored files; see fork_rebase_ignored_review.go.
 				return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
-					return rebase.SetCommitAuthor(commits, start, end, value)
+					if err := target.verify(); err != nil {
+						return err
+					}
+					return rebase.SetCommitAuthor(target.targets.Commits, 0, target.targets.Count-1, value)
 				}, self.refreshAfterAmendOrError)
 			})
 		},
@@ -1390,7 +1434,11 @@ func (self *LocalCommitsController) setAuthor(commits []*models.Commit, start, e
 	return nil
 }
 
-func (self *LocalCommitsController) addCoAuthor(commits []*models.Commit, start, end int) error {
+func (self *LocalCommitsController) addCoAuthor(oids []string) error {
+	target, err := captureHistoryTarget(self.c, oids...)
+	if err != nil {
+		return err
+	}
 	self.c.Prompt(types.PromptOpts{
 		Title:               self.c.Tr.AddCoAuthorPromptTitle,
 		FindSuggestionsFunc: self.c.Helpers().Suggestions.GetAuthorsSuggestionsFunc(),
@@ -1402,7 +1450,10 @@ func (self *LocalCommitsController) addCoAuthor(commits []*models.Commit, start,
 				self.c.LogAction(self.c.Tr.Actions.AddCommitCoAuthor)
 				// Fork: the rewrite is reviewed for ignored files; see fork_rebase_ignored_review.go.
 				return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
-					return rebase.AddCommitCoAuthor(commits, start, end, value)
+					if err := target.verify(); err != nil {
+						return err
+					}
+					return rebase.AddCommitCoAuthor(target.targets.Commits, 0, target.targets.Count-1, value)
 				}, self.refreshAfterAmendOrError)
 			})
 		},
@@ -1863,12 +1914,15 @@ func (self *LocalCommitsController) markAsBaseCommit(commit *models.Commit) erro
 	return nil
 }
 
-func (self *LocalCommitsController) isHeadCommit(idx int) bool {
-	return models.IsHeadCommit(self.c.Model().Commits, idx)
+// Fork: whether a row is HEAD is read from Git's HEAD ID, not from the row's place in the list.
+// These are for the disabled reasons and the GPG check; a command's write relies on its targets.
+func (self *LocalCommitsController) isHeadCommit(commit *models.Commit) bool {
+	return !commit.IsTODO() && commit.Hash() == self.c.Model().HeadCommitHash
 }
 
 func (self *LocalCommitsController) isSelectedHeadCommit() bool {
-	return self.isHeadCommit(self.context().GetSelectedLineIdx())
+	commit := self.context().GetSelected()
+	return commit != nil && self.isHeadCommit(commit)
 }
 
 func (self *LocalCommitsController) notMidRebase(message string) func() *types.DisabledReason {

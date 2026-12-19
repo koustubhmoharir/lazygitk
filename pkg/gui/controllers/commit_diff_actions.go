@@ -1,7 +1,6 @@
 package controllers
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/jesseduffield/generics/set"
@@ -10,7 +9,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/patch"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 )
 
@@ -240,10 +238,11 @@ func (self *CommitDiffActions) DiscardSelection(pane types.DiffPaneContext, firs
 	if len(lines) == 0 {
 		return nil
 	}
-	commitIndex := self.indexOfTargetCommit(target)
-	if commitIndex == -1 {
-		return errors.New(utils.ResolvePlaceholderString(self.c.Tr.CommitNotInCommitsPanel,
-			map[string]string{"hash": utils.ShortHash(target.to)}))
+	// Fork: the commit the diff belongs to is captured from Git when the command starts; see
+	// fork_history_target.go. A commit Git refuses to rewrite is refused with its reason.
+	commit, err := captureHistoryTarget(self.c, target.to)
+	if err != nil {
+		return err
 	}
 	selection, err := self.selectionByFile(lines)
 	if err != nil {
@@ -272,9 +271,6 @@ func (self *CommitDiffActions) DiscardSelection(pane types.DiffPaneContext, firs
 				return nil
 			}
 
-			// The rebase runs on a worker, which may not read the model, so the commits
-			// it rewrites are taken here.
-			commits := self.c.Model().Commits
 			return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
 				Message:              self.c.Tr.RebasingStatus,
 				HideWorkingTreeState: true,
@@ -282,7 +278,10 @@ func (self *CommitDiffActions) DiscardSelection(pane types.DiffPaneContext, firs
 				self.c.LogAction(self.c.Tr.Actions.RemovePatchFromCommit)
 				// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
 				return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-					return self.c.Git().Patch.DeletePatchesFromCommit(commits, commitIndex)
+					if err := commit.verify(); err != nil {
+						return err
+					}
+					return self.c.Git().Patch.DeletePatchesFromCommit(commit.targets.Commits, 0)
 				}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
 			})
 		},
@@ -488,15 +487,6 @@ func (self *CommitDiffActions) patchEndpoints(target *commitDiffTarget) (string,
 // one the patch builder keys a file by, and "" for a path that is no file of this repo.
 func (self *CommitDiffActions) patchBuilderPath(path string) string {
 	return repoRelativePath(self.c.Git().RepoPaths.WorktreePath(), path)
-}
-
-// indexOfTargetCommit finds the commit the diff belongs to among the commits of the
-// branch we are on, which is how a rebase is told which commit to rewrite. -1 when it
-// isn't one of them, in which case there is nothing we can rewrite.
-func (self *CommitDiffActions) indexOfTargetCommit(target *commitDiffTarget) int {
-	return lo.IndexOf(
-		lo.Map(self.c.Model().Commits, func(commit *models.Commit, _ int) string { return commit.Hash() }),
-		target.to)
 }
 
 // showsCustomPatch reports whether the given main pane is the one previewing the custom
