@@ -36,6 +36,11 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 		// The view wraps to this width, as a plain render does (see plainRender).
 		spec.view.SetContentWidth(spec.width)
 
+		if task.Prepare != nil {
+			if err := task.Prepare(task); err != nil {
+				return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(err.Error() + "\n")
+			}
+		}
 		sides, err := loadFileDiffSides(task)
 		if err != nil {
 			return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(err.Error() + "\n")

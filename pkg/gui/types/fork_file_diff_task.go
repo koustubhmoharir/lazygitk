@@ -35,11 +35,14 @@ type FileDiffTask struct {
 	Working bool
 	// Tabs, when set, are the comparisons that the main view's tabs name, and TabIndex is the
 	// one the diff shows. Only a working file has them.
-	Tabs     []string
-	TabIndex int
+	Tabs       []string
+	TabIndex   int
+	HeaderPath string
 	// Edits, when a side is set, is that side's edited text, which the render draws in place of
 	// reading the side (see fork_working_file_edit.go). Only a working file has them.
 	Edits [2]*filediff.Document
+	// Prepare resolves revisions on the render goroutine before reading.
+	Prepare func(*FileDiffTask) error
 	// Loaded, when set, is called on the render's goroutine with the sides it read, so that the
 	// view can keep the documents its rows were drawn from. It must not touch the UI's state.
 	Loaded func(FileDiffLoad)

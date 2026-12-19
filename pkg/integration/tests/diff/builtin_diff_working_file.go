@@ -63,9 +63,9 @@ var BuiltinDiffWorkingFile = NewIntegrationTest(NewIntegrationTestArgs{
 				t.Views().Menu().Press(config.Keybinding{key})
 			}
 		}
-		committedWorking := "Committed ↔ Working"
-		committedStaged := "Committed ↔ Staged"
-		stagedWorking := "Staged ↔ Working"
+		committedWorking := t.Git().GetCommitHash("HEAD")[:8] + " vs Work"
+		committedStaged := t.Git().GetCommitHash("HEAD")[:8] + " vs Stgd"
+		stagedWorking := "Stgd vs Work"
 
 		t.Views().Files().
 			IsFocused().
@@ -111,7 +111,7 @@ var BuiltinDiffWorkingFile = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// A click on the second tab shows Committed and Staged. The tabs are on the top border,
 		// one row above the first row of the view's content.
-		t.Views().Main().Click(30, -1)
+		t.Views().Main().Click(40, -1)
 		t.Views().Main().SelectedTab(Equals(committedStaged))
 
 		// t n d in the focused main view also steps to the next comparison.

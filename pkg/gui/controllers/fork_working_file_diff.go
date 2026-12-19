@@ -93,20 +93,38 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 	// What the render read is set on the UI thread, before the rows are drawn (the render reads them
 	// before it writes any line), and is taken into the session at the paint that shows the rows.
 	var load *types.FileDiffLoad
+	resolvedHead := session.HeadHash()
 	task := &types.FileDiffTask{
 		Key: fmt.Sprintf("working\x00%d\x00%s\x00%s\x00%d\x00%t",
 			comparison, oldSide.Key(), newSide.Key(), options.Context, options.IgnoreWhitespace),
-		Path:     newSide.Path,
-		Old:      oldSide,
-		New:      newSide,
-		Staged:   staged,
-		Reader:   newFileSideReader(c),
-		Fallback: cmdObj.GetCmd(),
-		Options:  options,
-		Working:  true,
-		Tabs:     comparisonTabs(tr),
-		TabIndex: int(comparison),
-		Edits:    editedSides(session),
+		Path:       newSide.Path,
+		Old:        oldSide,
+		New:        newSide,
+		Staged:     staged,
+		Reader:     newFileSideReader(c),
+		Fallback:   cmdObj.GetCmd(),
+		Options:    options,
+		Working:    true,
+		Tabs:       workingDiffHeader(c, session),
+		HeaderPath: session.Path(),
+		TabIndex:   int(comparison),
+		Edits:      editedSides(session),
+		Prepare: func(task *types.FileDiffTask) error {
+			if headUnborn {
+				resolvedHead = "Empty"
+				return nil
+			}
+			hash, err := c.Git().Commit.ResolveRefCommitHash("HEAD")
+			if err != nil {
+				return err
+			}
+			resolvedHead = hash
+			if task.Old.Source == types.FileInHead {
+				task.Old.Source = types.FileInCommit
+				task.Old.Rev = hash
+			}
+			return nil
+		},
 		Loaded: func(read types.FileDiffLoad) {
 			c.OnUIThreadBackground(func() error {
 				load = &read
@@ -133,6 +151,8 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 		}
 	}
 	manager.AddPaintHookForNextTask(task.Key, func() {
+		session.SetHeadHash(resolvedHead)
+		view.Tabs = workingDiffHeader(c, session)
 		showWorkingFile(c, session, version, matcher, load)
 		if editing {
 			c.Contexts().DiffEditor.Redraw()

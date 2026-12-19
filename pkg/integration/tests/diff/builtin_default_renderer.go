@@ -34,7 +34,7 @@ var BuiltinDefaultRenderer = NewIntegrationTest(NewIntegrationTestArgs{
 			PressEnter()
 		t.Views().Main().
 			IsFocused().
-			Tabs("Committed ↔ Working", "Committed ↔ Staged", "Staged ↔ Working").
+			Tabs(t.Git().GetCommitHash("HEAD")[:8]+" vs Work", t.Git().GetCommitHash("HEAD")[:8]+" vs Stgd", "Stgd vs Work").
 			Content(Contains("changed twenty"))
 		t.Views().Main().PressEscape()
 

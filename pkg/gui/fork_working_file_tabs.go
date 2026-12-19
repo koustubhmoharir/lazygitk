@@ -15,10 +15,12 @@ import (
 func setTabsOfTask(view *gocui.View, task types.UpdateTask) {
 	fileDiff, ok := task.(*types.FileDiffTask)
 	if !ok {
+		view.HeaderPath = ""
 		view.Tabs = nil
 		view.TabIndex = 0
 		return
 	}
+	view.HeaderPath = fileDiff.HeaderPath
 	view.Tabs = fileDiff.Tabs
 	view.TabIndex = fileDiff.TabIndex
 }

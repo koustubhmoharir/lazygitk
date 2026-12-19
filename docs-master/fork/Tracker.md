@@ -4,8 +4,6 @@ Agreed 2026-12-20. Test each increment with focused unit tests and verify the
 combined interaction in named headless scenarios. Keep Git and delta behaviour
 outside the built-in viewer intact except for the shared block shortcut.
 
-- Header. Keep the path and active comparison visible. Use eight hash digits,
-  Empty for unborn HEAD, Stgd, Work and vs. Keep tabs clickable and mark dirty sides.
 - Review. Start on the right in Row. Space toggles Row and read-only Text.
   Show a strong gutter cursor and selected real numbers, block text cursor and
   bar edit caret. Keep side, position and review mode. Refuse editing from

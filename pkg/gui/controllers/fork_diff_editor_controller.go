@@ -35,10 +35,11 @@ func NewDiffEditorController(c *ControllerCommon, ctx *context.DiffEditorContext
 func diffEditorHeaderOf(c *ControllerCommon, session *filediff.EditSession) types.DiffEditorHeader {
 	base := builtinDiffOptions(c).Subtitle
 	return types.DiffEditorHeader{
-		Title:    comparisonLabel(c.Tr, session.Comparison()),
-		Subtitle: newWorkingFileEditor(c).subtitle(session, base),
-		Tabs:     comparisonTabs(c.Tr),
-		TabIndex: int(session.Comparison()),
+		Title:      comparisonLabel(c.Tr, session.Comparison()),
+		Subtitle:   newWorkingFileEditor(c).subtitle(session, base),
+		Tabs:       workingDiffHeader(c, session),
+		HeaderPath: session.Path(),
+		TabIndex:   int(session.Comparison()),
 	}
 }
 

@@ -243,6 +243,8 @@ type View struct {
 
 	Tabs     []string
 	TabIndex int
+	// HeaderPath enables the built-in diff header layout.
+	HeaderPath string
 
 	// TitleColor allow to configure the color of title and subtitle for the view.
 	TitleColor Attribute
@@ -2437,6 +2439,14 @@ func linesToString(lines []lineType) string {
 
 // GetClickedTabIndex tells us which tab was clicked
 func (v *View) GetClickedTabIndex(x int) int {
+	if v.HeaderPath != "" {
+		for _, part := range v.diffHeaderLayout() {
+			if part.tab >= 0 && x >= part.start && x < part.start+uniseg.StringWidth(part.text) {
+				return part.tab
+			}
+		}
+		return -1
+	}
 	if len(v.Tabs) <= 1 {
 		return 0
 	}

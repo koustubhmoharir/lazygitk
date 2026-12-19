@@ -443,6 +443,7 @@ func (gui *Gui) drawDiffEditor() {
 	header := gui.State.Contexts.DiffEditor.Header(session)
 	view.Title = header.Title
 	view.Subtitle = header.Subtitle
+	view.HeaderPath = header.HeaderPath
 	view.Tabs = header.Tabs
 	view.TabIndex = header.TabIndex
 

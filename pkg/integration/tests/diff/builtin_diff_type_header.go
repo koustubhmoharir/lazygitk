@@ -15,21 +15,21 @@ var BuiltinDiffTypeHeader = NewIntegrationTest(NewIntegrationTestArgs{
 		openEditorOn(t, Contains("+ line five"))
 		t.Views().DiffEditor().
 			Title(Contains("Committed ↔ Working")).
-			Tabs("Committed ↔ Working", "Committed ↔ Staged", "Staged ↔ Working").
-			SelectedTab(Contains("Committed ↔ Working")).
+			Tabs(t.Git().GetCommitHash("HEAD")[:8]+" vs Work", t.Git().GetCommitHash("HEAD")[:8]+" vs Stgd", "Stgd vs Work").
+			SelectedTab(Contains(t.Git().GetCommitHash("HEAD")[:8] + " vs Work")).
 			Subtitle(DoesNotContain("unsaved"))
 
 		t.Views().DiffEditor().Press(config.Keybinding{"X"})
 		t.Views().DiffEditor().Subtitle(Contains("unsaved: Working"))
 
 		// A click on the second tab leaves the editor for that comparison, and asks first.
-		t.Views().DiffEditor().Click(30, -1)
+		t.Views().DiffEditor().Click(40, -1)
 		t.ExpectPopup().Menu().
 			Title(Contains("Unsaved changes to Working")).
 			Select(Contains("→ Discard")).
 			Confirm()
 		t.Views().Main().IsFocused().
 			Title(Contains("Committed ↔ Staged")).
-			SelectedTab(Contains("Committed ↔ Staged"))
+			SelectedTab(Contains(t.Git().GetCommitHash("HEAD")[:8] + " vs Stgd"))
 	},
 })

@@ -161,7 +161,11 @@ In the built-in view, a working file is shown as one comparison at a time, named
 by the tabs in the title: Committed ↔ Working (every change since the last
 commit), Committed ↔ Staged (what a commit would contain) and Staged ↔ Working
 (what is not staged). Tab, Shift+Tab, `t n d` or a click switch them, and the
-choice stays from file to file.
+choice stays from file to file. The title shows the file path and abbreviates
+each comparison, for example `a3f21c89 vs Work`. The eight digits identify
+the commit (`Empty` before the first commit). `Stgd` means staged and `Work`
+means working. A star marks a version with unsaved edits. A narrow pane shows
+the active comparison and its tab number when there is room.
 
 - A comparison without changes says so; it never switches by itself.
 - A change that you staged and then undid in the file is not visible in

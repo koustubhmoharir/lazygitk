@@ -1279,6 +1279,11 @@ unreachable` marker that names its replacement. Do not reconnect them.
 
 ### Diff rendering
 
+- Built-in file titles pass HeaderPath through FileDiffTask and DiffEditorHeader.
+  Keep gocui drawTitle and GetClickedTabIndex on the shared fork_diff_header.go
+  layout. The task prepares revision IDs on the worker before reading sides.
+  Paint hooks install their labels and the session keeps the hash for Edit.
+
 - `pkg/config/diff_renderer_config_manager.go` (addition): the `builtin` type,
   `DiffRendererType_Builtin`, and the accessors that answer for a fallback
   entry while it is current (`activeDiffRendererConfig`, in

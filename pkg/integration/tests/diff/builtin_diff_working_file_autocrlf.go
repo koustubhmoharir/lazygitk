@@ -31,7 +31,7 @@ var BuiltinDiffWorkingFileAutocrlf = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Lines(Contains("notes.txt").IsSelected())
 		t.Views().Main().
-			SelectedTab(Equals("Committed ↔ Working")).
+			SelectedTab(Equals(t.Git().GetCommitHash("HEAD")[:8] + " vs Work")).
 			ContainsLines(rows...)
 
 		// Both the committed and the staged version are read in the same form.
@@ -40,7 +40,7 @@ var BuiltinDiffWorkingFileAutocrlf = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			Press(config.Keybinding{"<tab>"}).
-			SelectedTab(Equals("Committed ↔ Staged")).
+			SelectedTab(Equals(t.Git().GetCommitHash("HEAD")[:8] + " vs Stgd")).
 			ContainsLines(rows...)
 	},
 })

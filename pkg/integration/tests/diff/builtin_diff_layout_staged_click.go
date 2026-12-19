@@ -23,7 +23,7 @@ var BuiltinDiffLayoutStagedClick = NewIntegrationTest(NewIntegrationTestArgs{
 		// Committed and Staged, then Staged and Working.
 		pressEditPath(t, t.Views().Main(), "t", "n", "d")
 		pressEditPath(t, t.Views().Main(), "t", "n", "d")
-		t.Views().Main().SelectedTab(Equals("Staged ↔ Working"))
+		t.Views().Main().SelectedTab(Equals("Stgd vs Work"))
 
 		// The changed row is the second one. A click in its left column makes Staged the side that x acts on.
 		t.Views().Main().Click(2, 1)

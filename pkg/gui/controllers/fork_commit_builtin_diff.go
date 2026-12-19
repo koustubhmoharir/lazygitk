@@ -32,20 +32,53 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 	cmdObj := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, reverse, self.pathsForDiff(node), git_commands.DiffModeRaw)
 
 	options := builtinDiffOptions(self.c)
+	var oldHash, newHash string
 	task := &types.FileDiffTask{
-		Key:      fmt.Sprintf("builtin\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t", oldSide.Rev, oldSide.Path, newSide.Rev, newSide.Path, options.Context, options.IgnoreWhitespace),
-		Path:     newSide.Path,
-		Old:      oldSide,
-		New:      newSide,
-		Reader:   newFileSideReader(self.c),
-		Fallback: cmdObj.GetCmd(),
-		Options:  options,
+		Key:        fmt.Sprintf("builtin\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t", oldSide.Rev, oldSide.Path, newSide.Rev, newSide.Path, options.Context, options.IgnoreWhitespace),
+		Path:       newSide.Path,
+		HeaderPath: newSide.Path,
+		Old:        oldSide,
+		New:        newSide,
+		Reader:     newFileSideReader(self.c),
+		Fallback:   cmdObj.GetCmd(),
+		Options:    options,
+		Prepare: func(task *types.FileDiffTask) error {
+			for _, pair := range []struct {
+				side *types.FileRevision
+				hash *string
+			}{{&task.Old, &oldHash}, {&task.New, &newHash}} {
+				if pair.side.Source == types.FileAbsent || pair.side.Rev == models.EmptyTreeCommitHash {
+					pair.side.Source = types.FileAbsent
+					*pair.hash = "Empty"
+					continue
+				}
+				if pair.side.Source == types.FileInWorkingTree || pair.side.Rev == "" {
+					*pair.hash = "Work"
+					continue
+				}
+				hash, err := self.c.Git().Commit.ResolveRefCommitHash(pair.side.Rev)
+				if err != nil {
+					return err
+				}
+				pair.side.Rev = hash
+				*pair.hash = hash[:min(8, len(hash))]
+			}
+			return nil
+		},
 	}
+
+	view := self.c.MainViewPairs().Normal.Main.GetView()
+	manager := self.c.GetOrCreateViewBufferManagerForView(view)
+	manager.AddPaintHookForNextTask(task.Key, func() {
+		if oldHash != "" && newHash != "" {
+			view.Title = fmt.Sprintf("%s vs %s", oldHash, newHash)
+		}
+	}, func() {})
 
 	self.c.RenderToMainViews(types.RefreshMainOpts{
 		Pair: self.c.MainViewPairs().Normal,
 		Main: &types.ViewUpdateOpts{
-			Title:    self.c.Tr.Patch,
+			Title:    "…",
 			SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
 			Task:     task,
 		},

@@ -25,6 +25,7 @@ type Reading struct {
 // (the new side). Committed and Staged edits the index (the new side). Staged and Working edits
 // both, with the index as the old side and the working file as the new one.
 type EditSession struct {
+	headHash   string
 	path       string
 	comparison git_commands.WorkingFileComparison
 	// matcher is the one the rows are laid out with, as the last reading was made.
@@ -440,3 +441,9 @@ func (s *EditSession) resyncEditor(side Side) {
 		editor.resync()
 	}
 }
+
+// HeadHash is the committed revision of the last displayed reading.
+func (s *EditSession) HeadHash() string { return s.headHash }
+
+// SetHeadHash records the revision of the reading shown on screen.
+func (s *EditSession) SetHeadHash(hash string) { s.headHash = hash }

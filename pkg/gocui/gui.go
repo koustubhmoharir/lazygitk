@@ -1486,6 +1486,10 @@ func (g *Gui) drawTitle(v *View, fgColor, bgColor Attribute) {
 		return
 	}
 
+	if v.HeaderPath != "" {
+		g.drawDiffHeader(v, fgColor, bgColor)
+		return
+	}
 	tabs := v.Tabs
 	prefix := v.TitlePrefix
 	if prefix != "" {
