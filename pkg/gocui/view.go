@@ -230,6 +230,10 @@ type View struct {
 	// view's x-origin will be ignored.
 	Wrap bool
 
+	// FixedColumns pins the leftmost content columns while scrolling an unwrapped view.
+	// It is ignored when wrapping or using the inclusion gutter.
+	FixedColumns int
+
 	// If Autoscroll is true, the View will automatically scroll down when the
 	// text overflows. If true the view's y-origin will be ignored.
 	Autoscroll bool
@@ -1954,60 +1958,50 @@ func (v *View) draw(isWindowFocused bool) {
 				v.InclusionGutterMarkerColor, v.BgColor, isWindowFocused)
 		}
 
-		// x tracks the current x position in the view, and cellIdx tracks the
-		// index of the cell. If we print a double-sized rune, we increment cellIdx
-		// by one but x by two.
-		x := gutterWidth - v.ox
-		cellIdx := 0
-
-		var c cell
-		for x < maxX {
-			if x < gutterWidth && cellIdx >= len(vline.line) {
-				// no more characters to write so we're only going to be printing empty cells
-				// past this point
-				x = gutterWidth
-			}
-
-			// if we're out of cells to write, we'll just print empty cells.
-			if cellIdx > len(vline.line)-1 {
-				c = trailingCell
-			} else {
-				c = vline.line[cellIdx]
-			}
-
-			// Skip the cells scrolled past the left edge of the content area; the
-			// content area starts after the gutter.
-			if x < gutterWidth && x+c.width <= gutterWidth {
+		// Draw the pinned and scrollable portions separately so that wide
+		// characters crossing either boundary are clipped to a blank.
+		drawRegion := func(left, right, offset int) {
+			x := gutterWidth - offset
+			cellIdx := 0
+			for x < right {
+				if x < left && cellIdx >= len(vline.line) {
+					x = left
+				}
+				c := trailingCell
+				if cellIdx < len(vline.line) {
+					c = vline.line[cellIdx]
+				}
+				if x < left && x+c.width <= left {
+					x += c.width
+					cellIdx++
+					continue
+				}
+				if x < left || x+c.width > right {
+					c.chr = " "
+					c.width = 1
+					x = max(x, left)
+				}
+				fgColor := c.fgColor
+				if fgColor == ColorDefault {
+					fgColor = v.FgColor
+				}
+				bgColor := c.bgColor
+				if bgColor == ColorDefault {
+					bgColor = v.BgColor
+				}
+				if c.hyperlink != "" && !v.UnderlineHyperLinksOnlyOnHover {
+					fgColor |= AttrUnderline
+				}
+				v.setCharacter(x, y, vline.linesY, c.chr, c.width, fgColor, bgColor, isWindowFocused)
 				x += c.width
 				cellIdx++
-				continue
 			}
-
-			// A terminal can't show half of a double-width character, so one that is cut
-			// off by the left or right edge shows as a blank in the column of it that is
-			// on screen.
-			if x < gutterWidth || x+c.width > maxX {
-				c.chr = " "
-				c.width = 1
-				x = max(x, gutterWidth)
-			}
-
-			fgColor := c.fgColor
-			if fgColor == ColorDefault {
-				fgColor = v.FgColor
-			}
-			bgColor := c.bgColor
-			if bgColor == ColorDefault {
-				bgColor = v.BgColor
-			}
-			if c.hyperlink != "" && !v.UnderlineHyperLinksOnlyOnHover {
-				fgColor |= AttrUnderline
-			}
-
-			v.setCharacter(x, y, vline.linesY, c.chr, c.width, fgColor, bgColor, isWindowFocused)
-
-			x += c.width
-			cellIdx++
+		}
+		if fixed := v.fixedColumns(); fixed > 0 {
+			drawRegion(0, fixed, 0)
+			drawRegion(fixed, maxX, v.ox)
+		} else {
+			drawRegion(gutterWidth, maxX, v.ox)
 		}
 	}
 }
@@ -2093,10 +2087,20 @@ func (v *View) viewLineLengthIgnoringTrailingBlankLines() int {
 	return 0
 }
 
+func (v *View) fixedColumns() int {
+	if v.FixedColumns <= 0 || v.Wrap || v.inclusionGutterWidth() != 0 {
+		return 0
+	}
+	return min(v.FixedColumns, v.InnerWidth())
+}
+
 // contentX returns the column of the view's content that is drawn at column x of the
 // view. The content starts after the inclusion gutter, and is scrolled by the view's
 // horizontal origin.
 func (v *View) contentX(x int) int {
+	if x < v.fixedColumns() {
+		return x
+	}
 	return x - v.inclusionGutterWidth() + v.ox
 }
 

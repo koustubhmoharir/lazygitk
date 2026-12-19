@@ -788,6 +788,11 @@ launch, described under "Merge tool" below.
 
 ### Blame view
 
+- `pkg/gocui/view.go` supports a fixed prefix in unwrapped views. Keep the
+  drawing boundary and `contentX` in sync for mouse and search coordinates.
+  Run `TestFixedColumnsDraw` and `TestFixedColumnsClipsWidePinnedBoundary`
+  after merging changes to horizontal scrolling.
+
 The blame is a main-window view of its own (`BLAME_CONTEXT_KEY`, window `main`,
 like the merge conflicts view), with a normal context beside it for the details
 pane. Its pieces, and where upstream code takes them:
