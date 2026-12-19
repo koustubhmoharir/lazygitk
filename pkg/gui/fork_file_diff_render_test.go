@@ -6,6 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -350,4 +351,17 @@ func TestRenderInlineFileDiffWithoutIgnoringWhitespaceShowsTheIndentationChange(
 		assert.True(t, strings.HasPrefix(lines[1], "2   - "), lines[1])
 		assert.True(t, strings.HasPrefix(lines[2], "  2 + "), lines[2])
 	}
+}
+
+// Use the production renderer so geometry and output are always tested together.
+func renderInlineFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance) string {
+	opts.Layout = config.DiffLayoutInline
+	text, _ := renderReview(path, oldContent, newContent, opts, appearance, 80, 0)
+	return text
+}
+
+func renderSideBySideFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance, colWidth int) string {
+	opts.Layout = config.DiffLayoutSideBySide
+	text, _ := renderReview(path, oldContent, newContent, opts, appearance, colWidth*2+1, 0)
+	return text
 }

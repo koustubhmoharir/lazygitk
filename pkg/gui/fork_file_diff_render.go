@@ -37,29 +37,6 @@ type diffNotes struct {
 	carriageReturn string
 }
 
-// renderFileDiff returns the diff of a file, whose old and new contents are given, as text in the
-// layout that the options and the width of the pane choose (see types.SideBySideFor).
-func renderFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance, width int) string {
-	if types.SplitDiff(opts.Layout, width, opts.WrapLines) {
-		return renderSideBySideFileDiff(path, oldContent, newContent, opts, appearance, types.ColumnWidthOf(width))
-	}
-	return renderInlineFileDiff(path, oldContent, newContent, opts, appearance)
-}
-
-// renderInlineFileDiff returns the inline diff of a file, whose old and new contents are given,
-// as text with one line per row and no file header. Each run of unchanged lines that is folded
-// away becomes one row, which opts.FoldFormat words, with the number of lines it stands for as
-// its argument.
-func renderInlineFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance) string {
-	d, blocks := newFileDiff(path, oldContent, newContent, opts, appearance)
-	rows := filediff.BuildRows(blocks, len(d.old.lines), len(d.new.lines), filediff.RowOptions{Context: opts.Context})
-	drawn := make([]string, len(rows))
-	for i, row := range rows {
-		drawn[i] = d.drawRow(row)
-	}
-	return strings.Join(drawn, "\n")
-}
-
 // newFileDiff prepares the diff of two file contents for either layout: their lines, the blocks
 // that differ between them, and what the rows are drawn from.
 func newFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance) (*inlineDiff, []filediff.Block) {
@@ -92,9 +69,10 @@ type inlineDiff struct {
 	escapes *escapeMemo
 	// columnWidth is the width of each column of a side-by-side row, and tabWidth the width a tab
 	// stops at. wrapLines says whether a line too long for its column wraps, rather than being cut.
-	columnWidth int
-	tabWidth    int
-	wrapLines   bool
+	scroll, maxScroll int
+	columnWidth       int
+	tabWidth          int
+	wrapLines         bool
 	// activeSide is the side the editing keys act on, when a side is shown as active (see
 	// types.FileDiffOptions.ActiveSide).
 	activeSide *filediff.Side

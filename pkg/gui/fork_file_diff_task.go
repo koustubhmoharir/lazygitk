@@ -21,8 +21,13 @@ func (gui *Gui) newFileDiffTask(view *gocui.View, task *types.FileDiffTask) erro
 		lightBackground: gui.terminalHasLightBackground(),
 		trueColor:       gui.g.TrueColor(),
 	}
+	comparison := task.Old.Key() + "\x00" + task.New.Key()
+	offset := 0
+	if pane := gui.mainContextForView(view); pane != nil && pane.Review != nil && pane.Review.Path == task.Path && pane.Review.Comparison == comparison {
+		offset = pane.Review.Scroll
+	}
 	run := func(spec renderSpec) (startRender, onCloseRender) {
-		return gui.fileDiffRender(spec, task, appearance)
+		return gui.fileDiffRender(spec, task, appearance, offset, comparison)
 	}
 	return gui.newCmdTaskWithRenderKeyed(view, task.Fallback, nil, task.Key, run)
 }
@@ -30,11 +35,28 @@ func (gui *Gui) newFileDiffTask(view *gocui.View, task *types.FileDiffTask) erro
 // fileDiffRender returns the start and close functions of a render of the task. The start
 // function reads the sides; it returns the rows as text, or runs the fallback command when the
 // view can't show the file, and shows a git failure as the text of the error.
-func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appearance fileHighlightAppearance) (startRender, onCloseRender) {
+func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appearance fileHighlightAppearance, offset int, comparison string) (startRender, onCloseRender) {
 	fallbackStart, fallbackClose := gui.plainRender(spec)
 	start := func() (tasks.Cmd, io.Reader) {
 		// The view wraps to this width, as a plain render does (see plainRender).
 		spec.view.SetContentWidth(spec.width)
+		var review *diffReview
+		defer func() {
+			if spec.view != gui.Views.Main {
+				return
+			}
+			err := gui.g.OnUIThreadAndWaitBackground(func() {
+				if spec.isSuperseded == nil || !spec.isSuperseded() {
+					if review != nil {
+						review.Comparison = comparison
+					}
+					gui.getManager(spec.view).AddPaintHookForNextTask(task.Key, func() { gui.installReview(spec.view, review) }, func() {})
+				}
+			})
+			if err != nil {
+				gui.c.Log.Error(err)
+			}
+		}()
 
 		if task.Prepare != nil {
 			if err := task.Prepare(task); err != nil {
@@ -64,7 +86,7 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 		// a less useful way than the note does, so the note is shown instead when there is one.
 		text := task.Options.NoChangesNote
 		if sides.old != sides.new || text == "" {
-			text = renderFileDiff(task.Path, sides.old, sides.new, task.Options, appearance, spec.width)
+			text, review = renderReview(task.Path, sides.old, sides.new, task.Options, appearance, spec.width, offset)
 		}
 		return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(text)
 	}

@@ -342,6 +342,16 @@ re-apply it if upstream changes that code.
 
 ### Keys and dispatch
 
+- Built-in review uses `fork_diff_review*.go` in gui, context and controllers.
+  `fork_file_diff_task.go` installs the source map with the matching paint.
+  `main_panels.go` releases it on clear or renderer change. Preserve the
+  file and comparison identity across layout changes and the handoff from
+  `fork_diff_editor_controller.go` on exit. The header resolves revisions on
+  workers and passes their labels back on the UI thread.
+- In gocui keep `ReviewKey` after search and before ordinary bindings in
+  `gui.go`. Keep the block and bar cursor styles and `view.go` review drawing
+  before generic line highlighting. `fork_review.go` uses the real number
+  columns, excluding the optional patch gutter.
 - `fork_command_projection.go` (the read-only diff and the Space route):
   `forkSpaceRouteSplit` lifts Space off the primary selection's toggle as its
   own binding, so over a commit's built-in view Space does nothing while `g h t`

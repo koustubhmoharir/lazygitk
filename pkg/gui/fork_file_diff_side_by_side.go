@@ -6,7 +6,6 @@ import (
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
-	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
 // Fork: draws the rows of the built-in view side by side. The rows are laid out by filediff, as they
@@ -37,19 +36,6 @@ type column struct {
 	activeNumbers bool
 	// selectedBg is the background of selected text (see run.selected). Only the editor selects.
 	selectedBg string
-}
-
-// renderSideBySideFileDiff returns the side-by-side diff of a file as text, one screen line per line
-// of the text and no file header. colWidth is the width of each column (see types.ColumnWidthOf).
-func renderSideBySideFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance, colWidth int) string {
-	d, blocks := newFileDiff(path, oldContent, newContent, opts, appearance)
-	d.columnWidth = colWidth
-	rows := filediff.BuildRows(blocks, len(d.old.lines), len(d.new.lines), filediff.RowOptions{SideBySide: true, Context: opts.Context})
-	lines := make([]string, 0, len(rows))
-	for _, row := range rows {
-		lines = append(lines, d.drawSideBySideRow(row)...)
-	}
-	return strings.Join(lines, "\n")
 }
 
 // drawSideBySideRow returns the screen lines of one row. A fold spans the full width on one line.
@@ -113,7 +99,8 @@ func (d *inlineDiff) columnText(c column) []string {
 	if d.wrapLines {
 		cut = wrapRuns(runs, textWidth)
 	} else {
-		cut = [][]run{cutRuns(runs, textWidth)}
+		d.maxScroll = max(d.maxScroll, runsWidth(runs)-textWidth)
+		cut = [][]run{cutRuns(scrolledRuns(runs, d.scroll), textWidth)}
 	}
 	lines := make([]string, len(cut))
 	for i, line := range cut {

@@ -123,3 +123,23 @@ func appendRun(line []run, piece run) []run {
 func sameStyle(a, b run) bool {
 	return a.token.Type == b.token.Type && a.emph == b.emph && a.subdued == b.subdued && a.selected == b.selected
 }
+
+// scrolledRuns clips only the text, leaving both number gutters stationary.
+// Pad the visible half of a wide character at the left edge.
+func scrolledRuns(runs []run, offset int) []run {
+	if offset <= 0 {
+		return runs
+	}
+	var result []run
+	for _, piece := range graphemeRuns(runs) {
+		if offset > 0 {
+			offset -= runWidth(piece)
+			if offset < 0 {
+				result = appendRun(result, piece.withText(" "))
+			}
+			continue
+		}
+		result = appendRun(result, piece)
+	}
+	return result
+}

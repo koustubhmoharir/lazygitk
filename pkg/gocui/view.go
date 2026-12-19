@@ -51,6 +51,13 @@ type viewBuffer struct {
 // A View is a window. It maintains its own internal buffer and cursor
 // position.
 type View struct {
+	// Fork: optional review decorations replace the generic edge highlight.
+	BarCaret    bool
+	ReviewKey   func(Key) bool
+	ReviewLine  func(bufferLine, segment int) ReviewLine
+	reviewLine  ReviewLine
+	ReviewCaret func() (int, bool)
+
 	name           string
 	x0, y0, x1, y1 int // left top right bottom
 	ox, oy         int // view offsets
@@ -1002,6 +1009,9 @@ func (v *View) setCharacter(x, y, contentLine int, ch string, width int, fgColor
 		fgColor = v.FgColor
 		bgColor = v.BgColor
 		ch = v.Mask
+	} else if v.Highlight && v.ReviewLine != nil {
+		start, end := v.SelectedLineRange()
+		ch, fgColor, bgColor = v.reviewLine.paint(x-v.inclusionGutterWidth(), ch, fgColor, bgColor, y == v.cy && isWindowFocused, y+v.oy >= start && y+v.oy <= end)
 	} else if v.Highlight && v.selectedLines != nil {
 		// Fork: an explicit set of lines replaces the cursor and range highlight.
 		fgColor, bgColor = v.highlightSelectedLine(x, y, contentLine, width, fgColor, bgColor, isWindowFocused)
@@ -1917,6 +1927,9 @@ func (v *View) draw(isWindowFocused bool) {
 			break
 		}
 
+		if v.Highlight && v.ReviewLine != nil {
+			v.reviewLine = v.ReviewLine(vline.linesY, vline.linesX)
+		}
 		// Decide the colors used for cells past the end of vline.line:
 		// the source line's trailingFillAttributes (set by '\x1b[K') if
 		// any, otherwise plain defaults.

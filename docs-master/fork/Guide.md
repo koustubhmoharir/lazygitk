@@ -147,6 +147,11 @@ of a stash entry:
 | `y d` | Copy the selected lines |
 | Escape | Back to the side pane |
 
+In the built-in view the arrow and bright background mark the current line
+number on the side that has one. With wrapping off, `h` and `l` or Left and
+Right scroll sideways. In a side-by-side comparison, taking a row replaces
+its counterpart in place. The typing cursor is a thin bar.
+
 Line actions (Space, `x`, `y d`, `g p v`, and the hunk and line selection) need
 a diff renderer that says which line each row is. Delta doesn't, so focusing
 keeps delta's view with those actions crossed out, and `t d n` switches to

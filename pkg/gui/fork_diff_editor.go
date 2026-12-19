@@ -201,6 +201,7 @@ func (gui *Gui) adoptHighlights(results [2]highlightResult) {
 func (gui *Gui) setupDiffEditorView() {
 	view := gui.Views.DiffEditor
 	view.Editable = true
+	view.BarCaret = true
 	view.Editor = gocui.EditorFunc(gui.diffEditorKeypress)
 	view.Wrap = false
 }

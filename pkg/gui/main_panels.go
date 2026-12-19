@@ -85,6 +85,10 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 	view.Subtitle = opts.SubTitle
 
 	if mainContext := gui.mainContextForView(view); mainContext != nil {
+		// Fork: release review callbacks before another renderer owns the view.
+		if _, builtin := opts.Task.(*types.FileDiffTask); !builtin {
+			gui.installReview(view, nil)
+		}
 		mainContext.SetContentIsDiff(types.ContentIsDiff(opts.Task))
 		// Fork: whether the rows of this render can be placed in their files is recorded
 		// per pane, as the content is (see DiffLineHelper.PaneRowsCanBePlaced).
@@ -409,6 +413,7 @@ func (gui *Gui) clearMainView(mainContext types.Context) {
 	view.SetOrigin(0, 0)
 	mainContext.SetHasSelectableContent(false)
 	if pane := gui.mainContextForView(view); pane != nil {
+		gui.installReview(view, nil)
 		pane.SetContentIsDiff(false)
 		pane.SetRowsCanBePlaced(false)
 		pane.SetShowsWorkingFileComparison(false)

@@ -1707,8 +1707,19 @@ func (g *Gui) draw(v *View) {
 		return
 	}
 
-	if g.Cursor {
+	// Fork: review has a text caret independent of the view's row cursor.
+	if cur := g.currentView; cur != nil && cur.ReviewCaret != nil && cur.Highlight {
+		if cur == v {
+			if x, ok := cur.ReviewCaret(); ok && cur.cy >= 0 && cur.cy < cur.InnerHeight() && x >= 0 && x < cur.InnerWidth() {
+				Screen.SetCursorStyle(cur.cursorStyle())
+				Screen.ShowCursor(cur.x0+1+x, cur.y0+1+cur.cy)
+			} else {
+				Screen.HideCursor()
+			}
+		}
+	} else if g.Cursor {
 		if curview := g.currentView; curview != nil {
+			Screen.SetCursorStyle(curview.cursorStyle())
 			vMaxX, vMaxY := curview.InnerSize()
 			if curview.cx >= 0 && curview.cx < vMaxX && curview.cy >= 0 && curview.cy < vMaxY {
 				cx, cy := curview.x0+curview.cx+1, curview.y0+curview.cy+1
@@ -2071,6 +2082,10 @@ func (g *Gui) execKeybindings(v *View, ev *GocuiEvent) error {
 		}
 	}
 
+	// Fork: a read-only text cursor handles movement and copying before pane keys.
+	if v != nil && v.ReviewKey != nil && v.ReviewKey(ev.Key) {
+		return nil
+	}
 	var err error
 
 	for _, kb := range g.keybindings {

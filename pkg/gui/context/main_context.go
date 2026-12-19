@@ -6,6 +6,9 @@ import (
 )
 
 type MainContext struct {
+	// Fork: only a rendered built-in text comparison has a review cursor.
+	Review     *DiffReview
+	PreferText bool
 	*SimpleContext
 	*SearchTrait
 

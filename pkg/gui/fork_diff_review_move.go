@@ -1,0 +1,387 @@
+package gui
+
+import (
+	"strings"
+
+	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
+)
+
+func (r *diffReview) editor() *filediff.TextEditor { return r.editors[r.Side] }
+
+// at maps a screen line to the displayed source row and its wrapped segment.
+func (r *diffReview) at(y int) (reviewRow, bool) {
+	i, ok := r.view.BufferLineForViewLine(y)
+	if !ok || i < 0 || i >= len(r.rows) {
+		return reviewRow{}, false
+	}
+	row := r.rows[i]
+	if !r.Split {
+		first, _ := r.view.ViewLineForBufferLine(i)
+		row.segment = y - first
+	}
+	return row, row.Kind != filediff.RowFold
+}
+
+func (r *diffReview) place(y, x int, extend bool) bool {
+	row, ok := r.at(y)
+	if !ok {
+		return false
+	}
+	line := lineOfSide(row.Row, r.Side)
+	if line < 0 {
+		return false
+	}
+	p := filediff.Position{Line: line}
+	r.walk(r.Side, line, func(k, col int, c editCell) bool {
+		if k > row.segment {
+			return false
+		}
+		p.Offset = c.offset
+		return k < row.segment || x >= col+c.width
+	})
+	r.editor().MoveTo(p, extend)
+	r.lastY, r.lastSide = y, r.Side
+	return true
+}
+
+func (r *diffReview) position() (filediff.Position, bool) {
+	y := r.view.SelectedLineIdx()
+	if y != r.lastY || r.Side != r.lastSide {
+		if !r.place(y, r.targetColumn(y), false) {
+			return filediff.Position{}, false
+		}
+	}
+	return r.editor().Caret().Cursor, true
+}
+
+func (r *diffReview) targetColumn(y int) int {
+	if row, ok := r.at(y); ok && !r.Split && row.segment > 0 {
+		return r.wantX
+	}
+	start, _ := r.textBounds(r.Side)
+	return start + r.wantX
+}
+
+func (r *diffReview) caret() (filediff.Caret, bool) {
+	if r.pending != nil {
+		return *r.pending, true
+	}
+	return r.editor().Caret(), r.lastY >= 0 && r.Side == r.lastSide
+}
+
+func (r *diffReview) coords(p filediff.Position) (y, x int, ok bool) {
+	// A final newline has a virtual position after the last displayed line.
+	lines := r.lines[r.Side]
+	if len(lines) == 0 || p.Line < 0 || p.Line > len(lines) {
+		return 0, 0, false
+	}
+	if p.Line == len(lines) {
+		p.Line--
+		p.Offset = len(lines[p.Line].Text)
+	}
+	buffer := r.buffers[r.Side][p.Line]
+	if buffer < 0 {
+		return 0, 0, false
+	}
+	first, found := r.view.ViewLineForBufferLine(buffer)
+	if !found {
+		return 0, 0, false
+	}
+	r.walk(r.Side, p.Line, func(k, col int, c editCell) bool {
+		if c.offset != p.Offset {
+			return true
+		}
+		y, x, ok = first+k, col, true
+		return false
+	})
+	return y, x, ok
+}
+
+func (r *diffReview) cursor() (int, bool) {
+	if !r.Text {
+		return 0, false
+	}
+	if c := r.pending; c != nil {
+		r.pending = nil
+		e := r.editor()
+		if c.HasAnchor {
+			e.MoveTo(c.Anchor, false)
+		}
+		e.MoveTo(c.Cursor, c.HasAnchor)
+		r.reveal()
+	}
+	p, ok := r.position()
+	if !ok {
+		start, _ := r.textBounds(r.Side)
+		return start + r.gutter, true
+	}
+	_, x, found := r.coords(p)
+	return x + r.gutter, found
+}
+
+func (r *diffReview) reveal() {
+	y, x, ok := r.coords(r.editor().Caret().Cursor)
+	if !ok {
+		return
+	}
+	start, end := r.textBounds(r.Side)
+	if row, ok := r.at(y); ok && !r.Split && row.segment > 0 {
+		start = 0
+	}
+	r.wantX = max(0, x-start)
+	r.Column = r.wantX
+	r.lastY, r.lastSide = y, r.Side
+	r.gui.helpers.DiffLine.ShowSelectionAtLine(r.view, y, true)
+	if !r.wrap && (x < start || x >= end-1 && (!r.Split || r.offset < r.limit)) {
+		if x < start {
+			r.scroll(x - start)
+		} else {
+			r.scroll(x - end + 2)
+		}
+	}
+}
+
+func (r *diffReview) restore(side filediff.Side, p filediff.Position) {
+	r.Side = side
+	// The edit session can contain new lines absent from the previous render.
+	r.pending = &filediff.Caret{Cursor: p}
+}
+
+func (r *diffReview) toggle() {
+	r.clear()
+	r.pane.ResetDiffSelectMode()
+	r.Text = !r.Text
+	r.pane.PreferText = r.Text
+	if r.Text {
+		r.position()
+	}
+}
+
+func (r *diffReview) clear() bool {
+	e := r.editor()
+	if !r.Text || !e.Selected() {
+		return false
+	}
+	e.MoveTo(e.Caret().Cursor, false)
+	return true
+}
+
+func (r *diffReview) block() {
+	if r.clear() {
+		return
+	}
+	y := r.view.SelectedLineIdx()
+	start, end, ok := r.gui.helpers.DiffLine.ChangeBlockBounds(r.view, y)
+	if !ok {
+		return
+	}
+	first, last := -1, -1
+	for i := start; i <= end; i++ {
+		row, exists := r.at(i)
+		if !exists {
+			continue
+		}
+		n := lineOfSide(row.Row, r.Side)
+		if n < 0 {
+			continue
+		}
+		if first < 0 {
+			first = n
+		}
+		last = n
+	}
+	if first < 0 {
+		return
+	}
+	e := r.editor()
+	e.MoveTo(filediff.Position{Line: last, Offset: len(r.lines[r.Side][last].Text)}, false)
+	e.MoveTo(filediff.Position{Line: first}, true)
+	r.reveal()
+}
+
+func (r *diffReview) click(x, y int, extend, double bool) bool {
+	row, ok := r.at(y)
+	if !ok {
+		return false
+	}
+	x -= r.gutter
+	side := r.Side
+	if r.Split {
+		var ok bool
+		side, ok = types.SideAtColumn(x, r.width)
+		if !ok {
+			return false
+		}
+	} else if row.New < 0 {
+		side = filediff.SideOld
+	} else if row.Old < 0 {
+		side = filediff.SideNew
+	}
+	if extend && r.Text && side != r.Side {
+		return false
+	}
+	r.Side = side
+	start, _ := r.textBounds(side)
+	gutter := x >= 0 && x < start && (r.Split || row.segment == 0)
+	if !extend && gutter && row.Kind == filediff.RowChange {
+		r.clear()
+		r.Text = false
+		r.pane.PreferText = false
+		return true
+	}
+	if double && !r.Text {
+		r.toggle()
+	}
+	if !r.Split && row.segment > 0 {
+		start = 0
+	}
+	r.wantX = max(0, x-start)
+	r.Column = r.wantX
+	r.lastY = -1
+	if r.place(y, x, extend) && double {
+		r.editor().SelectWordAt(r.editor().Caret().Cursor)
+		r.reveal()
+	}
+	return false
+}
+
+func (r *diffReview) scroll(delta int) {
+	if r.wrap {
+		return
+	}
+	if !r.Split {
+		r.view.SetOriginX(max(0, r.view.OriginX()+delta))
+		return
+	}
+	next := min(max(0, r.Scroll+delta), r.limit)
+	if next == r.Scroll {
+		return
+	}
+	r.Scroll = next
+	r.gui.helpers.DiffLine.PreserveDiffPositionOnRerender(r.view)
+	r.gui.c.Context().CurrentSide().HandleRenderToMain()
+}
+
+func (r *diffReview) key(key gocui.Key) bool {
+	if !r.view.Highlight {
+		return false
+	}
+	op, _ := classifyEditKey(key)
+	if key.Mod()&(gocui.ModAlt|gocui.ModCtrl) == 0 {
+		switch strings.ToLower(key.Str()) {
+		case "h":
+			op.op = editLeft
+		case "l":
+			op.op = editRight
+		case "j":
+			op.op = editDown
+			op.extend = key.Str() == "J" || key.Mod()&gocui.ModShift != 0
+		case "k":
+			op.op = editUp
+			op.extend = key.Str() == "K" || key.Mod()&gocui.ModShift != 0
+		}
+	}
+	if !r.Text {
+		if op.op == editLeft || op.op == editRight {
+			if op.op == editLeft {
+				r.scroll(-1)
+			} else {
+				r.scroll(1)
+			}
+			return true
+		}
+		return false
+	}
+	_, placed := r.position()
+	e := r.editor()
+	if op.op == editUp || op.op == editDown || op.op == editPageUp || op.op == editPageDown {
+		delta := 1
+		if op.op == editPageUp || op.op == editPageDown {
+			delta = max(1, r.view.InnerHeight()-1)
+		}
+		if op.op == editPageUp || op.op == editUp {
+			delta = -delta
+		}
+		y := min(max(0, r.view.SelectedLineIdx()+delta), r.view.ViewLinesHeight()-1)
+		step := 1
+		if delta < 0 {
+			step = -1
+		}
+		for ; y >= 0 && y < r.view.ViewLinesHeight(); y += step {
+			if r.place(y, r.targetColumn(y), op.extend && placed) {
+				r.gui.helpers.DiffLine.ShowSelectionAtLine(r.view, y, true)
+				break
+			}
+		}
+		return true
+	}
+	// On an empty half of a pair, never move or copy from a stale cursor.
+	if !placed {
+		switch op.op {
+		case editLeft, editWordLeft, editRight, editWordRight, editLineStart, editLineEnd:
+			step := 1
+			if op.op == editLeft || op.op == editWordLeft {
+				step = -1
+			}
+			for y := r.view.SelectedLineIdx() + step; y >= 0 && y < r.view.ViewLinesHeight(); y += step {
+				if r.place(y, r.targetColumn(y), false) {
+					r.reveal()
+					break
+				}
+			}
+			return true
+		case editCopy:
+			return true
+		default: // Whole-document commands still apply.
+		}
+	}
+	switch op.op {
+	case editLeft:
+		e.MoveLeft(op.extend)
+	case editRight:
+		e.MoveRight(op.extend)
+	case editWordLeft:
+		e.MoveWordLeft(op.extend)
+	case editWordRight:
+		e.MoveWordRight(op.extend)
+	case editLineStart:
+		e.MoveLineStart(op.extend)
+	case editLineEnd:
+		e.MoveLineEnd(op.extend)
+	case editDocumentStart:
+		e.MoveDocumentStart(op.extend)
+	case editDocumentEnd:
+		e.MoveDocumentEnd(op.extend)
+	case editSelectAll:
+		e.SelectAll()
+	case editCopy:
+		r.gui.copyEditorSelection(e)
+		return true
+	case editCut, editPaste, editUndo, editRedo:
+		return true
+	default:
+		return false
+	}
+	// A folded stretch has no cursor cells. Walk to its visible boundary.
+	pos := e.Caret().Cursor
+	if op.op != editSelectAll && pos.Line < len(r.buffers[r.Side]) && r.buffers[r.Side][pos.Line] < 0 {
+		step := 1
+		if op.op == editLeft || op.op == editWordLeft || op.op == editDocumentEnd {
+			step = -1
+		}
+		for i := pos.Line; i >= 0 && i < len(r.buffers[r.Side]); i += step {
+			if r.buffers[r.Side][i] >= 0 {
+				target := filediff.Position{Line: i}
+				if step < 0 {
+					target.Offset = len(r.lines[r.Side][i].Text)
+				}
+				e.MoveTo(target, op.extend)
+				break
+			}
+		}
+	}
+	r.reveal()
+	return true
+}

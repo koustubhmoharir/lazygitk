@@ -5,8 +5,7 @@ combined interaction in named headless scenarios. Keep Git and delta behaviour
 outside the built-in viewer intact except for the shared block shortcut.
 
 - Review. Start on the right in Row. Space toggles Row and read-only Text.
-  Show a strong gutter cursor and selected real numbers, block text cursor and
-  bar edit caret. Keep side, position and review mode. Refuse editing from
+  Keep side, position and review mode. Refuse editing from
   read-only sides. Allow inspection and copying on either side.
 - Controls. Show contextual hints. b toggles change blocks, Shift or drag
   selects ranges, Escape clears first. Retire diff t h s and t h r. Use h/l

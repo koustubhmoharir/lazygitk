@@ -81,7 +81,9 @@ func (e workingFileEditor) takeLines(pane types.DiffPaneContext, first int, last
 		return nil
 	}
 	selectedOld, selectedNew := selectedDiffSides(e.c.Helpers().DiffLine.DiffLinesInBufferRange(pane.GetView(), first, last))
-	if !session.Take(selectedOld, selectedNew) {
+	main, ok := pane.(*context.MainContext)
+	paired := ok && main.Review != nil && main.Review.Split
+	if !session.TakeRows(selectedOld, selectedNew, paired) {
 		return nil
 	}
 	// The reveal is installed before the redraw, which takes its place: the redraw's paint places the
