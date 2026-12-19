@@ -9,6 +9,7 @@ import (
 	"github.com/alecthomas/chroma/v2"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/config"
+	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation/authors"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
@@ -42,6 +43,7 @@ const (
 // the short hash, and the date formats that the Commits panel uses.
 type blameFormats struct {
 	hashLength      int
+	tabWidth        int
 	timeFormat      string
 	shortTimeFormat string
 }
@@ -95,9 +97,9 @@ func (c blameColumns) width() int {
 // renderBlame returns the blame of the file at path, as text with one line for each line of the file.
 // width is the view's width in columns, and now is the time that the dates are shown relative to.
 // notCommitted is the text that a run of lines not committed yet shows in place of a commit.
-func renderBlame(blame git_commands.BlameResult, path string, width int, appearance fileHighlightAppearance, formats blameFormats, now time.Time, notCommitted string) string {
+func renderBlame(blame git_commands.BlameResult, path string, width int, appearance fileHighlightAppearance, formats blameFormats, now time.Time, notCommitted string) (string, *blameReview) {
 	if len(blame.Lines) == 0 {
-		return ""
+		return "", nil
 	}
 
 	numberWidth := len(strconv.Itoa(len(blame.Lines)))
@@ -106,6 +108,20 @@ func renderBlame(blame git_commands.BlameResult, path string, width int, appeara
 	columns := blameColumnsFor(width, hashWidth, dateWidth, numberWidth)
 	drawer := newBlameDrawer(path, blame, columns, formats, appearance, now, notCommitted)
 
+	lines := drawer.side.lines
+	// Porcelain records describe lines without their original terminators.
+	// Separate them with LF without adding a fictitious final cursor row.
+	lines[len(lines)-1].Ending = ""
+	if formats.tabWidth < 1 {
+		formats.tabWidth = 4
+	}
+	drawer.formats.tabWidth = filediff.DisplayTabWidth(formats.tabWidth, lines)
+	review := &blameReview{
+		lines:   lines,
+		tab:     drawer.formats.tabWidth,
+		numbers: gocui.ColumnRange{Start: columns.width() + 1, End: columns.width() + numberWidth + 2},
+		editor:  filediff.NewTextEditor(filediff.NewBuffer(filediff.Document{Lines: lines, Exists: true}), drawer.formats.tabWidth),
+	}
 	rows := make([]string, len(blame.Lines))
 	run := -1
 	for i, line := range blame.Lines {
@@ -121,7 +137,7 @@ func renderBlame(blame git_commands.BlameResult, path string, width int, appeara
 		area := drawer.area(line, startsRun)
 		rows[i] = drawer.row(i, background, area)
 	}
-	return strings.Join(rows, "\n")
+	return strings.Join(rows, "\n"), review
 }
 
 // blameDateWidth returns the width of the widest date among the commits, which is the width of the
@@ -233,8 +249,19 @@ func (d *blameDrawer) row(i int, background string, area string) string {
 	b.WriteString(d.subdued(blameBar))
 	b.WriteString(d.subdued(fmt.Sprintf("%*d", d.numberWidth, i+1)))
 	b.WriteString(" ")
-	for _, token := range d.side.tokens[i] {
-		b.WriteString(formatToken(d.formatter, d.side.style, token))
+	tokens := d.side.tokens[i]
+	if strings.Contains(d.side.shown[i], "\t") {
+		runs := make([]run, len(tokens))
+		for j, token := range tokens {
+			runs[j].token = token
+		}
+		for _, piece := range expandTabs(runs, d.formats.tabWidth) {
+			b.WriteString(formatToken(d.formatter, d.side.style, piece.token))
+		}
+	} else {
+		for _, token := range tokens {
+			b.WriteString(formatToken(d.formatter, d.side.style, token))
+		}
 	}
 	b.WriteString(resetStyle)
 	return b.String()

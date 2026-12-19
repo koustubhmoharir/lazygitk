@@ -524,22 +524,31 @@ title says which version is blamed, such as `Blame: notes.txt (working file)` or
 `Blame: notes.txt (4f608138 second)`. A line not committed yet shows as
 `Not committed yet`.
 
-The details pane beside it shows the commit of the selected line: its hash,
-author, date and message, and its changes to the file. It follows the cursor.
-The split stays in place while the details load. Resizing keeps the selected
-line. Full shows blame alone, and shrinking it brings the details back.
+Blame uses the entire main area in Normal, Half and Full. The subtitle
+shows the selected line’s commit and subject. The hints bar follows the
+cursor and omits commit actions on uncommitted lines. Use Shift+Enter for
+the message or `w v` to inspect the commit in Commits.
+
+Blame always has a read-only block cursor. The line number marks the current
+row. Attribution and line numbers stay in place as the text scrolls sideways.
 
 | Keys | Action |
 | --- | --- |
-| Up, Down, Page Up, Page Down, Home, End | Move through the lines; the details pane follows |
-| Left, Right | Scroll sideways |
+| Arrows or `h j k l` | Move through the source, keeping the column across short lines |
+| Home, End | First nonblank character (Home again goes to the start), end of line |
+| Ctrl+Left, Ctrl+Right | Move by word |
+| Page Up, Page Down, Ctrl+Home, Ctrl+End | Move by page or to the start or end of the file |
+| Shift with movement keys, `J`, `K` | Extend the selection |
+| Click, double-click, Shift+click, drag | Place the cursor, select a word, or extend the selection. Clicking attribution selects the line |
+| Ctrl+A, Ctrl+C | Select all source text, copy selected text without attribution or line numbers |
+| Shift+Enter | Show the hash, author, date and full message. Scroll with Page Up and Page Down, close with Escape. The same action is in `?` |
 | `/` | Search the blame |
 | Enter, `v d` | Show the changed files of the selected line's commit, with the file selected; Escape returns to the blame at the same line |
 | `v b` | Blame the version before the selected line's commit, at the line the change came from |
-| Escape | Back to the blame before this one, at the line it was left at; from the first blame, back to the pane it was opened from |
+| Escape | Clear a text selection, then step back through previous versions at the saved line and column. From the first version, return to the original pane |
 | `w v` | Show the line's commit in Commits |
 | `y h` | Copy the line's commit hash |
-| `y d` | Copy the selected line's text |
+| `y d` | Copy the entire current line without its line ending |
 | `e` | Edit the working file at this line (working-file blames only) |
 | `t d m` | Detect moved and copied lines, checked or not; kept for the session |
 | `t d w` | Ignore whitespace, as in the diff views |
@@ -551,9 +560,9 @@ line. Full shows blame alone, and shrinking it brings the details back.
 - The blame of a file in Files is of the working file; when the file has unsaved
   edits in the built-in view, Lazygit asks before the blame takes the focus.
 - Leaving the blame by a panel number or a mouse click on another panel clears
-  it: the next blame starts from its own file. `h` and `l` scroll sideways.
+  it. The next blame starts from its own file.
 - A file that a commit renamed is blamed under the path it had in that commit:
-  the details pane and Enter show the rename, and `v b` on a line that the rename
+  Enter shows the rename, and `v b` on a line that the rename
   left at its old path goes to the old path's version before the commit. `e`
   opens the blamed working file, whatever path the line's commit had it under.
 - `v b` on a row of a focused diff blames the file the row is in, on the side the

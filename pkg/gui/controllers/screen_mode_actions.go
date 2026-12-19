@@ -50,7 +50,7 @@ func (self *ScreenModeActions) rerenderViewsWithScreenModeDependentContent() {
 	}
 
 	// Fork: blame owns the main window and reflows its cached text on resize.
-	// Rendering the underlying file here would replace both blame panes.
+	// Rendering the underlying file here would replace the blame view.
 	if self.c.Context().CurrentStatic() == self.c.Contexts().Blame {
 		return
 	}

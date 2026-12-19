@@ -6,8 +6,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
-var DetailsFollowRename = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The details of a line that a rename commit changed show that commit's rename and its change, not the whole file as added",
+var SubtitleFollowsRename = NewIntegrationTest(NewIntegrationTestArgs{
+	Description:  "A line changed in a rename shows the rename commit",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,
@@ -32,9 +32,6 @@ var DetailsFollowRename = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Blame().
 			IsFocused().
 			NavigateToLine(Contains("renamed fifteen"))
-		t.Views().Secondary().
-			Content(Contains("rename from notes.txt")).
-			Content(Contains("+renamed fifteen")).
-			Content(DoesNotContain("new file mode"))
+		t.Views().Blame().Subtitle(Contains("rename and change"))
 	},
 })

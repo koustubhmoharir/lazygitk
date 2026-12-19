@@ -30,15 +30,15 @@ var WhitespaceChangesCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Blame().
 			IsFocused().
 			NavigateToLine(Contains("│2 alpha"))
-		t.Views().Secondary().Content(Contains("second"))
+		t.Views().Blame().Subtitle(Contains("second"))
 
 		t.Views().Blame().Press(config.Keybinding{"t"})
 		t.Views().Menu().Press(config.Keybinding{"d"})
 		t.Views().Menu().Press(config.Keybinding{"w"})
 
 		t.Views().Blame().NavigateToLine(Contains("│2 alpha"))
-		t.Views().Secondary().
-			Content(Contains("first")).
-			Content(DoesNotContain("second"))
+		t.Views().Blame().
+			Subtitle(Contains("first")).
+			Subtitle(DoesNotContain("second"))
 	},
 })

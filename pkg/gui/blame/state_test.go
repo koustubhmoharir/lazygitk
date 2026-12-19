@@ -11,6 +11,7 @@ func TestStackStepsBackThroughBlames(t *testing.T) {
 	first := Frame{Version: Version{Kind: KindWorking, Path: "a.go"}, Cursor: 3, Origin: 1}
 	second := Frame{Version: Version{Kind: KindCommit, Commit: "abc", Path: "b.go"}}
 	stack.Push(first)
+	stack.SetColumn(9)
 	stack.SetTop(3, 1)
 	stack.Push(second)
 	stack.SetTop(7, 5)
@@ -22,7 +23,7 @@ func TestStackStepsBackThroughBlames(t *testing.T) {
 
 	back, ok := stack.StepBack()
 	assert.True(t, ok)
-	assert.Equal(t, Frame{Version: first.Version, Cursor: 3, Origin: 1}, back)
+	assert.Equal(t, Frame{Version: first.Version, Cursor: 3, Origin: 1, Column: 9}, back)
 	assert.Equal(t, 1, stack.Len())
 }
 

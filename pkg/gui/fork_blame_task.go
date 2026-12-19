@@ -21,6 +21,8 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 	manager.DropRestoreForNextTask()
 	// The view shows what is loading, in place of the blame it held, when the task says so.
 	if task.Loading != "" {
+		gui.installBlameReview(view, nil)
+		view.Subtitle = ""
 		gui.c.SetViewContent(view, task.Loading)
 	}
 
@@ -33,6 +35,7 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 		trueColor:       gui.g.TrueColor(),
 	}
 	formats := blameFormats{
+		tabWidth:        gui.UserConfig().Gui.TabWidth,
 		hashLength:      utils.COMMIT_HASH_SHORT_SIZE,
 		timeFormat:      gui.UserConfig().Gui.TimeFormat,
 		shortTimeFormat: gui.UserConfig().Gui.ShortTimeFormat,
@@ -40,7 +43,7 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 
 	f := func(opts tasks.TaskOpts) error {
 		result, err := task.Load()
-		text := gui.drawBlame(task, result, err, width, appearance, formats)
+		text, review := gui.drawBlame(task, result, err, width, appearance, formats)
 		return gui.g.OnUIThreadAndWaitBackground(func() {
 			// A newer refresh can arrive while this paint waits in the UI queue.
 			select {
@@ -53,6 +56,7 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 			gui.c.SetViewContent(view, text)
 			gui.PrevLayout.BlameWidth = width
 			task.Shown(result, err, previous)
+			gui.installBlameReview(view, review)
 			gui.reApplySearch(view)
 		})
 	}
@@ -61,12 +65,12 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 }
 
 // drawBlame returns the text of a blame: the blame drawn, or git's error in its place.
-func (gui *Gui) drawBlame(task *types.BlameTask, result git_commands.BlameResult, err error, width int, appearance fileHighlightAppearance, formats blameFormats) string {
+func (gui *Gui) drawBlame(task *types.BlameTask, result git_commands.BlameResult, err error, width int, appearance fileHighlightAppearance, formats blameFormats) (string, *blameReview) {
 	if errors.Is(err, types.ErrBlameBinary) {
-		return task.Binary
+		return task.Binary, nil
 	}
 	if err != nil {
-		return err.Error()
+		return err.Error(), nil
 	}
 	return renderBlame(result, task.Path, width, appearance, formats, time.Now(), task.NotCommitted)
 }

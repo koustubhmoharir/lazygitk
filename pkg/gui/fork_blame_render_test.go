@@ -61,7 +61,8 @@ func blameVisible(row string) string {
 
 // renderBlameTest renders the test blame at a width, with the test's formats and the given appearance.
 func renderBlameTest(blame git_commands.BlameResult, path string, width int, appearance fileHighlightAppearance) []string {
-	return strings.Split(renderBlame(blame, path, width, appearance, blameTestFormats, blameTestNow, "not committed"), "\n")
+	text, _ := renderBlame(blame, path, width, appearance, blameTestFormats, blameTestNow, "not committed")
+	return strings.Split(text, "\n")
 }
 
 // blameBarIndex returns the screen column of the bar that separates the blame columns from the number.
@@ -256,5 +257,6 @@ func TestRenderBlameLeavesAFileOverTheLimitPlain(t *testing.T) {
 }
 
 func TestRenderBlameOfNoLinesIsEmpty(t *testing.T) {
-	assert.Equal(t, "", renderBlame(git_commands.BlameResult{}, "f.txt", 120, indexedAppearance, blameTestFormats, blameTestNow, "not committed"))
+	text, _ := renderBlame(git_commands.BlameResult{}, "f.txt", 120, indexedAppearance, blameTestFormats, blameTestNow, "not committed")
+	assert.Empty(t, text)
 }

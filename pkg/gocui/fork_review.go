@@ -32,6 +32,16 @@ func (l ReviewLine) paint(x int, ch string, fg, bg Attribute, current, selected 
 	return ch, fg, bg
 }
 
+// SearchMatchColumn returns the logical column of the current match for a
+// text cursor following SelectSearchResult. A row-only match has no column.
+func (v *View) SearchMatchColumn() int {
+	i := v.searcher.currentSearchIndex
+	if i < 0 || i >= len(v.searcher.searchPositions) {
+		return -1
+	}
+	return v.searcher.searchPositions[i].XStart
+}
+
 // CursorStyle returns the terminal style for the active view. The default
 // resets the shape when focus moves to a prompt or another pane.
 func (v *View) cursorStyle() tcell.CursorStyle {

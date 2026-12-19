@@ -33,17 +33,17 @@ var MovesChangeCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Blame().
 			IsFocused().
 			NavigateToLine(Contains("│1 Alpha"))
-		t.Views().Secondary().
-			Content(Contains("third")).
-			Content(DoesNotContain("second"))
+		t.Views().Blame().
+			Subtitle(Contains("third")).
+			Subtitle(DoesNotContain("second"))
 
 		t.Views().Blame().Press(config.Keybinding{"t"})
 		t.Views().Menu().Press(config.Keybinding{"d"})
 		t.Views().Menu().Press(config.Keybinding{"m"})
 
 		t.Views().Blame().NavigateToLine(Contains("│1 Alpha"))
-		t.Views().Secondary().
-			Content(Contains("second")).
-			Content(DoesNotContain("third"))
+		t.Views().Blame().
+			Subtitle(Contains("second")).
+			Subtitle(DoesNotContain("third"))
 	},
 })

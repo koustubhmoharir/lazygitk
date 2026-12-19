@@ -183,6 +183,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// Fork: v b blames the file, or the line of a diff, in the blame view (fork_blame_open.go); in the
 	// blame view it blames the version before the line's commit.
 	add("blame.open", "v b")
+	add("blame.show-message", "<shift+enter>")
 	// Fork: t d m detects moved and copied lines in the blame view (fork_blame_toggle_moves.go).
 	add("blame.toggle-moves", "t d m")
 	// Fork: repository and worktree switching live under s (roadmap items 14 and 18).

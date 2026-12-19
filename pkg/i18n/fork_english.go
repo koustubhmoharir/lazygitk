@@ -23,8 +23,7 @@ type ForkTranslationSet struct {
 	BlameWorkingFile                     string
 	BlameStagedFile                      string
 	BlameNotCommitted                    string
-	BlameUncommittedDetails              string
-	BlameDetailsTitle                    string
+	BlameShowMessage                     string
 	BlameOpenCommitFiles                 string
 	BlamePrevious                        string
 	BlameCopyLine                        string
@@ -598,8 +597,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BlameWorkingFile:                      "working file",
 		BlameStagedFile:                       "staged",
 		BlameNotCommitted:                     "Not committed yet",
-		BlameUncommittedDetails:               "This line is not committed yet, so it has no commit to show.",
-		BlameDetailsTitle:                     "Commit",
+		BlameShowMessage:                      "Show commit message",
 		BlameOpenCommitFiles:                  "Show the commit's changed files",
 		BlamePrevious:                         "Blame the version before this line's commit",
 		BlameCopyLine:                         "Copy the selected line",

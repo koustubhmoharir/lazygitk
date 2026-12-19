@@ -15,14 +15,11 @@ import (
 // Fork: the blame view shows, for each line of a version of a file, the commit that last changed it.
 // The stack of blames it shows is in the blame context (see pkg/gui/blame); this helper opens, draws
 // and steps back through them. The blame is read by the render (see fork_blame_task.go), and its
-// details pane shows the commit of the selected line (see fork_blame_details.go).
+// subtitle shows the commit of the selected line (see fork_blame_details.go).
 
 // BlameHelper opens and draws the blame view.
 type BlameHelper struct {
 	c *HelperCommon
-	// detailsKey is the commit and path that the details pane shows, so that moving the cursor
-	// within one commit's lines does not draw it again.
-	detailsKey string
 	// key is the blame that the context holds: the one on top of the stack, once it has been asked for.
 	// A result of another blame is not kept, nor drawn.
 	key string
@@ -58,7 +55,7 @@ func (self *BlameHelper) Open(version blame.Version, line int) {
 	self.c.Context().Push(self.context(), types.OnFocusOpts{})
 }
 
-// Show draws the blame on top of the stack, as the view's content and its details pane. It reads the
+// Show draws the blame on top of the stack, as the view's content and subtitle. It reads the
 // blame from git, as it is when the blame gets the focus.
 func (self *BlameHelper) Show() {
 	self.show(true)
@@ -94,7 +91,6 @@ func (self *BlameHelper) show(fresh bool) {
 	}
 	options := self.options()
 	key := blameKey(frame.Version, options)
-	self.detailsKey = ""
 	reload := key == self.painted
 
 	var cached *git_commands.BlameResult
@@ -116,14 +112,11 @@ func (self *BlameHelper) show(fresh bool) {
 			Title: self.title(frame.Version),
 			Task:  self.task(frame, key, options, cached, loading, reload),
 		},
-		// Reserve both panes while Git loads. Removing the details pane would
-		// change the blame width, triggering another resize as soon as it returns.
-		Secondary: self.detailsPane(types.NewRenderStringTask("")),
 	})
 }
 
 // ResizeTask reflows only the lines already shown. Running the full show path
-// here would clear the details and restart their Git command on every resize.
+// here would unnecessarily reload the blame on every resize.
 func (self *BlameHelper) ResizeTask() *types.BlameTask {
 	frame, ok := self.context().Stack().Top()
 	result := self.context().Result()
@@ -189,7 +182,7 @@ func (self *BlameHelper) Leave() {
 	self.context().SetResult(nil)
 	self.key = ""
 	self.painted = ""
-	self.detailsKey = ""
+	self.context().ClearReview()
 	self.titles = nil
 }
 
@@ -234,11 +227,11 @@ func (self *BlameHelper) shown(frame blame.Frame, key string, reload bool, previ
 		return
 	}
 	if err != nil {
-		// Nothing is drawn for the details of a blame that failed, so an earlier commit's are not kept.
+		// Clear the selected commit when loading fails.
 		self.context().SetResult(nil)
 		self.painted = ""
-		self.detailsKey = ""
-		self.drawDetails(types.NewRenderStringTask(""))
+
+		self.UpdateSubtitle()
 		return
 	}
 	self.context().SetResult(&result)
@@ -250,7 +243,7 @@ func (self *BlameHelper) shown(frame blame.Frame, key string, reload bool, previ
 	view.SetOriginY(origin)
 	view.SetCursorY(cursor - origin)
 	self.context().Stack().SetTop(cursor, origin)
-	self.ShowDetails()
+	self.UpdateSubtitle()
 }
 
 // options returns the options the blame is read with. Ignoring whitespace is the option the diffs

@@ -37,8 +37,8 @@ func (gui *Gui) rerenderDiffLayoutOnWidthChange() {
 	}
 	// The render is made once the layout is settled, when the view's width is known for the render.
 	gui.afterLayout(func() error {
-		// The normal diff shares its window with blame. When the details
-		// pane opens, resizing the hidden diff must not replace the blame.
+		// The normal diff shares its window with blame. Resizing the
+		// hidden diff must not replace the blame.
 		if gui.mainView() != view {
 			return nil
 		}

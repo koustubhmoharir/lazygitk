@@ -6,8 +6,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
-var DetailsClearOnBinaryPrevious = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "When the blame of a line's previous version is binary, the details pane does not keep the commit of the blame it left",
+var BinaryPrevious = NewIntegrationTest(NewIntegrationTestArgs{
+	Description:  "A line whose previous version is binary opens the binary blame",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,
@@ -30,15 +30,13 @@ var DetailsClearOnBinaryPrevious = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Blame().
 			IsFocused().
 			NavigateToLine(Contains("│2 y"))
-		t.Views().Secondary().
-			Content(Contains("second"))
+		t.Views().Blame().Subtitle(Contains("second"))
 
 		t.Views().Blame().Press(config.Keybinding{"v"})
 		t.Views().Menu().Press(config.Keybinding{"b"})
 
 		t.Views().Blame().
 			Content(Contains("Binary file"))
-		t.Views().Secondary().
-			Content(DoesNotContain("second"))
+		t.Views().Secondary().IsInvisible()
 	},
 })

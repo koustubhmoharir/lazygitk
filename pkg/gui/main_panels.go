@@ -132,8 +132,6 @@ func (gui *Gui) mergingMainContextPair() types.MainContextPair {
 	)
 }
 
-// Fork: the blame view and its details pane, which is the normal secondary pane (see fork_blame_pair.go).
-
 func (gui *Gui) allMainContextPairs() []types.MainContextPair {
 	return []types.MainContextPair{
 		gui.normalMainContextPair(),
@@ -162,7 +160,7 @@ func (gui *Gui) refreshMainViews(opts types.RefreshMainOpts) {
 
 	if opts.Main != nil {
 		gui.RefreshMainView(opts.Main, opts.Pair.Main)
-	} else if !opts.KeepMain {
+	} else {
 		gui.clearMainView(opts.Pair.Main)
 	}
 
@@ -225,7 +223,7 @@ func mainPanesFor(opts types.RefreshMainOpts) types.MainPanes {
 	switch {
 	case opts.Secondary == nil:
 		return types.MainPaneOnly
-	case opts.Main == nil && !opts.KeepMain:
+	case opts.Main == nil:
 		return types.SecondaryPaneOnly
 	default:
 		return types.BothMainPanes

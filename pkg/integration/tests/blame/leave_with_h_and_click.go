@@ -7,7 +7,7 @@ import (
 )
 
 var LeaveWithHAndClick = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "h scrolls the blame sideways and does not leave it; a click on the Files panel leaves the blame",
+	Description:  "h moves the blame cursor left and does not leave it; a click on the Files panel leaves the blame",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,

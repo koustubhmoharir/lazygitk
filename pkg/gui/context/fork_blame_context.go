@@ -11,6 +11,7 @@ import (
 // blames that Escape steps back through (see pkg/gui/blame), and the blame of the one shown, which
 // is kept so that returning to it from the commit it lists needs no git.
 type BlameContext struct {
+	Review BlameReview
 	types.Context
 	// SearchTrait searches the blame's lines as the main view does, in the view's text.
 	*SearchTrait
@@ -24,8 +25,6 @@ type BlameContext struct {
 	// originStack is the context stack the blame was opened on, which Escape in the first blame puts
 	// back: its last context is the pane the blame was opened from.
 	originStack []types.Context
-	// onSearchSelect runs when a search selects a line, so that the blame's details follow it.
-	onSearchSelect func(int)
 	// commitFiles is the commit files list as it was before the blame entered it for a commit, nil when
 	// the blame has not entered it. It is put back when the blame is left.
 	commitFiles *CommitFilesState
@@ -45,6 +44,22 @@ func NewBlameContext(c *ContextCommon) *BlameContext {
 			}),
 		),
 	}
+}
+
+// BlameReview is installed while the view displays source text.
+type BlameReview interface {
+	Click(x, y int, extend, double bool)
+	Selected() bool
+	Clear()
+	FollowLine()
+}
+
+// ClearReview releases the source buffer and hooks on leave, loading or error.
+func (self *BlameContext) ClearReview() {
+	self.Review = nil
+	view := self.GetView()
+	view.ReviewLine, view.ReviewKey, view.ReviewCaret = nil, nil, nil
+	view.FixedColumns = 0
 }
 
 // Stack returns the stack of blames, which the controller pushes and steps back through.
@@ -88,16 +103,12 @@ func (self *BlameContext) ModelSearchResults(searchStr string, caseSensitive boo
 	return nil
 }
 
-// OnSearchSelect runs when a search selects a line of the blame, and moves the details pane with it.
+// OnSearchSelect puts the caret on the match, even on a long line whose
+// start is off screen. Matches in the fixed prefix keep the source column.
 func (self *BlameContext) OnSearchSelect(index int) {
-	if self.onSearchSelect != nil {
-		self.onSearchSelect(index)
+	if self.Review != nil {
+		self.Review.Click(self.GetView().SearchMatchColumn(), index, false, false)
 	}
-}
-
-// SetOnSearchSelect sets what runs when a search selects a line of the blame.
-func (self *BlameContext) SetOnSearchSelect(onSearchSelect func(int)) {
-	self.onSearchSelect = onSearchSelect
 }
 
 // Origin returns the pane the blame was opened from, or nil when there is none.

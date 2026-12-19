@@ -6,8 +6,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
-var DetailsFollowCursor = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The details pane shows the commit of the selected line, with its author and its diff of the file, and follows the cursor; a line not committed yet says so",
+var SubtitleFollowsCursor = NewIntegrationTest(NewIntegrationTestArgs{
+	Description:  "The subtitle follows the selected line’s commit",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,
@@ -16,17 +16,11 @@ var DetailsFollowCursor = NewIntegrationTest(NewIntegrationTestArgs{
 		shared.OpenBlameOfFile(t, "notes.txt")
 
 		t.Views().Blame().NavigateToLine(Contains("bob changed five"))
-		t.Views().Secondary().
-			Content(Contains("Author: Bob <bob@example.com>")).
-			Content(Contains("bob changed five"))
-
+		t.Views().Blame().Subtitle(Contains("second"))
+		t.Views().Secondary().IsInvisible()
 		t.Views().Blame().NavigateToLine(Contains("line 20"))
-		t.Views().Secondary().
-			Content(Contains("Author: Ann <ann@example.com>")).
-			Content(Contains("first"))
-
+		t.Views().Blame().Subtitle(Contains("first"))
 		t.Views().Blame().NavigateToLine(Contains("working fifteen"))
-		t.Views().Secondary().
-			Content(Contains("This line is not committed yet"))
+		t.Views().Blame().Subtitle(DoesNotContain("first"))
 	},
 })

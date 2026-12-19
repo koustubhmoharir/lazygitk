@@ -31,7 +31,7 @@ const (
 type MainViewPairs struct {
 	Normal         MainContextPair
 	MergeConflicts MainContextPair
-	// Fork: the blame view and its details pane (see gui/fork_blame_pair.go).
+	// Fork: the single-pane blame view (see gui/fork_blame_pair.go).
 	Blame MainContextPair
 	// Fork: the diff editor, which shows a working file's comparison in place of the focused diff while it has
 	// the focus (see gui/fork_diff_editor_pair.go).
@@ -54,9 +54,6 @@ type RefreshMainOpts struct {
 	Pair      MainContextPair
 	Main      *ViewUpdateOpts
 	Secondary *ViewUpdateOpts
-	// Fork: KeepMain renders the secondary pane alone, and leaves the main pane's content as it is,
-	// so that the blame view can redraw its details pane while its lines stay (see fork_blame_pair.go).
-	KeepMain bool
 }
 
 type UpdateTask interface {

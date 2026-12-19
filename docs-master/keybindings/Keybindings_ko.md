@@ -74,6 +74,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` <enter> `` | Show the commit's changed files |  |
+| `` <shift+enter> `` | Show commit message |  |
 | `` v b `` | Blame the version before this line's commit |  |
 | `` w v `` | Show in Commits |  |
 | `` y h `` | Copy abbreviated commit hash to clipboard |  |

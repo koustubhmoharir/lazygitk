@@ -8,7 +8,7 @@ import (
 )
 
 var WidthChangeKeepsLine = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A wide blame keeps the split stable as details follow the cursor and the screen mode changes",
+	Description:  "A wide blame keeps the selected line as the screen mode changes",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	Width:        220,
@@ -23,23 +23,23 @@ var WidthChangeKeepsLine = NewIntegrationTest(NewIntegrationTestArgs{
 		shared.OpenBlameOfFile(t, "notes.txt")
 		t.Views().Blame().NavigateToLine(Contains("bob changed five"))
 
-		// The side column shrinks when both main panes are side by side.
-		// Dropping details during a reflow would start an endless resize loop.
+		// The blame remains a single pane throughout screen mode changes.
 		view := t.Views().Blame()
-		checkSplit := func() {
+		checkSinglePane := func() {
 			view.IsFocused().SelectedLine(Contains("bob changed five"))
-			t.Views().Secondary().IsVisible().Content(Contains("Author: Bob <bob@example.com>"))
+			t.Views().Secondary().IsInvisible()
+			view.Subtitle(Contains("second"))
 			t.Views().Files().HasScreenArea()
 		}
-		checkSplit()
+		checkSinglePane()
 		view.NavigateToLine(Contains("working fifteen"))
-		t.Views().Secondary().Content(Contains("This line is not committed yet"))
+		view.Subtitle(DoesNotContain("second"))
 		view.NavigateToLine(Contains("bob changed five"))
-		checkSplit()
+		checkSinglePane()
 
 		view.Press(keys.Universal.NextScreenMode)
 		t.ExpectScreenMode(types.SCREEN_HALF, types.SCREEN_AREA_MAIN)
-		checkSplit()
+		checkSinglePane()
 		view.Press(keys.Universal.NextScreenMode)
 		t.ExpectScreenMode(types.SCREEN_FULL, types.SCREEN_AREA_MAIN)
 		view.IsFocused().Title(Contains("Blame: notes.txt (working file)")).
@@ -47,6 +47,6 @@ var WidthChangeKeepsLine = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().HasNoScreenArea()
 		view.Press(config.Keybinding{"-"})
 		t.ExpectScreenMode(types.SCREEN_HALF, types.SCREEN_AREA_MAIN)
-		checkSplit()
+		checkSinglePane()
 	},
 })

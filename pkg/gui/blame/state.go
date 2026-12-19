@@ -31,6 +31,7 @@ type Frame struct {
 	Version Version
 	Cursor  int
 	Origin  int
+	Column  int // Desired display column in the source, excluding attribution.
 }
 
 // Stack holds the blames opened one from another, the last one being the one shown. Escape steps
@@ -64,6 +65,13 @@ func (s *Stack) SetTop(cursor int, origin int) {
 	}
 	s.frames[len(s.frames)-1].Cursor = cursor
 	s.frames[len(s.frames)-1].Origin = origin
+}
+
+// SetColumn remembers the source column even across shorter lines.
+func (s *Stack) SetColumn(column int) {
+	if len(s.frames) > 0 {
+		s.frames[len(s.frames)-1].Column = column
+	}
 }
 
 // StepBack removes the blame shown and returns the one beneath it, which is shown again. It

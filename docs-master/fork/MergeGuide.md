@@ -794,8 +794,7 @@ launch, described under "Merge tool" below.
   after merging changes to horizontal scrolling.
 
 The blame is a main-window view of its own (`BLAME_CONTEXT_KEY`, window `main`,
-like the merge conflicts view), with a normal context beside it for the details
-pane. Its pieces, and where upstream code takes them:
+like the merge conflicts view). It owns the full main area in all screen modes.
 
 - `pkg/gui/blame/` holds the pure state: the stack of blames (Frame, Stack), and
   the previous-line choice. Nothing else imports gocui.
@@ -804,16 +803,15 @@ pane. Its pieces, and where upstream code takes them:
   shallow boundary from a root.
 - `pkg/gui/context/fork_blame_context.go` and `context.go`/`setup.go`: the context
   and its key, added to `Context` and `AllContexts`.
-- `pkg/gui/types/rendering.go` (`MainViewPairs.Blame`, `RefreshMainOpts.KeepMain`),
+- `pkg/gui/types/rendering.go` (`MainViewPairs.Blame`),
   `types/views.go` (`Views.Blame`), `types/fork_blame_task.go` (BlameTask).
 - `pkg/gui/views.go`: the view, its wrap setting (off), its title.
 - `pkg/gui/main_panels.go`: `runTaskForView` dispatches a `BlameTask`; the blame
-  pair is one of `allMainContextPairs`; `mainPanesFor` and the render honour
-  `KeepMain`, so the details pane can be drawn without clearing the lines.
+  pair in `allMainContextPairs` has no secondary context.
 - `pkg/gui/fork_blame_task.go`, `fork_blame_pair.go`: the task that reads and
   draws the blame on a goroutine, and the pair.
 - `pkg/gui/controllers/helpers/fork_blame_*.go`: `BlameHelper` (Open, Show,
-  Refresh, SaveTop, StepBack, Leave), the details pane, and navigation.
+  Refresh, SaveTop, StepBack, Leave), the cached subtitle and navigation.
 - `pkg/gui/controllers/fork_blame_controller.go` (keys in the blame, attached to
   the blame context), `fork_blame_open.go` (the `blame.open` entries in Files,
   commit files and the focused diff), `fork_blame_reasons.go` (crossed-out
@@ -835,10 +833,14 @@ pane. Its pieces, and where upstream code takes them:
 - `pkg/utils/fork_binary.go`: `LooksBinary`, the NUL-byte test the built-in view and
   the blame share.
 - `pkg/gui/fork_blame_layout.go`, `fork_blame_task.go` and `gui.go` track the
-  width of the painted blame. Keep the details pane allocated while loading.
-  A width change redraws only the cached lines via `BlameHelper.ResizeTask`.
-  Removing the details pane here changes the side column width and causes
-  repeated redraws in horizontal layouts.
+  width of the painted blame. A width change redraws only the cached lines
+  via `BlameHelper.ResizeTask`.
+- `pkg/gui/fork_blame_review.go` installs the same gocui review callbacks as
+  the built-in diff. Keep the source editor separate from the fixed attribution
+  prefix. `fork_diff_review_move.go` shares read-only key handling with blame.
+  `pkg/gocui/fork_review.go` exposes the match column to the search callback.
+- `pkg/gui/options_map.go` routes blame to `fork_blame_hints.go`. It uses
+  effective command labels and cached metadata to avoid Git calls on redraw.
 - `controllers/screen_mode_actions.go` skips the underlying side panel's
   main render while blame is focused. `fork_file_diff_layout.go` checks
   which view owns the main window before requesting a diff. Exercise
@@ -851,7 +853,8 @@ pane. Its pieces, and where upstream code takes them:
 - `pkg/gui/fork_command_projection.go`, `controllers/fork_command_palette_order.go`:
   the blame pane is a view that takes its own commands; Enter there opens the
   commit's files.
-- `pkg/gui/keymap/default_paths.go`: `blame.open` (`v b`) and `blame.toggle-moves`
+- `pkg/gui/keymap/default_paths.go`: `blame.show-message` (Shift+Enter),
+  `blame.open` (`v b`) and `blame.toggle-moves`
   (`t d m`) are new command IDs. Enter, Escape, `e`, `y h`, `y d`, `w v`, `t d w`
   and F5 reuse the existing IDs, so their verbs must stay the same as theirs
   (`copy`, `show`, `view-files`, `edit`, `return-to-files`).

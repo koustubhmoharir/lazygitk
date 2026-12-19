@@ -1,6 +1,11 @@
 package controllers
 
 import (
+	"fmt"
+	"strings"
+	"time"
+	"unicode"
+
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/blame"
@@ -27,12 +32,14 @@ func NewBlameController(c *ControllerCommon) *BlameController {
 		baseController: baseController{},
 		c:              c,
 	}
-	// A search that selects a line of the blame moves the details pane with the cursor, as Escape, Enter
-	// and the movement keys do.
-	c.Contexts().Blame.SetOnSearchSelect(func(int) {
-		self.helper().ShowDetails()
-	})
 	return self
+}
+
+func (self *BlameController) followLine() {
+	if r := self.context().Review; r != nil {
+		r.FollowLine()
+	}
+	self.helper().UpdateSubtitle()
 }
 
 func (self *BlameController) Context() types.Context {
@@ -127,6 +134,13 @@ func (self *BlameController) GetKeybindings(opts types.KeybindingsOpts) []*types
 			Description:       self.c.Tr.BlameOpenCommitFiles,
 		},
 		{
+			CommandID:         "blame.show-message",
+			Verb:              "show",
+			Handler:           self.withSelectedLine(self.showMessage),
+			GetDisabledReason: self.committedLineReason,
+			Description:       self.c.Tr.BlameShowMessage,
+		},
+		{
 			CommandID:         "blame.open",
 			Verb:              "blame",
 			Handler:           self.withSelectedLine(self.blamePrevious),
@@ -171,6 +185,19 @@ func (self *BlameController) GetKeybindings(opts types.KeybindingsOpts) []*types
 }
 
 func (self *BlameController) GetMouseKeybindings(opts types.KeybindingsOpts) []*gocui.ViewMouseBinding {
+	click := func(mod gocui.Modifier) *gocui.ViewMouseBinding {
+		return &gocui.ViewMouseBinding{
+			ViewName: self.context().GetViewName(),
+			Key:      gocui.MouseLeft,
+			Modifier: mod,
+			Handler: func(opts gocui.ViewMouseBindingOpts) error {
+				if r := self.context().Review; r != nil {
+					r.Click(opts.X, opts.Y, mod != gocui.ModNone, opts.IsDoubleClick && mod == gocui.ModNone)
+				}
+				return nil
+			},
+		}
+	}
 	return []*gocui.ViewMouseBinding{
 		{
 			ViewName: self.context().GetViewName(),
@@ -188,15 +215,7 @@ func (self *BlameController) GetMouseKeybindings(opts types.KeybindingsOpts) []*
 				return nil
 			},
 		},
-		{
-			ViewName: self.context().GetViewName(),
-			Key:      gocui.MouseLeft,
-			Handler: func(opts gocui.ViewMouseBindingOpts) error {
-				self.context().GetViewTrait().FocusPoint(self.c.Views().Blame.OriginY()+opts.Y, false)
-				self.helper().ShowDetails()
-				return nil
-			},
-		},
+		click(gocui.ModNone), click(gocui.ModShift), click(gocui.ModMotion),
 	}
 }
 
@@ -228,6 +247,10 @@ func (self *BlameController) GetOnRenderToMain() func() {
 }
 
 func (self *BlameController) Escape() error {
+	if r := self.context().Review; r != nil && r.Selected() {
+		r.Clear()
+		return nil
+	}
 	self.helper().StepBack()
 	return nil
 }
@@ -249,7 +272,7 @@ func (self *BlameController) moveBy(delta int) func() error {
 			return nil
 		}
 		self.context().GetViewTrait().FocusPoint(blame.ClampLine(self.selectedIndex()+delta, len(result.Lines)), true)
-		self.helper().ShowDetails()
+		self.followLine()
 		return nil
 	}
 }
@@ -272,7 +295,7 @@ func (self *BlameController) gotoLine(index int) func() error {
 			target = len(result.Lines) - 1
 		}
 		self.context().GetViewTrait().FocusPoint(target, true)
-		self.helper().ShowDetails()
+		self.followLine()
 		return nil
 	}
 }
@@ -331,5 +354,26 @@ func (self *BlameController) editAtLine() error {
 // openSearch searches the blame's lines, as the main view's search does.
 func (self *BlameController) openSearch() error {
 	self.c.Helpers().Search.OpenSearchPrompt(self.context())
+	return nil
+}
+
+// showMessage opens the selected commit's message without rendering its diff.
+func (self *BlameController) showMessage(line git_commands.BlameLine) error {
+	message, err := self.c.Git().Commit.GetCommitMessage(line.CommitHash)
+	if err != nil {
+		return err
+	}
+	commit := self.context().Result().Commits[line.CommitHash]
+	date := time.Unix(commit.AuthorTime, 0)
+	if zone, err := time.Parse("-0700", commit.AuthorTimezone); err == nil {
+		date = date.In(zone.Location())
+	}
+	text := fmt.Sprintf("%s\n%s <%s>\n%s\n\n%s", line.CommitHash, commit.AuthorName, commit.AuthorMail, date.Format("2006-01-02 15:04:05 -0700"), message)
+	self.c.Alert(self.c.Tr.BlameShowMessage, strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && r != '\n' && r != '\t' {
+			return '�'
+		}
+		return r
+	}, text))
 	return nil
 }
