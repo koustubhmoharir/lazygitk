@@ -43,10 +43,10 @@ var ForkScreenModeFocusMain = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().HasScreenArea()
 
 		// + now enlarges the area of the focused patch one step, starting from normal:
-		// the side panels go away.
+		// the list remains visible while the command log is hidden.
 		t.Views().Main().Press(keys.Universal.NextScreenMode)
 		t.ExpectScreenMode(types.SCREEN_HALF, types.SCREEN_AREA_MAIN)
-		t.Views().Commits().HasNoScreenArea()
+		t.Views().Commits().HasScreenArea()
 		t.Views().Main().HasScreenArea()
 	},
 })

@@ -6,10 +6,14 @@ import (
 )
 
 var BuiltinDiffLayoutByWidth = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The built-in view of a working file is inline in the default 150 column terminal, where the pane is narrower than 140 columns, and side by side once + gives the pane the whole width; - gives the width back",
+	Description:  "The built-in view of a working file is inline in the default 150 column terminal, where the pane is narrower than 140 columns, and side by side once Full gives the pane the whole width; - gives the width back",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
-	SetupConfig:  setupBuiltinEditConfig,
+	SetupConfig: func(cfg *config.AppConfig) {
+		setupBuiltinEditConfig(cfg)
+		cfg.GetUserConfig().Gui.WrapLinesInDiffView = false
+		cfg.GetUserConfig().Gui.ShowCommandLog = true
+	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("notes.txt", notesWith("line 5", "line 15"))
 		shell.Commit("first")
@@ -26,7 +30,9 @@ var BuiltinDiffLayoutByWidth = NewIntegrationTest(NewIntegrationTestArgs{
 			Content(Contains("+ unstaged fifteen")).
 			Content(DoesNotContain("│"))
 
-		// + gives the pane the whole width, which is 140 columns or more, so the rows are side by side.
+		// Half hides the command log but keeps the list and the same width.
+		t.Views().Main().Press(config.Keybinding{"+"}).Content(DoesNotContain("│"))
+		// Full also hides the list.
 		t.Views().Main().Press(config.Keybinding{"+"})
 		t.Views().Main().
 			Content(Contains("│")).

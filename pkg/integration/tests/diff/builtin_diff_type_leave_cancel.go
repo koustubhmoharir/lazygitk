@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffTypeLeaveCancel = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Cancel in the question about a click on the Files panel returns to the editor, with its caret and text where they were",
+	Description:  "Cancel in the question about leaving returns to the diff, with its caret and text where they were",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -15,11 +15,14 @@ var BuiltinDiffTypeLeaveCancel = NewIntegrationTest(NewIntegrationTestArgs{
 		openEditorOn(t, Contains("+ line five"))
 		t.Views().DiffEditor().Press(config.Keybinding{"X"})
 
-		clickFiles(t)
+		t.Views().DiffEditor().PressEscape()
+		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
 			Title(Contains("Unsaved changes to Working")).
 			Select(Contains("Cancel, and keep editing")).
 			Confirm()
+		t.Views().Main().IsFocused()
+		t.Views().Main().Press(config.Keybinding{"<enter>"})
 		t.Views().DiffEditor().IsFocused()
 		t.Views().DiffEditor().Content(Contains("Xline five"))
 

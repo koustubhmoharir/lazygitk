@@ -12,12 +12,12 @@ var BuiltinDiffTypeTabKeys = NewIntegrationTest(NewIntegrationTestArgs{
 	SetupConfig:  setupBuiltinEditConfig,
 	SetupRepo:    editorSetupRepo,
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		openEditorOn(t, Contains("+ line five"))
-		t.Views().DiffEditor().Click(0, 5)
-		t.Views().DiffEditor().ShiftClick(30, 6)
+		openEditorOn(t, Contains("line five"))
+		t.Views().DiffEditor().Click(77, 4)
+		t.Views().DiffEditor().ShiftClick(95, 5)
 		t.Views().DiffEditor().Press(config.Keybinding{"<tab>"})
 		t.Views().DiffEditor().Content(Contains("    line five")).Content(Contains("    line 6"))
 		t.Views().DiffEditor().Press(config.Keybinding{"<backtab>"})
-		t.Views().DiffEditor().Content(Contains("+ line five")).Content(DoesNotContain("    line five"))
+		t.Views().DiffEditor().Content(Contains("line five")).Content(DoesNotContain("    line five"))
 	},
 })

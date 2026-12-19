@@ -26,25 +26,25 @@ var BuiltinDiffTypeClipboard = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().DiffEditor().IsFocused()
 
 		// Ctrl+C copies the word that is double clicked, and the text is left as it is.
-		t.Views().DiffEditor().DoubleClick(15, 1)
+		t.Views().DiffEditor().DoubleClick(82, 0)
 		t.Views().DiffEditor().Press(config.Keybinding{"<c-c>"})
 		t.FileSystem().FileContent("clipboard", Equals("beta"))
 		t.Views().DiffEditor().Content(Contains("alpha beta gamma!"))
 
 		// Ctrl+X cuts "gamma" and writes it to the clipboard, which the paste below then reads.
-		t.Views().DiffEditor().DoubleClick(19, 1)
+		t.Views().DiffEditor().DoubleClick(88, 0)
 		t.Views().DiffEditor().Press(config.Keybinding{"<c-x>"})
 		t.FileSystem().FileContent("clipboard", Equals("gamma"))
-		t.Views().DiffEditor().Content(Contains("+ alpha beta !"))
+		t.Views().DiffEditor().Content(Contains("alpha beta !"))
 
 		// Ctrl+V pastes at the start of the line as one change.
-		t.Views().DiffEditor().Click(0, 1)
+		t.Views().DiffEditor().Click(76, 0)
 		t.Views().DiffEditor().Press(config.Keybinding{"<c-v>"})
 		t.Views().DiffEditor().Content(Contains("gammaalpha beta !"))
 
 		// u u after Escape undoes the paste.
 		t.Views().DiffEditor().PressEscape()
 		pressEditPath(t, t.Views().Main(), "u", "u")
-		t.Views().Main().Content(Contains("+ alpha beta !")).Content(DoesNotContain("gammaalpha"))
+		t.Views().Main().Content(Contains("alpha beta !")).Content(DoesNotContain("gammaalpha"))
 	},
 })

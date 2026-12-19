@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffTypeLeaveSave = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Clicking the Files panel while the editor has unsaved edits asks once, and Save writes the side and leaves the editor",
+	Description:  "Leaving the diff after editing asks once, and Save writes the side and leaves the editor",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -16,7 +16,8 @@ var BuiltinDiffTypeLeaveSave = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().DiffEditor().Press(config.Keybinding{"X"})
 		t.Views().DiffEditor().Content(Contains("Xline five"))
 
-		clickFiles(t)
+		t.Views().DiffEditor().PressEscape()
+		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
 			Title(Contains("Unsaved changes to Working")).
 			Select(Contains("→ Save")).

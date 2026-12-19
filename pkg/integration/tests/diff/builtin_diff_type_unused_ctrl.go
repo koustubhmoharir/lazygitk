@@ -12,12 +12,12 @@ var BuiltinDiffTypeUnusedCtrl = NewIntegrationTest(NewIntegrationTestArgs{
 	SetupConfig:  setupBuiltinEditConfig,
 	SetupRepo:    editorSetupRepo,
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		openEditorOn(t, Contains("+ line five"))
+		openEditorOn(t, Contains("line five"))
 		t.Views().DiffEditor().Press(config.Keybinding{"<c-r>"})
 		t.Views().DiffEditor().Press(config.Keybinding{"<c-g>"})
 		t.Views().DiffEditor().Press(config.Keybinding{"<c-t>"})
 		t.Views().DiffEditor().IsFocused()
-		t.Views().DiffEditor().Content(Contains("+ line five")).Content(DoesNotContain("+ line five\n+ "))
+		t.Views().DiffEditor().Content(Contains("line five")).Content(DoesNotContain("line five\n+ "))
 		t.Views().DiffEditor().Subtitle(DoesNotContain("unsaved"))
 	},
 })

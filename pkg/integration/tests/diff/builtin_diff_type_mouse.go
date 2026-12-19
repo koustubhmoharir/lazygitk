@@ -19,23 +19,23 @@ var BuiltinDiffTypeMouse = NewIntegrationTest(NewIntegrationTestArgs{
 		openEditorOn(t, Contains("+ alpha beta gamma"))
 
 		// A click on the "b" of beta puts the caret there, so the next letter goes in front of it.
-		t.Views().DiffEditor().Click(14, 5)
+		t.Views().DiffEditor().Click(83, 4)
 		t.Views().DiffEditor().Press(config.Keybinding{"Z"})
 		t.Views().DiffEditor().Content(Contains("alpha Zbeta gamma"))
 
 		// A double click selects the word under it, which the next letter replaces.
-		t.Views().DiffEditor().DoubleClick(15, 5)
+		t.Views().DiffEditor().DoubleClick(84, 4)
 		t.Views().DiffEditor().Press(config.Keybinding{"Q"})
 		t.Views().DiffEditor().Content(Contains("alpha Q gamma"))
 
 		// Shift+click extends the selection from the caret to the click, and a letter replaces it.
-		t.Views().DiffEditor().Click(14, 5)
-		t.Views().DiffEditor().ShiftClick(22, 5)
+		t.Views().DiffEditor().Click(83, 4)
+		t.Views().DiffEditor().ShiftClick(91, 4)
 		t.Views().DiffEditor().Press(config.Keybinding{"R"})
 		t.Views().DiffEditor().Content(Contains("alpha R"))
 
 		// A drag from the start of the text to the "R" selects it, and a letter replaces the selection.
-		t.Views().DiffEditor().Drag(8, 5, 14, 5)
+		t.Views().DiffEditor().Drag(77, 4, 83, 4)
 		t.Views().DiffEditor().Press(config.Keybinding{"T"})
 		t.Views().DiffEditor().Content(Contains("T")).Content(DoesNotContain("alpha"))
 	},
