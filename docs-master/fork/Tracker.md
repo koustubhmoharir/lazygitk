@@ -1,9 +1,45 @@
-# Current work: none
+# Current work: facts come from Git, and simpler history commands
 
-The diff editor and the blame view were finished on 2026-12-19, with the review
-of easy keys for destructive operations: `g i` is now the only start of an
-interactive rebase in Commits. See the user guide (Diff views, Blame, Rebase,
-merge, reset) and the design principles (Keys).
+Commits shows every branch by default, but several commands read facts from its
+rows: the row below a commit as its parent, the first row as HEAD, the rows down
+to the first merged commit as the branch. With another branch in the list, Delete
+on a branch's oldest commit moved the branch onto the other one, and `a` on the
+other branch's newest commit amended HEAD (both reproduced on 2026-12-19).
+
+## Agreed behaviour
+
+- A row only says which commit the user picked. Parents, HEAD, what belongs to
+  the checked-out branch and the state of an operation are read from Git when the
+  command runs.
+- A command that rewrites history refuses a commit that is not in the history of
+  the checked-out branch, with the reason.
+- `s p` (previous branch) is removed, key and palette entry. `-` in Checkout by
+  name stays.
+- Squash, fixup, set fixup message, create fixup commit and squash fixup commits
+  are removed, in a paused rebase too. The finder stays in the palette, renamed
+  "Find the commit these changes belong to"; it only finds, and stages nothing.
+- `g c` works in a paused rebase on the commits still to be replayed. It asks for
+  the message at once; the combined commit takes the place of the oldest selected
+  one, and the conflicts are solved once, when the rebase gets there.
+- A log filter does not block a command that works from commit hashes: `c p`,
+  `r`, `m`, `g r b`, and the history commands once they read Git. `c p` marks the
+  selected commits that the view does not show, and says how many there are. A
+  command that does need the whole list offers "Remove the filter and continue",
+  which keeps the cursor's commit and then runs; with a range it only removes the
+  filter and says to select again.
+
+## Remaining tasks
+
+1. The commands that rewrite history take their targets, base and HEAD from Git:
+   drop, amend, reword, author edits, `g i`, custom patch moves and removals,
+   discarding a file from a commit.
+2. The other uses of the view as a source: `t l s`, `a` in Files during a conflict
+   under a path filter, undo and redo reading a stale reflog, the status colours of
+   other branches' commits, the branch that `g p v` opens, and the finder.
+3. Remove `s p`.
+4. Remove squash, fixup and the two `fixup!` commands.
+5. `g c` in a paused rebase.
+6. The filter changes.
 
 ## Open follow-ups
 

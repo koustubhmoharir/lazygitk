@@ -77,6 +77,11 @@ recorded here or in the user guide.
 
 ## Git does the work, and its answer stands
 
+- **The view is never a source of facts.** A list says which object the user
+  picked, and nothing else. What a commit's parent is, where HEAD is, which
+  commits belong to a branch and whether an operation is in progress are read
+  from Git when the command runs: lists are filtered, limited, sorted, can show
+  other branches and can be out of date.
 - **Native Git, normal concurrency.** Operations use one native Git command
   or ref transaction where possible, recheck state just before writing, and
   rely on Git's own locks. The fork adds no locks, retries or assumed
