@@ -376,6 +376,8 @@ var tests = []*components.IntegrationTest{
 	diff.BuiltinDiffLayoutTake,
 	diff.BuiltinDiffLayoutWide,
 	diff.BuiltinDiffLineActions,
+	diff.BuiltinDiffReviewModes,
+	diff.BuiltinDiffReviewReadOnly,
 	diff.BuiltinDiffTypeAfterWrappedLine,
 	diff.BuiltinDiffTypeChangedCancel,
 	diff.BuiltinDiffTypeChangedOverwrite,

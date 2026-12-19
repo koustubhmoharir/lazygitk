@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffLayoutKeepsLine = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "t d s and a change of the pane's width keep the selected line of the built-in view, and keep an unsaved edit that u u still undoes",
+	Description:  "\\ and a change of the pane's width keep the selected line of the built-in view, and keep an unsaved edit that u u still undoes",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupWideBuiltinEditConfig,
@@ -26,13 +26,13 @@ var BuiltinDiffLayoutKeepsLine = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().SelectedLine(Contains("unstaged fifteen"))
 
 		// The cycle goes from automatic, side by side here, to side by side, to inline and back to automatic.
-		pressEditPath(t, t.Views().Main(), "t", "d", "s")
+		t.Views().Main().Press(config.Keybinding{"\\"})
 		t.ExpectToast(Equals("Diff layout: side by side"))
 		t.Views().Main().SelectedLine(Contains("unstaged fifteen"))
-		pressEditPath(t, t.Views().Main(), "t", "d", "s")
+		t.Views().Main().Press(config.Keybinding{"\\"})
 		t.ExpectToast(Equals("Diff layout: inline"))
 		t.Views().Main().SelectedLine(MatchesRegexp(`line 15|unstaged fifteen`))
-		pressEditPath(t, t.Views().Main(), "t", "d", "s")
+		t.Views().Main().Press(config.Keybinding{"\\"})
 		t.ExpectToast(Equals("Diff layout: automatic"))
 		t.Views().Main().SelectedLine(Contains("unstaged fifteen"))
 

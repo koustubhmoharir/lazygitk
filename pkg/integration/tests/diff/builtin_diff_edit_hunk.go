@@ -22,7 +22,7 @@ var BuiltinDiffEditHunk = NewIntegrationTest(NewIntegrationTestArgs{
 		// The hunk around line 5 is selected, and x takes it back to the committed lines. The hunk at
 		// line 15 stays as it was.
 		t.Views().Main().NavigateToLine(Contains("- line 5"))
-		pressEditPath(t, t.Views().Main(), "t", "h", "s")
+		t.Views().Main().Press(config.Keybinding{"b"})
 		t.Views().Main().SelectedLines(Contains("- line 5"), Contains("+ changed five"))
 		t.Views().Main().Press(config.Keybinding{"x"})
 		t.Views().Main().Content(DoesNotContain("- line 5"))

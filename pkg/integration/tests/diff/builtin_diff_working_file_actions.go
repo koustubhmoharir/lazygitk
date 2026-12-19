@@ -8,7 +8,7 @@ import (
 )
 
 var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The built-in view of a working file copies and refreshes its lines in the comparison shown; staging and editing a hunk are out of reach there, and space does nothing",
+	Description:  "The built-in view of a working file copies and refreshes its lines in the comparison shown; staging and editing a hunk are out of reach there, and Space switches to text review",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
@@ -66,10 +66,11 @@ var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Press(keys.Universal.Edit)
 		t.FileSystem().FileContent("edit-command", Contains("notes.txt:15\n"))
 
-		// Space does nothing here, since the view can't stage: the diff stays as it was.
+		// Space switches to Text and back to Row without changing the diff.
 		t.Views().Main().
 			Press(keys.Universal.Select).
-			Content(Contains("unstaged fifteen"))
+			Content(Contains("unstaged fifteen")).
+			Press(keys.Universal.Select)
 
 		// Staging and editing a hunk are out of reach, and the reason says what this view does instead.
 		// A crossed-out item keeps its menu open, and each Escape steps back one menu.

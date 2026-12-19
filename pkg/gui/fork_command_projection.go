@@ -104,7 +104,7 @@ func (gui *Gui) projectForkBindings(bindings []*types.Binding) ([]*types.Binding
 				forkShowWhileActive(&copy)
 			}
 			output = append(output, &copy)
-			if original.CommandID == "diff.primary-selection" && variant.id == "patch.toggle-selection" {
+			if original.CommandID == "diff.primary-selection" {
 				if spaceRoute := gui.forkSpaceRouteSplit(&copy, original.ViewName); spaceRoute != nil {
 					output = append(output, spaceRoute)
 				}
@@ -222,11 +222,8 @@ func forkShowWhileActive(binding *types.Binding) {
 	}
 }
 
-// forkSpaceRouteSplit takes Space off the primary selection's toggle of lines in the custom patch,
-// and returns it as a route of its own, while binding keeps g h t and the other routes. Over a
-// commit's built-in view Space does nothing, as it does over a working file, but g h t still toggles
-// the lines; the split lets the two routes differ. The route is listed after binding, so the
-// palette's entry for the command is the one that works. It returns nil when there is no Space route.
+// forkSpaceRouteSplit separates Space from the other selection routes so the built-in
+// comparison can use it for review mode while other renderers retain selection.
 func (gui *Gui) forkSpaceRouteSplit(binding *types.Binding, view string) *types.Binding {
 	spaceKey, _ := config.KeyFromLabel("space")
 	spacePath := []gocui.Key{spaceKey}
@@ -251,10 +248,21 @@ func (gui *Gui) forkSpaceRouteSplit(binding *types.Binding, view string) *types.
 	spaceRoute.SetCommandPaths(space)
 	toggles := binding.CommandActive
 	spaceRoute.CommandActive = func() bool {
-		return toggles() && !(view == "main" && gui.State.Contexts.Normal.ShowsCommitFileDiff())
+		if !toggles() {
+			return false
+		}
+		if view == "main" {
+			return forkSelectionSpaceAllowed(gui.c.Context().CurrentSide())
+		}
+		return true
 	}
 	binding.SetCommandPaths(others)
 	return &spaceRoute
+}
+
+func forkSelectionSpaceAllowed(side any) bool {
+	shower, ok := side.(builtinDiffShower)
+	return !ok || !shower.ShowsBuiltinDiff()
 }
 
 func forkCommandView(view string) bool {

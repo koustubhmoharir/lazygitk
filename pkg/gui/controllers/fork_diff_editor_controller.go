@@ -159,9 +159,13 @@ func (self *DiffEditorController) back() error {
 		return nil
 	}
 	line := self.newLineOfCaret(session)
+	side, position := session.Active(), session.ActiveEditor().Caret().Cursor
 	row := max(self.context.GetView().CursorY(), 0)
 	newWorkingFileEditor(self.c).redrawThen(nil, nil, func(view *gocui.View) {
 		self.selectDiffLine(view, line, row)
+		if review := self.c.Contexts().Normal.Review; review != nil {
+			review.Restore(side, position)
+		}
 	})
 	return nil
 }

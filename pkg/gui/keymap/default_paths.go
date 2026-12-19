@@ -68,6 +68,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// never reach the reflog (controllers/fork_working_file_keys.go).
 	add("branch.reflog-undo conflict.undo diff.working-file.undo", "u u")
 	add("branch.reflog-redo diff.working-file.redo", "u r")
+	add("diff.working-file.undo", "<c-z>")
+	add("diff.working-file.redo", "<c-y>")
 	// Fork: Ctrl+S saves the side that is edited, and F6 switches the side in Staged and Working.
 	add("diff.working-file.save", "<c-s>")
 	add("diff.working-file.switch-side", "<f6>")
@@ -85,7 +87,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("ui.screen.next-mode", "=")
 	add("ui.screen.next-mode", "+")
 	add("ui.screen.previous-mode", "-")
-	add("file.toggle-stage", "space")
+	add("file.toggle-stage diff.toggle-text", "space")
 	// Fork: Space is also the selection toggle in the editing views (item 22):
 	// line staging, custom-patch inclusion and conflict-hunk picking.
 	add("diff.stage-selection diff.unstage-selection patch.toggle-selection patch.remove-selection conflict.pick-hunk", "space")
@@ -196,8 +198,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("diff.context.increase", "t d +")
 	add("diff.context.decrease", "t d -")
 	add("diff.toggle-whole-file", "t d a")
+	add("diff.toggle-whole-file", "~")
 	// Fork: the built-in view's layout, automatic, side by side or inline (fork_context_lines.go).
 	add("diff.cycle-layout", "t d s")
+	add("diff.cycle-layout", "\\")
 	add("diff.rename-threshold.increase", "t d >")
 	add("diff.rename-threshold.decrease", "t d <")
 	// Fork: commit scope filters, declared before the menu entries so they list first.
@@ -238,8 +242,9 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// Fork: t n d in Files shows the next comparison of a working file (fork_working_file_keys.go).
 	add("diff.working-file.next-comparison", "t n d")
 	add("diff.jump-to-file-menu", "t n j")
-	add("selection.diff.toggle-hunk", "t h s")
-	add("selection.diff.toggle-range selection.list.toggle-range", "t h r")
+	add("selection.diff.toggle-hunk", "b")
+	add("selection.list.toggle-range", "t h r")
+	paths["selection.diff.toggle-range"] = nil
 
 	// Fork: Space toggles the commit selection in Commits (selection.commit.toggle).
 	// No inspection command has a Space route (Enter and v inspect instead).
@@ -272,9 +277,11 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 }
 
 // editorControls are the commands whose default keys are the controls of an editor, which may use
-// a Ctrl key (see Design.md): Ctrl+S saves the side that a working file's built-in view edits.
+// a Ctrl key (see Design.md): saving and undoing or redoing working edits.
 var editorControls = map[string]bool{
 	"diff.working-file.save": true,
+	"diff.working-file.undo": true,
+	"diff.working-file.redo": true,
 	"diff.editor.save":       true,
 }
 

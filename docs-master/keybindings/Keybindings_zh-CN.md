@@ -15,8 +15,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d < `` | 降低重命名相似度阈值 | 降低将删除和添加对视为重命名所需的相似度阈值。<br><br>默认值可在配置文件中通过键 'git.renameSimilarityThreshold' 更改。 |
 | `` t d + `` | 扩大差异视图中显示的上下文范围 | 增加差异视图中变更周围显示的上下文量。<br><br>默认值可在配置文件中通过键 'git.diffContextSize' 更改。 |
 | `` t d - `` | 缩小差异视图中显示的上下文范围 | 减少差异视图中变更周围显示的上下文量。<br><br>默认值可在配置文件中通过键 'git.diffContextSize' 更改。 |
-| `` t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
-| `` t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
+| `` ~, t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
+| `` \, t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | 拣选(Cherry-Pick) |  |
 | `` c c `` | Continue the operation in progress |  |
@@ -401,15 +401,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` <space> `` | Toggle text review |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
-| `` t h s `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
-| `` t h r `` | 切换拖动选择 |  |
+| `` b `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
 | `` e `` | 编辑文件 | 使用外部编辑器打开文件 |
-| `` <space>, g h s `` | 切换暂存状态 | 切换行暂存状态 |
-| `` <space>, g h u `` | Unstage selected changes |  |
+| `` g h s `` | 切换暂存状态 | 切换行暂存状态 |
+| `` <space> `` | 切换暂存状态 | 切换行暂存状态 |
+| `` g h u `` | Unstage selected changes |  |
+| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | 添加/移除 行到补丁 |  |
 | `` <space> `` | 添加/移除 行到补丁 |  |
-| `` <space>, g h t `` | Remove selected lines from custom patch |  |
+| `` g h t `` | Remove selected lines from custom patch |  |
+| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 取消变更(git reset) | 当选择未暂存的变更时，使用git reset丢弃该变更。当选择已暂存的变更时，取消暂存该变更 |
 | `` x `` | 从提交中移除行 | 从本次提交中移除所选行。此操作会在后台运行交互式变基，因此如果后续提交也修改了这些行，您可能会遇到合并冲突。 |
 | `` x `` | Unstage selected changes |  |
@@ -425,8 +428,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e n `` | 提交变更而无需预先提交钩子 |  |
 | `` g e c `` | 使用 Git 编辑器提交变更 |  |
 | `` <enter> `` | Edit the file |  |
-| `` u u `` | Undo edit |  |
-| `` u r `` | Redo edit |  |
+| `` <ctrl+z>, u u `` | Undo edit |  |
+| `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
 | `` v b `` | Blame the file |  |
@@ -455,15 +458,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` <mouse wheel down> (fn+up) `` | 向下滚动 |  |
 | `` <mouse wheel up> (fn+down) `` | 向上滚动 |  |
+| `` <space> `` | Toggle text review |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
-| `` t h s `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
-| `` t h r `` | 切换拖动选择 |  |
+| `` b `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
 | `` e `` | 编辑文件 | 使用外部编辑器打开文件 |
-| `` <space>, g h s `` | 切换暂存状态 | 切换行暂存状态 |
-| `` <space>, g h u `` | Unstage selected changes |  |
+| `` g h s `` | 切换暂存状态 | 切换行暂存状态 |
+| `` <space> `` | 切换暂存状态 | 切换行暂存状态 |
+| `` g h u `` | Unstage selected changes |  |
+| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | 添加/移除 行到补丁 |  |
 | `` <space> `` | 添加/移除 行到补丁 |  |
-| `` <space>, g h t `` | Remove selected lines from custom patch |  |
+| `` g h t `` | Remove selected lines from custom patch |  |
+| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 取消变更(git reset) | 当选择未暂存的变更时，使用git reset丢弃该变更。当选择已暂存的变更时，取消暂存该变更 |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | 编辑代码块 | 在外部编辑器中编辑选中的代码块 |
@@ -478,8 +484,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e n `` | 提交变更而无需预先提交钩子 |  |
 | `` g e c `` | 使用 Git 编辑器提交变更 |  |
 | `` <enter> `` | Edit the file |  |
-| `` u u `` | Undo edit |  |
-| `` u r `` | Redo edit |  |
+| `` <ctrl+z>, u u `` | Undo edit |  |
+| `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
 | `` v b `` | Blame the file |  |

@@ -21,8 +21,7 @@ var BuiltinDiffEditUntracked = NewIntegrationTest(NewIntegrationTestArgs{
 		// Both rows are selected by a range, and x takes them out: the file then has no lines, and
 		// the view warns that saving deletes it.
 		t.Views().Main().NavigateToLine(Contains("+ two"))
-		pressEditPath(t, t.Views().Main(), "t", "h", "r")
-		t.Views().Main().Press(config.Keybinding{"<up>"})
+		t.Views().Main().Press(config.Keybinding{"<shift+up>"})
 		t.Views().Main().SelectedLines(Contains("+ one"), Contains("+ two"))
 		t.Views().Main().Press(config.Keybinding{"x"})
 		t.Views().Main().Content(Contains("No changes between Committed and Working"))
@@ -36,8 +35,7 @@ var BuiltinDiffEditUntracked = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// x again, and Ctrl+S deletes the file, since the side has no lines to write.
 		t.Views().Main().NavigateToLine(Contains("+ two"))
-		pressEditPath(t, t.Views().Main(), "t", "h", "r")
-		t.Views().Main().Press(config.Keybinding{"<up>"})
+		t.Views().Main().Press(config.Keybinding{"<shift+up>"})
 		t.Views().Main().Press(config.Keybinding{"x"})
 		t.Views().Main().Content(Contains("No changes between Committed and Working"))
 		t.Views().Main().Press(config.Keybinding{"<c-s>"})

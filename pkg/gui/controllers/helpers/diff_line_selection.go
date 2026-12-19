@@ -41,7 +41,7 @@ func (self *DiffLineHelper) EstablishSelection(mainContext *context.MainContext,
 		// Remember where the click landed so that a drag that follows anchors its range
 		// there, even when this click selects a whole hunk.
 		mainContext.SetDragAnchorViewLine(clickedViewLine)
-		if self.hunkModeApplies(view, clickedViewLine) && self.IsChangeLine(view, clickedViewLine) {
+		if mainContext.Review == nil && self.hunkModeApplies(view, clickedViewLine) && self.IsChangeLine(view, clickedViewLine) {
 			mainContext.DiffSelectState().Mode = types.DiffSelectModeHunk
 			self.SelectChangeBlock(mainContext, clickedViewLine, false)
 			return
@@ -51,11 +51,14 @@ func (self *DiffLineHelper) EstablishSelection(mainContext *context.MainContext,
 	}
 
 	target, ok := self.changeToSelectOnScreen(view)
+	if mainContext.Review != nil {
+		target, ok = self.FirstChangeLineInView(view)
+	}
 	if !ok {
 		self.ShowSelectionAtLine(view, view.MiddleVisibleLineIdx(), false)
 		return
 	}
-	if self.hunkModeApplies(view, target) {
+	if mainContext.Review == nil && self.hunkModeApplies(view, target) {
 		mainContext.DiffSelectState().Mode = types.DiffSelectModeHunk
 		self.SelectChangeBlock(mainContext, target, false)
 		return

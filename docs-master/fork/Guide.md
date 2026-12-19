@@ -126,13 +126,13 @@ of a stash entry:
 
 | Keys | Action |
 | --- | --- |
-| Space | Stage or unstage the selected lines; while building a patch, toggle them in it. In a commit's changed file in the built-in view, it does nothing |
+| Space | Toggle Row and Text in a built-in comparison. In Git's diff, stage or unstage selected lines, or toggle them in the patch |
 | `x` | Discard the selected unstaged lines, with confirmation; unstage staged lines immediately. In a commit's or a stash entry's diff it does nothing: the diff is read-only |
 | `]`, `[` | Next, previous hunk |
 | `}`, `{` | Next, previous file |
 | `e` | Edit the file |
 | Enter | In the built-in view of a working file, open the diff editor on the selected line (see below). In a commit's diff it does nothing |
-| `g h s`, `g h u`, `g h t` | Stage, unstage, toggle in patch (the same as Space, except in a commit's changed file in the built-in view, where `g h t` still toggles the line in the custom patch) |
+| `g h s`, `g h u`, `g h t` | Stage, unstage, toggle in patch. Use `g h t` in Row to toggle lines from a commit |
 | `g e h` | Edit the hunk in the external editor |
 | `g e c`, `g e n` | Commit with the Git editor; without hooks |
 | `g p v` | Open the pull request at this line |
@@ -142,22 +142,38 @@ of a stash entry:
 | `u u`, `u r` | In the built-in view of a working file, undo, redo the unsaved edits of the side being edited |
 | Ctrl+S | In the built-in view of a working file, save the side being edited |
 | F6 | In the built-in view of a working file in Staged ↔ Working, switch the side being edited |
-| `t h s`, `t h r` | Line or hunk selection; sticky range selection |
+| `b` | Select the change block or return to a line |
+| Shift+Up/Down, `K`/`J`, drag | Extend a range |
+| `\`, `~` | Cycle layout, toggle whole file |
+| Ctrl+Z, Ctrl+Y | Undo and redo working edits in Row |
 | `t n j` | Jump to a file in the diff |
 | `y d` | Copy the selected lines |
-| Escape | Back to the side pane |
+| Escape | Clear a selection first, then return to the side pane |
 
-In the built-in view the arrow and bright background mark the current line
-number on the side that has one. With wrapping off, `h` and `l` or Left and
-Right scroll sideways. In a side-by-side comparison, taking a row replaces
-its counterpart in place. The typing cursor is a thin bar.
+#### Reviewing a built-in diff
+
+Keyboard entry starts on the right. Click either side to inspect it. The hints
+bar shows the current mode and the actions available there.
+
+- **Row** starts on a single line. The arrow and bright background mark the
+  current line number. Added and removed lines use the side with a number.
+  Click a changed line number to select its block, or click text to pick a
+  single row. With wrapping off, `h` and `l` or Left and Right scroll sideways.
+- **Text** shows a block cursor. Space switches between Row and Text and the
+  choice carries across files. Use `h` and `l` or arrows to move, Shift to
+  select, Ctrl+A to select all and Ctrl+C to copy the original text. Double-click
+  a word to select it. Here `b` selects the active side of a block. The text is
+  read-only and `x` cannot take changes. Pane numbers still work.
+- **Edit** shows a thin bar. Enter starts editing at the text cursor or on the
+  selected row. A read-only side refuses Enter. Click the editable side to
+  continue. Escape returns to the previous review mode.
 
 Line actions (Space, `x`, `y d`, `g p v`, and the hunk and line selection) need
 a diff renderer that says which line each row is. Delta doesn't, so focusing
 keeps delta's view with those actions crossed out, and `t d n` switches to
 Git's diff. The built-in view does say which line each row is.
 
-To take lines out of a commit, put them in the custom patch with Space, then
+To take lines out of a commit, put them in the custom patch with `g h t`, then
 open the patch's menu (`g h o`) and choose Remove patch from original commit
 (`d`). Removing a commit's lines by `x` is not offered: a commit's diff is
 read-only.
@@ -175,9 +191,9 @@ the active comparison and its tab number when there is room.
 - A comparison without changes says so; it never switches by itself.
 - A change that you staged and then undid in the file is not visible in
   Committed ↔ Working. The subtitle says so, and names Committed ↔ Staged.
-- Space does nothing in the view of a working file, and the commands that stage,
+- In the built-in view of a working file, the commands that stage,
   unstage or edit a hunk are crossed out with the reason: this view changes a
-  side with `x` and saves it with Ctrl+S. `t d n` switches to a renderer where
+  side with `x` in Row and saves it with Ctrl+S. `t d n` switches to a renderer where
   they work. Space in Files stages the whole file as always.
 - Git's own diff of the same comparison is shown for a binary file, a file over
   1 MiB, a symlink, a file with a Git filter such as Git LFS, and a file of which
@@ -189,8 +205,8 @@ the active comparison and its tab number when there is room.
 Enter in the built-in view of a working file opens the diff editor on the side
 being edited: the working file in Committed ↔ Working, the staged version in
 Committed ↔ Staged, and in Staged ↔ Working the working file (F6 switches). The
-caret goes to the first character of the selected row's line on that side, and
-the editor shows the whole file with the edits and the diff around the text.
+caret follows the selected row or text position. The editor shows the whole
+file with the edits and the diff around the text.
 A commit's diff has no editor, and Enter does nothing there.
 
 Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere.
@@ -253,6 +269,7 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
   a hunk) as an unsaved edit to the side being edited. That side is the working
   file in Committed ↔ Working, the staged version in Committed ↔ Staged, and in
   Staged ↔ Working the working file until F6 switches to the staged version.
+  In a side-by-side comparison, a take replaces the selected row in place.
   Nothing reaches the file or the index until Ctrl+S saves the side.
 - `u u` undoes the last edit of that side, and `u r` redoes it. Outside a working
   file's view they keep their meaning: `u u` is the reflog undo.
@@ -387,7 +404,7 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | `u` undo | `u` undo, `r` redo |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
 | `g` Git | `c` combine, `l` pull, `f` fast-forward, `t` upstream, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e c`/`e n`/`e r`/`e a`/`e h` editor commit, commit without hooks, editor reword, commit attributes, edit hunk; `p c`/`p o`/`p v` pull request; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
-| `t` view and tools | `d` diff display: `e` external diff, `f` diff with a chosen file, `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `c` config, `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h s`/`h r` hunk selection, range selection |
+| `t` view and tools | `d` diff display: `e` external diff, `f` diff with a chosen file, `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `c` config, `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
 ## How behaviour differs from upstream
@@ -480,7 +497,7 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   each of its lines. Every line of a row acts on the row: `y d` copies the
   row's removed and added lines once. In Staged ↔ Working, a click in a column
   makes that side the one the editing keys act on, as F6 does. A
-  commit's diff is read-only, so Space and `x` do nothing on its rows; `g h t`
+  commit's diff is read-only, so `x` does nothing on its rows. `g h t`
   still toggles the lines in the custom patch, which changes nothing in the
   commit until the patch is removed from it. While the built-in view is
   selected, folders, submodules and whole commits are shown by the first
@@ -1041,7 +1058,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 | Left/Right or Tab between panes | `h`/`l` or numbers; Tab changes tabs |
 | `n`/`N` search results | F3 / Shift+F3 |
 | `d` delete, `R` rename, `r` reword | Delete, F2, F2 |
-| `d` discards a file's changes from a commit, or the lines of a commit's diff | `?`, then Discard for a file (it has no key); for lines, Space and the custom patch's menu. `x` does nothing in a commit's diff |
+| `d` discards a file's changes from a commit, or the lines of a commit's diff | `?`, then Discard for a file (it has no key); for lines, `g h t` and the custom patch's menu. `x` does nothing in a commit's diff |
 | Space to check out a branch | `s c` |
 | `-` previous branch | `?`, then "Checkout by name" and `-` |
 | `c` checkout by name | "Checkout by name" in `?`; normally select the branch and `s c` |

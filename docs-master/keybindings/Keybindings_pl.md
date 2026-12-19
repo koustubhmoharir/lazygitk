@@ -15,8 +15,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d < `` | Decrease rename similarity threshold | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
 | `` t d + `` | Zwiększ rozmiar kontekstu w widoku różnic | Increase the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
 | `` t d - `` | Zmniejsz rozmiar kontekstu w widoku różnic | Decrease the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
-| `` t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
-| `` t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
+| `` ~, t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
+| `` \, t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | Cherry-pick |  |
 | `` c c `` | Continue the operation in progress |  |
@@ -142,15 +142,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` <space> `` | Toggle text review |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
-| `` t h s `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
-| `` t h r `` | Przełącz zaznaczenie zakresu |  |
+| `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
-| `` <space>, g h s `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
-| `` <space>, g h u `` | Unstage selected changes |  |
+| `` g h s `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
+| `` <space> `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
+| `` g h u `` | Unstage selected changes |  |
+| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Przełącz linie w łatce |  |
 | `` <space> `` | Przełącz linie w łatce |  |
-| `` <space>, g h t `` | Remove selected lines from custom patch |  |
+| `` g h t `` | Remove selected lines from custom patch |  |
+| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Odrzuć | Gdy zaznaczona jest niezatwierdzona zmiana, odrzuć ją używając `git reset`. Gdy zaznaczona jest zatwierdzona zmiana, cofnij zatwierdzenie. |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
@@ -166,8 +169,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e n `` | Zatwierdź zmiany bez hooka pre-commit |  |
 | `` g e c `` | Zatwierdź zmiany używając edytora git |  |
 | `` <enter> `` | Edit the file |  |
-| `` u u `` | Undo edit |  |
-| `` u r `` | Redo edit |  |
+| `` <ctrl+z>, u u `` | Undo edit |  |
+| `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
 | `` v b `` | Blame the file |  |
@@ -291,15 +294,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` <mouse wheel down> (fn+up) `` | Przewiń w dół |  |
 | `` <mouse wheel up> (fn+down) `` | Przewiń w górę |  |
+| `` <space> `` | Toggle text review |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
-| `` t h s `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
-| `` t h r `` | Przełącz zaznaczenie zakresu |  |
+| `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
-| `` <space>, g h s `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
-| `` <space>, g h u `` | Unstage selected changes |  |
+| `` g h s `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
+| `` <space> `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
+| `` g h u `` | Unstage selected changes |  |
+| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Przełącz linie w łatce |  |
 | `` <space> `` | Przełącz linie w łatce |  |
-| `` <space>, g h t `` | Remove selected lines from custom patch |  |
+| `` g h t `` | Remove selected lines from custom patch |  |
+| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Odrzuć | Gdy zaznaczona jest niezatwierdzona zmiana, odrzuć ją używając `git reset`. Gdy zaznaczona jest zatwierdzona zmiana, cofnij zatwierdzenie. |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | Edytuj fragment | Edytuj wybrany fragment w zewnętrznym edytorze. |
@@ -314,8 +320,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e n `` | Zatwierdź zmiany bez hooka pre-commit |  |
 | `` g e c `` | Zatwierdź zmiany używając edytora git |  |
 | `` <enter> `` | Edit the file |  |
-| `` u u `` | Undo edit |  |
-| `` u r `` | Redo edit |  |
+| `` <ctrl+z>, u u `` | Undo edit |  |
+| `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
 | `` v b `` | Blame the file |  |

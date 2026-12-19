@@ -56,6 +56,7 @@ func NewMainViewController(
 func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
 	// Fork: the keys that edit a working file in the built-in view are appended (fork_working_file_keys.go).
 	return slices.Concat([]*types.Binding{
+		self.toggleTextBinding(),
 		{
 			Keys:            opts.GetKeys(opts.Config.Universal.TogglePanel),
 			CommandID:       "navigation.diff.switch-pane",
@@ -88,7 +89,7 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Handler:           self.toggleRangeSelect,
 			Description:       self.c.Tr.ToggleRangeSelect,
 			DescriptionFunc:   self.diffSelectionDescriptionText(self.c.Tr.ToggleRangeSelect),
-			GetDisabledReason: self.diffSelectionDisabledReason,
+			GetDisabledReason: self.reviewRangeDisabledReason,
 		},
 		{
 			Keys:              opts.GetKeys(opts.Config.Universal.Edit),
@@ -365,6 +366,7 @@ func (self *MainViewController) GetMouseKeybindings(opts types.KeybindingsOpts) 
 			Handler:     self.onClickInOtherViewOfMainViewPair,
 			FocusedView: self.otherContext.GetViewName(),
 		},
+		self.reviewShiftClickBinding(),
 		{
 			// Dragging after a click extends a range selection from the clicked line.
 			ViewName:    self.context.GetViewName(),
@@ -424,6 +426,12 @@ func (self *MainViewController) togglePanel() error {
 // line-by-line. Hunk mode that is merely the configured default is not something to
 // escape from, so there escape leaves.
 func (self *MainViewController) escape() error {
+	if self.context.Review != nil && self.context.Review.Clear() {
+		return nil
+	}
+	if self.context.Review != nil && self.selectingHunkEnabledByUser() {
+		return self.toggleSelectHunk()
+	}
 	if self.selectingRange() || self.selectingHunkEnabledByUser() {
 		self.context.ResetDiffSelectMode()
 		return nil
@@ -679,6 +687,9 @@ func (self *MainViewController) diffSelectionDisabledReason() *types.DisabledRea
 // and where the panel beneath won't have it: taking lines out of a commit means
 // rewriting it, which isn't always something we may do.
 func (self *MainViewController) discardSelectionDisabledReason() *types.DisabledReason {
+	if reason := self.textReviewDisabledReason(); reason != nil {
+		return reason
+	}
 	if reason := self.diffSelectionDisabledReason(); reason != nil {
 		return reason
 	}
@@ -733,6 +744,9 @@ func (self *MainViewController) commitsOutsidePullRequestDisabledReason(commits 
 }
 
 func (self *MainViewController) onClickInAlreadyFocusedView(opts gocui.ViewMouseBindingOpts) error {
+	if self.context.Review != nil {
+		return self.reviewClick(opts)
+	}
 	self.selectClickedDiffLine(opts.Y)
 	// Fork: a click in a column of the Staged ↔ Working comparison makes that side active (fork_working_file_click.go).
 	newWorkingFileEditor(self.c).activateClickedSide(self.context, opts.X)
@@ -786,6 +800,9 @@ func (self *MainViewController) onClickInOtherViewOfMainViewPair(opts gocui.View
 	// where the click landed.
 	*self.context.DiffSelectState() = *self.otherContext.DiffSelectState()
 	self.c.Context().Push(self.context, types.OnFocusOpts{})
+	if self.context.Review != nil {
+		return self.onClickInAlreadyFocusedView(opts)
+	}
 	self.selectClickedDiffLine(opts.Y)
 	// Fork: as in onClickInAlreadyFocusedView, a click in a column makes that side active.
 	newWorkingFileEditor(self.c).activateClickedSide(self.context, opts.X)
@@ -799,6 +816,10 @@ func (self *MainViewController) onClickInOtherViewOfMainViewPair(opts gocui.View
 // clicked line to the line under the cursor, which gocui has already moved here.
 func (self *MainViewController) onDragInFocusedView(opts gocui.ViewMouseBindingOpts) error {
 	view := self.context.GetView()
+	if review := self.context.Review; review != nil && review.Text {
+		review.Click(opts.X, opts.Y, true, false)
+		return nil
+	}
 	if !self.isDiffView() || !view.Highlight {
 		return nil
 	}
@@ -1061,15 +1082,25 @@ func (self *MainViewController) selectingRange() bool {
 // toggleSelectHunk switches between selecting the change block around the cursor and
 // a single line.
 func (self *MainViewController) toggleSelectHunk() error {
+	if self.context.Review != nil && self.context.Review.Text {
+		self.context.Review.Block()
+		return nil
+	}
 	v := self.context.GetView()
 	if !v.Highlight {
 		return nil
 	}
 	sel := self.diffSelectState()
 	if sel.Mode == types.DiffSelectModeHunk {
-		sel.Mode = types.DiffSelectModeLine
-		v.CancelRangeSelect()
+		first, last := v.SelectedLineRange()
+		self.context.ResetDiffSelectMode()
+		if review := self.context.Review; review != nil && review.BlockAnchor >= first && review.BlockAnchor <= last {
+			self.c.Helpers().DiffLine.ShowSelectionAtLine(v, review.BlockAnchor, true)
+		}
 	} else {
+		if review := self.context.Review; review != nil {
+			review.BlockAnchor = v.SelectedLineIdx()
+		}
 		sel.Mode = types.DiffSelectModeHunk
 		sel.UserEnabledHunkMode = true
 		self.selectHunkAround(v.SelectedLineIdx(), true)

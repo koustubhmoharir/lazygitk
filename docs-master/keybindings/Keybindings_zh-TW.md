@@ -15,8 +15,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d < `` | 降低重新命名相似度閾值 | 降低將刪除和新增對視為重新命名所需的相似度閾值。<br><br>預設值可在設定檔中透過鍵 'git.renameSimilarityThreshold' 更改。 |
 | `` t d + `` | 增加差異檢視中顯示變更周圍上下文的大小 | 增加差異檢視中變更周圍顯示的上下文量。<br><br>預設值可在設定檔中透過鍵 'git.diffContextSize' 更改。 |
 | `` t d - `` | 減小差異檢視中顯示變更周圍上下文的大小 | 減少差異檢視中變更周圍顯示的上下文量。<br><br>預設值可在設定檔中透過鍵 'git.diffContextSize' 更改。 |
-| `` t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
-| `` t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
+| `` ~, t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
+| `` \, t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | 揀選 (Cherry-pick) |  |
 | `` c c `` | Continue the operation in progress |  |
@@ -96,15 +96,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` <mouse wheel down> (fn+up) `` | 向下捲動 |  |
 | `` <mouse wheel up> (fn+down) `` | 向上捲動 |  |
+| `` <space> `` | Toggle text review |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
-| `` t h s `` | 切換程式碼塊選擇 | 切換逐行選擇與程式碼塊選擇模式。 |
-| `` t h r `` | 切換拖曳選擇 |  |
+| `` b `` | 切換程式碼塊選擇 | 切換逐行選擇與程式碼塊選擇模式。 |
 | `` e `` | 編輯檔案 | 使用外部編輯器開啟 |
-| `` <space>, g h s `` | 切換預存 | 切換現有行的狀態 (已預存/未預存) |
-| `` <space>, g h u `` | Unstage selected changes |  |
+| `` g h s `` | 切換預存 | 切換現有行的狀態 (已預存/未預存) |
+| `` <space> `` | 切換預存 | 切換現有行的狀態 (已預存/未預存) |
+| `` g h u `` | Unstage selected changes |  |
+| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | 向 (或從) 補丁中添加/刪除行 |  |
 | `` <space> `` | 向 (或從) 補丁中添加/刪除行 |  |
-| `` <space>, g h t `` | Remove selected lines from custom patch |  |
+| `` g h t `` | Remove selected lines from custom patch |  |
+| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 刪除變更 (git reset) | 選取未暫存的變更時，使用 `git reset` 捨棄變更。選取已暫存的變更時，取消暫存變更。 |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | 編輯程式碼塊 | 在外部編輯器中編輯選中的程式碼塊。 |
@@ -119,8 +122,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e n `` | 沒有預提交 hook 就提交更改 |  |
 | `` g e c `` | 使用 git 編輯器提交變更 |  |
 | `` <enter> `` | Edit the file |  |
-| `` u u `` | Undo edit |  |
-| `` u r `` | Redo edit |  |
+| `` <ctrl+z>, u u `` | Undo edit |  |
+| `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
 | `` v b `` | Blame the file |  |
@@ -476,15 +479,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` <space> `` | Toggle text review |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
-| `` t h s `` | 切換程式碼塊選擇 | 切換逐行選擇與程式碼塊選擇模式。 |
-| `` t h r `` | 切換拖曳選擇 |  |
+| `` b `` | 切換程式碼塊選擇 | 切換逐行選擇與程式碼塊選擇模式。 |
 | `` e `` | 編輯檔案 | 使用外部編輯器開啟 |
-| `` <space>, g h s `` | 切換預存 | 切換現有行的狀態 (已預存/未預存) |
-| `` <space>, g h u `` | Unstage selected changes |  |
+| `` g h s `` | 切換預存 | 切換現有行的狀態 (已預存/未預存) |
+| `` <space> `` | 切換預存 | 切換現有行的狀態 (已預存/未預存) |
+| `` g h u `` | Unstage selected changes |  |
+| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | 向 (或從) 補丁中添加/刪除行 |  |
 | `` <space> `` | 向 (或從) 補丁中添加/刪除行 |  |
-| `` <space>, g h t `` | Remove selected lines from custom patch |  |
+| `` g h t `` | Remove selected lines from custom patch |  |
+| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 刪除變更 (git reset) | 選取未暫存的變更時，使用 `git reset` 捨棄變更。選取已暫存的變更時，取消暫存變更。 |
 | `` x `` | 從提交中移除行 | 從本次提交中移除所選行。此操作會在背景執行互動式變基，因此如果後續提交也修改了這些行，您可能會遇到合併衝突。 |
 | `` x `` | Unstage selected changes |  |
@@ -500,8 +506,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e n `` | 沒有預提交 hook 就提交更改 |  |
 | `` g e c `` | 使用 git 編輯器提交變更 |  |
 | `` <enter> `` | Edit the file |  |
-| `` u u `` | Undo edit |  |
-| `` u r `` | Redo edit |  |
+| `` <ctrl+z>, u u `` | Undo edit |  |
+| `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
 | `` v b `` | Blame the file |  |

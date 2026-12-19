@@ -88,20 +88,20 @@ func TestForkProjectionKeepsModeRoutesLiveWithoutReusingStageForPatch(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Space is a route of its own, after the toggle, so that a commit's built-in view can silence it
+	// Space is a route of its own, after the toggle, so that a commit's built-in view can use it for Text
 	// while g h t still toggles (see forkSpaceRouteSplit).
-	assert.Len(t, bindings, 5)
+	assert.Len(t, bindings, 8)
 	byID := map[string]*types.Binding{}
 	for _, binding := range bindings {
 		if _, seen := byID[binding.CommandID]; !seen {
 			byID[binding.CommandID] = binding
 		}
 	}
-	assert.Equal(t, []string{"<space>", "g h s"}, byID["diff.stage-selection"].KeyLabels())
+	assert.Equal(t, []string{"g h s"}, byID["diff.stage-selection"].KeyLabels())
 	assert.Equal(t, []string{"g h t"}, byID["patch.toggle-selection"].KeyLabels())
-	assert.Equal(t, "patch.toggle-selection", bindings[2].CommandID)
-	assert.Equal(t, []string{"<space>"}, bindings[3].KeyLabels())
-	assert.Equal(t, "patch.toggle-selection", bindings[3].CommandID)
+	assert.Equal(t, "patch.toggle-selection", bindings[4].CommandID)
+	assert.Equal(t, []string{"<space>"}, bindings[5].KeyLabels())
+	assert.Equal(t, "patch.toggle-selection", bindings[5].CommandID)
 	assert.Nil(t, byID["diff.stage-selection"].GetDisabledReason())
 	assert.True(t, byID["patch.toggle-selection"].GetDisabledReason().Inapplicable)
 	id = "patch.toggle-selection"
@@ -494,4 +494,14 @@ func TestForkProjectionKeepsTheCommitFinderInThePalette(t *testing.T) {
 		assert.Empty(t, binding.KeyLabels())
 	}
 	assert.Equal(t, 3, found, "Files, and both panes of a working file's diff")
+}
+
+type forkTestDiffShower bool
+
+func (s forkTestDiffShower) ShowsBuiltinDiff() bool { return bool(s) }
+
+func TestForkCommandSelectionSpaceRenderer(t *testing.T) {
+	assert.False(t, forkSelectionSpaceAllowed(forkTestDiffShower(true)))
+	assert.True(t, forkSelectionSpaceAllowed(forkTestDiffShower(false)))
+	assert.True(t, forkSelectionSpaceAllowed(struct{}{}))
 }

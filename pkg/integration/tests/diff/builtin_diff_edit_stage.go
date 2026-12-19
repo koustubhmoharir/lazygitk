@@ -33,9 +33,8 @@ var BuiltinDiffEditStage = NewIntegrationTest(NewIntegrationTestArgs{
 		// The deleted and the added row are one change: the range takes the working line into the index,
 		// in place of the staged one, and the two sides then agree.
 		t.Views().Main().NavigateToLine(Contains("- line 15"))
-		pressEditPath(t, t.Views().Main(), "t", "h", "r")
 		t.Views().Main().
-			Press(config.Keybinding{"<down>"}).
+			Press(config.Keybinding{"<shift+down>"}).
 			SelectedLines(Contains("- line 15"), Contains("+ unstaged fifteen"))
 		t.Views().Main().Press(config.Keybinding{"x"})
 		t.Views().Main().Content(Contains("No changes between Staged and Working"))

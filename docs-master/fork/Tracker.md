@@ -1,16 +1,4 @@
-# Current work: built-in diff review and editing
-
-Agreed 2026-12-20. Test each increment with focused unit tests and verify the
-combined interaction in named headless scenarios. Keep Git and delta behaviour
-outside the built-in viewer intact except for the shared block shortcut.
-
-- Review. Start on the right in Row. Space toggles Row and read-only Text.
-  Keep side, position and review mode. Refuse editing from
-  read-only sides. Allow inspection and copying on either side.
-- Controls. Show contextual hints. b toggles change blocks, Shift or drag
-  selects ranges, Escape clears first. Retire diff t h s and t h r. Use h/l
-  and arrows to scroll columns or move by character, backslash for layout,
-  tilde for whole file, Ctrl+Z/Y for working edits. Guard Text from row actions.
+# Current work: none
 
 ## Open follow-ups
 

@@ -33,6 +33,9 @@ func (self *MainViewController) openDiffEditorDisabledReason() *types.DisabledRe
 	if editor.unavailableIn(self.context) {
 		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
 	}
+	if session := editor.editableIn(self.context); session != nil && self.context.Review != nil && !session.Editable(self.context.Review.Side) {
+		return &types.DisabledReason{Text: "This side is read-only"}
+	}
 	if editor.editableIn(self.context) == nil {
 		return &types.DisabledReason{Inapplicable: true}
 	}
@@ -46,11 +49,21 @@ func (self *MainViewController) openDiffEditor() error {
 	if session == nil {
 		return gocui.ErrKeybindingNotHandled
 	}
+	if review := self.context.Review; review != nil && !session.Editable(review.Side) {
+		return gocui.ErrKeybindingNotHandled
+	}
 	session.SetTabWidth(filediff.DisplayTabWidth(self.c.UserConfig().Gui.TabWidth, session.Document(filediff.SideOld).Lines, session.Document(filediff.SideNew).Lines))
 	editor := session.ActiveEditor()
 	// The caret stays where it was, with its column, when the selected row is still the line it is on, as it is
 	// after an Escape and an Enter again. Otherwise the caret goes to the start of the row's line.
-	if line := self.selectedRowLine(session); editor.Caret().Cursor.Line != line {
+	if review := self.context.Review; review != nil && review.Text {
+		if position, ok := review.Position(); ok {
+			editor.MoveTo(position, false)
+		} else {
+			editor.MoveTo(filediff.Position{Line: self.selectedRowLine(session)}, false)
+			editor.MoveLineStart(false)
+		}
+	} else if line := self.selectedRowLine(session); editor.Caret().Cursor.Line != line {
 		editor.MoveTo(filediff.Position{Line: line}, false)
 		editor.MoveLineStart(false)
 	}

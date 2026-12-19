@@ -15,8 +15,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d < `` | リネーム検出の類似度しきい値を下げる | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
 | `` t d + `` | 差分コンテキストサイズを増やす | Increase the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
 | `` t d - `` | 差分コンテキストサイズを減らす | Decrease the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
-| `` t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
-| `` t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
+| `` ~, t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
+| `` \, t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | チェリーピック |  |
 | `` c c `` | Continue the operation in progress |  |
@@ -272,15 +272,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` <space> `` | Toggle text review |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
-| `` t h s `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
-| `` t h r `` | 範囲選択を切り替え |  |
+| `` b `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
 | `` e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
-| `` <space>, g h s `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
-| `` <space>, g h u `` | Unstage selected changes |  |
+| `` g h s `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
+| `` <space> `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
+| `` g h u `` | Unstage selected changes |  |
+| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | パッチ内の行を切り替え |  |
 | `` <space> `` | パッチ内の行を切り替え |  |
-| `` <space>, g h t `` | Remove selected lines from custom patch |  |
+| `` g h t `` | Remove selected lines from custom patch |  |
+| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 破棄 | ステージされていない変更が選択されている場合、`git reset`を使用して変更を破棄します。ステージされた変更が選択されている場合、変更をアンステージします。 |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
@@ -296,8 +299,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e n `` | pre-commitフックなしで変更をコミット |  |
 | `` g e c `` | Gitエディタを使用して変更をコミット |  |
 | `` <enter> `` | Edit the file |  |
-| `` u u `` | Undo edit |  |
-| `` u r `` | Redo edit |  |
+| `` <ctrl+z>, u u `` | Undo edit |  |
+| `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
 | `` v b `` | Blame the file |  |
@@ -399,15 +402,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` <mouse wheel down> (fn+up) `` | 下にスクロール |  |
 | `` <mouse wheel up> (fn+down) `` | 上にスクロール |  |
+| `` <space> `` | Toggle text review |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
-| `` t h s `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
-| `` t h r `` | 範囲選択を切り替え |  |
+| `` b `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
 | `` e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
-| `` <space>, g h s `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
-| `` <space>, g h u `` | Unstage selected changes |  |
+| `` g h s `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
+| `` <space> `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
+| `` g h u `` | Unstage selected changes |  |
+| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | パッチ内の行を切り替え |  |
 | `` <space> `` | パッチ内の行を切り替え |  |
-| `` <space>, g h t `` | Remove selected lines from custom patch |  |
+| `` g h t `` | Remove selected lines from custom patch |  |
+| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 破棄 | ステージされていない変更が選択されている場合、`git reset`を使用して変更を破棄します。ステージされた変更が選択されている場合、変更をアンステージします。 |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | ハンクを編集 | 選択したハンクを外部エディタで編集します。 |
@@ -422,8 +428,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e n `` | pre-commitフックなしで変更をコミット |  |
 | `` g e c `` | Gitエディタを使用して変更をコミット |  |
 | `` <enter> `` | Edit the file |  |
-| `` u u `` | Undo edit |  |
-| `` u r `` | Redo edit |  |
+| `` <ctrl+z>, u u `` | Undo edit |  |
+| `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
 | `` v b `` | Blame the file |  |

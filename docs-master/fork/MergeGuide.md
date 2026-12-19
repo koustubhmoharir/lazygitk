@@ -352,12 +352,16 @@ re-apply it if upstream changes that code.
   `gui.go`. Keep the block and bar cursor styles and `view.go` review drawing
   before generic line highlighting. `fork_review.go` uses the real number
   columns, excluding the optional patch gutter.
+- Keep the first click's column in `switch_to_focused_main_view_controller.go`,
+  the built-in line default in `helpers/diff_line_selection.go`, and the
+  review checks in `main_view_controller.go`. Check read-only Enter, Text
+  copy and disabled take, and block selection after merging. `options_map.go`
+  delegates the focused hints to `fork_diff_hints.go`.
 - `fork_command_projection.go` (the read-only diff and the Space route):
-  `forkSpaceRouteSplit` lifts Space off the primary selection's toggle as its
-  own binding, so over a commit's built-in view Space does nothing while `g h t`
-  still toggles (`gui.State.Contexts.Normal.ShowsCommitFileDiff`, set in
-  `main_panels.go` `RefreshMainView` through `types.ShowsCommitFileDiff` in
-  `types/fork_file_diff_task.go`). `forkShowWhileActive` hides an inactive
+  `forkSpaceRouteSplit` separates Space on each variant of the primary
+  selection. Built-in comparisons use `diff.toggle-text` there. Keep `g h t`
+  for the custom patch in Row and Space for the other renderers.
+  `forkShowWhileActive` hides an inactive
   discard route's description, so the palette lists only the discard that x
   runs. `forkKeylessCommand` gives `commit.discard-file-changes` no key, and
   `projectForkBinding` drops any legacy key setting for it, so a key setting
@@ -1379,11 +1383,11 @@ unreachable` marker that names its replacement. Do not reconnect them.
   `diff.working-file.switch-side` in `keymap/default_paths.go`. Before this work
   Ctrl+S opened the global filter menu (`filter.options-menu`) in every view,
   the main view too, and F6 was bound to nothing. The editing keys decline
-  outside the view of a working file, so those meanings stay. Ctrl+S is the one
-  Ctrl default allowed, as an editor control, in `keymap.IsEditorControl`.
+  outside the view of a working file, so those meanings stay. Keep Ctrl+S and the Row undo and redo aliases
+  Ctrl+Z and Ctrl+Y in `keymap.IsEditorControl`.
 - `types/common.go` `DisabledReason.SilentAsSingleKey` (addition): a press of the
   command's single key does nothing, while menus still say why it is off
-  (`fork_prefix_menu.go`). Space uses it over a working file's comparison.
+  (`fork_prefix_menu.go`). Text uses it for `x`.
 - `pkg/gui/filediff/matcher.go`: `LineMatcher.IgnoreWhitespace`, which the
   built-in view sets from `git.ignoreWhitespaceInDiffView`.
 - The side-by-side layout (fork code, with no upstream counterpart):

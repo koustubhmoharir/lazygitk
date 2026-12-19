@@ -4,6 +4,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -87,7 +88,15 @@ func (self *SwitchToFocusedMainViewController) Context() types.Context {
 }
 
 func (self *SwitchToFocusedMainViewController) onClickMain(opts gocui.ViewMouseBindingOpts) error {
-	return self.focusMainView(self.c.Contexts().Normal, opts.Y)
+	// Fork: the first click also chooses a column, including the read-only side.
+	pane := self.c.Contexts().Normal
+	if err := self.focusMainView(pane, opts.Y); err != nil {
+		return err
+	}
+	if pane.Review != nil {
+		return NewMainViewController(self.c, pane, self.c.Contexts().NormalSecondary).reviewClick(opts)
+	}
+	return nil
 }
 
 func (self *SwitchToFocusedMainViewController) onClickSecondary(opts gocui.ViewMouseBindingOpts) error {
@@ -117,6 +126,11 @@ func (self *SwitchToFocusedMainViewController) focusMainView(mainViewContext *co
 }
 
 func focusMainViewPane(c *ControllerCommon, source types.Context, mainViewContext *context.MainContext, clickedLineIdx int) error {
+	// Fork: a keyboard entry starts on the right even after inspecting the left.
+	if review := mainViewContext.Review; review != nil && clickedLineIdx < 0 {
+		review.Side = filediff.SideNew
+		NewMainViewController(c, mainViewContext, c.Contexts().NormalSecondary).syncReviewSide()
+	}
 	mainViewContext.ClearSearchString()
 	c.Context().Push(mainViewContext, types.OnFocusOpts{})
 

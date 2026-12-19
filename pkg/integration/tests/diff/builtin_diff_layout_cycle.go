@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffLayoutCycle = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "t d s cycles the built-in view's layout from automatic to side by side, to inline and back to automatic, and the t d menu names the current layout",
+	Description:  "Backslash cycles the built-in view's layout from automatic to side by side, to inline and back to automatic, and the t d menu names the current layout",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupWideBuiltinEditConfig,
@@ -28,14 +28,14 @@ var BuiltinDiffLayoutCycle = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Content(Contains("│"))
 
 		// Inline is the next layout, and the rows are one after the other again.
-		pressEditPath(t, t.Views().Main(), "t", "d", "s")
+		t.Views().Main().Press(config.Keybinding{"\\"})
 		t.ExpectToast(Equals("Diff layout: inline"))
 		t.Views().Main().
 			Content(Contains("- line 15")).
 			Content(DoesNotContain("│"))
 
 		// Automatic comes back, and the pane's width chooses side by side again.
-		pressEditPath(t, t.Views().Main(), "t", "d", "s")
+		t.Views().Main().Press(config.Keybinding{"\\"})
 		t.ExpectToast(Equals("Diff layout: automatic"))
 		t.Views().Main().Content(Contains("│"))
 	},

@@ -62,8 +62,11 @@ func (self *MainViewController) workingFileReadOnlyReason() *types.DisabledReaso
 
 // stagingDisabledReason is the reason the keys that stage, unstage or edit a hunk are off. Over a
 // working file's comparison they are read-only, and the menus show them crossed out with the way
-// out as the reason. Space, their single key, does nothing there, since the view has no use for it.
+// out as the reason. Space belongs to review mode in the built-in view.
 func (self *MainViewController) stagingDisabledReason() *types.DisabledReason {
+	if reason := self.textReviewDisabledReason(); reason != nil {
+		return reason
+	}
 	if reason := self.workingFileReadOnlyReason(); reason != nil {
 		reason.SilentAsSingleKey = true
 		return reason
@@ -140,6 +143,9 @@ func (self *MainViewController) redoWorkingFileEditDescription() string {
 // undoWorkingFileEditDisabledReason says why there is nothing to take back, where the pane shows a
 // working file. Elsewhere the key is not disabled: it has its other meaning.
 func (self *MainViewController) undoWorkingFileEditDisabledReason() *types.DisabledReason {
+	if reason := self.textReviewDisabledReason(); reason != nil {
+		return reason
+	}
 	editor := newWorkingFileEditor(self.c)
 	session := editor.shownIn(self.context)
 	if session == nil {
@@ -155,6 +161,9 @@ func (self *MainViewController) undoWorkingFileEditDisabledReason() *types.Disab
 }
 
 func (self *MainViewController) redoWorkingFileEditDisabledReason() *types.DisabledReason {
+	if reason := self.textReviewDisabledReason(); reason != nil {
+		return reason
+	}
 	editor := newWorkingFileEditor(self.c)
 	session := editor.shownIn(self.context)
 	if session == nil {
@@ -196,7 +205,11 @@ func (self *MainViewController) saveWorkingFileSideDisabledReason() *types.Disab
 }
 
 func (self *MainViewController) switchWorkingFileSide() error {
-	return newWorkingFileEditor(self.c).switchSide(self.context)
+	editor := newWorkingFileEditor(self.c)
+	if session := editor.shownIn(self.context); session != nil && session.CanSwitchSides() && self.context.Review != nil {
+		self.context.Review.Side = 1 - session.Active()
+	}
+	return editor.switchSide(self.context)
 }
 
 // switchWorkingFileSideDisabledReason says why F6 does nothing where the pane shows a working file's

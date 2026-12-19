@@ -33,6 +33,10 @@ func (gui *Gui) renderContextOptionsMap() {
 // want to prominently show the keybinding for pasting commits.
 func (self *OptionsMapMgr) renderContextOptionsMap() {
 	currentContext := self.c.Context().Current()
+	// Fork: built-in diff modes teach their selection and editing keys directly.
+	if self.diffHints(currentContext) {
+		return
+	}
 
 	allBindings, _ := self.c.GetInitialKeybindingsWithCustomCommands()
 	view := currentContext.GetViewName()

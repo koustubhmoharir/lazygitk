@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffLineActions = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The line actions work on the rows of the built-in view: y d copies a removed or an added line, g h t puts an added line in the custom patch, e opens it, t d a keeps the selected line, and t d w hides a whitespace-only change",
+	Description:  "The line actions work on the rows of the built-in view: y d copies a removed or an added line, g h t puts an added line in the custom patch, e opens it, ~ keeps the selected line, and t d w hides a whitespace-only change",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
@@ -83,6 +83,7 @@ var BuiltinDiffLineActions = NewIntegrationTest(NewIntegrationTestArgs{
 		// g h t puts the selected added line in the custom patch built from the commit.
 		pressPath(t.Views().Main(), "g", "h", "t")
 		// The custom patch is in the other pane, shown with the toggle as in the custom patch scenarios.
+		t.Views().Secondary().Content(Contains("+changed five"))
 		pressPath(t.Views().Main(), "t", "n", "d")
 		t.Views().Secondary().
 			IsFocused().
@@ -94,15 +95,15 @@ var BuiltinDiffLineActions = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			NavigateToLine(Contains("changed five"))
 
-		// t d a from the focused view keeps the same line selected, to the whole file and back.
+		// ~ from the focused view keeps the same line selected, to the whole file and back.
 		t.Views().Main().
 			SelectedLine(Contains("changed five"))
-		pressPath(t.Views().Main(), "t", "d", "a")
+		t.Views().Main().Press(config.Keybinding{"~"})
 		t.ExpectToast(Equals("Showing the whole file"))
 		t.Views().Main().
 			SelectedLine(Contains("changed five")).
 			Content(Contains("line 10"))
-		pressPath(t.Views().Main(), "t", "d", "a")
+		t.Views().Main().Press(config.Keybinding{"~"})
 		t.ExpectToast(Equals("Showing the changes, with context size 3"))
 		t.Views().Main().
 			SelectedLine(Contains("changed five"))

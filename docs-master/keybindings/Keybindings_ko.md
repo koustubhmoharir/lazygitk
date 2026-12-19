@@ -15,8 +15,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d < `` | Decrease rename similarity threshold | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
 | `` t d + `` | Diff 보기의 변경 사항 주위에 표시되는 컨텍스트의 크기를 늘리기 | Increase the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
 | `` t d - `` | Diff 보기의 변경 사항 주위에 표시되는 컨텍스트 크기 줄이기 | Decrease the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
-| `` t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
-| `` t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
+| `` ~, t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
+| `` \, t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | 체리픽 |  |
 | `` c c `` | Continue the operation in progress |  |
@@ -137,15 +137,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` <space> `` | Toggle text review |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
-| `` t h s `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
-| `` t h r `` | 드래그 선택 전환 |  |
+| `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e `` | 파일 편집 | Open file in external editor. |
-| `` <space>, g h s `` | Staged 전환 | 선택한 행을 staged / unstaged |
-| `` <space>, g h u `` | Unstage selected changes |  |
+| `` g h s `` | Staged 전환 | 선택한 행을 staged / unstaged |
+| `` <space> `` | Staged 전환 | 선택한 행을 staged / unstaged |
+| `` g h u `` | Unstage selected changes |  |
+| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Line(s)을 패치에 추가/삭제 |  |
 | `` <space> `` | Line(s)을 패치에 추가/삭제 |  |
-| `` <space>, g h t `` | Remove selected lines from custom patch |  |
+| `` g h t `` | Remove selected lines from custom patch |  |
+| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 변경을 삭제 (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
@@ -161,8 +164,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e n `` | Commit changes without pre-commit hook |  |
 | `` g e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
 | `` <enter> `` | Edit the file |  |
-| `` u u `` | Undo edit |  |
-| `` u r `` | Redo edit |  |
+| `` <ctrl+z>, u u `` | Undo edit |  |
+| `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
 | `` v b `` | Blame the file |  |
@@ -260,15 +263,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` <mouse wheel down> (fn+up) `` | 아래로 스크롤 |  |
 | `` <mouse wheel up> (fn+down) `` | 위로 스크롤 |  |
+| `` <space> `` | Toggle text review |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
-| `` t h s `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
-| `` t h r `` | 드래그 선택 전환 |  |
+| `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e `` | 파일 편집 | Open file in external editor. |
-| `` <space>, g h s `` | Staged 전환 | 선택한 행을 staged / unstaged |
-| `` <space>, g h u `` | Unstage selected changes |  |
+| `` g h s `` | Staged 전환 | 선택한 행을 staged / unstaged |
+| `` <space> `` | Staged 전환 | 선택한 행을 staged / unstaged |
+| `` g h u `` | Unstage selected changes |  |
+| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Line(s)을 패치에 추가/삭제 |  |
 | `` <space> `` | Line(s)을 패치에 추가/삭제 |  |
-| `` <space>, g h t `` | Remove selected lines from custom patch |  |
+| `` g h t `` | Remove selected lines from custom patch |  |
+| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 변경을 삭제 (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
 | `` x `` | Unstage selected changes |  |
 | `` g e h `` | Edit hunk | Edit selected hunk in external editor. |
@@ -283,8 +289,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g e n `` | Commit changes without pre-commit hook |  |
 | `` g e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
 | `` <enter> `` | Edit the file |  |
-| `` u u `` | Undo edit |  |
-| `` u r `` | Redo edit |  |
+| `` <ctrl+z>, u u `` | Undo edit |  |
+| `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch the side that is edited |  |
 | `` v b `` | Blame the file |  |

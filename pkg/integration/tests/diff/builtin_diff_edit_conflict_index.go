@@ -20,8 +20,7 @@ var BuiltinDiffEditConflictIndex = NewIntegrationTest(NewIntegrationTestArgs{
 		openBuiltinWorkingFile(t, "notes.txt")
 		t.Views().Main().Press(config.Keybinding{"<tab>"})
 		t.Views().Main().NavigateToLine(Contains("- line 5"))
-		pressEditPath(t, t.Views().Main(), "t", "h", "r")
-		t.Views().Main().Press(config.Keybinding{"<down>"})
+		t.Views().Main().Press(config.Keybinding{"<shift+down>"})
 		t.Views().Main().Press(config.Keybinding{"x"})
 		t.Views().Main().Content(Contains("No changes between Committed and Staged"))
 

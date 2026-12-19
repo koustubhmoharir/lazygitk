@@ -129,11 +129,10 @@ recorded here or in the user guide.
 - **No Ctrl for core actions.** The only Ctrl keys are editor controls inside
   modal text fields, and the controls of the diff editor: Ctrl+S saves the side
   it edits, and its typing keys (Ctrl+Z and Ctrl+Y for undo and redo, Ctrl+A,
-  Ctrl+C, Ctrl+X, Ctrl+V and the word keys). Each key has one route: the editor's
-  own undo and redo, not a view binding as well. Ctrl+S in the built-in view of a working
-  file saves the side that the view edits, and F6 is the other editor control
-  there, to switch that side in Staged ↔ Working. Both decline outside that
-  view, where Ctrl+S keeps its global filter menu.
+  Ctrl+C, Ctrl+X, Ctrl+V and the word keys). Review uses these same controls
+  for copying in Text, undo and redo in Row, and saving the editable side.
+  F6 switches sides in Staged ↔ Working. Outside working comparisons Ctrl+S
+  keeps its global filter menu.
 - **Prefix groups.** The first key of a path opens a visible menu and never
   changes anything by itself; the next key picks an item or a nested menu.
   There is no hidden chord state or timeout. Escape steps back one level.
@@ -164,7 +163,7 @@ recorded here or in the user guide.
     diff, conflict resolution, a submodule). Switching worktree is not going
     in: nothing returns from it.
   - Space toggles membership (staged, selected, in the patch, picked) and
-    never navigates; where nothing toggles, it does nothing.
+    never navigates. In a built-in comparison it toggles Row and Text.
   - `v` chooses how to go in, as a menu, only where there is more than one
     way; Enter is its first entry.
   - `c` in Files commits, or continues the operation in progress; it is never
@@ -192,9 +191,13 @@ recorded here or in the user guide.
 - A single file's diff opens in the built-in view. Folders and whole commits
   are shown by delta when it is installed, and by Git's own diff otherwise;
   `t d n` cycles through the built-in view, delta and Git's own diff.
-- A commit's or stash entry's diff is read-only: `x` does nothing there, and
-  Space does nothing in its built-in view. `g h t` still toggles lines in the
-  custom patch, which changes the commit only when the patch is removed from it.
+- A built-in comparison starts with a row cursor on the right. Show selections
+  on actual line numbers. Distinguish read-only text inspection with a block
+  cursor and typing with a bar. Show the mode and its shortcuts in the hints
+  bar. Never silently move from a read-only side to an editable one on Enter.
+- A commit's or stash entry's diff is read-only. `x` does nothing there.
+  In Row, `g h t` still toggles lines in the custom patch, which changes the
+  commit only when the patch is removed from it.
 - Focusing a diff never changes its renderer. Acting on lines requires a
   renderer whose rows can be placed in the file; where one can't, the line
   actions say so instead.
