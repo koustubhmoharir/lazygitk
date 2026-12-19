@@ -479,3 +479,19 @@ func TestForkProjectionDiscardFileChangesFromACommitHasNoKey(t *testing.T) {
 		assert.Equal(t, "Discard", bindings[0].GetDescription())
 	}
 }
+
+// The finder has no key, so the palette is the only place that offers it, by its description.
+func TestForkProjectionKeepsTheCommitFinderInThePalette(t *testing.T) {
+	gui := newForkKeymapTestGui(t)
+	bindings, _ := gui.GetInitialKeybindings()
+	found := 0
+	for _, binding := range bindings {
+		if binding.CommandID != "commit.find-fixup-target" {
+			continue
+		}
+		found++
+		assert.Equal(t, "Find the commit these changes belong to", binding.Description)
+		assert.Empty(t, binding.KeyLabels())
+	}
+	assert.Equal(t, 3, found, "Files, and both panes of a working file's diff")
+}

@@ -39,14 +39,14 @@ func forkSelectionHashes(source ContainsCommits) []string {
 // forkSelectionHashes), Space, v (inspect the cursor commit), navigation, search, log
 // options, w o, /, g i (its menu:
 // the branch start is the first merge-base commit, not the cursor, and the selected start
-// is disabled, see fork_interactive_rebase_menu.go), autosquash, open PR, c clear, g m n (moves
+// is disabled, see fork_interactive_rebase_menu.go), open PR, c clear, g m n (moves
 // commits to a new branch from the checked-out branch), t l s (moves the cursor and
 // starts a run) and focus-diff (it only shows the main view).
 //
 // Disabled: the y copy actions of a commit, s d, s c, s h/s m/s s, n b, r, g r b, d w,
 // d p, d c, the external diff key, n (new branch), w b, n t, and the single-commit and
-// range edits (reword, drop, squash, fixup, edit, pick, move, amend, attributes, revert,
-// fixup creation, set fixup message, mark rebase base), and the bisect options.
+// range edits (reword, drop, edit, pick, move, amend, attributes, revert, mark rebase
+// base), and the bisect options.
 //
 // The bisect options (g b) are guarded from BisectController, and y i, which is bound in
 // gui/keybindings.go, from getCopySelectedSideContextItemToClipboardDisabledReason. v
@@ -54,15 +54,11 @@ func forkSelectionHashes(source ContainsCommits) []string {
 // gutter marks, as the main view shows it.
 var commitSelectionScoped = map[string]bool{
 	// LocalCommitsController
-	"commit.squash-down":          true,
-	"commit.mark-fixup":           true,
-	"commit.set-fixup-message":    true,
 	"commit.reword":               true,
 	"commit.reword-with-editor":   true,
 	"commit.drop":                 true,
 	"commit.edit":                 true,
 	"commit.mark-pick":            true,
-	"commit.create-fixup-menu":    true,
 	"commit.move-down":            true,
 	"commit.move-up":              true,
 	"commit.amend-selected":       true,

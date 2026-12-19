@@ -37,8 +37,8 @@ func TestForkFlatCheckoutDefaultRoutes(t *testing.T) {
 		assert.Equal(t, "", gui.commandKeyLabel("branch.checkout-by-name", "localBranches"))
 	})
 
-	t.Run("checkout previous keeps s p outside Status", func(t *testing.T) {
-		assert.Equal(t, "s p", gui.commandKeyLabel("branch.checkout-previous", "commits"))
+	t.Run("checkout previous has no label", func(t *testing.T) {
+		assert.Equal(t, "", gui.commandKeyLabel("branch.checkout-previous", "commits"))
 	})
 
 	t.Run("repository keys are Status-only", func(t *testing.T) {

@@ -294,7 +294,7 @@ func (flow *forkPrefixFlow) show(tree *keymap.CommandTree, bindings []*types.Bin
 	for _, edge := range tree.Children {
 		// A continuation whose every action is inapplicable in this pane is
 		// hidden, like an inapplicable leaf, so a global route cannot appear
-		// where it does nothing (for example s p in Status).
+		// where it does nothing (for example a branch route in Status, where s lists repositories).
 		if !forkTreeHasApplicable(edge.Tree) {
 			continue
 		}

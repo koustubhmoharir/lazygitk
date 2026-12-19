@@ -467,47 +467,9 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Verb:      "cancel-drag",
 			Handler:   self.handleCommitDragCancel,
 		},
-		{
-			Keys:      opts.GetKeys(opts.Config.Commits.SquashDown),
-			CommandID: "commit.squash-down",
-			Verb:      "squash",
-			Handler:   opts.Guards.OutsideFilterMode(self.withItemsRange(self.squashDown)),
-			GetDisabledReason: self.require(
-				self.itemRangeSelected(
-					self.midRebaseCommandEnabled,
-					self.canSquashOrFixup,
-				),
-			),
-			Description:     self.c.Tr.Squash,
-			Tooltip:         self.c.Tr.SquashTooltip,
-			DisplayOnScreen: true,
-		},
-		{
-			Keys:      opts.GetKeys(opts.Config.Commits.MarkCommitAsFixup),
-			CommandID: "commit.mark-fixup",
-			Verb:      "fixup",
-			Handler:   opts.Guards.OutsideFilterMode(self.withItemsRange(self.fixup)),
-			GetDisabledReason: self.require(
-				self.itemRangeSelected(
-					self.midRebaseCommandEnabled,
-					self.canSquashOrFixup,
-				),
-			),
-			Description:     self.c.Tr.Fixup,
-			Tooltip:         self.c.Tr.FixupTooltip,
-			DisplayOnScreen: true,
-		},
-		{
-			Keys:      opts.GetKeys(opts.Config.Commits.SetFixupMessage),
-			CommandID: "commit.set-fixup-message",
-			Verb:      "set-fixup-message",
-			Handler:   self.withItem(self.setFixupMessage),
-			GetDisabledReason: self.require(
-				self.singleItemSelected(self.canSetFixupMessage),
-			),
-			Description: self.c.Tr.SetFixupMessage,
-			Tooltip:     self.c.Tr.SetFixupMessageTooltip,
-		},
+		// Fork: s (squash down), f (fixup) and c (set fixup message) are removed, in a paused
+		// rebase too. g c (combine selected commits) and a (amend the staged changes to a
+		// commit) replace them. Existing fixup and squash todos still show and move.
 		{
 			Keys:      opts.GetKeys(opts.Config.Commits.RenameCommit),
 			CommandID: "commit.reword",
@@ -586,32 +548,8 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Description: self.c.Tr.Pick,
 			Tooltip:     self.c.Tr.PickCommitTooltip,
 		},
-		{
-			Keys:              opts.GetKeys(opts.Config.Commits.CreateFixupCommit),
-			CommandID:         "commit.create-fixup-menu",
-			Verb:              "create-fixup",
-			Handler:           opts.Guards.OutsideFilterMode(self.withItem(self.createFixupCommit)),
-			GetDisabledReason: self.require(self.singleItemSelected()),
-			Description:       self.c.Tr.CreateFixupCommit,
-			Tooltip: utils.ResolvePlaceholderString(
-				self.c.Tr.CreateFixupCommitTooltip,
-				map[string]string{
-					"squashAbove": opts.Config.Commits.SquashAboveCommits.String(),
-				},
-			),
-		},
-		{
-			Keys:      opts.GetKeys(opts.Config.Commits.SquashAboveCommits),
-			CommandID: "commit.autosquash",
-			Verb:      "autosquash",
-			Handler:   opts.Guards.OutsideFilterMode(self.squashFixupCommits),
-			GetDisabledReason: self.require(
-				self.notMidRebase(self.c.Tr.AlreadyRebasing),
-			),
-			Description: self.c.Tr.SquashAboveCommits,
-			Tooltip:     self.c.Tr.SquashAboveCommitsTooltip,
-			OpensMenu:   true,
-		},
+		// Fork: F (create fixup commit) and S (apply fixup commits) are removed. A fixup commit is
+		// not created from Commits any more; g c and a are the replacements.
 		{
 			Keys:      opts.GetKeys(opts.Config.Commits.MoveDownCommit),
 			CommandID: "commit.move-down",
@@ -805,118 +743,6 @@ func secondaryPatchPanelUpdateOpts(c *ControllerCommon) *types.ViewUpdateOpts {
 		Task:  types.NewMainViewDiffTask(cmdObj.GetCmd(), mode),
 		Title: c.Tr.CustomPatch,
 	}
-}
-
-func (self *LocalCommitsController) squashDown(selectedCommits []*models.Commit, startIdx int, endIdx int) error {
-	if self.isRebasing() {
-		return self.updateTodos(todo.Squash, selectedCommits)
-	}
-
-	self.c.Confirm(types.ConfirmOpts{
-		Title:  self.c.Tr.Squash,
-		Prompt: self.c.Tr.SureSquashThisCommit,
-		HandleConfirm: func() error {
-			commits := self.c.Model().Commits
-			self.selectRebaseResultCommit(startIdx)
-			return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
-				Message:              self.c.Tr.SquashingStatus,
-				HideWorkingTreeState: true,
-			}, func(gocui.Task) error {
-				self.c.LogAction(self.c.Tr.Actions.SquashCommitDown)
-				return self.interactiveRebase(commits, todo.Squash, startIdx, endIdx)
-			})
-		},
-	})
-
-	return nil
-}
-
-func (self *LocalCommitsController) fixup(selectedCommits []*models.Commit, startIdx int, endIdx int) error {
-	if self.isRebasing() {
-		return self.updateTodos(todo.Fixup, selectedCommits)
-	}
-
-	return self.c.Menu(types.CreateMenuOptions{
-		Title: self.c.Tr.Fixup,
-		Items: []*types.MenuItem{
-			{
-				Label:     self.c.Tr.Fixup,
-				CommandID: "commit.fixup-discard-message",
-				Verb:      "fixup",
-				Keys:      menuKey('f'),
-				OnPress: func() error {
-					commits := self.c.Model().Commits
-					self.selectRebaseResultCommit(startIdx)
-					return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
-						Message:              self.c.Tr.FixingStatus,
-						HideWorkingTreeState: true,
-					}, func(gocui.Task) error {
-						self.c.LogAction(self.c.Tr.Actions.FixupCommit)
-						return self.interactiveRebase(commits, todo.Fixup, startIdx, endIdx)
-					})
-				},
-				Tooltip: self.c.Tr.FixupTooltip,
-			},
-			{
-				Label:     self.c.Tr.FixupKeepMessage,
-				CommandID: "commit.fixup-keep-message",
-				Verb:      "fixup",
-				Keys:      menuKey('c'),
-				OnPress: func() error {
-					commits := self.c.Model().Commits
-					self.selectRebaseResultCommit(startIdx)
-					return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
-						Message:              self.c.Tr.FixingStatus,
-						HideWorkingTreeState: true,
-					}, func(gocui.Task) error {
-						self.c.LogAction(self.c.Tr.Actions.FixupCommitKeepMessage)
-						return self.interactiveRebaseWithFlag(commits, todo.Fixup, startIdx, endIdx, "-C")
-					})
-				},
-				Tooltip: self.c.Tr.FixupKeepMessageTooltip,
-			},
-		},
-	})
-}
-
-func (self *LocalCommitsController) canSetFixupMessage(commit *models.Commit) *types.DisabledReason {
-	if !self.isRebasing() {
-		return &types.DisabledReason{Text: self.c.Tr.NotMidRebase}
-	}
-
-	if commit.Action != todo.Fixup {
-		return &types.DisabledReason{Text: self.c.Tr.MustSelectFixupCommit}
-	}
-
-	return nil
-}
-
-func (self *LocalCommitsController) setFixupMessage(commit *models.Commit) error {
-	return self.c.Menu(types.CreateMenuOptions{
-		Title: self.c.Tr.SetFixupMessage,
-		Items: []*types.MenuItem{
-			{
-				Label:     self.c.Tr.FixupDiscardMessage,
-				CommandID: "commit.set-fixup-discard-message",
-				Verb:      "set-fixup-message",
-				Keys:      menuKey('f'),
-				OnPress: func() error {
-					return self.updateTodosWithFlag(todo.Fixup, []*models.Commit{commit}, "")
-				},
-				Tooltip: self.c.Tr.FixupDiscardMessageTooltip,
-			},
-			{
-				Label:     self.c.Tr.FixupKeepMessage,
-				CommandID: "commit.set-fixup-keep-message",
-				Verb:      "set-fixup-message",
-				Keys:      menuKey('c'),
-				OnPress: func() error {
-					return self.updateTodosWithFlag(todo.Fixup, []*models.Commit{commit}, "-C")
-				},
-				Tooltip: self.c.Tr.FixupKeepMessageTooltip,
-			},
-		},
-	})
 }
 
 func (self *LocalCommitsController) reword(commit *models.Commit) error {
@@ -1137,18 +963,7 @@ func (self *LocalCommitsController) pick(selectedCommits []*models.Commit) error
 	panic("should be disabled when not rebasing")
 }
 
-func (self *LocalCommitsController) interactiveRebase(commits []*models.Commit, action todo.TodoCommand, startIdx int, endIdx int) error {
-	return self.interactiveRebaseWithFlag(commits, action, startIdx, endIdx, "")
-}
-
-func (self *LocalCommitsController) interactiveRebaseWithFlag(commits []*models.Commit, action todo.TodoCommand, startIdx int, endIdx int, flag string) error {
-	// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
-	return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
-		return rebase.InteractiveRebase(commits, startIdx, endIdx, action, flag)
-	}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
-}
-
-// selectRebaseResultCommit selects the commit that a drop/fixup/squash starting
+// selectRebaseResultCommit selects the commit that a drop starting
 // at startIdx will leave there. It must run on the UI thread before the rebase:
 // the commit currently at startIdx is removed, so the refresh's
 // keep-selection-by-hash can't restore it and falls back to the index, which by
@@ -1162,11 +977,7 @@ func (self *LocalCommitsController) selectRebaseResultCommit(startIdx int) {
 // commit meaning you are trying to edit the todo file rather than actually
 // begin a rebase. It then updates the todo file with that action
 func (self *LocalCommitsController) updateTodos(action todo.TodoCommand, selectedCommits []*models.Commit) error {
-	return self.updateTodosWithFlag(action, selectedCommits, "")
-}
-
-func (self *LocalCommitsController) updateTodosWithFlag(action todo.TodoCommand, selectedCommits []*models.Commit, flag string) error {
-	if err := self.c.Git().Rebase.EditRebaseTodo(selectedCommits, action, flag); err != nil {
+	if err := self.c.Git().Rebase.EditRebaseTodo(selectedCommits, action, ""); err != nil {
 		return err
 	}
 
@@ -1515,228 +1326,6 @@ func (self *LocalCommitsController) revert(commits []*models.Commit, start, end 
 	return nil
 }
 
-func (self *LocalCommitsController) createFixupCommit(commit *models.Commit) error {
-	var disabledReasonWhenFilesAreNeeded *types.DisabledReason
-	if len(self.c.Model().Files) == 0 {
-		disabledReasonWhenFilesAreNeeded = &types.DisabledReason{
-			Text:             self.c.Tr.NoFilesStagedTitle,
-			ShowErrorInPanel: true,
-		}
-	}
-
-	return self.c.Menu(types.CreateMenuOptions{
-		Title: self.c.Tr.CreateFixupCommit,
-		Items: []*types.MenuItem{
-			{
-				Label:     self.c.Tr.FixupMenu_Fixup,
-				CommandID: "commit.create-fixup",
-				Verb:      "create-fixup",
-				Keys:      menuKey('f'),
-				OnPress: func() error {
-					return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(func() error {
-						self.c.LogAction(self.c.Tr.Actions.CreateFixupCommit)
-						selectedIdx := self.context().GetSelectedLineIdx()
-						commits := self.c.Model().Commits
-						branches := self.c.Model().Branches
-						return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
-							Message:              self.c.Tr.CreatingFixupCommitStatus,
-							HideWorkingTreeState: true,
-						}, func(gocui.Task) error {
-							// Fork: placement is reviewed before the fixup is created; see fixup_placement.go.
-							return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-								return self.createCommitWithFixupPlacement(commit, selectedIdx, commits, branches, true, func() error {
-									return self.c.Git().Commit.CreateFixupCommit(commit.Hash())
-								})
-							}, func(err error) error {
-								return self.finishAfterFixupPlacement(err, nil)
-							})
-						})
-					})
-				},
-				DisabledReason: disabledReasonWhenFilesAreNeeded,
-				Tooltip:        self.c.Tr.FixupMenu_FixupTooltip,
-			},
-			{
-				Label:     self.c.Tr.FixupMenu_AmendWithChanges,
-				CommandID: "commit.create-amend-with-changes",
-				Verb:      "create-amend-commit",
-				Keys:      menuKey('a'),
-				OnPress: func() error {
-					return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(func() error {
-						return self.createAmendCommit(commit, true)
-					})
-				},
-				DisabledReason: disabledReasonWhenFilesAreNeeded,
-				Tooltip:        self.c.Tr.FixupMenu_AmendWithChangesTooltip,
-			},
-			{
-				Label:     self.c.Tr.FixupMenu_AmendWithoutChanges,
-				CommandID: "commit.create-amend-without-changes",
-				Verb:      "create-amend-commit",
-				Keys:      menuKey('r'),
-				OnPress:   func() error { return self.createAmendCommit(commit, false) },
-				Tooltip:   self.c.Tr.FixupMenu_AmendWithoutChangesTooltip,
-			},
-		},
-	})
-}
-
-func (self *LocalCommitsController) createAmendCommit(commit *models.Commit, includeFileChanges bool) error {
-	commitMessage, err := self.c.Git().Commit.GetCommitMessage(commit.Hash())
-	if err != nil {
-		return err
-	}
-	if self.c.UserConfig().Git.Commit.AutoWrapCommitMessage {
-		commitMessage = helpers.TryRemoveHardLineBreaks(commitMessage, self.c.UserConfig().Git.Commit.AutoWrapWidth)
-	}
-	originalSubject, _, _ := strings.Cut(commitMessage, "\n")
-	self.c.Helpers().Commits.OpenCommitMessagePanel(
-		&helpers.OpenCommitMessagePanelOpts{
-			CommitIndex:      self.context().GetSelectedLineIdx(),
-			InitialMessage:   commitMessage,
-			SummaryTitle:     self.c.Tr.CreateAmendCommit,
-			DescriptionTitle: self.c.Tr.CommitDescriptionTitle,
-			PreserveMessage:  false,
-			// Fork: the amend reports success; see TakeCommitMessageSubmitReporter.
-			ReportsSubmitResult: true,
-			OnConfirm: func(summary string, description string) error {
-				// Fork: see TakeCommitMessageSubmitReporter.
-				reportSuccess := self.c.Helpers().Commits.TakeCommitMessageSubmitReporter()
-				self.c.LogAction(self.c.Tr.Actions.CreateFixupCommit)
-				selectedIdx := self.context().GetSelectedLineIdx()
-				commits := self.c.Model().Commits
-				branches := self.c.Model().Branches
-				return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
-					Message:              self.c.Tr.CreatingFixupCommitStatus,
-					HideWorkingTreeState: true,
-				}, func(gocui.Task) error {
-					// Fork: message-only amendments leave staged changes untouched. Placement is
-					// reviewed before the amend is created; see fixup_placement.go.
-					return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-						return self.createCommitWithFixupPlacement(commit, selectedIdx, commits, branches, includeFileChanges, func() error {
-							return self.c.Git().Commit.CreateAmendCommit(originalSubject, summary, description, includeFileChanges)
-						})
-					}, func(err error) error {
-						// Fork: the amend has succeeded, or its commit exists but was not moved.
-						return self.finishAfterFixupPlacement(err, reportSuccess)
-					})
-				})
-			},
-			OnSwitchToEditor: nil,
-		},
-	)
-
-	return nil
-}
-
-func (self *LocalCommitsController) squashFixupCommits() error {
-	return self.c.Menu(types.CreateMenuOptions{
-		Title: self.c.Tr.SquashAboveCommits,
-		Items: []*types.MenuItem{
-			{
-				Label:          self.c.Tr.SquashCommitsInCurrentBranch,
-				CommandID:      "commit.autosquash-current-branch",
-				Verb:           "autosquash",
-				OnPress:        self.squashAllFixupsInCurrentBranch,
-				DisabledReason: self.canFindCommitForSquashFixupsInCurrentBranch(),
-				Keys:           menuKey('b'),
-				Tooltip:        self.c.Tr.SquashCommitsInCurrentBranchTooltip,
-			},
-			{
-				Label:          self.c.Tr.SquashCommitsAboveSelectedCommit,
-				CommandID:      "commit.autosquash-above-selection",
-				Verb:           "autosquash",
-				OnPress:        self.withItem(self.squashAllFixupsAboveSelectedCommit),
-				DisabledReason: self.singleItemSelected()(),
-				Keys:           menuKey('a'),
-				Tooltip:        self.c.Tr.SquashCommitsAboveSelectedTooltip,
-			},
-		},
-	})
-}
-
-func (self *LocalCommitsController) squashAllFixupsAboveSelectedCommit(commit *models.Commit) error {
-	return self.squashFixupsImpl(commit, self.context().GetSelectedLineIdx())
-}
-
-func (self *LocalCommitsController) squashAllFixupsInCurrentBranch() error {
-	commit, rebaseStartIdx, err := self.findCommitForSquashFixupsInCurrentBranch()
-	if err != nil {
-		return err
-	}
-
-	return self.squashFixupsImpl(commit, rebaseStartIdx)
-}
-
-func (self *LocalCommitsController) squashFixupsImpl(commit *models.Commit, rebaseStartIdx int) error {
-	selectionOffset := countSquashableCommitsAbove(self.c.Model().Commits, self.context().GetSelectedLineIdx(), rebaseStartIdx)
-	// The squashed fixups above the selection are removed, so the selection moves
-	// up by that many rows to stay on the same commit. Compute the target as an
-	// absolute index now, on the current list.
-	targetIdx := self.context().GetSelectedLineIdx() - selectionOffset
-	return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
-		Message:              self.c.Tr.SquashingStatus,
-		HideWorkingTreeState: true,
-	}, func(gocui.Task) error {
-		self.c.LogAction(self.c.Tr.Actions.SquashAllAboveFixupCommits)
-		// Fork: the rebase is reviewed for ignored files; see fork_rebase_ignored_review.go.
-		return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-			return self.c.Git().Rebase.SquashAllAboveFixupCommits(commit)
-		}, func(err error) error {
-			return self.c.Helpers().MergeAndRebase.CheckMergeOrRebaseWithRefreshOptions(
-				err, types.RefreshOptions{
-					BatchUIUpdates: true,
-					// Set the selection in Then so it lands in the same frame as the
-					// refreshed commit list. It has to be an absolute index: the new
-					// list is shorter, so a relative move from the (clamped) old index
-					// could overshoot. PostRefreshUpdate repaints the moved selection.
-					Then: func() error {
-						if err == nil {
-							self.context().SetSelectedLineIdx(targetIdx)
-							self.c.PostRefreshUpdate(self.context())
-						}
-						return nil
-					},
-				})
-		})
-	})
-}
-
-func (self *LocalCommitsController) findCommitForSquashFixupsInCurrentBranch() (*models.Commit, int, error) {
-	commits := self.c.Model().Commits
-	_, index, ok := lo.FindIndexOf(commits, func(c *models.Commit) bool {
-		return c.IsMerge() || c.Status == models.StatusMerged
-	})
-
-	if !ok || index == 0 {
-		return nil, -1, errors.New(self.c.Tr.CannotSquashCommitsInCurrentBranch)
-	}
-
-	return commits[index-1], index - 1, nil
-}
-
-// Anticipate how many commits above the selectedIdx are going to get squashed
-// by the SquashAllAboveFixupCommits call, so that we can adjust the selection
-// afterwards. Let's hope we're matching git's behavior correctly here.
-func countSquashableCommitsAbove(commits []*models.Commit, selectedIdx int, rebaseStartIdx int) int {
-	result := 0
-
-	// For each commit _above_ the selection, ...
-	for i, commit := range commits[0:selectedIdx] {
-		// ... see if it is a fixup commit, and get the base subject it applies to
-		if baseSubject, isFixup := helpers.IsFixupCommit(commit.Name); isFixup {
-			// Then, for each commit after the fixup, up to and including the
-			// rebase start commit, see if we find the base commit
-			for _, baseCommit := range commits[i+1 : rebaseStartIdx+1] {
-				if strings.HasPrefix(baseCommit.Name, baseSubject) {
-					result++
-				}
-			}
-		}
-	}
-	return result
-}
-
 func (self *LocalCommitsController) createTag(commit *models.Commit) error {
 	return self.c.Helpers().Tags.OpenCreateTagPrompt(commit.Hash(), func() {})
 }
@@ -1933,26 +1522,6 @@ func (self *LocalCommitsController) notMidRebase(message string) func() *types.D
 
 		return nil
 	}
-}
-
-func (self *LocalCommitsController) canFindCommitForSquashFixupsInCurrentBranch() *types.DisabledReason {
-	if _, _, err := self.findCommitForSquashFixupsInCurrentBranch(); err != nil {
-		return &types.DisabledReason{Text: err.Error()}
-	}
-
-	return nil
-}
-
-func (self *LocalCommitsController) canSquashOrFixup(selectedCommits []*models.Commit, startIdx int, endIdx int) *types.DisabledReason {
-	if endIdx >= len(self.c.Model().Commits)-1 {
-		return &types.DisabledReason{Text: self.c.Tr.CannotSquashOrFixupFirstCommit}
-	}
-
-	if lo.SomeBy(selectedCommits, func(c *models.Commit) bool { return c.IsMerge() }) {
-		return &types.DisabledReason{Text: self.c.Tr.CannotSquashOrFixupMergeCommit}
-	}
-
-	return nil
 }
 
 func (self *LocalCommitsController) canMoveDown(selectedCommits []*models.Commit, startIdx int, endIdx int) *types.DisabledReason {

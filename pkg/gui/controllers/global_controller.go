@@ -37,8 +37,6 @@ func (self *GlobalController) GetKeybindings(opts types.KeybindingsOpts) []*type
 		// Remotes keeps f for remote.fetch. The palette also has "Fetch all remotes".
 		forkFetchBinding(self.c, opts),
 		forkFetchAllBinding(self.c),
-		// Fork: s p switches to the previous branch from any pane.
-		forkCheckoutPreviousBinding(self.c, opts),
 		{
 			CommandID:   "app.shell-command",
 			Verb:        "run-shell-command",

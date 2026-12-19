@@ -39,17 +39,28 @@ var InteractiveRebase = NewIntegrationTest(NewIntegrationTestArgs{
 			Confirm()
 
 		t.Views().Commits().
+			SetCaptionPrefix("Move commits in the rebase").
 			PressFast(keys.Universal.RangeSelectDown).
 			PressFast(keys.Universal.RangeSelectDown).
-			Press(keys.Commits.MarkCommitAsFixup).
 			PressFast(keys.Commits.MoveDownCommit).
 			PressFast(keys.Commits.MoveDownCommit).
 			Delay().
+			SetCaptionPrefix("Drop a commit").
 			SelectNextItem().
 			SelectNextItem().
 			Press(keys.Universal.Remove).
+			SetCaptionPrefix("Edit a commit").
 			SelectNextItem().
-			Press(keys.Commits.SquashDown).
+			Press(keys.Universal.Edit).
+			SetCaptionPrefix("Continue the rebase").
+			Press(keys.Universal.CreateRebaseOptionsMenu).
+			Tap(func() {
+				t.ExpectPopup().Menu().
+					Title(Contains("Rebase options")).
+					Select(Contains("continue")).
+					Confirm()
+			}).
+			// The edit stops the rebase, so continue once more to finish it.
 			Press(keys.Universal.CreateRebaseOptionsMenu).
 			Tap(func() {
 				t.ExpectPopup().Menu().

@@ -128,8 +128,6 @@ func (self *BranchesController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Description: self.c.Tr.CheckoutByName,
 			Tooltip:     self.c.Tr.CheckoutByNameTooltip,
 		},
-		// Fork: branch.checkout-previous is a global binding
-		// (fork_checkout_previous.go), roadmap item 22.
 		{
 			CommandID:         "branch.force-checkout",
 			Verb:              "force-checkout",

@@ -18,7 +18,7 @@ const (
 	// CheckoutByNameNotFound means no branch, remote branch, tag or commit
 	// matches. For a plain name the user may create a branch with that name.
 	CheckoutByNameNotFound CheckoutByNameKind = iota
-	// CheckoutByNamePrevious is "-": the previous checkout, as s p does.
+	// CheckoutByNamePrevious is "-": the previous checkout, read from HEAD's reflog.
 	CheckoutByNamePrevious
 	// CheckoutByNameLocalBranch is refs/heads/<name>. A local branch wins over a
 	// tag or remote branch with the same name.

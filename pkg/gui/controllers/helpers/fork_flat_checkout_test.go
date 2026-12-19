@@ -116,7 +116,7 @@ func TestPreviousDetachedRouteRefusesPendingMerge(t *testing.T) {
 	}
 	err := drainCheckoutByName(t, ui)
 	if err == nil {
-		t.Fatal("the detached route of s p must refuse during a merge")
+		t.Fatal("a detached previous checkout must refuse during a merge")
 	}
 	assert.Contains(t, err.Error(), "merge")
 	assert.FileExists(t, filepath.Join(f.root, ".git", "MERGE_HEAD"))

@@ -460,7 +460,7 @@ func forkPrefixItem(t *testing.T, opts types.CreateMenuOptions, key gocui.Key) *
 
 func TestForkPrefixContinuationRowsCarryLeafDisabledState(t *testing.T) {
 	x, y, p := gocui.NewKeyRune('x'), gocui.NewKeyRune('y'), gocui.NewKeyRune('p')
-	disabled := forkPrefixDisabled("No branch was checked out before the current one.", "Switch to previous branch")
+	disabled := forkPrefixDisabled("No branch was checked out before the current one.", "Switch to another branch")
 	enabled := forkPrefixBinding("enabled")
 	// A disabled direct continuation (p) beside an enabled sibling (y).
 	group := &keymap.CommandTree{Children: []keymap.CommandEdge{
@@ -476,7 +476,7 @@ func TestForkPrefixContinuationRowsCarryLeafDisabledState(t *testing.T) {
 	if row.DisabledReason == nil || row.DisabledReason.Text != "No branch was checked out before the current one." || row.DisabledReason.Inapplicable {
 		t.Fatalf("disabled continuation lost its reason: %+v", row.DisabledReason)
 	}
-	if row.Tooltip != "Switch to previous branch" {
+	if row.Tooltip != "Switch to another branch" {
 		t.Fatalf("disabled continuation lost its tooltip: %q", row.Tooltip)
 	}
 	if sibling := forkPrefixItem(t, menu, y); sibling.DisabledReason != nil {

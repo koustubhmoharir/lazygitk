@@ -6,7 +6,7 @@ import (
 )
 
 var ForkPrefixDisabledRows = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "A prefix row whose leaf has a failed precondition is crossed out with its reason: s p with no previous checkout reports why and runs nothing",
+	Description: "A prefix row whose leaf has a failed precondition is crossed out with its reason: g i during a paused rebase reports why and runs nothing",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -22,33 +22,39 @@ var ForkPrefixDisabledRows = NewIntegrationTest(NewIntegrationTestArgs{
 		loaded.Git.Log.ShowGraph = "never"
 	},
 	SetupRepo: func(shell *Shell) {
-		// No checkout has happened yet, so the reflog names no previous branch.
-		shell.CreateFileAndAdd("file", "one\n").Commit("first")
+		shell.CreateFileAndAdd("file", "one\n").
+			Commit("first").
+			CreateFileAndAdd("other", "two\n").
+			Commit("second")
+
+		// The exec fails after the replayed commit, so the rebase stops and stays
+		// in progress: g i is then unavailable.
+		shell.RunCommandExpectError([]string{"git", "rebase", "--exec", "false", "HEAD~1"})
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
 		head := t.Git().GetCommitHash("HEAD")
+		reason := "Disabled: Can't perform this action during a rebase"
 
-		t.Views().Files().Focus().Press(config.Keybinding{"s"})
-		menu := t.ExpectPopup().Menu().Title(Equals("s"))
+		t.Views().Commits().Focus().Press(config.Keybinding{"g"})
+		menu := t.ExpectPopup().Menu().Title(Equals("g"))
 
-		// The p row is selectable and explains the failed precondition.
-		menu.Select(Contains("Checkout previous branch")).
-			Tooltip(Contains("Disabled: No branch was checked out before the current one.")).
+		// The g i row is selectable and explains the failed precondition.
+		menu.Select(Contains("Start interactive rebase")).
+			Tooltip(Contains(reason)).
 			Confirm().
 			Tap(func() {
-				t.ExpectToast(Equals("Disabled: No branch was checked out before the current one."))
+				t.ExpectToast(Equals(reason))
 			})
 
-		// Pressing p reports the same reason, and the menu stays open.
-		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectToast(Equals("Disabled: No branch was checked out before the current one."))
-		t.ExpectPopup().Menu().Title(Equals("s"))
+		// Pressing i reports the same reason, and the menu stays open.
+		t.Views().Menu().Press(config.Keybinding{"i"})
+		t.ExpectToast(Equals(reason))
+		t.ExpectPopup().Menu().Title(Equals("g"))
 
 		menu.Cancel()
-		t.Views().Files().IsFocused()
+		t.Views().Commits().IsFocused()
 		if got := t.Git().GetCommitHash("HEAD"); got != head {
-			t.Fail("A disabled s p moved HEAD to " + got)
+			t.Fail("A disabled g i moved HEAD to " + got)
 		}
-		t.Git().CurrentBranchName("master")
 	},
 })

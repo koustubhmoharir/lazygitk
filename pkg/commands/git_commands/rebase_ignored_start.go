@@ -108,10 +108,9 @@ func (self *RebaseCommands) requireIgnoredRebaseSquashAbove(baseHashOrRoot strin
 }
 
 // CheckCompoundRebaseIgnoredRisks is the preflight for a flow that writes a commit
-// before its rebase starts, such as AmendTo and stacked fixup placement. It runs
-// before that first write. commitIndex is the commit the rebase edits, as in
-// AmendTo and MoveFixupCommitDown. When commitStagedChanges is set, the new commit
-// holds the staged changes, which the rebase then replays.
+// before its rebase starts, such as AmendTo. It runs before that first write.
+// commitIndex is the commit the rebase edits, as in AmendTo. When commitStagedChanges
+// is set, the new commit holds the staged changes, which the rebase then replays.
 func (self *RebaseCommands) CheckCompoundRebaseIgnoredRisks(commits []*models.Commit, commitIndex int, commitStagedChanges bool) error {
 	baseHashOrRoot := getBaseHashOrRoot(commits, commitIndex+1)
 	destination := baseHashOrRoot
@@ -119,7 +118,7 @@ func (self *RebaseCommands) CheckCompoundRebaseIgnoredRisks(commits []*models.Co
 		destination = ""
 	}
 	replay := rebaseStartReplay(destination, baseHashOrRoot)
-	// A fixup placement moves the commit it creates, so the order is not the list order.
+	// AmendTo moves the commit it creates, so the order is not the list order.
 	replay.reordered = true
 	if commitStagedChanges {
 		output, err := self.selectedRebaseGitOutput(NewGitCmd("diff").Arg("--cached", "--name-status", "-M", "-z", "HEAD", "--").ToArgv())

@@ -451,7 +451,6 @@ type ForkTranslationSet struct {
 	InspectEnterSubmodule                 string
 	InspectShowDiff                       string
 	InspectNotApplicable                  string
-	CheckoutPreviousBranchNamed           string
 	NoPreviousBranch                      string
 	PreviousCheckoutUnavailable           string
 	UndoCheckoutPrompt                    string
@@ -1009,9 +1008,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		InspectEnterSubmodule:                 "Enter submodule",
 		InspectShowDiff:                       "Show diff",
 		InspectNotApplicable:                  "Not available for this entry",
-		CheckoutPreviousBranchNamed:           "Switch to previous branch: %s",
 		NoPreviousBranch:                      "No branch was checked out before the current one.",
-		PreviousCheckoutUnavailable:           "The previous checkout %q is no longer a local branch or a commit, so s p cannot return to it. Check out the target explicitly.",
+		PreviousCheckoutUnavailable:           "The previous checkout %q is no longer a local branch or a commit, so it cannot be returned to. Check out the target explicitly.",
 		UndoCheckoutPrompt:                    "Check out '%s'? Uncommitted changes are carried over when Git can; nothing is stashed.",
 		UndoCheckoutUnavailable:               "Cannot return to %q: it is neither a local branch nor a commit ID that names one commit, so undo or redo refuses it. Check out the target explicitly.",
 		ResetIgnoredTitle:                     "Untracked or ignored files will be overwritten or removed",

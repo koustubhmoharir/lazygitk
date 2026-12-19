@@ -30,10 +30,9 @@ other branch's newest commit amended HEAD (both reproduced on 2026-12-19).
 
 ## Remaining tasks
 
-1. Remove `s p`, squash, fixup, set fixup message and the two `fixup!` commands.
-2. `g c` in a paused rebase.
-3. The filter changes.
-4. Run the full integration suite once, at the end.
+1. `g c` in a paused rebase.
+2. The filter changes.
+3. Run the full integration suite once, at the end.
 
 ## Open follow-ups
 

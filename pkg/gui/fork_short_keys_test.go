@@ -14,18 +14,8 @@ func TestForkShortKeysDefaultRoutes(t *testing.T) {
 	bindings, _ := gui.GetInitialKeybindings()
 	gui.setForkCommandBindings(bindings, nil)
 
-	t.Run("checkout previous is one global s p binding", func(t *testing.T) {
-		var found []*types.Binding
-		for _, binding := range bindings {
-			if binding.CommandID == "branch.checkout-previous" {
-				found = append(found, binding)
-			}
-		}
-		if assert.Len(t, found, 1) {
-			assert.Equal(t, "", found[0].ViewName)
-			assert.Equal(t, []string{"s p"}, found[0].KeyLabels())
-		}
-		assert.Equal(t, "s p", gui.commandKeyLabel("branch.checkout-previous", "localBranches"))
+	t.Run("checkout previous has no label", func(t *testing.T) {
+		assert.Equal(t, "", gui.commandKeyLabel("branch.checkout-previous", "localBranches"))
 	})
 
 	t.Run("checkout by name has no s b route", func(t *testing.T) {

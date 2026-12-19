@@ -370,6 +370,8 @@ func (self *RebaseCommands) AmendTo(commits []*models.Commit, commitIndex int) e
 	}))
 }
 
+// Fork: unreachable, since fixup placement went with squash and fixup. AmendTo moves its
+// fixup with daemon.NewMoveFixupCommitDownInstruction instead. Do not reconnect.
 func (self *RebaseCommands) MoveFixupCommitDown(commits []*models.Commit, targetCommitIndex int) error {
 	fixupHash, err := self.getHashOfLastCommitMade()
 	if err != nil {
@@ -442,6 +444,8 @@ func (self *RebaseCommands) MoveTodos(commits []*models.Commit, offset int) erro
 }
 
 // SquashAllAboveFixupCommits squashes all fixup! commits above the given one
+// Fork: unreachable, since squash of fixup! commits above a commit was removed from
+// Commits. Do not reconnect.
 func (self *RebaseCommands) SquashAllAboveFixupCommits(commit *models.Commit) error {
 	hashOrRoot := commit.Hash() + "^"
 	if commit.IsFirstCommit() {

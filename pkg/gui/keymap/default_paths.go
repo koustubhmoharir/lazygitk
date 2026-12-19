@@ -186,7 +186,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// Fork: repository and worktree switching live under s (roadmap items 14 and 18).
 	add("repo.switch-menu", "s r")
 	add("repo.open-path", "s n")
-	add("branch.checkout-previous", "s p")
 	add("worktree.switch", "s w")
 	add("diff.commit.external diff.history-file.external diff.ref.external diff.working-file.external", "t d e")
 	add("diff.history-file.working-file", "t d f")
@@ -263,7 +262,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// commit.create lost its Enter route: Files commits through c (see
 	// file.commit-or-continue) and the palette keeps the command.
 	// commit.discard-file-changes has no key by design (Design.md); the palette runs it.
-	for _, id := range strings.Fields("commit.create file.refresh file.copy-menu history-file.copy-menu commit.copy-attribute-menu commit.squash-down commit.mark-fixup commit.set-fixup-message commit.create-fixup-menu commit.autosquash commit.find-fixup-target branch.create-and-checkout branch.reset-menu branch.checkout-by-name filter.options-menu branch.checkout-previous branch.force-checkout file.toggle-stage-all diff.primary-selection diff.discard-selection commit.discard-file-changes") {
+	for _, id := range strings.Fields("commit.create file.refresh file.copy-menu history-file.copy-menu commit.copy-attribute-menu commit.find-fixup-target branch.create-and-checkout branch.reset-menu branch.checkout-by-name filter.options-menu branch.force-checkout file.toggle-stage-all diff.primary-selection diff.discard-selection commit.discard-file-changes") {
 		if _, exists := paths[id]; !exists {
 			paths[id] = nil
 		}

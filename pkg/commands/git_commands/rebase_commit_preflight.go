@@ -10,15 +10,6 @@ import (
 // when tracked worktree changes would remain outside the new commit.
 var ErrRebaseWouldRetainTrackedChanges = goerrors.New("Cannot amend to commit: commit tracked changes first")
 
-// CheckCleanAfterCommit checks a compound commit/rebase before its first write.
-// Message-only amendments do not consume the index, so require it clean too.
-func (self *RebaseCommands) CheckCleanAfterCommit(includeFileChanges bool) error {
-	if !includeFileChanges {
-		return self.requireCleanRebaseStart()
-	}
-	return self.requireCleanAfterIndexCommitForRebase()
-}
-
 func (self *GitCommon) requireCleanAfterIndexCommitForRebase() error {
 	args := NewGitCmd("diff").Arg("--quiet", "--no-ext-diff", "--ignore-submodules=untracked", "--").ToArgv()
 	cmdObj := self.cmd.New(args).DontLog()

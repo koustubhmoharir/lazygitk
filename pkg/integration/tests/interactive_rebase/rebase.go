@@ -6,7 +6,7 @@ import (
 )
 
 var Rebase = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Begins an interactive rebase, then fixups, drops, and squashes some commits",
+	Description:  "Begins an interactive rebase, then moves, drops, and edits some commits",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -45,26 +45,15 @@ var Rebase = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("first commit to edit").IsSelected(),
 				Contains("initial commit"),
 			).
+			// Move the commit to squash up, so it is picked before the second commit to edit
 			SelectPreviousItem().
-			Press(keys.Commits.SquashDown).
+			Press(keys.Commits.MoveUpCommit).
 			Lines(
 				Contains("─── Pending rebase todos"),
 				MatchesRegexp("pick.*commit to fixup"),
 				MatchesRegexp("pick.*commit to drop"),
+				MatchesRegexp("pick.*commit to squash").IsSelected(),
 				MatchesRegexp("pick.*second commit to edit"),
-				MatchesRegexp("squash.*commit to squash").IsSelected(),
-				Contains("─── Commits"),
-				Contains("first commit to edit"),
-				Contains("initial commit"),
-			).
-			SelectPreviousItem().
-			Press(keys.Universal.Edit).
-			Lines(
-				Contains("─── Pending rebase todos"),
-				MatchesRegexp("pick.*commit to fixup"),
-				MatchesRegexp("pick.*commit to drop"),
-				MatchesRegexp("edit.*second commit to edit").IsSelected(),
-				MatchesRegexp("squash.*commit to squash"),
 				Contains("─── Commits"),
 				Contains("first commit to edit"),
 				Contains("initial commit"),
@@ -75,20 +64,21 @@ var Rebase = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("─── Pending rebase todos"),
 				MatchesRegexp("pick.*commit to fixup"),
 				MatchesRegexp("drop.*commit to drop").IsSelected(),
-				MatchesRegexp("edit.*second commit to edit"),
-				MatchesRegexp("squash.*commit to squash"),
+				MatchesRegexp("pick.*commit to squash"),
+				MatchesRegexp("pick.*second commit to edit"),
 				Contains("─── Commits"),
 				Contains("first commit to edit"),
 				Contains("initial commit"),
 			).
-			SelectPreviousItem().
-			Press(keys.Commits.MarkCommitAsFixup).
+			SelectNextItem().
+			SelectNextItem().
+			Press(keys.Universal.Edit).
 			Lines(
 				Contains("─── Pending rebase todos"),
-				MatchesRegexp("fixup.*commit to fixup").IsSelected(),
+				MatchesRegexp("pick.*commit to fixup"),
 				MatchesRegexp("drop.*commit to drop"),
-				MatchesRegexp("edit.*second commit to edit"),
-				MatchesRegexp("squash.*commit to squash"),
+				MatchesRegexp("pick.*commit to squash"),
+				MatchesRegexp("edit.*second commit to edit").IsSelected(),
 				Contains("─── Commits"),
 				Contains("first commit to edit"),
 				Contains("initial commit"),
@@ -98,38 +88,29 @@ var Rebase = NewIntegrationTest(NewIntegrationTestArgs{
 			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
-				MatchesRegexp("fixup.*commit to fixup").IsSelected(),
+				MatchesRegexp("pick.*commit to fixup"),
 				MatchesRegexp("drop.*commit to drop"),
+				MatchesRegexp("pick.*commit to squash"),
 				Contains("─── Commits"),
-				Contains("second commit to edit"),
-				MatchesRegexp("first commit to edit"),
-				Contains("initial commit"),
-			).
-			Tap(func() {
-				t.Common().ContinueRebase()
-			}).
-			Lines(
 				Contains("second commit to edit").IsSelected(),
 				Contains("first commit to edit"),
 				Contains("initial commit"),
 			).
 			Tap(func() {
-				// commit 4 was squashed into 6 so we assert that their messages have been concatenated
-				t.Views().Main().Content(
-					Contains("second commit to edit").
-						// file from fixup commit is present
-						Contains("fixup-commit-file").
-						// but message is not (because it's a fixup, not a squash)
-						DoesNotContain("commit to fixup"),
-				)
+				t.Common().ContinueRebase()
 			}).
-			SelectNextItem().
+			Lines(
+				Contains("commit to fixup"),
+				Contains("commit to squash"),
+				Contains("second commit to edit"),
+				Contains("first commit to edit"),
+				Contains("initial commit"),
+			).
+			NavigateToLine(Contains("commit to fixup")).
 			Tap(func() {
-				// commit 4 was squashed into 6 so we assert that their messages have been concatenated
+				// The fixup commit was picked as its own commit, so its file is still in it
 				t.Views().Main().Content(
-					Contains("first commit to edit").
-						// message from squashed commit has been concatenated with message other commit
-						Contains("commit to squash"),
+					Contains("fixup-commit-file"),
 				)
 			})
 	},

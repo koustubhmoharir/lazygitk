@@ -170,13 +170,6 @@ func (gui *Gui) projectForkBinding(binding *types.Binding, sourceID string) erro
 		binding.Tag = ""
 	}
 	if !explicit {
-		if forkReplacedCommand(binding.CommandID) {
-			// Fork: combine and the selection-based c p replace these upstream
-			// palette actions. Explicit legacy shortcuts still restore them.
-			binding.Description, binding.ShortDescription, binding.Tooltip = "", "", ""
-			binding.DescriptionFunc, binding.ShortDescriptionFunc, binding.TooltipFunc = nil, nil, nil
-			binding.DisplayOnScreen = false
-		}
 		if handler := gui.forkSelectedCheckoutHandler(binding.CommandID, binding.ViewName); handler != nil {
 			binding.Handler = handler
 			// Only the name prompts of commits and tags open a popup; direct
@@ -262,14 +255,6 @@ func (gui *Gui) forkSpaceRouteSplit(binding *types.Binding, view string) *types.
 	}
 	binding.SetCommandPaths(others)
 	return &spaceRoute
-}
-
-func forkReplacedCommand(id string) bool {
-	switch id {
-	case "commit.squash-down", "commit.mark-fixup", "commit.set-fixup-message", "commit.create-fixup-menu", "commit.autosquash", "commit.find-fixup-target":
-		return true
-	}
-	return false
 }
 
 func forkCommandView(view string) bool {

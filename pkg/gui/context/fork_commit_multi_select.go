@@ -228,7 +228,7 @@ func (self *forkCommitSet) removeFromSet(hash string) {
 }
 
 // setSelectionAfterRewrite moves the cursor to idx for an operation that rewrites the
-// commits of the run in progress: a drop, fixup or squash starting on the run. The run
+// commits of the run in progress: a drop or edit starting on the run. The run
 // ends without joining the set, since the operation takes its commits. A plain move
 // would add them to the set, and they would then be unreachable once rewritten.
 func (self *forkCommitSet) setSelectionAfterRewrite(list *commitListModel, idx int) {

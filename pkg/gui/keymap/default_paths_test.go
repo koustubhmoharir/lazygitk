@@ -112,8 +112,7 @@ func TestDefaultPathsUnknownAndIntentionalEmpty(t *testing.T) {
 		t.Fatalf("unknown ID returned (%v, %t), want (nil, false)", paths, ok)
 	}
 	for _, id := range []string{
-		"commit.squash-down", "commit.mark-fixup", "commit.set-fixup-message",
-		"commit.create-fixup-menu", "commit.autosquash", "commit.find-fixup-target",
+		"commit.find-fixup-target",
 		"branch.create-and-checkout",
 		"branch.reset-menu",
 		"branch.force-checkout", "file.toggle-stage-all", "diff.primary-selection",

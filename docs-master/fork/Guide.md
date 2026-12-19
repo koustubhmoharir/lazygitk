@@ -57,7 +57,6 @@ in the [design principles](Design.md). The generated per-pane reference is
 | `g l` | Pull (deliberately no single key); chooses its branch as `p` does |
 | F5 | Reload all repository state and redraw every pane, drawing the commit graph again; never fetches |
 | `u u`, `u r` | Undo, redo (from the reflog) |
-| `s p` | Switch to the previous branch; the menu names it (not in Status, where `s` is for repositories) |
 | `c p` | Cherry-pick the selected commits, after reviewing the list; a successful pick clears the selection, and one that stops on conflicts keeps it |
 | `c c` | Continue the cherry-pick, rebase, merge or revert in progress, from any pane but Files (where `c` does it); refuses while files are unmerged |
 | `:` | Run a shell command |
@@ -354,7 +353,7 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | Group | Entries |
 | --- | --- |
 | `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit; `m` merge tool (Files, conflicts view) |
-| `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `p` previous branch, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
+| `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
 | `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule |
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
 | `u` undo | `u` undo, `r` redo |
@@ -571,24 +570,18 @@ author, date and message, and its changes to the file. It follows the cursor.
 - `s c` checks out without a second menu. A branch is switched to directly. A
   commit or tag is always checked out on a branch you name in a prompt (new,
   existing, or the current one), since several branches may point at it; `s d`
-  gives a detached HEAD instead. Every checkout, including `s p`, carries
+  gives a detached HEAD instead. Every checkout carries
   uncommitted changes when Git can. Files that would be overwritten, including
   ignored ones, block the checkout instead. Nothing is stashed or forced.
 - `s c` on a remote branch with no local branch of that name creates a local
   branch that tracks it and checks it out, in one step: if the checkout is
   refused (a local change would be overwritten, a merge is in progress, or the
   remote branch moved since you selected it), no branch is created.
-- `s d`, and the detached route of `s p`, refuse while a merge, rebase,
+- `s d` refuses while a merge, rebase,
   cherry-pick, revert, sequencer operation or bisect is in progress, as named
   checkout does. Finish or abort the operation first, so its state is kept.
 - Other new branches show the source and a tracking choice (Git's configured
   policy, none, or track the source) before they are created.
-- `s p` switches to the branch checked out before the current one. It reads
-  that checkout from HEAD's reflog, so a tag with the same name does not
-  change the result. If the previous checkout was a commit, `s p` detaches at
-  that commit. If it is neither a branch that still exists nor a commit, such
-  as a deleted branch, `s p` refuses and names it. Its menu entry names the
-  branch.
 - `u u` and `u r` read HEAD's reflog from Git when pressed, so they see what Git
   commands outside lazygitk did. They undo and redo a checkout: the target is
   the branch or commit the reflog recorded. An existing local branch is
@@ -607,7 +600,8 @@ author, date and message, and its changes to the file. It follows the cursor.
   branch is checked out as `s c` does it, and wins over a tag or remote branch
   of the same name. `origin/topic` checks out that remote branch as `s c` does
   on it. A tag, or a commit ID or other revision that names a commit, is
-  checked out detached as `s d` does. `-` is the previous checkout, as `s p`.
+  checked out detached as `s d` does. `-` is the previous checkout: the branch
+  or commit HEAD was on before, read from its reflog.
   A name that matches more than one ref (for example a remote branch and a tag
   both called `origin/topic`) is refused; enter the full ref, such as
   `refs/tags/origin/topic`. A full ref that does not exist is refused. Any
@@ -704,7 +698,7 @@ author, date and message, and its changes to the file. It follows the cursor.
   stays selected, and a notice names it the first time it is found. Copy and
   cherry-pick still use it. `g c` refuses it if it is not in the checked-out
   branch's history, and names it.
-- A Shift run that a drop, fixup or squash starts on does not join the
+- A Shift run that a drop starts on does not join the
   selection, since the operation takes its commits.
 - Sub-commits and Reflog select the same way: Space, Shift runs, the gutter
   marker and the `N selected` subtitle. `c p` and `g c` act on the
@@ -742,17 +736,15 @@ author, date and message, and its changes to the file. It follows the cursor.
     commit of the range.
 - While the rebase is paused, the commits still to be replayed are a list to
   edit: `<` and `>` or a mouse drag move them, Delete leaves them out, `e`
-  pauses after them, `g r p` sets them back to a plain replay, and Squash and
-  Fixup are in the `?` palette. Nothing is replayed until `c c`. `g o` aborts and
+  pauses after them, and `g r p` sets them back to a plain replay. Nothing is replayed until `c c`. `g o` aborts and
   puts the branch back.
 - Outside a paused rebase, `e`, `<` and `>` change nothing and say to press `g i`
   first, and a mouse drag selects a range.
 - If a rebase could overwrite ignored files, a separate menu lists them before
   anything runs. This covers starting an interactive rebase, reword (in the message
-  box or the editor), drop, squash, fixup, squash fixups above, amend-to, author
-  edits, custom-patch moves and removals, and discarding changes from a commit. For amend-to and
-  for placing a fixup, the review comes before the commit is created, so Cancel
-  creates nothing. The approval is selected; choose Cancel or press Escape to
+  box or the editor), drop, amend-to, author
+  edits, custom-patch moves and removals, and discarding changes from a commit. For amend-to,
+  the review comes before anything is written, so Cancel changes nothing. The approval is selected; choose Cancel or press Escape to
   stop. Cancel keeps a reword's message as a draft. The rebase review also lists ignored files where Git's rename detection may place replayed files.
 - `g m n` moves the unpushed commits of the checked-out branch to a new
   branch. Its menu offers two variants: a new branch stacked on the current
@@ -801,7 +793,8 @@ author, date and message, and its changes to the file. It follows the cursor.
   checked-out branch's history, and names them. Commits in between that are
   not selected stay. The subject comes from that oldest commit and the editable
   description contains every selected commit's full message, oldest first.
-  Merges cannot be crossed. This replaces squash and fixup.
+  Merges cannot be crossed. This replaces squash and fixup,
+  which lazygitk does not have.
 - `c p` cherry-picks the selection of the pane it is pressed in: the commits
   selected in Commits, the Shift range in Sub-commits, or in Reflog. It shows
   the exact commits and destination before cherry-picking. A successful
@@ -811,8 +804,14 @@ author, date and message, and its changes to the file. It follows the cursor.
   operation ends outside lazygitk, the selection is kept and a notice says so.
   Finishing the last pick with Enter does not clear it: Escape does.
   There is no separate copy step.
-- Amending an older commit or creating stacked fixups refuses before
-  committing if other tracked edits would remain for the rebase.
+- `a` in Commits puts the staged changes into the selected commit, also an older
+  one; the commits above it are then rewritten. It refuses an older commit while
+  tracked files have other, unstaged changes. This replaces `fixup!` commits.
+- `?` then "Find the commit these changes belong to", in Files and in a working
+  file's diff, looks up the commit of your branch that last changed the lines you
+  changed (the staged ones, if any are staged), and shows it in Commits, ready for
+  `a`. It stages nothing. When several commits match, or the commit is already on
+  a main branch, it says so.
 
 ### Commit message box
 
@@ -993,9 +992,9 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 | `d` delete, `R` rename, `r` reword | Delete, F2, F2 |
 | `d` discards a file's changes from a commit, or the lines of a commit's diff | `?`, then Discard for a file (it has no key); for lines, Space and the custom patch's menu. `x` does nothing in a commit's diff |
 | Space to check out a branch | `s c` |
-| `-` previous branch | `s p` |
+| `-` previous branch | `?`, then "Checkout by name" and `-` |
 | `c` checkout by name | "Checkout by name" in `?`; normally select the branch and `s c` |
-| Squash and fixup keys | `g c` combine |
+| Squash and fixup keys, `fixup!` commits | `g c` combine; `a` on the older commit |
 | Up and Down in the commit message box step through earlier commits' messages | Up and Down step through the cancelled drafts; see the commit message box above |
 | Copy (`C`) and paste (`V`) commits for cherry-pick | `c p` picks the selection; the selection is the copy |
 | `z` undo, Ctrl+Z redo | `u u`, `u r` |

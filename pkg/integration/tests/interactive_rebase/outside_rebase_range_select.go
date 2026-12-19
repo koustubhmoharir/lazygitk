@@ -44,12 +44,12 @@ var OutsideRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit-07").IsSelected(),
 				Contains("commit-06"),
 			).
-			// Squash commits
-			Press(keys.Commits.SquashDown).
+			// Drop the range that is still selected
+			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
-					Title(Equals("Squash")).
-					Content(Contains("Are you sure you want to squash the selected commit(s) into the commit below?")).
+					Title(Equals("Drop commit")).
+					Content(Contains("Are you sure you want to drop the selected commit(s)?")).
 					Confirm()
 			}).
 			TopLines(
@@ -57,49 +57,11 @@ var OutsideRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit-05"),
 				Contains("commit-04"),
 			).
-			// Verify commit messages are concatenated
-			Tap(func() {
-				t.Views().Main().
-					ContainsLines(
-						Contains("commit-06"),
-						AnyString(),
-						Contains("commit-07"),
-						AnyString(),
-						Contains("commit-08"),
-					)
-			}).
-			// Fixup commits
 			Press(keys.Universal.RangeSelectDown).
 			TopLines(
 				Contains("commit-06").IsSelected(),
 				Contains("commit-05").IsSelected(),
 				Contains("commit-04"),
-			).
-			Press(keys.Commits.MarkCommitAsFixup).
-			Tap(func() {
-				t.ExpectPopup().Menu().
-					Title(Equals("Fixup")).
-					Confirm()
-			}).
-			TopLines(
-				Contains("commit-04").IsSelected(),
-				Contains("commit-03"),
-				Contains("commit-02"),
-			).
-			// Verify commit messages are dropped
-			Tap(func() {
-				t.Views().Main().
-					Content(
-						Contains("commit-04").
-							DoesNotContain("commit-06").
-							DoesNotContain("commit-05"),
-					)
-			}).
-			Press(keys.Universal.RangeSelectDown).
-			TopLines(
-				Contains("commit-04").IsSelected(),
-				Contains("commit-03").IsSelected(),
-				Contains("commit-02"),
 			)
 	},
 })

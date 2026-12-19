@@ -119,7 +119,7 @@ func (self *RefsHelper) CheckoutCommitDetached(oid string) error {
 	return self.checkoutCapturedDetached(oid, captureActionRepository(self.c))
 }
 
-// CheckoutPreviousFlat is s p. The previous checkout is read from HEAD's reflog,
+// CheckoutPreviousFlat is the palette's "-" in Checkout by name. The previous checkout is read from HEAD's reflog,
 // not from @{-1}, which is ambiguous when a branch and a tag share a name. A
 // previous local branch gets the safe named checkout; a previous commit is
 // checked out detached. Anything else is refused. Upstream's CheckoutRef is

@@ -50,18 +50,6 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit-05"),
 				Contains("commit-04"),
 			).
-			Press(keys.Commits.MarkCommitAsFixup).
-			TopLines(
-				Contains("─── Pending rebase todos"),
-				Contains("pick").Contains("commit-10"),
-				Contains("pick").Contains("commit-09"),
-				Contains("pick").Contains("commit-08"),
-				Contains("fixup").Contains("commit-07").IsSelected(),
-				Contains("fixup").Contains("commit-06").IsSelected(),
-				Contains("─── Commits"),
-				Contains("commit-05"),
-				Contains("commit-04"),
-			).
 			Press(keys.Commits.PickCommit).
 			TopLines(
 				Contains("─── Pending rebase todos"),
@@ -86,14 +74,14 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit-05"),
 				Contains("commit-04"),
 			).
-			Press(keys.Commits.SquashDown).
+			Press(keys.Universal.Remove).
 			TopLines(
 				Contains("─── Pending rebase todos"),
 				Contains("pick").Contains("commit-10"),
 				Contains("pick").Contains("commit-09"),
 				Contains("pick").Contains("commit-08"),
-				Contains("squash").Contains("commit-07").IsSelected(),
-				Contains("squash").Contains("commit-06").IsSelected(),
+				Contains("drop").Contains("commit-07").IsSelected(),
+				Contains("drop").Contains("commit-06").IsSelected(),
 				Contains("─── Commits"),
 				Contains("commit-05"),
 				Contains("commit-04"),
@@ -104,8 +92,8 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("pick").Contains("commit-10"),
 				Contains("pick").Contains("commit-09"),
 				Contains("pick").Contains("commit-08"),
-				Contains("squash").Contains("commit-07").IsSelected(),
-				Contains("squash").Contains("commit-06").IsSelected(),
+				Contains("drop").Contains("commit-07").IsSelected(),
+				Contains("drop").Contains("commit-06").IsSelected(),
 				Contains("─── Commits"),
 				Contains("commit-05"),
 				Contains("commit-04"),
@@ -118,8 +106,8 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("─── Pending rebase todos"),
 				Contains("pick").Contains("commit-10"),
 				Contains("pick").Contains("commit-09"),
-				Contains("squash").Contains("commit-07").IsSelected(),
-				Contains("squash").Contains("commit-06").IsSelected(),
+				Contains("drop").Contains("commit-07").IsSelected(),
+				Contains("drop").Contains("commit-06").IsSelected(),
 				Contains("pick").Contains("commit-08"),
 				Contains("─── Commits"),
 				Contains("commit-05"),
@@ -129,8 +117,8 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 			TopLines(
 				Contains("─── Pending rebase todos"),
 				Contains("pick").Contains("commit-10"),
-				Contains("squash").Contains("commit-07").IsSelected(),
-				Contains("squash").Contains("commit-06").IsSelected(),
+				Contains("drop").Contains("commit-07").IsSelected(),
+				Contains("drop").Contains("commit-06").IsSelected(),
 				Contains("pick").Contains("commit-09"),
 				Contains("pick").Contains("commit-08"),
 				Contains("─── Commits"),
@@ -140,8 +128,8 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Commits.MoveUpCommit).
 			TopLines(
 				Contains("─── Pending rebase todos"),
-				Contains("squash").Contains("commit-07").IsSelected(),
-				Contains("squash").Contains("commit-06").IsSelected(),
+				Contains("drop").Contains("commit-07").IsSelected(),
+				Contains("drop").Contains("commit-06").IsSelected(),
 				Contains("pick").Contains("commit-10"),
 				Contains("pick").Contains("commit-09"),
 				Contains("pick").Contains("commit-08"),
@@ -155,8 +143,8 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 			}).
 			TopLines(
 				Contains("─── Pending rebase todos"),
-				Contains("squash").Contains("commit-07").IsSelected(),
-				Contains("squash").Contains("commit-06").IsSelected(),
+				Contains("drop").Contains("commit-07").IsSelected(),
+				Contains("drop").Contains("commit-06").IsSelected(),
 				Contains("pick").Contains("commit-10"),
 				Contains("pick").Contains("commit-09"),
 				Contains("pick").Contains("commit-08"),
@@ -170,8 +158,8 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.RangeSelectDown).
 			TopLines(
 				Contains("─── Pending rebase todos"),
-				Contains("squash").Contains("commit-07"),
-				Contains("squash").Contains("commit-06"),
+				Contains("drop").Contains("commit-07"),
+				Contains("drop").Contains("commit-06"),
 				Contains("pick").Contains("commit-10"),
 				Contains("pick").Contains("commit-09"),
 				Contains("pick").Contains("commit-08").IsSelected(),
@@ -179,14 +167,14 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit-05").IsSelected(),
 				Contains("commit-04"),
 			).
-			Press(keys.Commits.MarkCommitAsFixup).
+			Press(keys.Universal.Edit).
 			Tap(func() {
 				t.ExpectToast(Contains("Disabled: When rebasing, this action only works on a selection of TODO commits."))
 			}).
 			TopLines(
 				Contains("─── Pending rebase todos"),
-				Contains("squash").Contains("commit-07"),
-				Contains("squash").Contains("commit-06"),
+				Contains("drop").Contains("commit-07"),
+				Contains("drop").Contains("commit-06"),
 				Contains("pick").Contains("commit-10"),
 				Contains("pick").Contains("commit-09"),
 				Contains("pick").Contains("commit-08").IsSelected(),

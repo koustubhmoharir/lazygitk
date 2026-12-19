@@ -284,6 +284,7 @@ func (self *CommitCommands) CreateFixupCommit(hash string) error {
 }
 
 // CreateAmendCommit creates a commit that changes the commit message of a previous commit
+// Fork: unreachable, since the amend-commit items of the fixup menu were removed. Do not reconnect.
 func (self *CommitCommands) CreateAmendCommit(originalSubject, newSubject, newDescription string, includeFileChanges bool) error {
 	description := newSubject
 	if newDescription != "" {

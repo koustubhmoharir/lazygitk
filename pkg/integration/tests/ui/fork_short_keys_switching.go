@@ -6,7 +6,7 @@ import (
 )
 
 var ForkShortKeysSwitching = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "Real default switching keys: s p switches to the previous branch and back, Enter in Worktrees shows a linked worktree's commits without switching and Space does not, and g s a applies a stash and keeps it",
+	Description: "Real default switching keys: s c switches to a branch and back, Enter in Worktrees shows a linked worktree's commits without switching and Space does not, and g s a applies a stash and keeps it",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -31,8 +31,7 @@ var ForkShortKeysSwitching = NewIntegrationTest(NewIntegrationTestArgs{
 			Checkout("master")
 		shell.AddWorktreeCheckout("linked", "../linked-worktree")
 
-		// Checking out feature and then master leaves the latest reflog checkout
-		// as "moving from feature to master", which s p names as the previous branch.
+		// A branch that s c in Branches checks out, and back to master.
 		shell.NewBranch("feature").
 			Checkout("master")
 
@@ -51,19 +50,13 @@ var ForkShortKeysSwitching = NewIntegrationTest(NewIntegrationTestArgs{
 			}
 		}
 
-		// 1. s opens the s menu, which names the previous branch; p switches to it.
+		// 1. In Branches, s c checks out the selected branch, and s c on master
+		// returns to it.
 		t.Views().Files().IsFocused()
-		chord(t.Views().Files(), "s", "s")
-		t.Views().Menu().Content(Contains("Switch to previous branch: feature"))
-		t.Views().Menu().Press(config.Keybinding{"p"})
+		chord(t.Views().Branches().Focus().NavigateToLine(Contains("feature")), "s", "s", "c")
 		t.Git().CurrentBranchName("feature")
 
-		// Running s p again returns to master. The switch moved focus to Branches,
-		// so Files is focused again before the second s.
-		t.Views().Files().Focus()
-		chord(t.Views().Files(), "s", "s")
-		t.Views().Menu().Content(Contains("Switch to previous branch: master"))
-		t.Views().Menu().Press(config.Keybinding{"p"})
+		chord(t.Views().Branches().Focus().NavigateToLine(Contains("master")), "s", "s", "c")
 		t.Git().CurrentBranchName("master")
 
 		// 2. Enter in Worktrees shows the linked worktree's commits without switching.

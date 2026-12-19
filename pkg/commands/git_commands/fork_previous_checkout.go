@@ -5,13 +5,13 @@ import (
 	"strings"
 )
 
-// Fork: s p returns to the previous checkout. Upstream reads Git's @{-1}, which
-// is ambiguous when a branch and a tag share the previous branch's name: Git then
-// prints no ref, and an empty answer used to mean a detached commit. This reads
-// the source of the newest checkout entry in HEAD's reflog instead, the same
-// entry the s p menu label names (forkCheckoutReflogPattern in the controllers).
+// Fork: the palette's "-" in Checkout by name returns to the previous checkout.
+// Upstream reads Git's @{-1}, which is ambiguous when a branch and a tag share
+// the previous branch's name: Git then prints no ref, and an empty answer used
+// to mean a detached commit. This reads the source of the newest checkout entry
+// in HEAD's reflog instead.
 
-// PreviousCheckoutKind says what s p returns to.
+// PreviousCheckoutKind says what the previous checkout returns to.
 type PreviousCheckoutKind uint8
 
 const (

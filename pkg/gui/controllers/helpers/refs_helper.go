@@ -184,7 +184,7 @@ func (self *RefsHelper) CheckoutRemoteBranch(fullBranchName string, localBranchN
 	})
 }
 
-// Fork: unreachable, replaced by CheckoutPreviousFlat (controllers/fork_checkout_previous.go).
+// Fork: unreachable, replaced by CheckoutPreviousFlat (controllers/helpers/fork_flat_checkout.go).
 // Do not reconnect: it runs plain git checkout and offers an autostash.
 func (self *RefsHelper) CheckoutPreviousRef() error {
 	previousRef, err := self.c.Git().Branch.PreviousRef()

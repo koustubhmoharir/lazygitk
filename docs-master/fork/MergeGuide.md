@@ -248,25 +248,20 @@ re-apply it if upstream changes that code.
   wraps every generic start in the GUI. A refusal opens the selected-commit
   review menu, and approval retries the start under the reviewed fingerprint.
   Wrapped call sites: `local_commits_controller.go` (reword in the editor,
-  drop merge commit, edit, squash/fixup/drop, move, amend-to, the three author
-  edits, the fixup placement paths), `fork_reword_target.go` (both reword
+  drop merge commit, edit, drop, move, amend-to, the three author
+  edits), `fork_reword_target.go` (both reword
   submit paths), `custom_patch_options_menu_action.go` and `commit_diff_actions.go`
   (custom-patch moves and removals), and `commits_files_controller.go` (discard
-  from a commit). `fixup_placement.go` (fork-owned) runs the placement
-  preflight before the commit, and `placementRiskAfterCommit` stops a retry
-  after it.
+  from a commit).
 - `SquashAllAboveFixupCommits` builds its own `--autosquash` command, so it runs
-  `requireIgnoredRebaseSquashAbove` itself before the command. Its GUI entry is
-  wrapped in `squashFixupsImpl`.
+  `requireIgnoredRebaseSquashAbove` itself before the command. It
+  has no callers.
 - The approval scope is protected by `RebaseCommands.ignoredRebaseApprovalMu`,
   which guards the field only. Overlapping scopes can see each other's approval,
   which is harmless because each start still compares fresh fingerprints.
 - Sentinel refusals reach the user as fork strings: `runWithIgnoredRebaseReview`
   maps `ErrRebaseRiskAfterCommit` and `ErrRebaseIgnoredApprovalRequired` through
-  `mapIgnoredRebaseError` (`controllers/fork_rebase_ignored_review.go`). Fixup and
-  amend flows that refuse after their commit use `finishAfterFixupPlacement`
-  (`controllers/fixup_placement.go`), which keeps the amend message out of the draft
-  and refreshes, so a resubmit cannot create a second commit.
+  `mapIgnoredRebaseError` (`controllers/fork_rebase_ignored_review.go`).
   `BeginInteractiveRebaseForCommit` and `BeginInteractiveRebaseForCommitRange`
   refuse an index outside the commits list, from either bound, through
   `requireCommitIndex` (`git_commands/fork_commit_index.go`).
@@ -458,8 +453,8 @@ re-apply it if upstream changes that code.
 
 - `controllers/global_controller.go`: appends the fork globals: cherry-pick
   (`fork_cherry_pick.go`), continue the operation in progress
-  (`fork_continue_operation.go`), fetch (`fork_fetch.go`, with the palette's Fetch all remotes), previous branch
-  (`fork_checkout_previous.go`) and usage reset. `GetKeybindings` wraps its
+  (`fork_continue_operation.go`), fetch (`fork_fetch.go`, with the palette's Fetch all remotes)
+  and usage reset. `GetKeybindings` wraps its
   list in `addFlatFilterBindings` (`fork_flat_filter_keys.go`), which adds
   `w p`, `w u` and `w c`; their prompts copy those of upstream's filtering
   menu (`filtering_menu_action.go`), so check them against it when merging.
@@ -483,7 +478,7 @@ re-apply it if upstream changes that code.
 - `controllers/branches_controller.go` (replacement): wrapped in
   `addSelectedResetBindings`; merge, rebase, fast-forward, reset, rename,
   delete and new branch go through captured flows; `branch.checkout-previous`
-  and `checkoutPreviousBranch` are removed (now global; re-apply the removal).
+  and `checkoutPreviousBranch` are removed; re-apply the removal.
   `checkoutByName` (`branch.checkout-by-name`) keeps upstream's prompt and
   suggestions, but its confirm delegates to `CheckoutByNameFlow`
   (`helpers/fork_checkout_by_name.go`), so upstream's `CheckoutRef` and
@@ -493,8 +488,9 @@ re-apply it if upstream changes that code.
 - `controllers/basic_commits_controller.go`: appends placement, rebase onto
   commit, combine, historical diffs, reset modes and flat copy bindings.
 - `controllers/local_commits_controller.go` (replacement): paste is the
-  reviewed cherry-pick of the selection (`fork_cherry_pick.go`); fixup and
-  amend creation preflight their placement;
+  reviewed cherry-pick of the selection (`fork_cherry_pick.go`);
+  squash, fixup, set fixup message, create fixup commit and squash fixup commits are
+  removed with their handlers (`g c` and `a` replace them), and stay removed;
   `GetKeybindings` appends the commit scope filters
   (`fork_commit_scope_filters.go`). Space's selection toggle
   (`fork_commit_multi_select.go`) is appended by
@@ -566,7 +562,7 @@ re-apply it if upstream changes that code.
 - `controllers/commits_files_controller.go` `GetOnRenderToMain`: an empty list
   renders "No changed files", where upstream leaves the previous diff on screen.
 - `controllers/local_commits_controller.go` `selectRebaseResultCommit`, which
-  drop, fixup and squash call before they rewrite, calls
+  drop calls before it rewrites, calls
   `SetSelectionAfterRewrite` instead of `SetSelection`. The override would add a
   Shift run to the set first, and the rewrite would then leave those commits
   unreachable. Upstream's use of `SetSelection` there is otherwise unchanged.
@@ -648,8 +644,8 @@ re-apply it if upstream changes that code.
   `forkSelectedCheckoutHandler` (`pkg/gui/fork_selected_checkout.go`), which
   calls the flat checkouts in `helpers/fork_flat_checkout.go`. `s d`
   (`commit.checkout-detached`) attaches through `fork_checkout_detached.go` and
-  `RefCommitCopyController`. `s p` runs `CheckoutPreviousFlat` through
-  `controllers/fork_checkout_previous.go`; `CheckoutPreviousFlat` reads the
+  `RefCommitCopyController`. `CheckoutPreviousFlat`, which "Checkout by name"
+  runs for `-`, reads the
   previous checkout from HEAD's reflog (`git_commands/fork_previous_checkout.go`,
   `ClassifyPreviousCheckout`), not from `@{-1}`, which is ambiguous when a
   branch and a tag share a name. The palette's "Checkout by name"
@@ -681,7 +677,7 @@ re-apply it if upstream changes that code.
     longer used by undo; the upstream string stays.
 - In Status, `s` is for repositories: the global `repo.switch-menu` binding in
   `keybindings.go` gets no path (Status's own binding keeps `s r`),
-  `repo.open-path` is a Status binding, and `s p` is inapplicable there.
+  `repo.open-path` is a Status binding.
 - `controllers/switch_to_focused_main_view_controller.go`: `WithInspect` makes
   Files' `v` inspect, and adds the focus-only `navigation.focus-main` (`0`).
 - `controllers/switch_to_sub_commits_controller.go`: `WithoutDoubleClick`, so
@@ -1174,6 +1170,8 @@ unreachable` marker that names its replacement. Do not reconnect them.
   `SquashMergeUncommitted` and `SquashMergeCommitted`. Replaced by the captured
   merge flow (`helpers/captured_merge.go`). They read live refs and config
   after the prompt.
+- `git_commands/rebase.go`: `MoveFixupCommitDown` and `SquashAllAboveFixupCommits`;
+  `git_commands/commit.go`: `CreateAmendCommit`. The `fixup!` commands are removed.
 - `helpers/cherry_pick_helper.go`: `Paste`. Replaced by the captured
   cherry-pick flow (`controllers/fork_cherry_pick.go`). It stashes implicitly.
 - `helpers/refs_helper.go`: `CheckoutPreviousRef`. Replaced by
