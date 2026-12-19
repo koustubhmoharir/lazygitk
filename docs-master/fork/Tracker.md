@@ -1,4 +1,8 @@
-# Current work: none
+# Current work: F6 in built-in comparisons
+
+- Switch inspection sides in Row and Text independently of write access.
+  Keep Enter guarded, and allow Edit to switch only between writable sides.
+  Verify read-only and writable comparisons with named terminal scenarios.
 
 ## Open follow-ups
 
