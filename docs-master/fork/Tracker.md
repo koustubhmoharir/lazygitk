@@ -1,4 +1,8 @@
-# Current work: none
+# Current work: stable blame layout
+
+- Keep blame and commit details in the same split during loads and redraws.
+  Reflow cached lines on real width changes without replacing the details or
+  redrawing the hidden file diff. Verify wide layouts, cursor and refresh.
 
 ## Open follow-ups
 
