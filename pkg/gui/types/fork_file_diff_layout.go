@@ -11,7 +11,7 @@ import (
 
 // SideBySideMinWidth is the width of a pane, in columns, from which the automatic layout puts the
 // two sides side by side. Narrower panes show the diff inline.
-const SideBySideMinWidth = 140
+const SideBySideMinWidth = 100
 
 // ColumnSeparatorWidth is the width of the bar between the two columns of a side-by-side row.
 const ColumnSeparatorWidth = 1
@@ -24,6 +24,11 @@ const minSideBySideWidth = 2 + ColumnSeparatorWidth
 // wide. The automatic layout chooses by the width; a pane too narrow for two columns is shown inline,
 // whichever layout is asked for.
 func SideBySideFor(layout config.DiffLayout, width int) bool {
+	return SplitDiff(layout, width, true)
+}
+
+// SplitDiff keeps more space for each column when long lines are clipped.
+func SplitDiff(layout config.DiffLayout, width int, wrap bool) bool {
 	if width < minSideBySideWidth {
 		return false
 	}
@@ -33,6 +38,9 @@ func SideBySideFor(layout config.DiffLayout, width int) bool {
 	case config.DiffLayoutInline:
 		return false
 	case config.DiffLayoutAutomatic:
+		if !wrap {
+			return width >= 140
+		}
 		return width >= SideBySideMinWidth
 	}
 	return false

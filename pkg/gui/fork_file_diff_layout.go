@@ -26,7 +26,8 @@ func (gui *Gui) rerenderDiffLayoutOnWidthChange() {
 		return
 	}
 	layout := gui.stateAccessor.GetDiffRendererConfigManager().Layout()
-	if !types.SideBySideFor(layout, width) && !types.SideBySideFor(layout, oldWidth) {
+	wrap := gui.UserConfig().Gui.WrapLinesInDiffView
+	if !types.SplitDiff(layout, width, wrap) && !types.SplitDiff(layout, oldWidth, wrap) {
 		return
 	}
 	// The render is made once the layout is settled, when the view's width is known for the render.

@@ -6,9 +6,6 @@ outside the built-in viewer intact except for the shared block shortcut.
 
 - Header. Keep the path and active comparison visible. Use eight hash digits,
   Empty for unborn HEAD, Stgd, Work and vs. Keep tabs clickable and mark dirty sides.
-- Geometry. Automatic split at 100 columns with wrapping, 140 otherwise.
-  Use two-column tab stops for exclusively tab-indented comparisons, four for
-  mixed, respecting non-default settings. Preserve positions on reflow.
 - Review. Start on the right in Row. Space toggles Row and read-only Text.
   Show a strong gutter cursor and selected real numbers, block text cursor and
   bar edit caret. Keep side, position and review mode. Refuse editing from

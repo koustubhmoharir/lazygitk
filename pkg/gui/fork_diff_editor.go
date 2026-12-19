@@ -235,7 +235,7 @@ func (gui *Gui) diffEditorOptions() diffEditorOptions {
 	return diffEditorOptions{
 		layout:           gui.stateAccessor.GetDiffRendererConfigManager().Layout(),
 		ignoreWhitespace: gui.UserConfig().Git.IgnoreWhitespaceInDiffView,
-		tabWidth:         gui.UserConfig().Gui.TabWidth,
+		tabWidth:         gui.diffEditorSession().DisplayTabWidth(),
 		appearance: fileHighlightAppearance{
 			lightBackground: gui.terminalHasLightBackground(),
 			trueColor:       gui.g.TrueColor(),

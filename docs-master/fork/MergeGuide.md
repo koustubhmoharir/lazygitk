@@ -1368,8 +1368,9 @@ unreachable` marker that names its replacement. Do not reconnect them.
 - `pkg/gui/filediff/matcher.go`: `LineMatcher.IgnoreWhitespace`, which the
   built-in view sets from `git.ignoreWhitespaceInDiffView`.
 - The side-by-side layout (fork code, with no upstream counterpart):
-  `types/fork_file_diff_layout.go` holds its rules (`SideBySideFor`,
+  `types/fork_file_diff_layout.go` holds its rules (`SplitDiff` (including wrap policy), `SideBySideFor` for the wrapping editor,
   `ColumnWidthOf`, `SideAtColumn`), which the controllers and the gui share.
+  `filediff.DisplayTabWidth` chooses tab stops for both renderers and the editor.
   `gui/fork_file_diff_wrap.go` cuts a line's runs into screen lines, and
   `gui/fork_file_diff_side_by_side.go` draws a row into its two columns, with the
   same colours, notes and records as the inline rows. `RowOptions.SideBySide`

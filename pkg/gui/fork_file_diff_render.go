@@ -40,7 +40,7 @@ type diffNotes struct {
 // renderFileDiff returns the diff of a file, whose old and new contents are given, as text in the
 // layout that the options and the width of the pane choose (see types.SideBySideFor).
 func renderFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance, width int) string {
-	if types.SideBySideFor(opts.Layout, width) {
+	if types.SplitDiff(opts.Layout, width, opts.WrapLines) {
 		return renderSideBySideFileDiff(path, oldContent, newContent, opts, appearance, types.ColumnWidthOf(width))
 	}
 	return renderInlineFileDiff(path, oldContent, newContent, opts, appearance)
@@ -116,7 +116,7 @@ func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []fil
 		oldWidth:     len(strconv.Itoa(len(oldLines))),
 		newWidth:     len(strconv.Itoa(len(newLines))),
 		deletedAt:    make([]int, len(oldLines)),
-		tabWidth:     opts.TabWidth,
+		tabWidth:     filediff.DisplayTabWidth(opts.TabWidth, oldLines, newLines),
 		wrapLines:    opts.WrapLines,
 		activeSide:   opts.ActiveSide,
 	}
@@ -200,7 +200,7 @@ func (d *inlineDiff) drawLine(record string, oldNumber, newNumber int, shown lin
 
 	side := shown.side
 	mark := side.marks[shown.index]
-	for _, r := range splitRuns(side.tokens[shown.index], emphasised(mark.spans, len(side.shown[shown.index]))) {
+	for _, r := range expandTabs(splitRuns(side.tokens[shown.index], emphasised(mark.spans, len(side.shown[shown.index]))), d.tabWidth) {
 		bg := shown.lineBg
 		if r.emph {
 			bg = shown.wordBg

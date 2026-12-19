@@ -46,7 +46,7 @@ func (self *MainViewController) openDiffEditor() error {
 	if session == nil {
 		return gocui.ErrKeybindingNotHandled
 	}
-	session.SetTabWidth(self.c.UserConfig().Gui.TabWidth)
+	session.SetTabWidth(filediff.DisplayTabWidth(self.c.UserConfig().Gui.TabWidth, session.Document(filediff.SideOld).Lines, session.Document(filediff.SideNew).Lines))
 	editor := session.ActiveEditor()
 	// The caret stays where it was, with its column, when the selected row is still the line it is on, as it is
 	// after an Escape and an Enter again. Otherwise the caret goes to the start of the row's line.

@@ -51,3 +51,10 @@ func TestSideAtColumnTellsTheTwoColumnsApartAndSkipsTheBar(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, filediff.SideNew, side)
 }
+
+func TestSplitDiffWrapping(t *testing.T) {
+	for _, w := range []int{99, 100, 139, 140} {
+		assert.Equal(t, w >= 100, SplitDiff(config.DiffLayoutAutomatic, w, true))
+		assert.Equal(t, w >= 140, SplitDiff(config.DiffLayoutAutomatic, w, false))
+	}
+}

@@ -447,10 +447,12 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   automatic, side by side, inline, and back to automatic. The `t d` menu names
   the current one, and a toast names the new one. It is crossed out unless the
   built-in view shows the file.
-- Automatic is side by side when the pane is 140 columns wide or more, and
+- Automatic uses side by side from 100 columns with wrapping (140 without), and
   inline when it is narrower, so `+` and `-` can change it. Side by side, the old
   side is on the left and the new side on the right, each with its own line
-  numbers. A removed line and the added line that replaces it share a row, a
+  numbers. With the default tab width, indentation consisting entirely of tabs
+  across both sides uses two-column stops. Mixed indentation keeps four.
+  Typing keeps the width chosen on entry. A removed line and the added line that replaces it share a row, a
   context line is on both sides, and a side with no line there is hatched.
   A line too long for its column wraps inside that column, and the other side
   is padded to the same height, so both stay aligned. With
