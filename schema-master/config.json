@@ -1378,12 +1378,12 @@
         "switchToFilesAfterStashPop": {
           "type": "boolean",
           "description": "If true, jump to the Files panel after popping a stash",
-          "default": true
+          "default": false
         },
         "switchToFilesAfterStashApply": {
           "type": "boolean",
           "description": "If true, jump to the Files panel after applying a stash",
-          "default": true
+          "default": false
         },
         "switchTabsWithPanelJumpKeys": {
           "type": "boolean",

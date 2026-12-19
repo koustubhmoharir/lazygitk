@@ -252,14 +252,9 @@ func (flow *capturedBranchCreateFlow) finish(result error) error {
 		}
 		selection.Scope = []types.RefreshableView{types.COMMITS, types.BRANCHES, types.FILES, types.WORKTREES, types.REFLOG}
 		selection.BatchUIUpdates = true
+		// Fork: on success the pane the action started in keeps focus.
 		selection.Then = func() error {
-			if err := repository.checkRepository(); err != nil {
-				return err
-			}
-			if result == nil && repository.c.Context().Current() != repository.c.Contexts().Branches {
-				repository.c.Context().Push(repository.c.Contexts().Branches, types.OnFocusOpts{})
-			}
-			return nil
+			return repository.checkRepository()
 		}
 		repository.c.Refresh(selection)
 		return nil

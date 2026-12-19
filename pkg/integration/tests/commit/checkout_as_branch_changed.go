@@ -92,7 +92,7 @@ var CheckoutAsBranchChanged = NewIntegrationTest(NewIntegrationTestArgs{
 		assertTopicAbsent()
 		assertMasterHead()
 		createWarning.Confirm()
-		branches.IsFocused()
+		subCommits.IsFocused()
 		t.Git().CurrentBranchName("topic")
 		if got := t.Git().GetCommitHash("HEAD"); got != otherOID {
 			t.Fail("Expected HEAD " + otherOID + ", got " + got)

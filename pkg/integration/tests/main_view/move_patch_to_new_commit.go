@@ -61,8 +61,13 @@ var MovePatchToNewCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			InitialText(Equals("")).
 			Type("new commit").Confirm()
 
+		// Fork: the action started in the focused custom patch main view, so focus stays there.
+		t.Views().Main().IsFocused()
+		// The successful move uses up the message, so no draft is left behind.
+		t.FileSystem().PathNotPresent(".git/LAZYGITK_COMMIT_DRAFTS")
+
 		t.Views().Commits().
-			IsFocused().
+			Focus().
 			Lines(
 				Contains("third commit"),
 				Contains("new commit").IsSelected(),

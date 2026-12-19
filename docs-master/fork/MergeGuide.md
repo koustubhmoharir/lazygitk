@@ -109,7 +109,8 @@ re-apply it if upstream changes that code.
 ### Configuration
 
 - `pkg/config/user_config.go`: `GetDefaultConfigForPlatform` wraps its literal
-  in `applyForkDefaults` (`fork_defaults.go`: explicit-action defaults,
+  in `applyForkDefaults` (`fork_defaults.go`: explicit-action defaults, no jump
+  to Files after a stash apply or pop,
   `showWholeGraph: true`, and the palette's theme fields cleared so the
   Catppuccin palette applies). Adds fork
   fields: `CommandBindings`, the historical
@@ -518,6 +519,17 @@ re-apply it if upstream changes that code.
   from `SelectedCommitHashes`, through `forkSelectionHashes` in
   `controllers/fork_commit_multi_select.go`; `GetSelectedItems` still lists only
   the loaded commits.
+- Focus stays where an action starts. Upstream pushes another pane's context
+  after a success; the fork removes that push in `remotes_controller.go`
+  (`fetchAndCheckoutReviewed`) and in `custom_patch_options_menu_action.go` (both
+  moves into a new commit, where a second `CloseCommitMessagePanel` is removed
+  too: it popped the focused main view). The captured checkout and branch
+  creation flows do not push either. Do not re-apply these pushes.
+- `helpers/refresh_helper.go` `refreshCommitsWithLimit`: reads HEAD's commit into
+  `Model.HeadCommitHash`, and `SelectHeadCommit` selects that hash instead of the
+  first row, which can be another branch's commit.
+- `controllers/commits_files_controller.go` `GetOnRenderToMain`: an empty list
+  renders "No changed files", where upstream leaves the previous diff on screen.
 - `controllers/local_commits_controller.go` `selectRebaseResultCommit`, which
   drop, fixup and squash call before they rewrite, calls
   `SetSelectionAfterRewrite` instead of `SetSelection`. The override would add a

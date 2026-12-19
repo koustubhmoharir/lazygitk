@@ -514,3 +514,48 @@ func TestRefreshThenIfRepoUnchangedWithDontBlockRepoSwitch(t *testing.T) {
 
 	assert.True(t, ran)
 }
+
+func TestFindHeadCommitIdx(t *testing.T) {
+	hashPool := &utils.StringPool{}
+	commit := func(hash string, action todo.TodoCommand) *models.Commit {
+		return models.NewCommit(hashPool, models.NewCommitOpts{Hash: hash, Action: action})
+	}
+
+	testCases := []struct {
+		name     string
+		commits  []*models.Commit
+		headHash string
+		expected int
+	}{
+		{
+			name:     "HEAD below a newer commit of another branch is found by hash",
+			commits:  []*models.Commit{commit("aaa", models.ActionNone), commit("bbb", models.ActionNone), commit("ccc", models.ActionNone)},
+			headHash: "bbb",
+			expected: 1,
+		},
+		{
+			name:     "HEAD not in the list",
+			commits:  []*models.Commit{commit("aaa", models.ActionNone), commit("bbb", models.ActionNone)},
+			headHash: "ccc",
+			expected: -1,
+		},
+		{
+			name:     "TODO row with the same hash is skipped",
+			commits:  []*models.Commit{commit("aaa", todo.Pick), commit("aaa", models.ActionNone)},
+			headHash: "aaa",
+			expected: 1,
+		},
+		{
+			name:     "empty list",
+			commits:  nil,
+			headHash: "aaa",
+			expected: -1,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			assert.Equal(t, testCase.expected, findHeadCommitIdx(testCase.commits, testCase.headHash))
+		})
+	}
+}

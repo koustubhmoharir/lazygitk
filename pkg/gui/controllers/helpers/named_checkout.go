@@ -147,15 +147,10 @@ func (flow *namedCheckoutFlow) apply(plan git_commands.NamedCheckoutPlan) error 
 			flow.c.OnUIThread(func() error { return flow.present(fresh, true) })
 			return nil
 		}
+		// Fork: on success the pane the action started in keeps focus; the
+		// checked-out branch and head commit are still selected in their panes.
 		opts := namedCheckoutRefreshOptions()
-		if err == nil {
-			opts.Then = func() error {
-				if flow.c.Context().Current() != flow.c.Contexts().Branches {
-					flow.c.Context().Push(flow.c.Contexts().Branches, types.OnFocusOpts{})
-				}
-				return nil
-			}
-		} else {
+		if err != nil {
 			opts = namedCheckoutFailureRefreshOptions()
 		}
 		// A failed Git command can already have changed HEAD, index or files.

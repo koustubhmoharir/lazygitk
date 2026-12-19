@@ -46,6 +46,11 @@ recorded here or in the user guide.
   of a working file is the exception: it makes an unsaved edit that `u u` undoes,
   because nothing is written until Ctrl+S, which is the step that asks.
 
+- **An action leaves the user where they started it.** It never moves the focus
+  to another pane, unless going there is its purpose (show in Commits, a log
+  filter, View conflicts, an interactive rebase whose list is edited in Commits)
+  or the pane it started in has nothing left to show.
+
 ## Operations act on what was selected
 
 - **Selection is captured when an action starts.** The commit, branch or file

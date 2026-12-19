@@ -431,6 +431,11 @@ type Model struct {
 	// we're on a detached head because we're rebasing or bisecting.
 	CheckedOutBranch string
 
+	// Fork: the commit HEAD pointed at when Commits was last refreshed. Empty for an
+	// unborn HEAD. SelectHeadCommit selects this commit, because the list can also
+	// show other branches above HEAD.
+	HeadCommitHash string
+
 	MainBranches *git_commands.MainBranches
 
 	Authors map[string]*models.Author

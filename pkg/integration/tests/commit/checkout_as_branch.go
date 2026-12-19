@@ -82,7 +82,7 @@ var CheckoutAsBranch = NewIntegrationTest(NewIntegrationTestArgs{
 
 		selectOldestCommit()
 		openNamedCheckout("named", oldestOID)
-		branches.IsFocused()
+		commits.IsFocused()
 		branches.SelectedLine(Contains("named"))
 		assertCurrent("named", oldestOID)
 		t.FileSystem().FileContent("changed.txt", Equals("commit-01\n"))
@@ -120,7 +120,7 @@ var CheckoutAsBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Title(Equals("Move branch and check out?")).
 			Content(Contains("topic").Contains(middleOID[:7]).Contains(latestOID[:7]))
 		confirmation.Confirm()
-		branches.IsFocused()
+		reflog.IsFocused()
 		branches.SelectedLine(Contains("topic"))
 		assertCurrent("topic", latestOID)
 		t.FileSystem().FileContent("changed.txt", Equals("commit-03\n"))
@@ -141,7 +141,7 @@ var CheckoutAsBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Title(Equals("Move branch and check out?")).
 			Content(Contains("topic").Contains(latestOID[:7]).Contains(oldestOID[:7]))
 		confirmation.Confirm()
-		branches.IsFocused()
+		commits.IsFocused()
 		branches.SelectedLine(Contains("topic"))
 		assertCurrent("topic", oldestOID)
 		t.FileSystem().FileContent("changed.txt", Equals("commit-01\n"))
@@ -153,7 +153,7 @@ var CheckoutAsBranch = NewIntegrationTest(NewIntegrationTestArgs{
 		// pointer-move warning, but still performs a branch checkout.
 		selectOldestCommit()
 		openNamedCheckout("named", oldestOID)
-		branches.IsFocused()
+		commits.IsFocused()
 		branches.SelectedLine(Contains("named"))
 		assertCurrent("named", oldestOID)
 		assertDirtyBytes()

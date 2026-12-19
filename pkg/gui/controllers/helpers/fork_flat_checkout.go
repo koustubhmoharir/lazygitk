@@ -73,15 +73,10 @@ func (self *RefsHelper) applyRemoteBranchCheckout(plan git_commands.RemoteBranch
 			return err
 		}
 		err := repository.git.Branch.ApplyRemoteBranchCheckout(plan)
+		// Fork: on success the pane the action started in keeps focus.
 		opts := namedCheckoutFailureRefreshOptions()
 		if err == nil {
 			opts = namedCheckoutRefreshOptions()
-			opts.Then = func() error {
-				if self.c.Context().Current() != self.c.Contexts().Branches {
-					self.c.Context().Push(self.c.Contexts().Branches, types.OnFocusOpts{})
-				}
-				return nil
-			}
 		}
 		self.c.RefreshFromWorker(opts)
 		return self.remoteCheckoutError(err)

@@ -377,6 +377,16 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 - The commit log shows every branch's history (`git.log.showWholeGraph:
   true`); set it to `false` to show only the current branch.
 
+### Actions stay in their pane
+
+- A checkout, its undo or redo, a new branch, a fork remote's checkout, a stash
+  apply or pop, and moving a custom patch into a new commit all leave the focus
+  in the pane where they started. Upstream jumps to Branches, Files or Commits.
+  `gui.switchToFilesAfterStashPop` and `gui.switchToFilesAfterStashApply` are off
+  by default and can be turned on.
+- After a checkout, the cursor in Commits is on the checked-out commit, also
+  when the log lists other branches above it.
+
 ### Browsing a commit's files
 
 - Enter on a commit in Commits, Reflog or Sub-commits, or on a stash entry,

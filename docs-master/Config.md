@@ -392,10 +392,10 @@ gui:
   statusPanelView: dashboard
 
   # If true, jump to the Files panel after popping a stash
-  switchToFilesAfterStashPop: true
+  switchToFilesAfterStashPop: false
 
   # If true, jump to the Files panel after applying a stash
-  switchToFilesAfterStashApply: true
+  switchToFilesAfterStashApply: false
 
   # If true, when using the panel jump keys (default 1 through 5) and target panel
   # is already active, go to next tab instead

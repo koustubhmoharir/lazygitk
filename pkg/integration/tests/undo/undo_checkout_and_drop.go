@@ -101,8 +101,9 @@ var UndoCheckoutAndDrop = NewIntegrationTest(NewIntegrationTestArgs{
 					Content(Contains("Check out 'master'? Uncommitted changes are carried over when Git can; nothing is stashed.")).
 					Confirm()
 
+				// Undo was pressed from Commits, which keeps focus.
+				t.Views().Commits().IsFocused()
 				t.Views().Branches().
-					IsFocused().
 					Lines(
 						Contains("master").IsSelected(),
 						Contains("other_branch"),
@@ -136,8 +137,9 @@ var UndoCheckoutAndDrop = NewIntegrationTest(NewIntegrationTestArgs{
 					Content(Contains("Check out 'other_branch'? Uncommitted changes are carried over when Git can; nothing is stashed.")).
 					Confirm()
 
+				// Redo was pressed from Commits, which keeps focus.
+				t.Views().Commits().IsFocused()
 				t.Views().Branches().
-					IsFocused().
 					Lines(
 						Contains("other_branch").IsSelected(),
 						Contains("master"),

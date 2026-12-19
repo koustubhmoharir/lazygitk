@@ -266,7 +266,8 @@ func TestNamedCheckoutCreateAcceptChecksOutAndCarriesSafeDirtyChanges(t *testing
 					t.Fatalf("%s = %q, %v", file, data, err)
 				}
 			}
-			if len(f.ui.refreshes) != 1 || !reflect.DeepEqual(f.ui.refreshes[0].Scope, namedCheckoutRefreshOptions().Scope) || f.ui.refreshes[0].Then == nil {
+			// Success keeps focus where the action started, so it has no Then callback.
+			if len(f.ui.refreshes) != 1 || !reflect.DeepEqual(f.ui.refreshes[0].Scope, namedCheckoutRefreshOptions().Scope) || f.ui.refreshes[0].Then != nil {
 				t.Fatalf("missing success refresh: %+v", f.ui.refreshes)
 			}
 		})

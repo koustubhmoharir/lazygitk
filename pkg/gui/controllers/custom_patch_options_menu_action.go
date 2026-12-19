@@ -223,7 +223,7 @@ func (self *CustomPatchOptionsMenuAction) handlePullPatchIntoNewCommit() error {
 				// Fork: see TakeCommitMessageSubmitReporter.
 				reportSuccess := self.c.Helpers().Commits.TakeCommitMessageSubmitReporter()
 				commits := self.c.Model().Commits
-				self.c.Helpers().Commits.CloseCommitMessagePanel()
+				// Fork: OpenCommitMessagePanel's onConfirm already closed the panel; a second pop would remove the focused main view.
 				return self.c.WithWaitingStatus(self.c.Tr.RebasingStatus, func(gocui.Task) error {
 					self.c.LogAction(self.c.Tr.Actions.MovePatchIntoNewCommit)
 					// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
@@ -233,12 +233,9 @@ func (self *CustomPatchOptionsMenuAction) handlePullPatchIntoNewCommit() error {
 						if err := self.c.Helpers().MergeAndRebase.CheckMergeOrRebase(err); err != nil {
 							return err
 						}
-						// Fork: the new commit exists.
+						// Fork: the new commit exists. Upstream focuses the commits panel
+						// here; the fork stays where the action started.
 						reportSuccess()
-						self.c.OnUIThread(func() error {
-							self.c.Context().Push(self.c.Contexts().LocalCommits, types.OnFocusOpts{})
-							return nil
-						})
 						return nil
 					})
 				})
@@ -271,7 +268,7 @@ func (self *CustomPatchOptionsMenuAction) handlePullPatchIntoNewCommitBefore() e
 				// Fork: see TakeCommitMessageSubmitReporter.
 				reportSuccess := self.c.Helpers().Commits.TakeCommitMessageSubmitReporter()
 				commits := self.c.Model().Commits
-				self.c.Helpers().Commits.CloseCommitMessagePanel()
+				// Fork: OpenCommitMessagePanel's onConfirm already closed the panel; a second pop would remove the focused main view.
 				return self.c.WithWaitingStatus(self.c.Tr.RebasingStatus, func(gocui.Task) error {
 					self.c.LogAction(self.c.Tr.Actions.MovePatchIntoNewCommit)
 					// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
@@ -281,12 +278,9 @@ func (self *CustomPatchOptionsMenuAction) handlePullPatchIntoNewCommitBefore() e
 						if err := self.c.Helpers().MergeAndRebase.CheckMergeOrRebase(err); err != nil {
 							return err
 						}
-						// Fork: the new commit exists.
+						// Fork: the new commit exists. Upstream focuses the commits panel
+						// here; the fork stays where the action started.
 						reportSuccess()
-						self.c.OnUIThread(func() error {
-							self.c.Context().Push(self.c.Contexts().LocalCommits, types.OnFocusOpts{})
-							return nil
-						})
 						return nil
 					})
 				})

@@ -38,8 +38,10 @@ var CreateBranch = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Files().IsEmpty()
 
+		// Creating the branch keeps focus in Stash; the next steps need Branches.
+		t.Views().Stash().IsFocused()
 		t.Views().Branches().
-			IsFocused().
+			Focus().
 			Lines(
 				Contains("new_branch").IsSelected(),
 				Contains("master"),

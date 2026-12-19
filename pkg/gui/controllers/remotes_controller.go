@@ -401,12 +401,7 @@ func (self *RemotesController) fetchAndCheckoutReviewed(remote *models.Remote, b
 				refreshOptions.BranchSelection = types.SelectCheckedOutBranch
 				refreshOptions.CommitSelection = types.SelectHeadCommit
 				refreshOptions.SelectTopReflogCommit = true
-				// Focus the branches panel on the UI thread once the refresh has
-				// selected the newly checked-out branch.
-				refreshOptions.Then = func() error {
-					self.c.Context().Push(self.c.Contexts().Branches, types.OnFocusOpts{})
-					return nil
-				}
+				// Fork: upstream focuses the branches panel here; the fork stays where the action started.
 			}
 		}
 		self.c.RefreshFromWorker(refreshOptions)

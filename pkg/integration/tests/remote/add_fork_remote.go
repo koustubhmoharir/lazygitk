@@ -37,8 +37,9 @@ var AddForkRemote = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("fork").IsSelected(),
 			)
 
+		// Adding the fork remote keeps focus in Remotes, where the action started.
+		t.Views().Remotes().IsFocused()
 		t.Views().Branches().
-			IsFocused().
 			Lines(
 				Contains("feature ✓"),
 				Contains("master"),

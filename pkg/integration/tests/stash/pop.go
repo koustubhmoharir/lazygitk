@@ -35,8 +35,9 @@ var Pop = NewIntegrationTest(NewIntegrationTestArgs{
 			}).
 			IsEmpty()
 
+		// Apply and pop keep focus in the Stash pane where the action started.
+		t.Views().Stash().IsFocused()
 		t.Views().Files().
-			IsFocused().
 			Lines(
 				Contains("file"),
 			)

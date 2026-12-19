@@ -223,6 +223,16 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 	return func() {
 		node := self.context().GetSelected()
 		if node == nil {
+			// Fork: upstream renders nothing here, which leaves the previous diff and custom
+			// patch on screen, for example after a patch took a commit's last change.
+			self.c.RenderToMainViews(types.RefreshMainOpts{
+				Pair: self.c.MainViewPairs().Normal,
+				Main: &types.ViewUpdateOpts{
+					Title: self.c.Tr.Patch,
+					Task:  types.NewRenderStringTask(self.c.Tr.NoChangedFiles),
+				},
+				Secondary: secondaryPatchPanelUpdateOpts(self.c),
+			})
 			return
 		}
 

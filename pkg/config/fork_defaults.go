@@ -8,6 +8,9 @@ func applyForkDefaults(config *UserConfig) *UserConfig {
 	config.Git.AutoRefresh = false
 	config.Git.AutoForwardBranches = "none"
 	config.Git.AutoStageResolvedConflicts = false
+	// Stash apply and pop keep the user in the Stash pane; users may still set these to true.
+	config.Gui.SwitchToFilesAfterStashPop = false
+	config.Gui.SwitchToFilesAfterStashApply = false
 	// Include all refs in the history by default, while preserving config overrides.
 	config.Git.Log.ShowWholeGraph = true
 	applyForkEditorDefaults(config)

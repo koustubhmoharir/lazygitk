@@ -63,7 +63,9 @@ var ForkDefaultBranchPlacementCheckoutSelectedCheckout = NewIntegrationTest(NewI
 			Title(Equals("Local branch name for checkout at " + oneOID[:8])).
 			Type("co-new").
 			Confirm()
-		branches.IsFocused().SelectedLine(Contains("co-new"))
+		// Selected commit s c keeps focus in Commits, where the action started.
+		commits.IsFocused()
+		branches.SelectedLine(Contains("co-new"))
 		assertCurrent("co-new", oneOID)
 
 		// 8. Selected tag s d detaches HEAD at the tag's commit, with no menu.

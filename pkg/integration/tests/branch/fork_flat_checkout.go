@@ -85,7 +85,8 @@ var ForkFlatCheckout = NewIntegrationTest(NewIntegrationTestArgs{
 		remoteBranches.IsFocused().NavigateToLine(Contains("remote-only"))
 		chordS(remoteBranches, "c")
 		t.Views().Menu().IsInvisible()
-		t.Views().Branches().IsFocused().
+		remoteBranches.IsFocused()
+		t.Views().Branches().
 			SelectedLine(Contains("remote-only").Contains("✓"))
 		assertHead("remote-only", t.Git().GetCommitHash("refs/remotes/origin/remote-only"))
 
@@ -100,7 +101,7 @@ var ForkFlatCheckout = NewIntegrationTest(NewIntegrationTestArgs{
 		remoteBranches.IsFocused().NavigateToLine(Contains("shared"))
 		chordS(remoteBranches, "c")
 		t.Views().Menu().IsInvisible()
-		t.Views().Branches().IsFocused()
+		remoteBranches.IsFocused()
 		assertHead("shared", twoOID)
 		if got := t.Git().GetCommitHash("refs/remotes/origin/shared"); got != oneOID {
 			t.Fail("Expected origin/shared to stay at " + oneOID + ", got " + got)
@@ -113,7 +114,7 @@ var ForkFlatCheckout = NewIntegrationTest(NewIntegrationTestArgs{
 			SuggestionTopLines(Contains("at-one")).
 			Type("at-one").
 			Confirm()
-		branches.IsFocused()
+		commits.IsFocused()
 		assertHead("at-one", oneOID)
 
 		// 5. s c on a commit with a new name creates the branch there and checks it
@@ -122,7 +123,7 @@ var ForkFlatCheckout = NewIntegrationTest(NewIntegrationTestArgs{
 			SuggestionTopLines(MatchesRegexp(`master|shared`)).
 			Type("from-two").
 			Confirm()
-		branches.IsFocused()
+		commits.IsFocused()
 		assertHead("from-two", twoOID)
 
 		// 6. s c on a commit naming a branch at another commit asks before moving it.
@@ -134,7 +135,7 @@ var ForkFlatCheckout = NewIntegrationTest(NewIntegrationTestArgs{
 			Title(Equals("Move branch and check out?")).
 			Content(Contains("feature")).
 			Confirm()
-		branches.IsFocused()
+		commits.IsFocused()
 		assertHead("feature", twoOID)
 
 		// 7. s c on a tag opens the same prompt for the tag's commit.
@@ -142,7 +143,7 @@ var ForkFlatCheckout = NewIntegrationTest(NewIntegrationTestArgs{
 		checkoutPrompt(tags.Focus(), Contains("v1"), oneOID).
 			Type("from-tag").
 			Confirm()
-		branches.IsFocused()
+		tags.IsFocused()
 		assertHead("from-tag", oneOID)
 
 		// 8. s d on a commit detaches HEAD at that commit, with no menu.

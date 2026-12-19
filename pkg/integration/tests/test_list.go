@@ -881,6 +881,7 @@ var tests = []*components.IntegrationTest{
 	ui.EmptyMenu,
 	ui.FilteringScrollsSelectionIntoView,
 	ui.FindBaseCommitForFixupScrollsIntoView,
+	ui.ForkActionsKeepFocus,
 	ui.ForkCommandBindingOverrides,
 	ui.ForkCommitSetRewrittenNotice,
 	ui.ForkCommitsMultiSelect,

@@ -864,6 +864,12 @@ func (self *RefreshHelper) determineCheckedOutRef(env refreshEnv) models.Ref {
 func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState, commitSelection types.CommitSelectionBehavior, env refreshEnv) error {
 	checkedOutRef := self.determineCheckedOutRef(env)
 	refName, bisectInfo := self.refForLog(env)
+	// Fork: read HEAD's commit here, on the worker, so that SelectHeadCommit can select
+	// it by hash; see Model.HeadCommitHash.
+	_, headCommitHash, err := env.git.Branch.CurrentHead()
+	if err != nil {
+		return err
+	}
 	commits, err := env.git.Loaders.CommitLoader.GetCommits(
 		git_commands.GetCommitsOptions{
 			Limit:                captured.limitCommits,
@@ -888,7 +894,8 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 	self.onUIThreadUnlessRepoChanged(env, func() {
 		var selectionRange *localCommitSelectionRange
 		var newConflictedCommitIdx *int
-		if commitSelection == types.KeepCommitSelectionByHash {
+		// SelectHeadCommit falls back to keeping the selection when HEAD's commit is not in the list.
+		if commitSelection == types.KeepCommitSelectionByHash || commitSelection == types.SelectHeadCommit {
 			selectedIdx, rangeStartIdx, rangeSelectMode := self.c.Contexts().LocalCommits.GetSelectionRangeAndMode()
 			selectionRange = captureLocalCommitSelectionRange(self.c.Model().Commits, selectedIdx, rangeStartIdx, rangeSelectMode)
 			newConflictedCommitIdx = findNewConflictedCommit(self.c.Model().Commits, commits)
@@ -896,6 +903,7 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 
 		self.c.Model().BisectInfo = bisectInfo
 		self.c.Model().Commits = commits
+		self.c.Model().HeadCommitHash = headCommitHash
 		self.c.Model().CommitsWereFilteredAtLastRefresh = captured.filterPath != "" || captured.filterAuthor != ""
 		self.RefreshAuthors(commits)
 		self.c.Model().WorkingTreeStateAtLastCommitRefresh = workingTreeState
@@ -905,12 +913,7 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 			self.c.Model().CheckedOutBranch = ""
 		}
 
-		switch commitSelection {
-		case types.SelectHeadCommit:
-			if headCommitIdx := models.HeadCommitIdx(commits); headCommitIdx >= 0 {
-				self.c.Contexts().LocalCommits.SetSelection(headCommitIdx)
-			}
-		case types.KeepCommitSelectionByHash:
+		keepSelection := func() {
 			if newConflictedCommitIdx != nil {
 				self.c.Contexts().LocalCommits.SetSelection(*newConflictedCommitIdx)
 			} else if selectionRange != nil {
@@ -919,6 +922,24 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 					self.c.Contexts().LocalCommits.SetSelectionRangeAndMode(selectedIdx, rangeStartIdx, selectionRange.mode)
 				}
 			}
+		}
+
+		switch commitSelection {
+		case types.SelectHeadCommit:
+			// Fork: select HEAD's commit by hash. The first row is not HEAD when the
+			// list shows other branches above it. An unborn HEAD has no hash, and
+			// then the first row is used as before.
+			if headCommitHash == "" {
+				if headCommitIdx := models.HeadCommitIdx(commits); headCommitIdx >= 0 {
+					self.c.Contexts().LocalCommits.SetSelection(headCommitIdx)
+				}
+			} else if headIdx := findHeadCommitIdx(commits, headCommitHash); headIdx >= 0 {
+				self.c.Contexts().LocalCommits.SetSelection(headIdx)
+			} else {
+				keepSelection()
+			}
+		case types.KeepCommitSelectionByHash:
+			keepSelection()
 		case types.KeepCommitSelectionIndex:
 			// The caller set the selection index deliberately; leave it untouched.
 		}
@@ -928,6 +949,17 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 
 	self.refreshView(self.c.Contexts().LocalCommits, env)
 	return nil
+}
+
+// findHeadCommitIdx returns the index of the commit with the given hash, skipping
+// TODO rows, or -1 when the list does not contain it.
+func findHeadCommitIdx(commits []*models.Commit, headCommitHash string) int {
+	for idx, commit := range commits {
+		if !commit.IsTODO() && commit.Hash() == headCommitHash {
+			return idx
+		}
+	}
+	return -1
 }
 
 type localCommitSelectionRange struct {
