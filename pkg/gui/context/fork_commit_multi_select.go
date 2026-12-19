@@ -32,7 +32,8 @@ import (
 // commitMultiSelect is the explicit set of multi-select mode, and what the view last
 // drew of the commit list.
 type commitMultiSelect struct {
-	// hashes holds the commits of the set, by hash. Rebase todo items never join it. A
+	// hashes holds the commits of the set, by hash. A commit that a paused rebase
+	// has still to replay can join it (see canJoinCommitSet). A
 	// hash stays until the user removes it or a refresh finds its object missing: a
 	// filter or the commit limit hiding it does not remove it.
 	hashes map[string]bool
@@ -164,10 +165,10 @@ func (self *forkCommitSet) commitSelectionCounts(list *commitListModel) (selecte
 }
 
 // SelectedCommitHashesNotIn returns the set's hashes that commits does not show, in
-// sorted order. A rebase todo item in the list does not count as showing its commit.
+// sorted order. A pending commit of a paused rebase counts as shown.
 func (self *forkCommitSet) SelectedCommitHashesNotIn(commits []*models.Commit) []string {
 	present := make(map[string]bool, len(commits))
-	for _, commit := range realCommits(commits) {
+	for _, commit := range selectableCommits(commits) {
 		present[commit.Hash()] = true
 	}
 	absent := []string{}
@@ -268,7 +269,7 @@ func (self *forkCommitSet) toggleCommitSelection(list *commitListModel) {
 // toggleCommits removes the commits from the set when all of them are in it already,
 // and adds them otherwise.
 func (self *forkCommitSet) toggleCommits(commits []*models.Commit) {
-	commits = realCommits(commits)
+	commits = selectableCommits(commits)
 	if len(commits) == 0 {
 		return
 	}
@@ -285,7 +286,7 @@ func (self *forkCommitSet) toggleCommits(commits []*models.Commit) {
 }
 
 func (self *forkCommitSet) addToSet(commits []*models.Commit) {
-	for _, commit := range realCommits(commits) {
+	for _, commit := range selectableCommits(commits) {
 		if self.multiSelect.hashes == nil {
 			self.multiSelect.hashes = map[string]bool{}
 		}
@@ -298,7 +299,14 @@ func (self *forkCommitSet) endRun(list *commitListModel) {
 	if list == nil || !list.IsSelectingRange() {
 		return
 	}
-	self.addToSet(self.runCommitsAsDrawn(list))
+	commits := self.runCommitsAsDrawn(list)
+	if !self.HasCommitSet() {
+		// A lone run over the pending commits of a paused rebase ends without making a set:
+		// the commands that edit the rebase's list take a range and refuse a set, so moving on
+		// after one of them must not leave a set behind. Space makes one.
+		commits = realCommits(commits)
+	}
+	self.addToSet(commits)
 	list.CancelRangeSelect()
 }
 
@@ -368,7 +376,7 @@ func (self *forkCommitSet) getSelectedItems(list *commitListModel) ([]*models.Co
 	var selected []*models.Commit
 	first, last := -1, -1
 	for i, commit := range list.GetItems() {
-		if inRun[commit] || (!commit.IsTODO() && self.multiSelect.hashes[commit.Hash()]) {
+		if inRun[commit] || (canJoinCommitSet(commit) && self.multiSelect.hashes[commit.Hash()]) {
 			if first < 0 {
 				first = i
 			}
@@ -672,7 +680,8 @@ func commitSetSubtitle(set *forkCommitSet, list *commitListModel, tr *i18n.Trans
 // highlighted lines of the set and the run, the cursor marker and the subtitle. It runs
 // whenever the list is focused, moved or rendered, so it costs time in the size of the
 // loaded list. A highlighted line is a row whose commit's hash is in the set, so every
-// row of a commit that appears twice (in the reflog) is highlighted.
+// row of a commit that appears twice is highlighted: in the reflog, or a pending commit of a
+// paused rebase whose old branch the log still shows.
 func syncCommitSet(ctx forkCommitSetView, tr *i18n.TranslationSet) {
 	set := ctx.forkSet()
 	list := ctx.commitSetList()
@@ -694,7 +703,7 @@ func syncCommitSet(ctx forkCommitSetView, tr *i18n.TranslationSet) {
 		inRun[commit] = true
 	}
 	for i, commit := range commits {
-		if inRun[commit] || (!commit.IsTODO() && set.multiSelect.hashes[commit.Hash()]) {
+		if inRun[commit] || (canJoinCommitSet(commit) && set.multiSelect.hashes[commit.Hash()]) {
 			lines[convert(i)] = true
 		}
 	}
@@ -753,8 +762,19 @@ func sameCommitList(a, b []*models.Commit) bool {
 	return len(a) == 0 || &a[0] == &b[0]
 }
 
-// realCommits returns the commits that are not rebase todo items. Their hashes may not
-// name a commit of the list, so they never join the set.
+// canJoinCommitSet reports whether a row names a commit that the set can hold: a commit of the
+// log, or one that a paused rebase has still to replay, which g c combines. The other rows of an
+// operation do not: update-ref and exec name no commit, and the commit that the operation
+// stopped on, or a cherry-pick's or revert's queue, is not for the set's commands.
+func canJoinCommitSet(commit *models.Commit) bool {
+	return !commit.IsTODO() || (commit.Status == models.StatusRebasing && commit.Hash() != "")
+}
+
+func selectableCommits(commits []*models.Commit) []*models.Commit {
+	return lo.Filter(commits, func(commit *models.Commit, _ int) bool { return canJoinCommitSet(commit) })
+}
+
+// realCommits returns the commits that are not rows of an operation in progress.
 func realCommits(commits []*models.Commit) []*models.Commit {
 	return lo.Filter(commits, func(commit *models.Commit, _ int) bool { return !commit.IsTODO() })
 }

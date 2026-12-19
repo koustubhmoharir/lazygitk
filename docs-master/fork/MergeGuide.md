@@ -550,6 +550,18 @@ re-apply it if upstream changes that code.
   - `helpers/fixup_helper.go`: `FindBaseCommit` only finds, among
     `UnmergedHeadCommits` (`git_commands/fork_fixup_find.go`), and
     `controllers/fork_fixup_find.go` shows the commit. It stages nothing.
+- `g c` in a paused rebase: `controllers/fork_combine_todos.go` (entered from
+  `beginCombineSelected`), `git_commands/fork_combine_todos.go` and
+  `utils/fork_combine_todos.go`. The message is kept in a commit made with
+  `git commit-tree`, which replaces the oldest todo's commit, so no `exec` line is
+  needed. The edit passes `rebase.missingCommitsCheck=ignore`, because the
+  replaced hash looks like a dropped commit.
+- `git_commands/rebase.go` `MoveTodos` (replacement): moves blocks, a commit with
+  the `fixup` and `squash` todos after it, through `utils.MoveTodoBlocksInFile`,
+  and its offset counts blocks. In `local_commits_controller.go`, `move`,
+  `canMoveUp`, `canMoveDown`, `drop` and the drag use the same blocks
+  (`fork_todo_blocks.go`), and `move` finds the moved rows by identity after the
+  refresh.
 - Focus stays where an action starts. Upstream pushes another pane's context
   after a success; the fork removes that push in `remotes_controller.go`
   (`fetchAndCheckoutReviewed`) and in `custom_patch_options_menu_action.go` (both

@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -142,6 +143,10 @@ func (self *LocalCommitsController) handleCommitDragPress(opts gocui.ViewMouseBi
 	startIndex, endIndex := context.GetSelectionRange()
 	selectedIndex, rangeStartIndex, rangeSelectMode := context.GetSelectionRangeAndMode()
 	selectedCommits, _, _ := context.GetSelectedItems()
+	// Fork: a drag moves whole blocks (a commit with its fixups), so the dragged range grows to
+	// the blocks that it touches; see fork_todo_blocks.go.
+	startIndex, endIndex = forkExpandToTodoBlocks(forkTodoBlocksInView(context.GetItems()), startIndex, endIndex)
+	selectedCommits = context.GetItems()[startIndex : endIndex+1]
 	// Only a single press on the current selection (of commits that may be
 	// moved) starts a drag; everything else falls through to the generic
 	// list click handling, i.e. selecting the pressed line, double-click
@@ -208,7 +213,7 @@ func (self *LocalCommitsController) handleCommitDrag(opts gocui.ViewMouseBinding
 }
 
 func (self *LocalCommitsController) updateCommitDragInsertion(viewIndex int) bool {
-	insertionIndex := self.commitDragInsertionIndex(viewIndex)
+	insertionIndex := self.snapCommitDragInsertion(self.commitDragInsertionIndex(viewIndex))
 	if insertionIndex >= self.commitDrag.startIndex && insertionIndex <= self.commitDrag.endIndex+1 {
 		insertionIndex = -1
 	}
@@ -223,6 +228,36 @@ func (self *LocalCommitsController) updateCommitDragInsertion(viewIndex int) boo
 		self.context().SetDropInsertionIndex(insertionIndex)
 	}
 	return true
+}
+
+// snapCommitDragInsertion moves an insertion point that lies inside a block to the block's edge,
+// the one in the direction of the drag. A block is never split by a drop. Fork: see fork_todo_blocks.go.
+func (self *LocalCommitsController) snapCommitDragInsertion(insertionIndex int) int {
+	for _, block := range forkTodoBlocksInView(self.c.Model().Commits) {
+		if insertionIndex > block.Start && insertionIndex <= block.End {
+			if insertionIndex > self.commitDrag.endIndex {
+				return block.End + 1
+			}
+			return block.Start
+		}
+	}
+	return insertionIndex
+}
+
+// commitDragBlockSteps returns how many blocks the drop moves the dragged blocks past: positive
+// for down, negative for up, the offset that move takes. Fork: a move counts blocks, see move.
+func (self *LocalCommitsController) commitDragBlockSteps(state *commitDragState) int {
+	steps := 0
+	for _, block := range forkTodoBlocksInView(self.c.Model().Commits) {
+		if state.insertionIndex > state.endIndex {
+			if block.Start > state.endIndex && block.End < state.insertionIndex {
+				steps++
+			}
+		} else if block.Start >= state.insertionIndex && block.End < state.startIndex {
+			steps--
+		}
+	}
+	return steps
 }
 
 // gocui moves the view cursor to the pointer position before invoking our
@@ -280,10 +315,8 @@ func (self *LocalCommitsController) handleCommitDragRelease(gocui.ViewMouseBindi
 		return nil
 	}
 
-	offset := state.insertionIndex - state.startIndex
-	if state.insertionIndex > state.endIndex {
-		offset = state.insertionIndex - state.endIndex - 1
-	}
+	// Fork: a drop moves past whole blocks, so the offset counts blocks; see commitDragBlockSteps.
+	offset := self.commitDragBlockSteps(state)
 	selectedCommits, startIndex, endIndex, found := findCommitDragBlock(
 		self.context().GetItems(), state.commitIdentities,
 	)
@@ -827,6 +860,8 @@ func (self *LocalCommitsController) rewordEditor(commit *models.Commit) error {
 
 func (self *LocalCommitsController) drop(selectedCommits []*models.Commit, startIdx int, endIdx int) error {
 	if self.isRebasing() {
+		// Fork: Delete on a block's head drops the block; a fixup row on its own drops only itself.
+		selectedCommits = self.withTodoFixupsOfHeads(selectedCommits, startIdx, endIdx)
 		groupedTodos := lo.GroupBy(selectedCommits, func(c *models.Commit) bool {
 			return c.Action == todo.UpdateRef
 		})
@@ -890,6 +925,24 @@ func (self *LocalCommitsController) drop(selectedCommits []*models.Commit, start
 	})
 
 	return nil
+}
+
+// withTodoFixupsOfHeads adds the fixups of every block whose head is in the range [start, end].
+// Fork: see fork_todo_blocks.go.
+func (self *LocalCommitsController) withTodoFixupsOfHeads(commits []*models.Commit, start int, end int) []*models.Commit {
+	all := self.c.Model().Commits
+	result := slices.Clone(commits)
+	for _, block := range forkTodoBlocksInView(all) {
+		if block.Kind != utils.TodoRowMovable || block.End < start || block.End > end || !forkCommitIsBlockHead(all[block.End]) {
+			continue
+		}
+		for i := block.Start; i < block.End; i++ {
+			if i < start || i > end {
+				result = append(result, all[i])
+			}
+		}
+	}
+	return result
 }
 
 // dropTargets drops the captured targets with one rebase. Fork: the rebase is the write, so the
@@ -1027,6 +1080,16 @@ func (self *LocalCommitsController) move(
 	selectedCommits []*models.Commit, startIdx int, endIdx int, offset int, onComplete func() error,
 ) error {
 	if self.isRebasing() {
+		// Fork: a move carries whole blocks, so it can go further than one row. The moved rows are
+		// found again by identity after the refresh, instead of by an offset.
+		all := self.c.Model().Commits
+		blockStart, blockEnd := forkExpandToTodoBlocks(forkTodoBlocksInView(all), startIdx, endIdx)
+		identities := lo.Map(all[blockStart:blockEnd+1], func(commit *models.Commit, _ int) commitDragIdentity {
+			return commitDragIdentityForCommit(commit)
+		})
+		selectedIdx, rangeStartIdx, rangeSelectMode := self.context().GetSelectionRangeAndMode()
+		cursorOffset, rangeOffset := selectedIdx-blockStart, rangeStartIdx-blockStart
+
 		if err := self.c.Git().Rebase.MoveTodos(selectedCommits, offset); err != nil {
 			return err
 		}
@@ -1038,7 +1101,11 @@ func (self *LocalCommitsController) move(
 			Scope:              []types.RefreshableView{types.REBASE_COMMITS},
 			SkipMainViewUpdate: true,
 			Then: func() error {
-				self.context().MoveSelection(offset)
+				if _, start, _, found := findCommitDragBlock(self.context().GetItems(), identities); found {
+					self.context().SetSelectionRangeAndMode(start+cursorOffset, start+rangeOffset, rangeSelectMode)
+				} else {
+					self.context().MoveSelection(offset)
+				}
 				self.context().FocusLine(true)
 				if onComplete != nil {
 					return onComplete()
@@ -1530,9 +1597,10 @@ func (self *LocalCommitsController) canMoveDown(selectedCommits []*models.Commit
 	}
 
 	if self.isRebasing() {
-		commits := self.c.Model().Commits
-
-		if !commits[endIdx+1].IsTODO() || commits[endIdx+1].Status == models.StatusConflicted {
+		// Fork: the selection moves as whole blocks, so the block below it must be able to move.
+		blocks := forkTodoBlocksInView(self.c.Model().Commits)
+		_, end := forkExpandToTodoBlocks(blocks, startIdx, endIdx)
+		if below, ok := forkTodoBlockAt(blocks, end+1); !ok || below.Kind != utils.TodoRowMovable {
 			return &types.DisabledReason{Text: self.c.Tr.CannotMoveAnyFurther}
 		}
 	}
@@ -1546,9 +1614,10 @@ func (self *LocalCommitsController) canMoveUp(selectedCommits []*models.Commit, 
 	}
 
 	if self.isRebasing() {
-		commits := self.c.Model().Commits
-
-		if !commits[startIdx-1].IsTODO() || commits[startIdx-1].Status == models.StatusConflicted {
+		// Fork: the selection moves as whole blocks, so the block above it must be able to move.
+		blocks := forkTodoBlocksInView(self.c.Model().Commits)
+		start, _ := forkExpandToTodoBlocks(blocks, startIdx, endIdx)
+		if above, ok := forkTodoBlockAt(blocks, start-1); !ok || above.Kind != utils.TodoRowMovable {
 			return &types.DisabledReason{Text: self.c.Tr.CannotMoveAnyFurther}
 		}
 	}

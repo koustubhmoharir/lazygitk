@@ -30,9 +30,8 @@ other branch's newest commit amended HEAD (both reproduced on 2026-12-19).
 
 ## Remaining tasks
 
-1. `g c` in a paused rebase.
-2. The filter changes.
-3. Run the full integration suite once, at the end.
+1. The filter changes.
+2. Run the full integration suite once, at the end.
 
 ## Open follow-ups
 

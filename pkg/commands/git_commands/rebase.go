@@ -306,9 +306,16 @@ func (self *RebaseCommands) runInteractiveRebase(opts PrepareInteractiveRebaseCo
 
 // GitRebaseEditTodo runs "git rebase --edit-todo", saving the given todosFileContent to the file
 func (self *RebaseCommands) GitRebaseEditTodo(todosFileContent []byte) error {
+	return self.gitRebaseEditTodo(todosFileContent, "")
+}
+
+// gitRebaseEditTodo is GitRebaseEditTodo with one "-c" setting for git, if configArg is not
+// empty. Fork: the combine passes rebase.missingCommitsCheck=ignore; see fork_combine_todos.go.
+func (self *RebaseCommands) gitRebaseEditTodo(todosFileContent []byte, configArg string) error {
 	ex := oscommands.GetLazygitPath()
 
 	cmdArgs := NewGitCmd("rebase").
+		ConfigIf(configArg != "", configArg).
 		Arg("--edit-todo").
 		ToArgv()
 
@@ -440,7 +447,9 @@ func (self *RebaseCommands) MoveTodos(commits []*models.Commit, offset int) erro
 		return todoFromCommit(commit)
 	})
 
-	return utils.MoveTodos(fileName, todosToMove, true, offset, self.config.GetCoreCommentChar())
+	// Fork: a move carries each commit's fixups with it, so the offset counts blocks, not rows.
+	// See fork_combine_todos.go, which replaces upstream's row-by-row move here.
+	return utils.MoveTodoBlocksInFile(fileName, todosToMove, offset, self.config.GetCoreCommentChar())
 }
 
 // SquashAllAboveFixupCommits squashes all fixup! commits above the given one

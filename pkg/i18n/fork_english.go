@@ -101,6 +101,15 @@ type ForkTranslationSet struct {
 	CombineKeeperTitle                   string
 	CombineDescriptionTitle              string
 	CombineErrorTitle                    string
+	CombineTodosReviewPrompt             string
+	CombineTodosBranches                 string
+	CombineTodosNotPending               string
+	CombineTodosStopped                  string
+	CombineTodosActionRefused            string
+	CombineTodosMergeRefused             string
+	CombineTodosBetweenRefused           string
+	CombineTodosNotCommit                string
+	CombineTodosFixedRefused             string
 	CherryPickMainlineTitle              string
 	CherryPickMainlinePrompt             string
 	CherryPickMainlineChoice             string
@@ -660,6 +669,15 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CombineKeeperTitle:                    "Combined commit summary",
 		CombineDescriptionTitle:               "Combined commit message (all selected messages, ancestor first)",
 		CombineErrorTitle:                     "Error",
+		CombineTodosReviewPrompt:              promptmark.Label("The combined commit takes the place of:") + " %s\n" + promptmark.Label("Selected commits, oldest first:") + "\n%s\n\nThis only changes the rebase's plan. The commits are combined when you continue the rebase, and any conflicts are resolved then.",
+		CombineTodosBranches:                  promptmark.Warn("These branches will contain the combined changes:") + " %s",
+		CombineTodosNotPending:                "Already replayed, so it can't be combined now. Combine after the rebase is finished: %s",
+		CombineTodosStopped:                   "The rebase is stopped on this commit's conflicts. Resolve them first.",
+		CombineTodosActionRefused:             "Commit %s is set to %s, which can't be combined. Set it back with %s first.",
+		CombineTodosMergeRefused:              "A merge commit can't be combined: %s",
+		CombineTodosBetweenRefused:            "A %s line lies between the selected commits. Select commits with no such line between them.",
+		CombineTodosNotCommit:                 "Only commits can be combined, not update-ref or exec lines.",
+		CombineTodosFixedRefused:              "Commit %s can't be combined: it is a fixup with no commit to go into.",
 		CherryPickMainlineTitle:               "Choose the merge parent to compare against",
 		CherryPickMainlinePrompt:              "The selected commits include merges. Choose the parent number used as the baseline for each merge. Pick merges separately if they require different parent numbers.",
 		CherryPickMainlineChoice:              "Use parent " + promptmark.Count("%d") + " of each selected merge",

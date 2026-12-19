@@ -738,6 +738,22 @@ author, date and message, and its changes to the file. It follows the cursor.
   edit: `<` and `>` or a mouse drag move them, Delete leaves them out, `e`
   pauses after them, and `g r p` sets them back to a plain replay. Nothing is replayed until `c c`. `g o` aborts and
   puts the branch back.
+- `g c` in a paused rebase combines commits that are still to be replayed,
+  selected with Space or Shift. It asks and opens the message box as outside a
+  rebase, but changes only the plan: the combined commit, with your message, takes
+  the place of the oldest selected one, and the others follow it as `fixup` rows.
+  Git combines them when the rebase gets there, and conflicts are resolved then.
+  - The rows of a combined commit stay together: a move of one moves all, and
+    nothing lands between them. Delete on its own row leaves out the whole
+    combined commit, and Delete on a `fixup` row only that commit's changes.
+    `g r p` on a `fixup` row makes it a separate commit again.
+  - It refuses, with the reason: a commit that is already replayed, a merge, a
+    commit set to edit or drop (`g r p` sets it back), a line of another kind such
+    as `exec` in between, and any combination when commits are signed.
+  - A stacked branch that ends at the oldest selected commit will contain the
+    combined changes; the question names it.
+- Space selects commits that are still to be replayed, too. A Shift range over
+  them ends without joining the selection, unless something is selected already.
 - Outside a paused rebase, `e`, `<` and `>` change nothing and say to press `g i`
   first, and a mouse drag selects a range.
 - If a rebase could overwrite ignored files, a separate menu lists them before

@@ -22,6 +22,14 @@ func (self *BasicCommitsController) combineSelectedBinding() *types.Binding {
 		Handler:   self.beginCombineSelected,
 		OpensMenu: true,
 		GetDisabledReason: func() *types.DisabledReason {
+			// Fork: in a paused rebase one commit may be selected, when it is a block's
+			// head or fixup; beginCombineTodos decides; see fork_combine_todos.go.
+			if self.c.Model().WorkingTreeStateAtLastCommitRefresh.Rebasing {
+				if len(forkSelectionHashes(self.context)) == 0 {
+					return &types.DisabledReason{Text: self.c.Tr.CombineSelectCommits, Inapplicable: true}
+				}
+				return nil
+			}
 			if _, ok := forkCombineSelection(self.context); !ok {
 				return &types.DisabledReason{Text: self.c.Tr.CombineSelectCommits, Inapplicable: true}
 			}
@@ -44,6 +52,10 @@ func forkCombineSelection(context ContainsCommits) ([]string, bool) {
 }
 
 func (self *BasicCommitsController) beginCombineSelected() error {
+	// Fork: in a paused rebase the combine edits the todo list; see fork_combine_todos.go.
+	if self.c.Model().WorkingTreeStateAtLastCommitRefresh.Rebasing {
+		return beginCombineTodos(self.c, forkSelectionHashes(self.context))
+	}
 	oids, ok := forkCombineSelection(self.context)
 	if !ok {
 		return errors.New(self.c.Tr.CombineSelectCommits)
