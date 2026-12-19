@@ -1,13 +1,27 @@
-# Current work: none
+# Current work: built-in diff review and editing
 
-Finished on 2026-12-19: the commands read facts from Git instead of the view, an
-action leaves the focus where it started, `g i` is the only start of an
-interactive rebase in Commits, `g c` works in a paused rebase, a log filter does
-not block commands, and `s p`, squash and fixup are removed. The diff editor and the
-blame view were finished just before. See the user guide and the design principles.
+Agreed 2026-12-20. Test each increment with focused unit tests and verify the
+combined interaction in named headless scenarios. Keep Git and delta behaviour
+outside the built-in viewer intact except for the shared block shortcut.
 
-Down and Up between a prompt and its suggestions were finished on 2026-12-16;
-see the user guide (Moving around).
+- Layout. Main Half keeps the side list and hides the command log. Full hides
+  both. Skip redundant Half. Edit temporarily uses Full and restores on exit.
+- Header. Keep the path and active comparison visible. Use eight hash digits,
+  Empty for unborn HEAD, Stgd, Work and vs. Keep tabs clickable and mark dirty sides.
+- Geometry. Automatic split at 100 columns with wrapping, 140 otherwise.
+  Use two-column tab stops for exclusively tab-indented comparisons, four for
+  mixed, respecting non-default settings. Preserve positions on reflow.
+- Review. Start on the right in Row. Space toggles Row and read-only Text.
+  Show a strong gutter cursor and selected real numbers, block text cursor and
+  bar edit caret. Keep side, position and review mode. Refuse editing from
+  read-only sides. Allow inspection and copying on either side.
+- Controls. Show contextual hints. b toggles change blocks, Shift or drag
+  selects ranges, Escape clears first. Retire diff t h s and t h r. Use h/l
+  and arrows to scroll columns or move by character, backslash for layout,
+  tilde for whole file, Ctrl+Z/Y for working edits. Guard Text from row actions.
+- Edit. Alt+[ and Alt+] navigate, Alt+B selects the block, Alt+X takes rows
+  or blocks as a single undoable unsaved edit, including gaps. Refuse partial
+  text takes. Keep Ctrl+X for cut. Verify mouse, undo, save and leave behaviour.
 
 ## Open follow-ups
 
