@@ -32,6 +32,8 @@ var BuiltinDiffLayoutByWidth = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// Half hides the command log but keeps the list and the same width.
 		t.Views().Main().Press(config.Keybinding{"+"}).Content(DoesNotContain("│"))
+		t.Views().Files().HasScreenArea()
+		t.Views().Extras().IsInvisible()
 		// Full also hides the list.
 		t.Views().Main().Press(config.Keybinding{"+"})
 		t.Views().Main().
