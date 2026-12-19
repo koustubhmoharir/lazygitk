@@ -5,9 +5,10 @@ import "github.com/gdamore/tcell/v3"
 // ReviewLine describes decorations on one visible screen line. Coordinates
 // exclude the optional custom-patch gutter. End columns are exclusive.
 type ReviewLine struct {
-	Numbers   [2]ColumnRange
-	Selection ColumnRange
-	Marker    int
+	Numbers           [2]ColumnRange
+	Selection         ColumnRange
+	Marker            int
+	current, selected bool
 }
 type ColumnRange struct{ Start, End int }
 

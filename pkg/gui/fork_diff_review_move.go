@@ -207,6 +207,10 @@ func (r *diffReview) click(x, y int, extend, double bool) bool {
 		return false
 	}
 	x -= r.gutter
+	// Mouse positions include the origin. walk returns viewport columns.
+	if !r.Split && !r.wrap {
+		x -= r.view.OriginX()
+	}
 	side := r.Side
 	if r.Split {
 		var ok bool
@@ -224,6 +228,9 @@ func (r *diffReview) click(x, y int, extend, double bool) bool {
 	}
 	r.Side = side
 	start, _ := r.textBounds(side)
+	if !r.Split && !r.wrap {
+		start -= r.view.OriginX()
+	}
 	gutter := x >= 0 && x < start && (r.Split || row.segment == 0)
 	if !extend && gutter && row.Kind == filediff.RowChange {
 		r.clear()

@@ -1010,8 +1010,7 @@ func (v *View) setCharacter(x, y, contentLine int, ch string, width int, fgColor
 		bgColor = v.BgColor
 		ch = v.Mask
 	} else if v.Highlight && v.ReviewLine != nil {
-		start, end := v.SelectedLineRange()
-		ch, fgColor, bgColor = v.reviewLine.paint(x-v.inclusionGutterWidth(), ch, fgColor, bgColor, y == v.cy && isWindowFocused, y+v.oy >= start && y+v.oy <= end)
+		ch, fgColor, bgColor = v.reviewLine.paint(x-v.inclusionGutterWidth(), ch, fgColor, bgColor, v.reviewLine.current && isWindowFocused, v.reviewLine.selected)
 	} else if v.Highlight && v.selectedLines != nil {
 		// Fork: an explicit set of lines replaces the cursor and range highlight.
 		fgColor, bgColor = v.highlightSelectedLine(x, y, contentLine, width, fgColor, bgColor, isWindowFocused)
@@ -1929,6 +1928,11 @@ func (v *View) draw(isWindowFocused bool) {
 
 		if v.Highlight && v.ReviewLine != nil {
 			v.reviewLine = v.ReviewLine(vline.linesY, vline.linesX)
+			// Fork: wrapped inline continuations share their first line's numbers.
+			first, last := v.SelectedLineRange()
+			cursor := v.cy + v.oy
+			v.reviewLine.current = cursor >= 0 && cursor < len(v.viewLines) && v.viewLines[cursor].linesY == vline.linesY
+			v.reviewLine.selected = first >= 0 && last < len(v.viewLines) && vline.linesY >= v.viewLines[first].linesY && vline.linesY <= v.viewLines[last].linesY
 		}
 		// Decide the colors used for cells past the end of vline.line:
 		// the source line's trailingFillAttributes (set by '\x1b[K') if
