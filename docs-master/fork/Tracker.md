@@ -1,4 +1,12 @@
-# Current work: none
+# Current work: blame review
+
+Keep the full blame listing available in every screen mode. Show the selected
+subject and applicable actions, with a message popup on Shift+Enter. Use the
+diff editor’s read-only character cursor and selection throughout blame.
+
+- Remove the details split, add the popup and contextual hints.
+- Share text navigation, pin attribution, and preserve position through history.
+- Verify keyboard, mouse, resize and history behaviour and update the guides.
 
 ## Open follow-ups
 
