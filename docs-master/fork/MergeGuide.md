@@ -534,6 +534,26 @@ re-apply it if upstream changes that code.
   `DiscardOldFileChanges` asks `IsFirstCommit`; in `patch.go`,
   `PullPatchIntoNewCommitBefore` resolves the parent itself. Give a new upstream
   caller of these functions a captured target, never a row index.
+- Other facts that upstream reads from the rows (replacements). Check new upstream
+  code that scans `Model().Commits` or a status the same way:
+  - `git_commands/commit_loader.go` `GetCommits`: when the list can hold other
+    branches, `fork_commit_status.go` computes merged and unpushed over every ref.
+    Upstream marks other branches' commits as merged.
+  - `basic_commits_controller.go` `selectCommitsOfCurrentBranch`:
+    `fork_select_branch_commits.go`, with `CurrentBranchCommits` and
+    `CommitsOfBranchFrom`.
+  - `files_controller.go` `isResolvingConflicts` (`fork_files_conflicts.go`) and
+    `merge_and_rebase_helper.go` `hasExecTodos`: `helpers/fork_operation_todos.go`
+    reads the operation's todo list from Git.
+  - `undo_controller.go` `parseReflogForActions` takes the reflog that
+    `fork_undo_reflog.go` loads when the key is pressed.
+  - `context/local_commits_context.go` `pullRequestBranchAt` is replaced by
+    `pullRequestLinks`, which follows parent links, not row order.
+  - `helpers/branch_stack.go`: the stack comes from `InspectBranchStack`
+    (`fork_branch_stack.go`). No default key reaches its callers.
+  - `helpers/fixup_helper.go`: `FindBaseCommit` only finds, among
+    `UnmergedHeadCommits` (`git_commands/fork_fixup_find.go`), and
+    `controllers/fork_fixup_find.go` shows the commit. It stages nothing.
 - Focus stays where an action starts. Upstream pushes another pane's context
   after a success; the fork removes that push in `remotes_controller.go`
   (`fetchAndCheckoutReviewed`) and in `custom_patch_options_menu_action.go` (both
@@ -1059,7 +1079,7 @@ drafts, instead of earlier commits' messages. The behaviour is in the
   commits and selection when the message was submitted, so a commit that moved
   while the box was open was rewritten. Both submit paths verify the captured
   repository, HEAD's ref and ID, and (for HEAD) HEAD against the target, before
-  any write, and refuse with `RewordTargetChanged` or `RewordRepositoryChanged`.
+  any write, and refuse with `HistoryTargetChanged` or `HistoryRepositoryChanged`.
   The rebase path's failure goes to `rewordFailure`
   (`controllers/fork_reword_failure.go`), which explains the stopped rebase. It
   refreshes the repository state first, as the success path does, so the stopped

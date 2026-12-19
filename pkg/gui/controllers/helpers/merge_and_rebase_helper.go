@@ -157,7 +157,7 @@ func (self *MergeAndRebaseHelper) genericMergeCommandImpl(command string, showWa
 		// but we'll also use a subprocess if we have exec todos; those are likely to be lengthy build
 		// tasks whose output the user will want to see in the terminal
 		(effectiveStatus == models.WORKING_TREE_STATE_REBASING && command != REBASE_OPTION_ABORT &&
-			(self.c.Git().Config.NeedsGpgSubprocessForCommit() || self.hasExecTodos(calledFromWorker)))
+			(self.c.Git().Config.NeedsGpgSubprocessForCommit() || self.hasExecTodos()))
 
 	if needsSubprocess {
 		// TODO: see if we should be calling more of the code from self.Git.Rebase.GenericMergeOrRebaseAction
@@ -202,30 +202,20 @@ func commitSelectionAfterMerge(createdNewCommit bool) types.CommitSelectionBehav
 	return types.KeepCommitSelectionByHash
 }
 
-func (self *MergeAndRebaseHelper) hasExecTodos(calledFromWorker bool) bool {
-	check := func() bool {
-		for _, commit := range self.c.Model().Commits {
-			if !commit.IsTODO() {
-				break
-			}
-			if commit.Action == todo.Exec {
-				return true
-			}
-		}
+// Fork: hasExecTodos reads the operation's todo rows from Git (see OperationTodoRows), so it
+// runs on any goroutine and does not bounce to the UI thread to read the model.
+func (self *MergeAndRebaseHelper) hasExecTodos() bool {
+	rows, err := self.OperationTodoRows()
+	if err != nil {
+		self.c.Log.Errorf("reading the todo list of the operation in progress: %v", err)
 		return false
 	}
-
-	// This reads the model, which is only safe on the UI thread, so bounce there
-	// when we're being called from a worker.
-	if !calledFromWorker {
-		return check()
+	for _, commit := range rows {
+		if commit.Action == todo.Exec {
+			return true
+		}
 	}
-
-	result := false
-	_ = self.c.GocuiGui().OnUIThreadAndWait(func() {
-		result = check()
-	})
-	return result
+	return false
 }
 
 var conflictStrings = []string{

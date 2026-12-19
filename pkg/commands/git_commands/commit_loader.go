@@ -95,7 +95,7 @@ func (self *CommitLoader) GetCommits(opts GetCommitsOptions) ([]*models.Commit, 
 
 	wg := sync.WaitGroup{}
 
-	wg.Add(2)
+	wg.Add(3)
 
 	var logErr error
 	go utils.Safe(func() {
@@ -124,7 +124,8 @@ func (self *CommitLoader) GetCommits(opts GetCommitsOptions) ([]*models.Commit, 
 		defer wg.Done()
 
 		if len(mainBranches) > 0 {
-			unmergedCommitHashes = self.getReachableHashes(opts.RefName, mainBranches)
+			// Fork: over every ref when the list can hold other branches' commits (see fork_commit_status.go).
+			unmergedCommitHashes = self.getReachableHashes(opts.statusRevision(), mainBranches)
 			if opts.RefToShowDivergenceFrom != "" {
 				remoteUnmergedCommitHashes = self.getReachableHashes(opts.RefToShowDivergenceFrom, mainBranches)
 			}
@@ -137,7 +138,25 @@ func (self *CommitLoader) GetCommits(opts GetCommitsOptions) ([]*models.Commit, 
 			append([]string{opts.RefForPushedStatus.RefName() + "@{u}"}, mainBranches...))
 	}
 
+	// Fork: the commits of other branches are unpushed when no remote-tracking ref reaches them.
+	// They join the set that the listed branch's rule gives (see fork_commit_status.go).
+	var unpushedElsewhereHashes *set.Set[string]
+	go utils.Safe(func() {
+		defer wg.Done()
+
+		if opts.RefForPushedStatus != nil && opts.statusListsAllRefs() {
+			unpushedElsewhereHashes = self.getUnpushedOutsideRemotesHashes(opts.RefForPushedStatus.FullRefName())
+		}
+	})
+
 	wg.Wait()
+
+	if unpushedElsewhereHashes != nil {
+		if unpushedCommitHashes == nil {
+			unpushedCommitHashes = set.New[string]()
+		}
+		unpushedCommitHashes.Add(unpushedElsewhereHashes.ToSlice()...)
+	}
 
 	if logErr != nil {
 		return nil, logErr

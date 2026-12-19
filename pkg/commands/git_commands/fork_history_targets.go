@@ -209,7 +209,14 @@ func (self *RebaseCommands) CurrentBranchCommits(mainBranches *MainBranches) ([]
 	if head == "" {
 		return nil, "", errors.New("cannot rebase with an unborn HEAD")
 	}
-	args := NewGitCmd("rev-list").Arg("--first-parent", "--parents", strings.ToLower(head))
+	return self.CommitsOfBranchFrom(strings.ToLower(head), mainBranches)
+}
+
+// CommitsOfBranchFrom is CurrentBranchCommits for any revision that names a branch's tip, such
+// as a full ref name (refs/heads/..., refs/remotes/...) or a commit. It returns the same
+// commits and base, read from Git.
+func (self *RebaseCommands) CommitsOfBranchFrom(revision string, mainBranches *MainBranches) ([]string, string, error) {
+	args := NewGitCmd("rev-list").Arg("--first-parent", "--parents", revision)
 	if mainBranches != nil {
 		for _, main := range mainBranches.Get() {
 			args.Arg("^" + main)
@@ -218,7 +225,7 @@ func (self *RebaseCommands) CurrentBranchCommits(mainBranches *MainBranches) ([]
 	args.Arg("--")
 	output, diagnostic, err := self.cmd.New(args.ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
 	if err != nil {
-		return nil, "", fmt.Errorf("list the commits of the checked-out branch: %w: %s", err, strings.TrimSpace(diagnostic))
+		return nil, "", fmt.Errorf("list the commits of the branch: %w: %s", err, strings.TrimSpace(diagnostic))
 	}
 	var rows [][]string
 	for _, line := range strings.Split(output, "\n") {

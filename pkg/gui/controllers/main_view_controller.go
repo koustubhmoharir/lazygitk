@@ -295,7 +295,7 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Keys:            opts.GetKeys(opts.Config.Files.FindBaseCommitForFixup),
 			CommandID:       "commit.find-fixup-target",
 			Verb:            "find-fixup-target",
-			Handler:         self.workingTreeAction(self.c.Helpers().FixupHelper.HandleFindBaseCommitForFixupPress),
+			Handler:         self.workingTreeAction(func() error { return findBaseCommitForFixup(self.c) }),
 			Description:     self.c.Tr.FindBaseCommitForFixup,
 			DescriptionFunc: self.workingTreeActionDescription(self.c.Tr.FindBaseCommitForFixup),
 			Tooltip:         self.c.Tr.FindBaseCommitForFixupTooltip,

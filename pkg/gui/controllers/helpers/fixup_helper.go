@@ -8,7 +8,6 @@ import (
 
 	"github.com/jesseduffield/generics/set"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
-	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 	"golang.org/x/sync/errgroup"
@@ -42,15 +41,22 @@ type hunk struct {
 	numLines     int
 }
 
-func (self *FixupHelper) HandleFindBaseCommitForFixupPress() error {
-	diff, hasStagedChanges, err := self.getDiff()
+// Fork: FindBaseCommit only finds the commit that the changes belong to; the controller shows
+// it in Commits (see controllers/fork_fixup_find.go). It stages nothing. The commits it can
+// name are read from Git, not from the Commits rows; see UnmergedHeadCommits. It returns the
+// commit's hash, and whether the changes only add lines, which the caller warns about.
+func (self *FixupHelper) FindBaseCommit() (string, bool, error) {
+	diff, err := self.getDiff()
 	if err != nil {
-		return err
+		return "", false, err
 	}
 
 	deletedLineHunks, addedLineHunks := parseDiff(diff)
 
-	commits := self.c.Model().Commits
+	commits, err := self.c.Git().Commit.UnmergedHeadCommits(self.c.Model().MainBranches.Get())
+	if err != nil {
+		return "", false, err
+	}
 
 	var hashes []string
 	warnAboutAddedLines := false
@@ -61,95 +67,41 @@ func (self *FixupHelper) HandleFindBaseCommitForFixupPress() error {
 	} else if len(addedLineHunks) > 0 {
 		hashes, err = self.blameAddedLines(commits, addedLineHunks)
 	} else {
-		return errors.New(self.c.Tr.NoChangedFiles)
+		return "", false, errors.New(self.c.Tr.NoChangedFiles)
 	}
 
 	if err != nil {
-		return err
+		return "", false, err
 	}
 
 	if len(hashes) == 0 {
 		// This should never happen
-		return errors.New(self.c.Tr.NoBaseCommitsFound)
+		return "", false, errors.New(self.c.Tr.NoBaseCommitsFound)
 	}
 
-	// If a commit can't be found, and the last known commit is already merged,
-	// we know that the commit we're looking for is also merged. Otherwise we
-	// can't tell.
-	notFoundMeansMerged := len(commits) > 0 && commits[len(commits)-1].Status == models.StatusMerged
-
-	const (
-		MERGED int = iota
-		NOT_MERGED
-		CANNOT_TELL
-	)
-
-	// Group the hashes into buckets by merged status
-	hashGroups := lo.GroupBy(hashes, func(hash string) int {
-		commit, _, ok := self.findCommit(commits, hash)
-		if ok {
-			return lo.Ternary(commit.Status == models.StatusMerged, MERGED, NOT_MERGED)
-		}
-		return lo.Ternary(notFoundMeansMerged, MERGED, CANNOT_TELL)
-	})
-
-	if len(hashGroups[CANNOT_TELL]) > 0 {
-		// If we have any commits that we can't tell if they're merged, just
-		// show the generic "not in current view" error. This can only happen if
-		// a feature branch has more than 300 commits, or there is no main
-		// branch. Both are so unlikely that we don't bother returning a more
-		// detailed error message (e.g. we could say something about the commits
-		// that *are* in the current branch, but it's not worth it).
-		return errors.New(self.c.Tr.BaseCommitIsNotInCurrentView)
+	// Only the blamed commits that HEAD's history holds and no main branch reaches can be the
+	// base commit. The others are merged, or are not in the checked-out branch at all.
+	foundCommits := getCommitsForHashes(commits, hashes)
+	if len(foundCommits) == 0 {
+		return "", false, self.noBaseCommitError(hashes)
 	}
 
-	if len(hashGroups[NOT_MERGED]) == 0 {
-		// If all the commits are merged, show the "already on main branch"
-		// error. It isn't worth doing a detailed report of which commits we
-		// found.
-		return errors.New(self.c.Tr.BaseCommitIsAlreadyOnMainBranch)
-	}
-
-	foundCommits := getCommitsForHashes(commits, hashGroups[NOT_MERGED])
 	// If there are multiple commits that could be the base commit, remove all
 	// those that are fixups for the last one.
 	foundCommits = removeFixupCommits(foundCommits)
 
 	if len(foundCommits) > 1 {
 		// If there are still multiple commits that could be the base commit, list
-		// them in the error message. But only the candidates from the current
-		// branch, not including any that are already merged.
+		// them in the error message.
 		subjects := getHashesAndSubjects(foundCommits)
-		message := lo.Ternary(hasStagedChanges,
-			self.c.Tr.MultipleBaseCommitsFoundStaged,
-			self.c.Tr.MultipleBaseCommitsFoundUnstaged)
-		return fmt.Errorf("%s\n\n%s", message, subjects)
+		return "", false, fmt.Errorf("%s\n\n%s", self.c.Tr.MultipleBaseCommitsFound, subjects)
 	}
 
-	// Now we know that foundCommits has exactly one commit, so find its index
-	_, index, _ := self.findCommit(commits, foundCommits[0].Hash())
-
-	return self.c.ConfirmIf(warnAboutAddedLines, types.ConfirmOpts{
-		Title:  self.c.Tr.FindBaseCommitForFixup,
-		Prompt: self.c.Tr.HunksWithOnlyAddedLinesWarning,
-		HandleConfirm: func() error {
-			if !hasStagedChanges {
-				if err := self.c.Git().WorkingTree.StageAll(true); err != nil {
-					return err
-				}
-				self.c.Refresh(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES}})
-			}
-
-			self.c.Contexts().LocalCommits.SetSelection(index)
-			self.c.Context().Push(self.c.Contexts().LocalCommits, types.OnFocusOpts{})
-			return nil
-		},
-	})
+	return foundCommits[0].Hash(), warnAboutAddedLines, nil
 }
 
 func getCommitsForHashes(commits []*models.Commit, hashes []string) []*models.Commit {
-	// This is called only for the NOT_MERGED commits, and we know that all of them are contained in
-	// the commits slice.
+	// The hashes that are in the commits slice are returned in its order; the others are left out.
 	commitsSet := set.NewFromSlice(hashes)
 	result := make([]*models.Commit, 0, len(hashes))
 	for _, c := range commits {
@@ -193,20 +145,20 @@ func removeFixupCommits(commits []*models.Commit) []*models.Commit {
 	return commits
 }
 
-func (self *FixupHelper) getDiff() (string, bool, error) {
+// getDiff returns the diff of the staged changes, or of the unstaged ones when nothing is
+// staged. It stages nothing.
+func (self *FixupHelper) getDiff() (string, error) {
 	args := []string{"-U0", "--ignore-submodules=all", "HEAD", "--"}
 
 	// Try staged changes first
-	hasStagedChanges := true
 	diff, err := self.c.Git().Diff.DiffIndexCmdObj(append([]string{"--cached"}, args...)...).DontLog().RunWithOutput()
 
 	if err == nil && diff == "" {
-		hasStagedChanges = false
 		// If there are no staged changes, try unstaged changes
 		diff, err = self.c.Git().Diff.DiffIndexCmdObj(args...).DontLog().RunWithOutput()
 	}
 
-	return diff, hasStagedChanges, err
+	return diff, err
 }
 
 // Parse the diff output into hunks, and return two lists of hunks: the first
@@ -368,7 +320,8 @@ func (self *FixupHelper) blameAddedLines(commits []*models.Commit, addedLineHunk
 				} else if ok2 {
 					result.Add(hashes[1])
 				} else {
-					return nil, errors.New(self.c.Tr.NoBaseCommitsFound)
+					// Neither is in the list, so neither is a candidate; the caller says why.
+					result.Add(hashes[0])
 				}
 			}
 		}

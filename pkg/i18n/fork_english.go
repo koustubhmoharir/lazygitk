@@ -548,6 +548,15 @@ type ForkTranslationSet struct {
 	ReplayCommitsMany                  string
 	StartInteractiveRebaseFirst        string
 	StartInteractiveRebaseFirstWithKey string
+
+	// t l s (select commits of the current branch) is disabled in Reflog, which has no branch.
+	SelectBranchCommitsNotInReflog string
+	// Undo and redo read the reflog while the waiting status shows this.
+	ReadingReflog string
+
+	// The commit finder (commit.find-fixup-target) finds the commit and stages nothing.
+	BaseCommitNotInCheckedOutBranch string
+	MultipleBaseCommitsFound        string
 }
 
 // forkIntroPopupMessage is the fork's first-run popup. It only says that this is
@@ -1094,6 +1103,10 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ReplayCommitsMany:                     promptmark.Count("%d") + " commits to replay",
 		StartInteractiveRebaseFirst:           "Start an interactive rebase first",
 		StartInteractiveRebaseFirstWithKey:    "Start an interactive rebase first (%s)",
+		SelectBranchCommitsNotInReflog:        "The reflog has no branch, so it has no branch commits to select",
+		ReadingReflog:                         "Reading the reflog",
+		BaseCommitNotInCheckedOutBranch:       "The base commit for this change is not in the history of the checked-out branch",
+		MultipleBaseCommitsFound:              "Multiple base commits found",
 	}
 	set.MustExitFilterModePrompt = "Command not available while the commit log is filtered. Exit filter mode?"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"
@@ -1104,6 +1117,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.EditCommitTooltip = "During an interactive rebase, mark the selected commit so that the rebase pauses after it when you continue, to allow you to make changes."
 	set.QuickStartInteractiveRebaseTooltip = "Choose where the rebase starts. All commits of the branch starts from the base of the branch, which is the first merge commit or main branch commit below it, and pauses before its first commit. From the selected commit pauses right after it, so that you can change it. When the rebase is paused, use the rebase options menu to continue or abort it."
 	set.CannotQuickStartInteractiveRebase = "Cannot start interactive rebase: the HEAD commit is a merge commit or is present on the main branch, so there is no appropriate base commit to start the rebase from. You can start from the selected commit instead."
+	// Fork: the commit finder finds the commit these changes belong to and shows it; it stages nothing.
+	set.FindBaseCommitForFixup = "Find the commit these changes belong to"
+	set.FindBaseCommitForFixupTooltip = "Find the commit in this branch that these changes belong to, and show it in Commits. It only finds: nothing is staged or changed."
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 }

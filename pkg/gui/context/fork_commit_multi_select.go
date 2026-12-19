@@ -76,6 +76,8 @@ type CommitSetHolder interface {
 	ClearMultiSelection()
 	DropRun()
 	ToggleCommitSelection()
+	// SelectCommitHashes makes hashes the whole set, in place of the set and the run.
+	SelectCommitHashes(hashes []string)
 	IsSelectingRange() bool
 }
 
@@ -201,6 +203,22 @@ func (self *forkCommitSet) NewUnreachableNotices(hashes []string) []string {
 		fresh = append(fresh, hash)
 	}
 	return fresh
+}
+
+// selectCommitHashes makes hashes the whole set. It replaces the set and ends the run in
+// progress without adding it. Hashes need not be shown by the list (see t l s).
+func (self *forkCommitSet) selectCommitHashes(list *commitListModel, hashes []string) {
+	if list != nil {
+		list.CancelRangeSelect()
+	}
+	self.multiSelect.hashes = nil
+	self.multiSelect.notified = nil
+	for _, hash := range hashes {
+		if self.multiSelect.hashes == nil {
+			self.multiSelect.hashes = map[string]bool{}
+		}
+		self.multiSelect.hashes[hash] = true
+	}
 }
 
 // removeFromSet removes a hash from the set and forgets that it was named.
@@ -450,6 +468,10 @@ func (self *LocalCommitsViewModel) CommitSelectionCounts() (int, int) {
 	return self.forkCommitSet.commitSelectionCounts(self.ListViewModel)
 }
 
+func (self *LocalCommitsViewModel) SelectCommitHashes(hashes []string) {
+	self.forkCommitSet.selectCommitHashes(self.ListViewModel, hashes)
+}
+
 func (self *LocalCommitsViewModel) ClearMultiSelection() {
 	self.forkCommitSet.clearMultiSelection(self.ListViewModel)
 }
@@ -514,6 +536,10 @@ func (self *SubCommitsViewModel) CommitSelectionCounts() (int, int) {
 	return self.forkCommitSet.commitSelectionCounts(self.ListViewModel)
 }
 
+func (self *SubCommitsViewModel) SelectCommitHashes(hashes []string) {
+	self.forkCommitSet.selectCommitHashes(self.ListViewModel, hashes)
+}
+
 func (self *SubCommitsViewModel) ClearMultiSelection() {
 	self.forkCommitSet.clearMultiSelection(self.ListViewModel)
 }
@@ -574,6 +600,10 @@ func (self *ReflogCommitsContext) SelectedCommitHashes() []string {
 
 func (self *ReflogCommitsContext) CommitSelectionCounts() (int, int) {
 	return self.forkCommitSet.commitSelectionCounts(self.commitSetList())
+}
+
+func (self *ReflogCommitsContext) SelectCommitHashes(hashes []string) {
+	self.forkCommitSet.selectCommitHashes(self.commitSetList(), hashes)
 }
 
 func (self *ReflogCommitsContext) ClearMultiSelection() {

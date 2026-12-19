@@ -89,10 +89,8 @@ func pullRequestDiff(
 		return types.PullRequestDiff{}
 	}
 
-	heads := pullRequestBranchHeads(branches, pullRequests)
-	branchAt := func(idx int) string {
-		return pullRequestBranchAt(allCommits, idx, heads, listedBranch)
-	}
+	links := newPullRequestLinks(allCommits, branches, pullRequests, listedBranch)
+	branchAt := links.branchAt
 
 	branch := branchAt(startIdx)
 	diff := types.PullRequestDiff{
@@ -115,44 +113,110 @@ func pullRequestDiff(
 	return diff
 }
 
-// pullRequestBranchHeads maps the head commit of each branch that has a pull request to
-// that branch. Where several share a head, the first of them in the list wins. The
-// checked-out branch comes first in the list, so it wins over the others.
-func pullRequestBranchHeads(
-	branches []*models.Branch, pullRequests map[string]*models.GithubPullRequest,
-) map[string]string {
-	heads := map[string]string{}
-	for _, branch := range branches {
-		if _, hasPullRequest := pullRequests[branch.Name]; !hasPullRequest || branch.CommitHash == "" {
-			continue
-		}
-		if _, taken := heads[branch.CommitHash]; !taken {
-			heads[branch.CommitHash] = branch.Name
-		}
-	}
-	return heads
+// pullRequestLinks finds, for the loaded commits, the branch whose pull request holds a
+// commit. It follows the parent links of the loaded commits, which are Git's facts; the row
+// order is not used.
+type pullRequestLinks struct {
+	commits      []*models.Commit
+	byHash       map[string]*models.Commit
+	branches     []*models.Branch
+	pullRequests map[string]*models.GithubPullRequest
+	listedBranch string
 }
 
-// pullRequestBranchAt returns the branch whose pull request holds the commit at the given
-// index: the nearest branch with a pull request whose head is that commit or one listed
-// above it. A stack of branches lists the commits of each branch above those of the
-// branch it is based on, so this is the branch of the stack that the commit is on.
-// Commits that are in a main branch already are skipped, because a branch whose head is
-// one of them has been merged and doesn't belong to the stack. If no branch with a pull
-// request is found, it is the branch the panel lists, whether or not that one has a pull
-// request.
-func pullRequestBranchAt(
-	commits []*models.Commit, idx int, pullRequestBranchHeads map[string]string, listedBranch string,
-) string {
-	for i := idx; i >= 0; i-- {
-		if commits[i].Status == models.StatusMerged {
+func newPullRequestLinks(
+	commits []*models.Commit,
+	branches []*models.Branch,
+	pullRequests map[string]*models.GithubPullRequest,
+	listedBranch string,
+) *pullRequestLinks {
+	byHash := make(map[string]*models.Commit, len(commits))
+	for _, commit := range commits {
+		byHash[commit.Hash()] = commit
+	}
+	return &pullRequestLinks{
+		commits:      commits,
+		byHash:       byHash,
+		branches:     branches,
+		pullRequests: pullRequests,
+		listedBranch: listedBranch,
+	}
+}
+
+// branchAt returns the branch whose pull request holds the commit at idx. A commit that a
+// main branch reaches is in no pull request. Otherwise the candidates are the branches with
+// a pull request whose head is not merged and reaches the commit through parent links: the
+// one with the fewest commits between its head and the commit holds it, and the first in the
+// list wins a tie, so the checked-out branch wins over the others. Without a candidate, the
+// listed branch holds the commit if it reaches it the same way; otherwise nothing does, and
+// the result is "".
+func (self *pullRequestLinks) branchAt(idx int) string {
+	if idx < 0 || idx >= len(self.commits) {
+		return ""
+	}
+	target := self.commits[idx]
+	if target.Status == models.StatusMerged {
+		return ""
+	}
+
+	best, bestDepth := "", -1
+	for _, branch := range self.branches {
+		if _, hasPullRequest := self.pullRequests[branch.Name]; !hasPullRequest || branch.CommitHash == "" {
 			continue
 		}
-		if branch, ok := pullRequestBranchHeads[commits[i].Hash()]; ok {
-			return branch
+		if head, loaded := self.byHash[branch.CommitHash]; !loaded || head.Status == models.StatusMerged {
+			continue
+		}
+		depth, reached := commitsBetween(self.byHash, branch.CommitHash, target.Hash())
+		if reached && (bestDepth < 0 || depth < bestDepth) {
+			best, bestDepth = branch.Name, depth
 		}
 	}
-	return listedBranch
+	if best != "" {
+		return best
+	}
+
+	if self.listedBranch == "" {
+		return ""
+	}
+	for _, branch := range self.branches {
+		if branch.Name == self.listedBranch {
+			if _, reached := commitsBetween(self.byHash, branch.CommitHash, target.Hash()); reached {
+				return self.listedBranch
+			}
+			break
+		}
+	}
+	return ""
+}
+
+// commitsBetween returns the number of parent links from head down to target, following
+// only the loaded commits, and whether target is reached.
+func commitsBetween(commits map[string]*models.Commit, head string, target string) (int, bool) {
+	type visit struct {
+		hash  string
+		depth int
+	}
+	seen := map[string]bool{head: true}
+	queue := []visit{{hash: head}}
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		if current.hash == target {
+			return current.depth, true
+		}
+		commit, loaded := commits[current.hash]
+		if !loaded {
+			continue
+		}
+		for _, parent := range commit.Parents() {
+			if !seen[parent] {
+				seen[parent] = true
+				queue = append(queue, visit{hash: parent, depth: current.depth + 1})
+			}
+		}
+	}
+	return 0, false
 }
 
 func NewLocalCommitsContext(c *ContextCommon) *LocalCommitsContext {

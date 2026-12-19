@@ -30,16 +30,16 @@ other branch's newest commit amended HEAD (both reproduced on 2026-12-19).
 
 ## Remaining tasks
 
-1. The other uses of the view as a source: `t l s`, `a` in Files during a conflict
-   under a path filter, undo and redo reading a stale reflog, the status colours of
-   other branches' commits, the branch that `g p v` opens, and the finder.
-2. Remove `s p`.
-3. Remove squash, fixup and the two `fixup!` commands.
-4. `g c` in a paused rebase.
-5. The filter changes.
+1. Remove `s p`, squash, fixup, set fixup message and the two `fixup!` commands.
+2. `g c` in a paused rebase.
+3. The filter changes.
+4. Run the full integration suite once, at the end.
 
 ## Open follow-ups
 
+- `g p v` on a diff finds the pull request through the loaded commits' parents,
+  so under a log filter that hides the commits between the branch's head and the
+  commit it says there is none.
 - A syntax-aware matcher for some languages in the built-in diff view, as
   separate work. difftastic is the first candidate to look at; `Matcher` in
   `pkg/gui/filediff` is replaceable for it.

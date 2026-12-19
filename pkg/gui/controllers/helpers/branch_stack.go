@@ -1,38 +1,32 @@
 package helpers
 
 import (
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
-	"github.com/samber/lo"
 )
 
-// Returns the branches stacked below the given branch: those whose tip is one
-// of the given commits of the branch that hasn't been merged into a main
-// branch yet. The branch itself and the main branches are left out. The
-// result is in the order in which the tips appear in commits, so the branch
-// closest to the given one comes first.
+// Fork: the branches stacked below a branch come from Git (see
+// git_commands.InspectBranchStack), not from the Commits rows. Upstream read the rows, which
+// show every branch by default, can be filtered and are limited, so a row's status could say
+// that a commit was merged when it only lay on another branch. Here the members are already
+// the stacked branches in Git's walk order, and this only maps them to the loaded branches.
 //
-// Only the commits passed in are looked at, so a branch whose tip is further
-// down the history than the loaded commits is not found.
+// Members whose branch is not in the loaded list are left out; the list is refreshed before
+// the next command, and the callers filter the rest by the branch's own state.
 func BranchesBelowInStack(
-	commits []*models.Commit,
+	members []git_commands.BranchStackMember,
 	branches []*models.Branch,
-	branch *models.Branch,
-	mainBranches []string,
 ) []*models.Branch {
-	branchesByTip := map[string][]*models.Branch{}
-	for _, other := range branches {
-		if other.Name == branch.Name || lo.Contains(mainBranches, other.Name) {
-			continue
-		}
-		branchesByTip[other.CommitHash] = append(branchesByTip[other.CommitHash], other)
+	branchesByName := make(map[string]*models.Branch, len(branches))
+	for _, branch := range branches {
+		branchesByName[branch.Name] = branch
 	}
 
 	result := []*models.Branch{}
-	for _, commit := range commits {
-		if commit.IsTODO() || commit.Status == models.StatusMerged {
-			continue
+	for _, member := range members {
+		if branch, ok := branchesByName[member.Name]; ok {
+			result = append(result, branch)
 		}
-		result = append(result, branchesByTip[commit.Hash()]...)
 	}
 
 	return result

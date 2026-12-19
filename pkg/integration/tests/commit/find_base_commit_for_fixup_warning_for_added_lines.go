@@ -33,7 +33,7 @@ var FindBaseCommitForFixupWarningForAddedLines = NewIntegrationTest(NewIntegrati
 			Press(keys.Files.FindBaseCommitForFixup)
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Find base commit for fixup")).
+			Title(Equals("Find the commit these changes belong to")).
 			Content(Contains("There are ranges of only added lines in the diff; be careful to check that these belong in the found base commit.")).
 			Confirm()
 

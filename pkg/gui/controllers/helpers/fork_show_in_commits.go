@@ -3,6 +3,7 @@ package helpers
 import (
 	"fmt"
 
+	"github.com/jesseduffield/lazygit/pkg/commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -226,4 +227,16 @@ func (self *ModeHelper) enlargeSideAreaForCommits() {
 			context.HandleRender()
 		}
 	}
+}
+
+// FindCommitReach checks which logs can contain the commit. It runs git, so it is called on
+// a worker. The all-branch log is checked only when Commits shows the current branch and
+// that log does not reach the commit: otherwise it cannot change the answer.
+func FindCommitReach(git *commands.GitCommand, hash string, wholeGraph bool) (CommitReach, error) {
+	current, err := git.Commit.IsCommitInCommitsLog(hash, wholeGraph)
+	if err != nil || current || wholeGraph {
+		return CommitReach{CurrentLog: current}, err
+	}
+	allBranches, err := git.Commit.IsCommitInCommitsLog(hash, true)
+	return CommitReach{AllBranches: allBranches}, err
 }

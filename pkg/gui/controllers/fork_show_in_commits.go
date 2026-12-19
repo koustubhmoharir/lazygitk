@@ -120,7 +120,7 @@ func showCommitInCommitsOffering(c *ControllerCommon, hash string, offerBranch b
 	}
 	wholeGraph := commits.GetShowWholeGitGraph()
 	return c.WithWaitingStatus(c.Tr.FindingCommitStatus, func(gocui.Task) error {
-		reach, err := findCommitReach(git, hash, wholeGraph)
+		reach, err := helpers.FindCommitReach(git, hash, wholeGraph)
 		if err != nil {
 			return err
 		}
@@ -158,16 +158,4 @@ func createBranchAndShowCommit(c *ControllerCommon, git *commands.GitCommand, ha
 		},
 	}
 	return flow.promptName()
-}
-
-// findCommitReach checks which logs can contain the commit. It runs git, so it is called on
-// a worker. The all-branch log is checked only when Commits shows the current branch and
-// that log does not reach the commit: otherwise it cannot change the answer.
-func findCommitReach(git *commands.GitCommand, hash string, wholeGraph bool) (helpers.CommitReach, error) {
-	current, err := git.Commit.IsCommitInCommitsLog(hash, wholeGraph)
-	if err != nil || current || wholeGraph {
-		return helpers.CommitReach{CurrentLog: current}, err
-	}
-	allBranches, err := git.Commit.IsCommitInCommitsLog(hash, true)
-	return helpers.CommitReach{AllBranches: allBranches}, err
 }

@@ -273,7 +273,7 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
 | `g c` | Combine the selected commits |
 | `n t`, `n w` | New tag here; new worktree |
 | `o` | Open the commit in the browser |
-| `t l s` | Select the current branch's commits |
+| `t l s` | Select the commits of the checked-out branch that no main branch has, down to its last merge; in Sub-commits, those of the branch shown. Not in Reflog |
 | `w v` | Show the commit in Commits (Reflog, Sub-commits) |
 | `y h`, `y i`, `y s`, `y m`, `y b`, `y u`, `y a`, `y t`, `y d` | Copy full hash, short hash, subject, message, body, URL, author, tags, diff |
 
@@ -375,7 +375,9 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   Turning off automatic staging also turns off the automatic continue-merge
   prompt that follows it. Configuration can turn any of these back on.
 - The commit log shows every branch's history (`git.log.showWholeGraph:
-  true`); set it to `false` to show only the current branch.
+  true`); set it to `false` to show only the current branch. A commit of another
+  branch has the colour of its own state: in a main branch, pushed (a
+  remote-tracking branch has it), or not pushed.
 
 ### Actions stay in their pane
 
@@ -587,7 +589,8 @@ author, date and message, and its changes to the file. It follows the cursor.
   that commit. If it is neither a branch that still exists nor a commit, such
   as a deleted branch, `s p` refuses and names it. Its menu entry names the
   branch.
-- `u u` and `u r` undo and redo a checkout from HEAD's reflog. The target is
+- `u u` and `u r` read HEAD's reflog from Git when pressed, so they see what Git
+  commands outside lazygitk did. They undo and redo a checkout: the target is
   the branch or commit the reflog recorded. An existing local branch is
   checked out as `s c` does it, and a commit is detached as `s d` does. Undo
   and redo ask once, naming the target; uncommitted changes are carried when

@@ -8,7 +8,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
-	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
@@ -117,7 +116,10 @@ func (self *SyncController) branchCheckedOut(f func(*models.Branch) error) func(
 }
 
 func (self *SyncController) push(currentBranch *models.Branch) error {
-	branchesBelow := self.unpushedBranchesBelow(currentBranch)
+	branchesBelow, err := self.unpushedBranchesBelow(currentBranch)
+	if err != nil {
+		return err
+	}
 	if len(branchesBelow) == 0 {
 		return self.pushCurrentBranch(currentBranch)
 	}
@@ -159,9 +161,12 @@ func (self *SyncController) pushCurrentBranch(currentBranch *models.Branch) erro
 }
 
 // The branches stacked below the current one that have commits to push
-func (self *SyncController) unpushedBranchesBelow(currentBranch *models.Branch) []*models.Branch {
-	branchesBelow := helpers.BranchesBelowInStack(
-		self.c.Model().Commits, self.c.Model().Branches, currentBranch, self.c.UserConfig().Git.MainBranches)
+func (self *SyncController) unpushedBranchesBelow(currentBranch *models.Branch) ([]*models.Branch, error) {
+	// Fork: the stack is read from Git (see branchesBelowInStack), replacing the Commits rows.
+	branchesBelow, err := self.branchesBelowInStack(currentBranch)
+	if err != nil {
+		return nil, err
+	}
 
 	return lo.Filter(branchesBelow, func(branch *models.Branch, _ int) bool {
 		// Pushing a branch whose remote branch was deleted would recreate it.
@@ -169,7 +174,7 @@ func (self *SyncController) unpushedBranchesBelow(currentBranch *models.Branch) 
 		// and force-pushing it would move the remote branch back to an older
 		// commit.
 		return branch.PushRemote != "" && !branch.UpstreamGone && branch.IsAheadForPush()
-	})
+	}), nil
 }
 
 func (self *SyncController) branchesBelowPrompt(currentBranch *models.Branch, branchesBelow []*models.Branch) string {
@@ -272,7 +277,10 @@ func (self *SyncController) resolvePushOfCurrentBranch(currentBranch *models.Bra
 }
 
 func (self *SyncController) pull(currentBranch *models.Branch) error {
-	branchesBelow := self.updatableBranchesBelow(currentBranch)
+	branchesBelow, err := self.updatableBranchesBelow(currentBranch)
+	if err != nil {
+		return err
+	}
 	if len(branchesBelow) == 0 {
 		return self.pullCurrentBranch(currentBranch, nil)
 	}
@@ -324,9 +332,12 @@ func (self *SyncController) pullCurrentBranch(currentBranch *models.Branch, bran
 // The branches stacked below the current one that can be updated to their
 // upstream branches without losing anything: those that are behind them, and
 // those that diverged from them only because they were rewritten
-func (self *SyncController) updatableBranchesBelow(currentBranch *models.Branch) []*models.Branch {
-	branchesBelow := helpers.BranchesBelowInStack(
-		self.c.Model().Commits, self.c.Model().Branches, currentBranch, self.c.UserConfig().Git.MainBranches)
+func (self *SyncController) updatableBranchesBelow(currentBranch *models.Branch) ([]*models.Branch, error) {
+	// Fork: the stack is read from Git (see branchesBelowInStack), replacing the Commits rows.
+	branchesBelow, err := self.branchesBelowInStack(currentBranch)
+	if err != nil {
+		return nil, err
+	}
 
 	return lo.Filter(branchesBelow, func(branch *models.Branch, _ int) bool {
 		// Updating a branch that is checked out in another worktree changes
@@ -337,7 +348,7 @@ func (self *SyncController) updatableBranchesBelow(currentBranch *models.Branch)
 		}
 
 		return branch.IsBehindForPull() && (!branch.IsAheadForPull() || branch.UpstreamRewritten.Load())
-	})
+	}), nil
 }
 
 func (self *SyncController) branchesBelowToUpdatePrompt(currentBranch *models.Branch, branchesBelow []*models.Branch) string {

@@ -9,7 +9,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gui/context/traits"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/samber/lo"
 )
 
 // This controller is for all contexts that contain a list of commits.
@@ -412,40 +411,4 @@ func (self *BasicCommitsController) openDiffTool(commit *models.Commit) error {
 	}, nil)
 }
 
-func (self *BasicCommitsController) canSelectCommitsOfCurrentBranch() *types.DisabledReason {
-	if index := self.findFirstCommitAfterCurrentBranch(); index <= 0 {
-		return &types.DisabledReason{Text: self.c.Tr.NoCommitsThisBranch}
-	}
-
-	return nil
-}
-
-func (self *BasicCommitsController) findFirstCommitAfterCurrentBranch() int {
-	_, index, ok := lo.FindIndexOf(self.context.GetCommits(), func(c *models.Commit) bool {
-		return c.IsMerge() || c.Status == models.StatusMerged
-	})
-
-	if !ok {
-		return 0
-	}
-
-	return index
-}
-
-func (self *BasicCommitsController) selectCommitsOfCurrentBranch() error {
-	index := self.findFirstCommitAfterCurrentBranch()
-	if index <= 0 {
-		return nil
-	}
-
-	_, _, mode := self.context.GetSelectionRangeAndMode()
-	if mode != traits.RangeSelectModeSticky {
-		// If we are in sticky range mode already, keep that; otherwise, open a non-sticky range
-		mode = traits.RangeSelectModeNonSticky
-	}
-	// Create the range from bottom to top, so that when you cancel the range,
-	// the head commit is selected
-	self.context.SetSelectionRangeAndMode(0, index-1, mode)
-	self.context.HandleFocus(types.OnFocusOpts{})
-	return nil
-}
+// Fork: t l s is in fork_select_branch_commits.go, which reads the branch from Git.

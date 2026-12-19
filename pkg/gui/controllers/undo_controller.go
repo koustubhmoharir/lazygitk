@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -87,52 +88,55 @@ func (self *UndoController) reflogUndo() error {
 		return errors.New(self.c.Tr.CantUndoWhileRebasing)
 	}
 
-	return self.parseReflogForActions(func(counter int, action reflogAction) (bool, error) {
-		if counter != 0 {
-			return false, nil
-		}
+	// Fork: the reflog is read from Git when the key is pressed (see fork_undo_reflog.go).
+	return self.withHeadReflog(func(reflogCommits []*models.Commit) error {
+		return self.parseReflogForActions(reflogCommits, func(counter int, action reflogAction) (bool, error) {
+			if counter != 0 {
+				return false, nil
+			}
 
-		switch action.kind {
-		case COMMIT:
-			self.c.Confirm(types.ConfirmOpts{
-				Title:  self.c.Tr.Actions.Undo,
-				Prompt: fmt.Sprintf(self.c.Tr.SoftResetPrompt, utils.ShortHash(action.from)),
-				HandleConfirm: func() error {
-					self.c.LogAction(self.c.Tr.Actions.Undo)
-					return self.c.WithWaitingStatus(undoingStatus, func(gocui.Task) error {
-						return self.c.Helpers().Refs.ResetToRef(action.from, "soft", undoEnvVars)
-					})
-				},
-			})
+			switch action.kind {
+			case COMMIT:
+				self.c.Confirm(types.ConfirmOpts{
+					Title:  self.c.Tr.Actions.Undo,
+					Prompt: fmt.Sprintf(self.c.Tr.SoftResetPrompt, utils.ShortHash(action.from)),
+					HandleConfirm: func() error {
+						self.c.LogAction(self.c.Tr.Actions.Undo)
+						return self.c.WithWaitingStatus(undoingStatus, func(gocui.Task) error {
+							return self.c.Helpers().Refs.ResetToRef(action.from, "soft", undoEnvVars)
+						})
+					},
+				})
+				return true, nil
+
+			case REBASE:
+				// Fork: replaces hardResetWithAutoStash, which stashed. ResetReflogTarget
+				// refuses tracked changes and otherwise runs the captured hard reset with
+				// one confirmation.
+				return true, self.c.Helpers().Refs.ResetReflogTarget(action.from, helpers.ReflogUndo, undoEnvVars)
+
+			case CHECKOUT:
+				// Fork: replaces CheckoutRef, which offers an autostash and has no
+				// ignored-file protection. CheckoutReflogTarget uses the named or captured
+				// detached checkout. The named flow shows no review of its own for an
+				// existing branch, so this confirmation is the only one.
+				self.c.Confirm(types.ConfirmOpts{
+					Title:  self.c.Tr.Actions.Undo,
+					Prompt: fmt.Sprintf(self.c.Tr.UndoCheckoutPrompt, promptmark.Ref(action.from)),
+					HandleConfirm: func() error {
+						self.c.LogAction(self.c.Tr.Actions.Undo)
+						return self.c.Helpers().Refs.CheckoutReflogTarget(action.from, undoEnvVars)
+					},
+				})
+				return true, nil
+
+			case CURRENT_REBASE:
+				// do nothing
+			}
+
+			self.c.Log.Error("didn't match on the user action when trying to undo")
 			return true, nil
-
-		case REBASE:
-			// Fork: replaces hardResetWithAutoStash, which stashed. ResetReflogTarget
-			// refuses tracked changes and otherwise runs the captured hard reset with
-			// one confirmation.
-			return true, self.c.Helpers().Refs.ResetReflogTarget(action.from, helpers.ReflogUndo, undoEnvVars)
-
-		case CHECKOUT:
-			// Fork: replaces CheckoutRef, which offers an autostash and has no
-			// ignored-file protection. CheckoutReflogTarget uses the named or captured
-			// detached checkout. The named flow shows no review of its own for an
-			// existing branch, so this confirmation is the only one.
-			self.c.Confirm(types.ConfirmOpts{
-				Title:  self.c.Tr.Actions.Undo,
-				Prompt: fmt.Sprintf(self.c.Tr.UndoCheckoutPrompt, promptmark.Ref(action.from)),
-				HandleConfirm: func() error {
-					self.c.LogAction(self.c.Tr.Actions.Undo)
-					return self.c.Helpers().Refs.CheckoutReflogTarget(action.from, undoEnvVars)
-				},
-			})
-			return true, nil
-
-		case CURRENT_REBASE:
-			// do nothing
-		}
-
-		self.c.Log.Error("didn't match on the user action when trying to undo")
-		return true, nil
+		})
 	})
 }
 
@@ -143,37 +147,40 @@ func (self *UndoController) reflogRedo() error {
 		return errors.New(self.c.Tr.CantRedoWhileRebasing)
 	}
 
-	return self.parseReflogForActions(func(counter int, action reflogAction) (bool, error) {
-		// if we're redoing and the counter is zero, we just return
-		if counter == 0 {
+	// Fork: the reflog is read from Git when the key is pressed (see fork_undo_reflog.go).
+	return self.withHeadReflog(func(reflogCommits []*models.Commit) error {
+		return self.parseReflogForActions(reflogCommits, func(counter int, action reflogAction) (bool, error) {
+			// if we're redoing and the counter is zero, we just return
+			if counter == 0 {
+				return true, nil
+			} else if counter > 1 {
+				return false, nil
+			}
+
+			switch action.kind {
+			case COMMIT, REBASE:
+				// Fork: replaces hardResetWithAutoStash, as in reflogUndo. See ResetReflogTarget.
+				return true, self.c.Helpers().Refs.ResetReflogTarget(action.to, helpers.ReflogRedo, redoEnvVars)
+
+			case CHECKOUT:
+				// Fork: replaces CheckoutRef, as in reflogUndo. See CheckoutReflogTarget.
+				self.c.Confirm(types.ConfirmOpts{
+					Title:  self.c.Tr.Actions.Redo,
+					Prompt: fmt.Sprintf(self.c.Tr.UndoCheckoutPrompt, promptmark.Ref(action.to)),
+					HandleConfirm: func() error {
+						self.c.LogAction(self.c.Tr.Actions.Redo)
+						return self.c.Helpers().Refs.CheckoutReflogTarget(action.to, redoEnvVars)
+					},
+				})
+				return true, nil
+
+			case CURRENT_REBASE:
+				// do nothing
+			}
+
+			self.c.Log.Error("didn't match on the user action when trying to redo")
 			return true, nil
-		} else if counter > 1 {
-			return false, nil
-		}
-
-		switch action.kind {
-		case COMMIT, REBASE:
-			// Fork: replaces hardResetWithAutoStash, as in reflogUndo. See ResetReflogTarget.
-			return true, self.c.Helpers().Refs.ResetReflogTarget(action.to, helpers.ReflogRedo, redoEnvVars)
-
-		case CHECKOUT:
-			// Fork: replaces CheckoutRef, as in reflogUndo. See CheckoutReflogTarget.
-			self.c.Confirm(types.ConfirmOpts{
-				Title:  self.c.Tr.Actions.Redo,
-				Prompt: fmt.Sprintf(self.c.Tr.UndoCheckoutPrompt, promptmark.Ref(action.to)),
-				HandleConfirm: func() error {
-					self.c.LogAction(self.c.Tr.Actions.Redo)
-					return self.c.Helpers().Refs.CheckoutReflogTarget(action.to, redoEnvVars)
-				},
-			})
-			return true, nil
-
-		case CURRENT_REBASE:
-			// do nothing
-		}
-
-		self.c.Log.Error("didn't match on the user action when trying to redo")
-		return true, nil
+		})
 	})
 }
 
@@ -183,9 +190,8 @@ func (self *UndoController) reflogRedo() error {
 // If we find ourselves mid-rebase, we just return because undo/redo mid rebase
 // requires knowledge of previous TODO file states, which you can't just get from the reflog.
 // Though we might support this later, hence the use of the CURRENT_REBASE action kind.
-func (self *UndoController) parseReflogForActions(onUserAction func(counter int, action reflogAction) (bool, error)) error {
+func (self *UndoController) parseReflogForActions(reflogCommits []*models.Commit, onUserAction func(counter int, action reflogAction) (bool, error)) error {
 	counter := 0
-	reflogCommits := self.c.Model().ReflogCommits
 	rebaseFinishCommitHash := ""
 	var action *reflogAction
 	for reflogCommitIdx, reflogCommit := range reflogCommits {

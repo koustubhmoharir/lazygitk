@@ -111,7 +111,7 @@ func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types
 			Keys:        opts.GetKeys(opts.Config.Files.FindBaseCommitForFixup),
 			CommandID:   "commit.find-fixup-target",
 			Verb:        "find-fixup-target",
-			Handler:     self.c.Helpers().FixupHelper.HandleFindBaseCommitForFixupPress,
+			Handler:     func() error { return findBaseCommitForFixup(self.c) },
 			Description: self.c.Tr.FindBaseCommitForFixup,
 			Tooltip:     self.c.Tr.FindBaseCommitForFixupTooltip,
 		},
@@ -1288,7 +1288,12 @@ func (self *FilesController) handleAmendCommitPress() error {
 		})
 	}
 
-	if self.isResolvingConflicts() {
+	// Fork: the conflict state is read from Git, see fork_files_conflicts.go.
+	resolving, err := self.isResolvingConflicts()
+	if err != nil {
+		return err
+	}
+	if resolving {
 		return self.c.Menu(types.CreateMenuOptions{
 			Title:      self.c.Tr.AmendCommitTitle,
 			Prompt:     self.c.Tr.AmendCommitWithConflictsMenuPrompt,
@@ -1331,19 +1336,6 @@ func (self *FilesController) handleAmendCommitPress() error {
 			},
 		},
 	)
-}
-
-func (self *FilesController) isResolvingConflicts() bool {
-	commits := self.c.Model().Commits
-	for _, c := range commits {
-		if c.Status == models.StatusConflicted {
-			return true
-		}
-		if !c.IsTODO() {
-			break
-		}
-	}
-	return false
 }
 
 func (self *FilesController) handleStatusFilterPressed() error {
