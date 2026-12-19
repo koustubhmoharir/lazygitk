@@ -339,6 +339,7 @@ var tests = []*components.IntegrationTest{
 	diff.BuiltinDiffCommitFile,
 	diff.BuiltinDiffDetachedHead,
 	diff.BuiltinDiffEditAddedIndex,
+	diff.BuiltinDiffEditAltChanges,
 	diff.BuiltinDiffEditCommitView,
 	diff.BuiltinDiffEditCommittedOutside,
 	diff.BuiltinDiffEditCommittedStaged,
