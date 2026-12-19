@@ -97,8 +97,10 @@ var CustomPatch = NewIntegrationTest(NewIntegrationTestArgs{
 					Confirm()
 			})
 
+		// The move leaves the focus in the diff where it started.
+		t.Views().Main().IsFocused()
 		t.Views().Commits().
-			IsFocused().
+			Focus().
 			TopLines(
 				Contains("Enhance user authentication feature"),
 				Contains("Add request logging"),

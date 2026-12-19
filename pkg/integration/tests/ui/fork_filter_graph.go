@@ -43,7 +43,7 @@ var ForkFilterGraph = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Lines(
 			Contains("○ s1"),
 			Contains("│ ○ m1"),
-			Contains("│ │ ○ f2"),
+			Contains("│ │ ○ * f2"),
 			Contains("○─│─╯ f1"),
 			Contains("○─╯ base"),
 		)
@@ -74,7 +74,7 @@ var ForkFilterGraph = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Lines(
 			Contains("○ s1"),
 			Contains("│ ○ m1"),
-			Contains("│ │ ○ f2"),
+			Contains("│ │ ○ * f2"),
 			Contains("○─│─╯ f1"),
 			Contains("○─╯ base"),
 		).

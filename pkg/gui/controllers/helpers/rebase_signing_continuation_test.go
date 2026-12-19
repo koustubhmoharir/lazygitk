@@ -66,6 +66,8 @@ func newRebaseSigningContinuationHelper(t *testing.T, overrideGpg bool) (*MergeA
 		git:   &commands.GitCommand{Status: git_commands.NewStatusCommands(backend), Rebase: git_commands.NewRebaseCommands(backend, nil, nil), Config: gitConfig, RepoPaths: git_commands.MockRepoPaths(root)},
 		state: &subprocessRebaseState{repo: &subprocessRebaseRepoState{}},
 	}
+	// The continue reads the rebase's todo list through the commit loader, to look for exec lines.
+	baseUI.git.Loaders.CommitLoader = git_commands.NewCommitLoader(cmn, nil, baseUI.git.Status.WorkingTreeState, backend)
 	ui := &rebaseSigningContinuationUI{subprocessRebaseUI: baseUI, subprocessErr: errors.New("signing prompt failed")}
 	helper := NewMergeAndRebaseHelper(&HelperCommon{Common: cmn, IGuiCommon: ui})
 	return helper, ui
