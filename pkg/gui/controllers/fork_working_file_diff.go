@@ -93,7 +93,8 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 	// What the render read is set on the UI thread, before the rows are drawn (the render reads them
 	// before it writes any line), and is taken into the session at the paint that shows the rows.
 	var load *types.FileDiffLoad
-	resolvedHead := session.HeadHash()
+	var resolvedHead string
+	var workerHead string
 	task := &types.FileDiffTask{
 		Key: fmt.Sprintf("working\x00%d\x00%s\x00%s\x00%d\x00%t",
 			comparison, oldSide.Key(), newSide.Key(), options.Context, options.IgnoreWhitespace),
@@ -111,14 +112,14 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 		Edits:      editedSides(session),
 		Prepare: func(task *types.FileDiffTask) error {
 			if headUnborn {
-				resolvedHead = "Empty"
+				workerHead = "Empty"
 				return nil
 			}
 			hash, err := c.Git().Commit.ResolveRefCommitHash("HEAD")
 			if err != nil {
 				return err
 			}
-			resolvedHead = hash
+			workerHead = hash
 			if task.Old.Source == types.FileInHead {
 				task.Old.Source = types.FileInCommit
 				task.Old.Rev = hash
@@ -126,7 +127,9 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 			return nil
 		},
 		Loaded: func(read types.FileDiffLoad) {
+			head := workerHead
 			c.OnUIThreadBackground(func() error {
+				resolvedHead = head
 				load = &read
 				return nil
 			})
@@ -293,15 +296,6 @@ func headIsUnborn(c *ControllerCommon) bool {
 		}
 	}
 	return false
-}
-
-// comparisonTabs returns the names of the three comparisons, in the order of the tabs.
-func comparisonTabs(tr *i18n.TranslationSet) []string {
-	return []string{
-		comparisonLabel(tr, git_commands.ComparisonCommittedWorking),
-		comparisonLabel(tr, git_commands.ComparisonCommittedStaged),
-		comparisonLabel(tr, git_commands.ComparisonStagedWorking),
-	}
 }
 
 // comparisonLabel names a comparison by the two versions it compares, such as Committed ↔ Working.

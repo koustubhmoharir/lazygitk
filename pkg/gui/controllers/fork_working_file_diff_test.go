@@ -80,5 +80,7 @@ func TestWorkingFileSides(t *testing.T) {
 func TestComparisonLabelsNameTheSidesInOrder(t *testing.T) {
 	tr := i18n.EnglishTranslationSet()
 
-	assert.Equal(t, []string{"Committed ↔ Working", "Committed ↔ Staged", "Staged ↔ Working"}, comparisonTabs(tr))
+	assert.Equal(t, "Committed ↔ Working", comparisonLabel(tr, git_commands.ComparisonCommittedWorking))
+	assert.Equal(t, "Committed ↔ Staged", comparisonLabel(tr, git_commands.ComparisonCommittedStaged))
+	assert.Equal(t, "Staged ↔ Working", comparisonLabel(tr, git_commands.ComparisonStagedWorking))
 }

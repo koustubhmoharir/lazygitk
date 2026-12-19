@@ -33,6 +33,7 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 
 	options := builtinDiffOptions(self.c)
 	var oldHash, newHash string
+	var workerOldHash, workerNewHash string
 	task := &types.FileDiffTask{
 		Key:        fmt.Sprintf("builtin\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t", oldSide.Rev, oldSide.Path, newSide.Rev, newSide.Path, options.Context, options.IgnoreWhitespace),
 		Path:       newSide.Path,
@@ -46,7 +47,7 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 			for _, pair := range []struct {
 				side *types.FileRevision
 				hash *string
-			}{{&task.Old, &oldHash}, {&task.New, &newHash}} {
+			}{{&task.Old, &workerOldHash}, {&task.New, &workerNewHash}} {
 				if pair.side.Source == types.FileAbsent || pair.side.Rev == models.EmptyTreeCommitHash {
 					pair.side.Source = types.FileAbsent
 					*pair.hash = "Empty"
@@ -65,11 +66,19 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 			}
 			return nil
 		},
+		Loaded: func(_ types.FileDiffLoad) {
+			old, new := workerOldHash, workerNewHash
+			self.c.OnUIThreadBackground(func() error {
+				oldHash, newHash = old, new
+				return nil
+			})
+		},
 	}
 
 	view := self.c.MainViewPairs().Normal.Main.GetView()
 	manager := self.c.GetOrCreateViewBufferManagerForView(view)
 	manager.AddPaintHookForNextTask(task.Key, func() {
+		view.Title = "…"
 		if oldHash != "" && newHash != "" {
 			view.Title = fmt.Sprintf("%s vs %s", oldHash, newHash)
 		}

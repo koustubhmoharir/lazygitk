@@ -43,7 +43,7 @@ var BuiltinDiffCommitFile = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The unchanged lines away from the change are folded, and the change shows both its lines.
 		t.Views().Main().
-			Title(Equals("Patch")).
+			Title(Contains(" vs ")).
 			Content(Contains("⋯ 6 unchanged lines")).
 			Content(Contains("⋯ 7 unchanged lines")).
 			Content(Contains("line 10")).
