@@ -322,21 +322,7 @@ func (r *diffReview) key(key gocui.Key) bool {
 	if !r.view.Highlight {
 		return false
 	}
-	op, _ := classifyEditKey(key)
-	if key.Mod()&(gocui.ModAlt|gocui.ModCtrl) == 0 {
-		switch strings.ToLower(key.Str()) {
-		case "h":
-			op.op = editLeft
-		case "l":
-			op.op = editRight
-		case "j":
-			op.op = editDown
-			op.extend = key.Str() == "J" || key.Mod()&gocui.ModShift != 0
-		case "k":
-			op.op = editUp
-			op.extend = key.Str() == "K" || key.Mod()&gocui.ModShift != 0
-		}
-	}
+	op := reviewKey(key)
 	if !r.Text {
 		if op.op == editLeft || op.op == editRight {
 			if op.op == editLeft {
@@ -391,32 +377,8 @@ func (r *diffReview) key(key gocui.Key) bool {
 		default: // Whole-document commands still apply.
 		}
 	}
-	switch op.op {
-	case editLeft:
-		e.MoveLeft(op.extend)
-	case editRight:
-		e.MoveRight(op.extend)
-	case editWordLeft:
-		e.MoveWordLeft(op.extend)
-	case editWordRight:
-		e.MoveWordRight(op.extend)
-	case editLineStart:
-		e.MoveLineStart(op.extend)
-	case editLineEnd:
-		e.MoveLineEnd(op.extend)
-	case editDocumentStart:
-		e.MoveDocumentStart(op.extend)
-	case editDocumentEnd:
-		e.MoveDocumentEnd(op.extend)
-	case editSelectAll:
-		e.SelectAll()
-	case editCopy:
-		r.gui.copyEditorSelection(e)
-		return true
-	case editCut, editPaste, editUndo, editRedo:
-		return true
-	default:
-		return false
+	if moved, handled := r.gui.moveReadOnly(e, op); !moved {
+		return handled
 	}
 	// A folded stretch has no cursor cells. Walk to its visible boundary.
 	pos := e.Caret().Cursor
@@ -438,4 +400,56 @@ func (r *diffReview) key(key gocui.Key) bool {
 	}
 	r.reveal()
 	return true
+}
+
+func reviewKey(key gocui.Key) editKey {
+	op, _ := classifyEditKey(key)
+	if key.Mod()&(gocui.ModAlt|gocui.ModCtrl) == 0 {
+		switch strings.ToLower(key.Str()) {
+		case "h":
+			op.op = editLeft
+		case "l":
+			op.op = editRight
+		case "j":
+			op.op = editDown
+			op.extend = key.Str() == "J" || key.Mod()&gocui.ModShift != 0
+		case "k":
+			op.op = editUp
+			op.extend = key.Str() == "K" || key.Mod()&gocui.ModShift != 0
+		}
+	}
+	return op
+}
+
+// moveReadOnly shares the editor's non-mutating operations. Vertical motion
+// belongs to the caller because diffs can wrap, fold and have missing rows.
+func (gui *Gui) moveReadOnly(e *filediff.TextEditor, op editKey) (moved, handled bool) {
+	switch op.op {
+	case editLeft:
+		e.MoveLeft(op.extend)
+	case editRight:
+		e.MoveRight(op.extend)
+	case editWordLeft:
+		e.MoveWordLeft(op.extend)
+	case editWordRight:
+		e.MoveWordRight(op.extend)
+	case editLineStart:
+		e.MoveLineStart(op.extend)
+	case editLineEnd:
+		e.MoveLineEnd(op.extend)
+	case editDocumentStart:
+		e.MoveDocumentStart(op.extend)
+	case editDocumentEnd:
+		e.MoveDocumentEnd(op.extend)
+	case editSelectAll:
+		e.SelectAll()
+	case editCopy:
+		gui.copyEditorSelection(e)
+		return false, true
+	case editCut, editPaste, editUndo, editRedo:
+		return false, true
+	default:
+		return false, false
+	}
+	return true, true
 }

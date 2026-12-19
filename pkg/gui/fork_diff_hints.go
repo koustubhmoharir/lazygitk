@@ -65,6 +65,11 @@ func (self *OptionsMapMgr) diffHints(current types.Context) bool {
 	default:
 		return false
 	}
+	self.renderReviewHints(mode, hints)
+	return true
+}
+
+func (self *OptionsMapMgr) renderReviewHints(mode string, hints []string) {
 	width := self.c.Views().Options.InnerWidth()
 	var b strings.Builder
 	b.WriteString(style.FgCyan.Sprint(mode))
@@ -79,5 +84,4 @@ func (self *OptionsMapMgr) diffHints(current types.Context) bool {
 		fmt.Fprintf(&b, "  %s %s", style.FgCyan.Sprint(key), theme.OptionsFgColor.Sprint(label))
 	}
 	self.renderOptions(b.String())
-	return true
 }
