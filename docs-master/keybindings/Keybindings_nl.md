@@ -346,7 +346,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+z>, u u `` | Undo edit |  |
 | `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
-| `` <f6> `` | Switch the side that is edited |  |
+| `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | Start met zoeken |  |
 
@@ -462,7 +462,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+z>, u u `` | Undo edit |  |
 | `` <ctrl+y>, u r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
-| `` <f6> `` | Switch the side that is edited |  |
+| `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | Start met zoeken |  |
 

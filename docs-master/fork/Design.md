@@ -131,8 +131,9 @@ recorded here or in the user guide.
   it edits, and its typing keys (Ctrl+Z and Ctrl+Y for undo and redo, Ctrl+A,
   Ctrl+C, Ctrl+X, Ctrl+V and the word keys). Review uses these same controls
   for copying in Text, undo and redo in Row, and saving the editable side.
-  F6 switches sides in Staged ↔ Working. Outside working comparisons Ctrl+S
-  keeps its global filter menu.
+  F6 moves review focus independently of write access. In Edit it switches
+  sides only when both are writable. Outside working comparisons Ctrl+S keeps
+  its global filter menu.
 - **Prefix groups.** The first key of a path opens a visible menu and never
   changes anything by itself; the next key picks an item or a nested menu.
   There is no hidden chord state or timeout. Escape steps back one level.

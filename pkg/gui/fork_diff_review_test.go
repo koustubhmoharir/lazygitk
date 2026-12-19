@@ -97,3 +97,34 @@ func TestReviewClickTextPosition(t *testing.T) {
 		t.Errorf("click on wide character: side %v position %+v", r.Side, r.editor().Caret().Cursor)
 	}
 }
+
+func TestReviewSwitchSidePairing(t *testing.T) {
+	opts := testDiffOptions(filediff.WholeFile)
+	opts.Layout = config.DiffLayoutInline
+	_, r := renderReview("file.txt", "before\na\nb\nc\nafter\n", "before\nx\ny\nafter\n", opts, indexedAppearance, 80, 0)
+	r.Side = filediff.SideOld
+	for _, tc := range []struct{ row, want int }{{1, 4}, {2, 5}, {3, 3}, {0, 0}} {
+		if got := r.pairedRow(tc.row, filediff.SideNew); got != tc.want {
+			t.Errorf("row %d: got %d want %d", tc.row, got, tc.want)
+		}
+	}
+	r.Side = filediff.SideNew
+	if got := r.pairedRow(5, filediff.SideOld); got != 2 {
+		t.Errorf("reverse pair: got %d", got)
+	}
+}
+
+func TestReviewSwitchSideSplit(t *testing.T) {
+	opts := testDiffOptions(filediff.WholeFile)
+	opts.Layout = config.DiffLayoutSideBySide
+	rendered, r := renderReview("file.txt", "old\n", "new\n", opts, indexedAppearance, 80, 0)
+	r.view = renderedView(t, rendered)
+	r.Text = true
+	r.wantX, r.Column = 3, 3
+	r.pending = &filediff.Caret{}
+	r.lastY = 0
+	r.switchSide()
+	if r.Side != filediff.SideOld || r.wantX != 3 || r.Column != 3 || r.pending != nil || r.lastY != -1 || r.view.SelectedLineIdx() != 0 {
+		t.Errorf("unexpected state after switch: %+v", r)
+	}
+}

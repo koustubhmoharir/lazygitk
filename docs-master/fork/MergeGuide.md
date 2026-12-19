@@ -1379,12 +1379,14 @@ unreachable` marker that names its replacement. Do not reconnect them.
   (quit waits for the answers), `helpers/repos_helper.go` (switching repository
   waits for them), `fork_command_projection.go` (the `take` variant of
   `diff.discard-selection`) and `diff_command_identity.go`.
-- Ctrl+S is bound to `diff.working-file.save` and F6 to
-  `diff.working-file.switch-side` in `keymap/default_paths.go`. Before this work
-  Ctrl+S opened the global filter menu (`filter.options-menu`) in every view,
-  the main view too, and F6 was bound to nothing. The editing keys decline
-  outside the view of a working file, so those meanings stay. Keep Ctrl+S and the Row undo and redo aliases
-  Ctrl+Z and Ctrl+Y in `keymap.IsEditorControl`.
+- Keep the F6 binding ID `diff.working-file.switch-side` for existing overrides.
+  In `controllers/fork_working_file_keys.go`, dispatch it to the built-in
+  review even without an edit session. `fork_diff_review_move.go` pairs inline
+  changes. Keep the separate `diff.editor.switch-side` guard for writable
+  sides. Check F6 in commit diffs, commit vs Work and Stgd vs Work.
+- Ctrl+S saves a working side and keeps the global filter menu elsewhere.
+  Keep Ctrl+S and the Row undo and redo aliases Ctrl+Z and Ctrl+Y in
+  `keymap.IsEditorControl`.
 - `types/common.go` `DisabledReason.SilentAsSingleKey` (addition): a press of the
   command's single key does nothing, while menus still say why it is off
   (`fork_prefix_menu.go`). Text uses it for `x`.

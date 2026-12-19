@@ -6,8 +6,11 @@ import (
 )
 
 var BuiltinDiffReviewReadOnly = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "The first click chooses the read-only column, and keyboard entry returns to the editable right side",
-	SetupConfig: setupWideBuiltinEditConfig,
+	Description: "Click and F6 can inspect the read-only side in Row and Text, and Enter edits only on the right",
+	SetupConfig: func(cfg *config.AppConfig) {
+		setupWideBuiltinEditConfig(cfg)
+		cfg.GetUserConfig().OS.CopyToClipboardCmd = "printf '%s' {{text}} > clipboard"
+	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("words.txt", "alpha\nold\nend\n")
 		shell.Commit("first")
@@ -26,7 +29,23 @@ var BuiltinDiffReviewReadOnly = NewIntegrationTest(NewIntegrationTestArgs{
 		main.IsFocused()
 		main.PressEscape()
 		files.IsFocused().PressEnter()
-		main.IsFocused().PressEnter()
+		main.IsFocused().NavigateToLine(Contains("new"))
+		t.Views().Options().Content(Contains("Right")).Content(Contains("F6 Side"))
+		main.Press(config.Keybinding{"<f6>"})
+		t.Views().Options().Content(Contains("Left")).Content(Contains("Read only"))
+		main.PressEnter()
+		t.ExpectToast(Equals("Disabled: This side is read-only"))
+		main.Press(config.Keybinding{"<f6>"})
+		main.Press(config.Keybinding{" "})
+		main.Press(config.Keybinding{"<home>"})
+		main.Press(config.Keybinding{"<f6>"})
+		main.Press(config.Keybinding{"<shift+right>"})
+		main.Press(config.Keybinding{"<c-c>"})
+		t.FileSystem().FileContent("clipboard", Equals("o"))
+		main.Press(config.Keybinding{"<f6>"})
+		main.PressEnter()
+		t.Views().DiffEditor().IsFocused().Press(config.Keybinding{"<f6>"})
+		t.ExpectToast(Equals("Disabled: Other side is read-only. Press Esc, then F6 to inspect it"))
 		t.Views().DiffEditor().IsFocused()
 	},
 })

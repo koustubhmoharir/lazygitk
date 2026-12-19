@@ -149,6 +149,53 @@ func (r *diffReview) restore(side filediff.Side, p filediff.Position) {
 	r.pending = &filediff.Caret{Cursor: p}
 }
 
+// pairedRow finds the corresponding inline row within the same change block.
+func (r *diffReview) pairedRow(i int, side filediff.Side) int {
+	if i < 0 || i >= len(r.rows) || r.rows[i].Kind != filediff.RowChange || lineOfSide(r.rows[i].Row, side) >= 0 {
+		return i
+	}
+	start, end := i, i+1
+	for start > 0 && r.rows[start-1].Kind == filediff.RowChange {
+		start--
+	}
+	for end < len(r.rows) && r.rows[end].Kind == filediff.RowChange {
+		end++
+	}
+	ordinal := 0
+	for j := start; j < i; j++ {
+		if lineOfSide(r.rows[j].Row, r.Side) >= 0 {
+			ordinal++
+		}
+	}
+	for j := start; j < end; j++ {
+		if lineOfSide(r.rows[j].Row, side) >= 0 {
+			if ordinal == 0 {
+				return j
+			}
+			ordinal--
+		}
+	}
+	return i
+}
+
+func (r *diffReview) switchSide() {
+	r.clear()
+	r.pending = nil
+	y := r.view.SelectedLineIdx()
+	side := 1 - r.Side
+	first, last := r.view.SelectedLineRange()
+	if !r.Split && (r.Text || first == last) {
+		if i, ok := r.view.BufferLineForViewLine(y); ok {
+			paired := r.pairedRow(i, side)
+			if target, found := r.view.ViewLineForBufferLine(paired); paired != i && found {
+				r.gui.helpers.DiffLine.ShowSelectionAtLine(r.view, target, true)
+			}
+		}
+	}
+	r.Side = side
+	r.lastY = -1
+}
+
 func (r *diffReview) toggle() {
 	r.clear()
 	r.pane.ResetDiffSelectMode()

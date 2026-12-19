@@ -66,6 +66,11 @@ var BuiltinDiffCommitFile = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"]"}).
 			SelectedLine(Contains("- line 10"))
 
+			// Both sides are read-only. In inline view F6 follows the paired row.
+		t.Views().Main().Press(config.Keybinding{"<f6>"}).SelectedLine(Contains("- line 10"))
+		t.Views().Options().Content(Contains("Left"))
+		t.Views().Main().Press(config.Keybinding{"<f6>"}).SelectedLine(Contains("+ changed ten"))
+		t.Views().Options().Content(Contains("Right"))
 		// A folder is not one file, so it is shown as git's own diff.
 		t.Views().Main().PressEscape()
 		t.Views().CommitFiles().

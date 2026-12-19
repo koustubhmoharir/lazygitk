@@ -15,6 +15,7 @@ type DiffReview struct {
 	Column, Scroll int
 	Text           bool
 	Side           filediff.Side
+	SwitchSide     func()
 	Toggle         func()
 	Block          func()
 	Clear          func() bool

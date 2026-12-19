@@ -74,11 +74,9 @@ func (self *MainViewController) stagingDisabledReason() *types.DisabledReason {
 	return self.diffSelectionDisabledReason()
 }
 
-// workingFileEditBindings are the keys that edit a working file in the built-in view: u u and u r
-// undo and redo the edits, Ctrl+S saves the side that is edited, and F6 switches that side in Staged
-// and Working. Each acts only where the pane shows a working file's comparison (see showsWorkingFileIn),
-// and declines elsewhere, so the keys keep their meaning there. x is the discard command's key there
-// (see diffSelectionCommandIdentity).
+// workingFileEditBindings also owns F6 for compatibility with existing key
+// overrides. Review can focus either side of any built-in text comparison.
+// Only a working file has an edit target, switched in Staged vs Working.
 func (self *MainViewController) workingFileEditBindings() []*types.Binding {
 	tr := self.c.Tr
 	return []*types.Binding{
@@ -110,7 +108,7 @@ func (self *MainViewController) workingFileEditBindings() []*types.Binding {
 			CommandID:         "diff.working-file.switch-side",
 			Verb:              "switch-side",
 			Handler:           self.switchWorkingFileSide,
-			Description:       tr.SwitchWorkingSide,
+			Description:       "Switch review side",
 			GetDisabledReason: self.switchWorkingFileSideDisabledReason,
 		},
 	}
@@ -205,20 +203,25 @@ func (self *MainViewController) saveWorkingFileSideDisabledReason() *types.Disab
 }
 
 func (self *MainViewController) switchWorkingFileSide() error {
-	editor := newWorkingFileEditor(self.c)
-	if session := editor.shownIn(self.context); session != nil && session.CanSwitchSides() && self.context.Review != nil {
-		self.context.Review.Side = 1 - session.Active()
+	// Review focus follows the same rules as clicking a column. A committed
+	// side can be inspected without making it the target of a working edit.
+	if review := self.context.Review; review != nil {
+		review.SwitchSide()
+		self.syncReviewSide()
+		return nil
 	}
-	return editor.switchSide(self.context)
+	// A comparison with no differences can still have unsaved sides.
+	return newWorkingFileEditor(self.c).switchSide(self.context)
 }
 
-// switchWorkingFileSideDisabledReason says why F6 does nothing where the pane shows a working file's
-// comparison, and is inapplicable where only one side can be edited.
 func (self *MainViewController) switchWorkingFileSideDisabledReason() *types.DisabledReason {
+	if self.context.Review != nil {
+		return nil
+	}
 	editor := newWorkingFileEditor(self.c)
 	session := editor.shownIn(self.context)
 	if session == nil {
-		return nil
+		return &types.DisabledReason{Inapplicable: true}
 	}
 	if editor.unavailableIn(self.context) {
 		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}

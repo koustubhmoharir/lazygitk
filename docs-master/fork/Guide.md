@@ -141,7 +141,7 @@ of a stash entry:
 | `x` | In the built-in view of a working file, take the other side's lines (see below) |
 | `u u`, `u r` | In the built-in view of a working file, undo, redo the unsaved edits of the side being edited |
 | Ctrl+S | In the built-in view of a working file, save the side being edited |
-| F6 | In the built-in view of a working file in Staged ↔ Working, switch the side being edited |
+| F6 | Switch review focus between left and right, including read-only sides |
 | `b` | Select the change block or return to a line |
 | Shift+Up/Down, `K`/`J`, drag | Extend a range |
 | `\`, `~` | Cycle layout, toggle whole file |
@@ -152,8 +152,12 @@ of a stash entry:
 
 #### Reviewing a built-in diff
 
-Keyboard entry starts on the right. Click either side to inspect it. The hints
-bar shows the current mode and the actions available there.
+Keyboard entry starts on the right. Press F6 or click either side to inspect it.
+The hints bar shows the focused side and whether it is read-only. F6 stays
+on the same row in split view. In inline view it follows the matching line
+within a change when there is one. Switching sides clears a text selection
+and keeps a selected range of rows. In Stgd vs Work it also switches which
+side receives edits.
 
 - **Row** starts on a single line. The arrow and bright background mark the
   current line number. Added and removed lines use the side with a number.
@@ -165,8 +169,8 @@ bar shows the current mode and the actions available there.
   a word to select it. Here `b` selects the active side of a block. The text is
   read-only and `x` cannot take changes. Pane numbers still work.
 - **Edit** shows a thin bar. Enter starts editing at the text cursor or on the
-  selected row. A read-only side refuses Enter. Click the editable side to
-  continue. Escape returns to the previous review mode.
+  selected row. A read-only side refuses Enter. Use F6 to return to the
+  editable side. Escape returns to the previous review mode.
 
 Line actions (Space, `x`, `y d`, `g p v`, and the hunk and line selection) need
 a diff renderer that says which line each row is. Delta doesn't, so focusing
@@ -231,7 +235,7 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
 | Alt+B | Select the whole change, including gaps, or clear the block |
 | Alt+X | Take the other side's version of the current row, selected whole lines or selected block |
 | F5 | Refresh: read the sides from disk again; the edits, the caret and the scroll stay |
-| F6 | Switch the side being edited, in Staged ↔ Working, to the line that matches the cursor's |
+| F6 | Switch editing sides at the matching line in Stgd vs Work. To inspect a read-only side, press Escape then F6 |
 | Escape | Back to the diff, with the edits kept and unsaved |
 
 - In side-by-side Edit, taking one row replaces its counterpart in place,

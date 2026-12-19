@@ -72,6 +72,12 @@ func (self *DiffEditorController) GetKeybindings(opts types.KeybindingsOpts) []*
 			Verb:        "switch-side",
 			Handler:     self.switchSide,
 			Description: tr.SwitchWorkingSide,
+			GetDisabledReason: func() *types.DisabledReason {
+				if session := self.c.Contexts().Files.EditSession(); session != nil && !session.CanSwitchSides() {
+					return &types.DisabledReason{Text: "Other side is read-only. Press Esc, then F6 to inspect it"}
+				}
+				return nil
+			},
 		},
 	}
 }

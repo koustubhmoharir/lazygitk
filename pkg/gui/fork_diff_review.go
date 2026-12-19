@@ -109,6 +109,7 @@ func (gui *Gui) installReview(view *gocui.View, r *diffReview) {
 			r.gutter = view.InnerWidth() - width
 		}
 	}
+	r.SwitchSide = r.switchSide
 	r.Caret = r.caret
 	r.Scroll = r.offset
 	if old != nil && old.Path == r.Path && old.Comparison == r.Comparison {

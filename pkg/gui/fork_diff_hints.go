@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/theme"
@@ -48,6 +49,13 @@ func (self *OptionsMapMgr) diffHints(current types.Context) bool {
 				hints = append(hints, "x Take")
 			}
 		}
+		// Even an unpaired row or two read-only sides need a visible focus indicator.
+		if review.Side == filediff.SideOld {
+			mode += " · Left"
+		} else {
+			mode += " · Right"
+		}
+		hints = append(hints, "F6 Side")
 		if working && session.Editable(review.Side) {
 			hints = append(hints, "Enter Edit")
 		} else {
