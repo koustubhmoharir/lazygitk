@@ -197,7 +197,7 @@ func (r *FileRestore) Apply() error {
 	if err != nil {
 		return err
 	}
-	defer root.Remove(tmp)
+	defer func() { _ = root.Remove(tmp) }()
 	if working.Exists {
 		if err := f.Chmod(perm); err != nil {
 			_ = f.Close()
