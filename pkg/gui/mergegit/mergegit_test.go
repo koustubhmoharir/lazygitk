@@ -26,7 +26,7 @@ func TestLiveConflictAndStaleSave(t *testing.T) {
 	path := filepath.Join(root, "file")
 	write := func(s string) {
 		t.Helper()
-		if e := os.WriteFile(path, []byte(s), 0644); e != nil {
+		if e := os.WriteFile(path, []byte(s), 0o644); e != nil {
 			t.Fatal(e)
 		}
 	}
@@ -112,5 +112,4 @@ func TestLiveConflictAndStaleSave(t *testing.T) {
 	if _, err = Review("HEAD", "--help"); err == nil {
 		t.Fatal("accepted option as final revision")
 	}
-
 }

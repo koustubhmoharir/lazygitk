@@ -17,11 +17,13 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 )
 
-type Version struct{ Hash, Branch, Details string }
-type Entry struct {
-	Path, Status                string
-	Both, Novel, Since, Remerge bool
-}
+type (
+	Version struct{ Hash, Branch, Details string }
+	Entry   struct {
+		Path, Status                string
+		Both, Novel, Since, Remerge bool
+	}
+)
 type ReviewSet struct {
 	Files              []Entry
 	Versions           [4]Version
