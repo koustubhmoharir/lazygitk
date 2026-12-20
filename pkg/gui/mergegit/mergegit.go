@@ -6,6 +6,7 @@ import (
 	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -48,7 +49,8 @@ func git(root string, args ...string) ([]byte, error) {
 	c.Dir = root
 	b, e := c.Output()
 	if e != nil {
-		if exit, ok := e.(*exec.ExitError); ok && len(exit.Stderr) > 0 {
+		var exit *exec.ExitError
+		if errors.As(e, &exit) && len(exit.Stderr) > 0 {
 			return nil, fmt.Errorf("git %s: %s", args[0], strings.TrimSpace(string(exit.Stderr)))
 		}
 		return nil, fmt.Errorf("git %s: %w", strings.Join(args, " "), e)
