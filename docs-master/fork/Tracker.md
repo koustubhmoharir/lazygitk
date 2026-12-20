@@ -1,4 +1,13 @@
-# Current work: none
+# Current work: built-in comparisons
+
+Use the built-in viewer for d w, d p, d s and d c, with external equivalents
+under d e. Preview and allow reversal of two-commit hash comparisons only.
+Working stays on the right. Restore files to Working without touching the index.
+
+- Route comparisons, capture endpoints, preview commits and allow swap.
+- Browse scoped changes and review or edit files with position and return state.
+- Restore whole files from the list with confirmation.
+- Update documentation, generate bindings and verify affected workflows.
 
 ## Open follow-ups
 
