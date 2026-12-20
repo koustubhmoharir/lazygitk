@@ -24,6 +24,7 @@ type (
 		Both, Novel, Since, Remerge bool
 	}
 )
+
 type ReviewSet struct {
 	Files              []Entry
 	Versions           [4]Version
@@ -47,6 +48,9 @@ func git(root string, args ...string) ([]byte, error) {
 	c.Dir = root
 	b, e := c.Output()
 	if e != nil {
+		if exit, ok := e.(*exec.ExitError); ok && len(exit.Stderr) > 0 {
+			return nil, fmt.Errorf("git %s: %s", args[0], strings.TrimSpace(string(exit.Stderr)))
+		}
 		return nil, fmt.Errorf("git %s: %w", strings.Join(args, " "), e)
 	}
 	return b, nil
@@ -230,14 +234,12 @@ func (f *File) checkSave() error {
 	if !current.Equal(f.original) {
 		return fmt.Errorf("working file changed since loading")
 	}
-	{
-		idx, e := index(f.root, f.Path)
-		if e != nil {
-			return e
-		}
-		if !bytes.Equal(idx, f.index) {
-			return fmt.Errorf("index changed since loading")
-		}
+	idx, e := index(f.root, f.Path)
+	if e != nil {
+		return e
+	}
+	if !bytes.Equal(idx, f.index) {
+		return fmt.Errorf("index changed since loading")
 	}
 	return nil
 }
@@ -260,6 +262,10 @@ func (f *File) Save(doc filediff.Document) error {
 	defer os.Remove(tmp.Name())
 	info, e := os.Lstat(p)
 	if e == nil {
+		if !info.Mode().IsRegular() {
+			tmp.Close()
+			return fmt.Errorf("working file type changed")
+		}
 		if e = tmp.Chmod(info.Mode().Perm()); e != nil {
 			tmp.Close()
 			return e
@@ -309,7 +315,7 @@ func Review(merge, final string) (*ReviewSet, error) {
 	}
 	bs := strings.Fields(string(bases))
 	if len(bs) != 1 {
-		return nil, fmt.Errorf("merge has %d merge bases", len(bs))
+		return nil, fmt.Errorf("review requires a single merge base, found %d", len(bs))
 	}
 	r := &ReviewSet{root: root, merge: mv.Hash, Merge: mv}
 	for i, rev := range []string{bs[0], p[1], p[2]} {
@@ -348,7 +354,9 @@ func Review(merge, final string) (*ReviewSet, error) {
 			return nil, e
 		}
 	}
-	if r.final != "Work" {
+	if r.final == mv.Hash {
+		trees[4] = trees[3]
+	} else if r.final != "Work" {
 		trees[4], e = tree(root, r.final)
 		if e != nil {
 			return nil, e
@@ -429,7 +437,7 @@ func Review(merge, final string) (*ReviewSet, error) {
 	}
 	rem := map[string]bool{}
 	for _, s := range strings.Split(string(remerge), "\x00") {
-		rem[strings.TrimPrefix(s, "\n")] = true
+		rem[s] = true
 	}
 	for path := range paths {
 		base, jv, kv, merged, fv := trees[0][path], trees[1][path], trees[2][path], trees[3][path], trees[4][path]
@@ -473,7 +481,7 @@ func (r *ReviewSet) Load(path string) (*File, error) {
 	}
 	f := &File{Path: path, root: r.root, Versions: r.Versions, Work: r.final == "Work", MarkerSize: 7}
 	var e error
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		f.Docs[i], e = blob(r.root, r.Versions[i].Hash, path)
 		if e != nil {
 			return nil, e
@@ -492,11 +500,11 @@ func (r *ReviewSet) Load(path string) (*File, error) {
 		return nil, e
 	}
 	f.original = f.Docs[3]
-	m, e := blob(r.root, r.merge, path)
-	if e != nil {
-		return nil, e
-	}
 	if r.final != r.merge {
+		m, e := blob(r.root, r.merge, path)
+		if e != nil {
+			return nil, e
+		}
 		f.Merge = &m
 	}
 	return f, nil

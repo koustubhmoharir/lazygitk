@@ -44,14 +44,7 @@ func TestLiveConflictAndStaleSave(t *testing.T) {
 	if e := c.Run(); e == nil {
 		t.Fatal("expected conflict")
 	}
-	prev, e := os.Getwd()
-	if e != nil {
-		t.Fatal(e)
-	}
-	if e = os.Chdir(root); e != nil {
-		t.Fatal(e)
-	}
-	t.Cleanup(func() { os.Chdir(prev) })
+	t.Chdir(root)
 	f, e := Live("file")
 	if e != nil {
 		t.Fatal(e)
@@ -67,6 +60,16 @@ func TestLiveConflictAndStaleSave(t *testing.T) {
 	}
 	if f.Versions[2].Branch != "side" {
 		t.Fatalf("missing branch: %+v", f.Versions[2])
+	}
+	if err := f.Save(filediff.NewDocument("manual\n")); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := index(root, "file"); err != nil || !strings.Contains(string(out), " 3\tfile") {
+		t.Fatal("save staged the conflict")
+	}
+	reopened, err := Live("file")
+	if err != nil || reopened.Docs[3].Content() != "manual\n" {
+		t.Fatal("marker-free resolution lost")
 	}
 	write("external\n")
 	if e = f.Save(filediff.NewDocument("result\n")); e == nil {
@@ -84,7 +87,7 @@ func TestLiveConflictAndStaleSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(review.Files) != 1 || review.Files[0].Path != "file" || !review.Files[0].Both || !review.Files[0].Novel {
+	if len(review.Files) != 1 || review.Files[0].Path != "file" || !review.Files[0].Both || !review.Files[0].Novel || !review.Files[0].Remerge {
 		t.Fatalf("unexpected review: %+v", review.Files)
 	}
 	loaded, err := review.Load("file")
@@ -109,7 +112,20 @@ func TestLiveConflictAndStaleSave(t *testing.T) {
 	if loaded.Merge == nil || loaded.Merge.Content() != "resolved\n" {
 		t.Fatal("merge result not retained")
 	}
-	if _, err = Review("HEAD", "--help"); err == nil {
+	run("add", "file")
+	if err := loaded.Save(filediff.NewDocument("oops\n")); err == nil {
+		t.Fatal("accepted changed index")
+	}
+	run("commit", "-qm", "after")
+	v, err := version(root, "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	review, err = Review("HEAD^", v.Hash)
+	if err != nil || len(review.Files) != 1 || !review.Files[0].Since {
+		t.Fatalf("later commit: %v %+v", err, review)
+	}
+	if _, err = Review("HEAD^", "--help"); err == nil {
 		t.Fatal("accepted option as final revision")
 	}
 }
