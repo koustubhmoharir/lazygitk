@@ -26,7 +26,7 @@ func align(docs [4]filediff.Document) []Row {
 			if x := b.NewEnd - b.NewStart; x < count {
 				count = x
 			}
-			for i := 0; i < count; i++ {
+			for i := range count {
 				m.base[b.OldStart+i] = b.NewStart + i
 			}
 			for i := b.NewStart + count; i < b.NewEnd; i++ {
@@ -49,7 +49,7 @@ func align(docs [4]filediff.Document) []Row {
 				width = len(maps[side].at[i])
 			}
 		}
-		for j := 0; j < width; j++ {
+		for j := range width {
 			row := Row{Line: [4]int{-1, -1, -1, -1}, Conflict: -1, Changed: true}
 			for side := 1; side < 4; side++ {
 				if j < len(maps[side].at[i]) {

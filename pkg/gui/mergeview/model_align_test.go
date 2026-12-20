@@ -24,7 +24,7 @@ func TestAlign(t *testing.T) {
 				docs[i] = filediff.NewDocument(s)
 			}
 			rows := align(docs)
-			var got [][4]int
+			got := make([][4]int, 0, len(rows))
 			for _, row := range rows {
 				got = append(got, row.Line)
 				if row.Conflict != -1 {

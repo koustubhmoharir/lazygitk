@@ -134,7 +134,7 @@ func (m *Model) locate(ms []marker, side int) error {
 			if y-x != b-a {
 				return fmt.Errorf("conflict %d no longer matches input %d", i+1, side)
 			}
-			for j := 0; j < b-a; j++ {
+			for j := range b - a {
 				if projection[a+j].Text != target[x+j].Text {
 					return fmt.Errorf("conflict %d was edited inside its markers", i+1)
 				}
@@ -158,7 +158,7 @@ func NewModel(docs [4]filediff.Document, live bool, markerSize int) (*Model, err
 			m.Conflicts = append(m.Conflicts, c)
 		}
 		if len(ms) > 0 {
-			for s := 0; s < 3; s++ {
+			for s := range 3 {
 				if err := m.locate(ms, s); err != nil {
 					return nil, err
 				}
