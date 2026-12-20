@@ -1,7 +1,6 @@
 # Current work: four-version merge editor
 
-Design agreed for interaction trials. Review the implementation plan below
-before starting code changes.
+Implementation in progress. The alignment and marker model is in place.
 
 ## Behaviour and acceptance criteria
 
@@ -34,9 +33,7 @@ before starting code changes.
 
 ## Implementation plan
 
-1. Test loading and round-tripping live conflicts, missing inputs, existing
-   edits and marker styles. Model conflict identity, alignment and undo
-   independently of rendering. Check ambiguous mappings before replacing text.
+1. Verify the Git loader and guarded saves against real merges.
 2. Build a usable first trial in Files with one layout, synchronized review,
    takes, manual edits, partial saves and reopen. Test that saving never
    overwrites external edits silently and that the last take stays in place.
