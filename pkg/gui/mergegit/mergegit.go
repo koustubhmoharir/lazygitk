@@ -1,0 +1,603 @@
+// Package mergegit loads the Git versions used by the merge editor.
+package mergegit
+
+import (
+	"bytes"
+	"crypto/sha1"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+)
+
+type Version struct{ Hash, Branch, Details string }
+type Entry struct {
+	Path, Status                string
+	Both, Novel, Since, Remerge bool
+}
+type ReviewSet struct {
+	Files              []Entry
+	Versions           [4]Version
+	Merge              Version
+	root, merge, final string
+}
+type File struct {
+	Path       string
+	Docs       [4]filediff.Document
+	Versions   [4]Version
+	Work, Live bool
+	MarkerSize int
+	Merge      *filediff.Document
+	root       string
+	original   filediff.Document
+	index      []byte
+}
+
+func git(root string, args ...string) ([]byte, error) {
+	c := exec.Command("git", append([]string{"--literal-pathspecs"}, args...)...)
+	c.Dir = root
+	b, e := c.Output()
+	if e != nil {
+		return nil, fmt.Errorf("git %s: %w", strings.Join(args, " "), e)
+	}
+	return b, nil
+}
+
+func rootDir() (string, error) {
+	b, e := git("", "rev-parse", "--show-toplevel")
+	return strings.TrimSuffix(string(b), "\n"), e
+}
+
+func version(root, rev string) (Version, error) {
+	if strings.HasPrefix(rev, "-") {
+		return Version{}, fmt.Errorf("invalid revision")
+	}
+	b, e := git(root, "rev-parse", "--verify", "--end-of-options", rev+"^{commit}")
+	if e != nil {
+		return Version{}, e
+	}
+	h := strings.TrimSpace(string(b))
+	details, e := git(root, "show", "-s", "--format=%H%n%s%nAuthor: %an <%ae>%nDate: %aI%nParents: %P%n%n%B", h)
+	if e != nil {
+		return Version{}, e
+	}
+	branches, e := git(root, "for-each-ref", "--format=%(refname:short)", "--points-at", h, "refs/heads/")
+	if e != nil {
+		return Version{}, e
+	}
+	return Version{Hash: h, Branch: strings.Join(strings.Fields(string(branches)), ", "), Details: strings.TrimSpace(string(details))}, nil
+}
+
+func blob(root, rev, path string) (filediff.Document, error) {
+	b, e := git(root, "ls-tree", "-z", rev, "--", path)
+	if e != nil {
+		return filediff.Document{}, e
+	}
+	if len(b) == 0 {
+		return filediff.Document{}, nil
+	}
+	parts := strings.SplitN(string(b), "\t", 2)
+	if len(parts) != 2 || strings.TrimSuffix(parts[1], "\x00") != path {
+		return filediff.Document{}, fmt.Errorf("unexpected tree entry for %q", path)
+	}
+	fields := strings.Fields(parts[0])
+	if len(fields) != 3 || fields[1] != "blob" || fields[0] == "120000" {
+		return filediff.Document{}, fmt.Errorf("unsupported tree entry %q", path)
+	}
+	data, e := git(root, "cat-file", "blob", fields[2])
+	if e != nil {
+		return filediff.Document{}, e
+	}
+	if bytes.IndexByte(data, 0) >= 0 {
+		return filediff.Document{}, fmt.Errorf("binary file %q", path)
+	}
+	return filediff.NewDocument(string(data)), nil
+}
+
+func checkParents(root, path string) error {
+	parent := filepath.Dir(path)
+	if parent != "." {
+		cur := root
+		for _, part := range strings.Split(parent, string(filepath.Separator)) {
+			cur = filepath.Join(cur, part)
+			info, err := os.Lstat(cur)
+			if os.IsNotExist(err) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+				return fmt.Errorf("unsafe parent directory %s", cur)
+			}
+		}
+	}
+	return nil
+}
+
+func work(root, path string) (filediff.Document, error) {
+	if err := checkParents(root, path); err != nil {
+		return filediff.Document{}, err
+	}
+	p := filepath.Join(root, path)
+	info, e := os.Lstat(p)
+	if os.IsNotExist(e) {
+		return filediff.Document{}, nil
+	}
+	if e != nil {
+		return filediff.Document{}, e
+	}
+	if !info.Mode().IsRegular() {
+		return filediff.Document{}, fmt.Errorf("not a regular file: %s", path)
+	}
+	b, e := os.ReadFile(p)
+	if e != nil {
+		return filediff.Document{}, e
+	}
+	if bytes.IndexByte(b, 0) >= 0 {
+		return filediff.Document{}, fmt.Errorf("binary file %q", path)
+	}
+	return filediff.NewDocument(string(b)), nil
+}
+
+func valid(path string) bool {
+	return path != "" && filepath.IsLocal(path) && filepath.Clean(path) == path && path != "."
+}
+
+func index(root, path string) ([]byte, error) {
+	return git(root, "ls-files", "--stage", "-z", "--", path)
+}
+
+func Live(path string) (*File, error) {
+	if !valid(path) {
+		return nil, fmt.Errorf("invalid path %q", path)
+	}
+	root, e := rootDir()
+	if e != nil {
+		return nil, e
+	}
+	idx, e := index(root, path)
+	if e != nil {
+		return nil, e
+	}
+	f := &File{Path: path, root: root, Work: true, Live: true, MarkerSize: 7, index: idx}
+	attr, err := git(root, "check-attr", "-z", "conflict-marker-size", "--", path)
+	if err != nil {
+		return nil, err
+	}
+	a := bytes.Split(attr, []byte{0})
+	if len(a) > 2 {
+		if n, err := strconv.Atoi(string(a[2])); err == nil && n > 0 {
+			f.MarkerSize = n
+		}
+	}
+	var stageOIDs [3]string
+	for _, entry := range bytes.Split(idx, []byte{0}) {
+		if len(entry) == 0 {
+			continue
+		}
+		p := strings.SplitN(string(entry), "\t", 2)
+		fields := strings.Fields(p[0])
+		if len(p) != 2 || len(fields) != 3 || p[1] != path {
+			return nil, fmt.Errorf("invalid index entry")
+		}
+		if fields[2] == "0" {
+			return nil, fmt.Errorf("file is not conflicted")
+		}
+		if fields[0] == "120000" || fields[0] == "160000" {
+			return nil, fmt.Errorf("unsupported index entry")
+		}
+		stage := int(fields[2][0] - '0')
+		if stage < 1 || stage > 3 {
+			return nil, fmt.Errorf("invalid stage")
+		}
+		b, err := git(root, "cat-file", "blob", fields[1])
+		if err != nil {
+			return nil, err
+		}
+		if bytes.IndexByte(b, 0) >= 0 {
+			return nil, fmt.Errorf("binary conflict stage for %q", path)
+		}
+		stageOIDs[stage-1] = fields[1]
+		f.Docs[stage-1] = filediff.NewDocument(string(b))
+	}
+	if len(idx) == 0 {
+		return nil, fmt.Errorf("file is not conflicted")
+	}
+	f.Versions = liveVersions(root, path, stageOIDs)
+	f.Docs[3], e = work(root, path)
+	f.original = f.Docs[3]
+	return f, e
+}
+
+func (f *File) checkSave() error {
+	if !f.Work {
+		return fmt.Errorf("read-only version")
+	}
+	current, e := work(f.root, f.Path)
+	if e != nil {
+		return e
+	}
+	if !current.Equal(f.original) {
+		return fmt.Errorf("working file changed since loading")
+	}
+	{
+		idx, e := index(f.root, f.Path)
+		if e != nil {
+			return e
+		}
+		if !bytes.Equal(idx, f.index) {
+			return fmt.Errorf("index changed since loading")
+		}
+	}
+	return nil
+}
+
+// Save checks Work and the unmerged stages again immediately before
+// replacing the file. An unrelated program need not honor Git locks.
+func (f *File) Save(doc filediff.Document) error {
+	if err := f.checkSave(); err != nil {
+		return err
+	}
+	if !doc.Exists {
+		return fmt.Errorf("saving deletion is unsupported")
+	}
+	p := filepath.Join(f.root, f.Path)
+	dir := filepath.Dir(p)
+	tmp, e := os.CreateTemp(dir, ".lazygit-merge-*")
+	if e != nil {
+		return e
+	}
+	defer os.Remove(tmp.Name())
+	info, e := os.Lstat(p)
+	if e == nil {
+		if e = tmp.Chmod(info.Mode().Perm()); e != nil {
+			tmp.Close()
+			return e
+		}
+	} else if !os.IsNotExist(e) {
+		tmp.Close()
+		return e
+	}
+	if _, e = tmp.WriteString(doc.Content()); e != nil {
+		tmp.Close()
+		return e
+	}
+	if e = tmp.Close(); e != nil {
+		return e
+	}
+	if err := f.checkSave(); err != nil {
+		return err
+	}
+	if e = os.Rename(tmp.Name(), p); e != nil {
+		return e
+	}
+	f.original = doc
+	f.Docs[3] = doc
+	return nil
+}
+
+func Review(merge, final string) (*ReviewSet, error) {
+	root, e := rootDir()
+	if e != nil {
+		return nil, e
+	}
+	mv, e := version(root, merge)
+	if e != nil {
+		return nil, e
+	}
+	parents, e := git(root, "rev-list", "--parents", "-n", "1", mv.Hash)
+	if e != nil {
+		return nil, e
+	}
+	p := strings.Fields(string(parents))
+	if len(p) != 3 {
+		return nil, fmt.Errorf("merge must have exactly two parents")
+	}
+	bases, e := git(root, "merge-base", "--all", p[1], p[2])
+	if e != nil {
+		return nil, e
+	}
+	bs := strings.Fields(string(bases))
+	if len(bs) != 1 {
+		return nil, fmt.Errorf("merge has %d merge bases", len(bs))
+	}
+	r := &ReviewSet{root: root, merge: mv.Hash, Merge: mv}
+	for i, rev := range []string{bs[0], p[1], p[2]} {
+		r.Versions[i], e = version(root, rev)
+		if e != nil {
+			return nil, e
+		}
+	}
+	if final == "" {
+		final = mv.Hash
+	}
+	r.final = final
+	if final != "Work" {
+		if len(final) < 4 || len(final) > 64 {
+			return nil, fmt.Errorf("final must be a commit hash")
+		}
+		for _, c := range final {
+			if !strings.ContainsRune("0123456789abcdefABCDEF", c) {
+				return nil, fmt.Errorf("final must be a commit hash")
+			}
+		}
+	}
+	if final == "Work" {
+		r.Versions[3] = Version{Hash: "Work"}
+	} else {
+		r.Versions[3], e = version(root, final)
+		if e != nil {
+			return nil, e
+		}
+		r.final = r.Versions[3].Hash
+	}
+	trees := make([]map[string]string, 5)
+	for i, rev := range []string{bs[0], p[1], p[2], mv.Hash} {
+		trees[i], e = tree(root, rev)
+		if e != nil {
+			return nil, e
+		}
+	}
+	if r.final != "Work" {
+		trees[4], e = tree(root, r.final)
+		if e != nil {
+			return nil, e
+		}
+	} else {
+		trees[4] = map[string]string{}
+		for path, hash := range trees[3] {
+			trees[4][path] = hash
+		}
+		paths := map[string]bool{}
+		changed, err := git(root, "diff", "--name-only", "-z", "--no-renames", mv.Hash, "--")
+		if err != nil {
+			return nil, err
+		}
+		for _, path := range strings.Split(string(changed), "\x00") {
+			if path != "" {
+				paths[path] = true
+			}
+		}
+		extra, err := git(root, "ls-files", "--others", "--exclude-standard", "-z")
+		if err != nil {
+			return nil, err
+		}
+		for _, path := range strings.Split(string(extra), "\x00") {
+			if path != "" {
+				paths[path] = true
+			}
+		}
+		for path := range paths {
+			if err := checkParents(root, path); err != nil {
+				trees[4][path] = "unsupported-work-entry"
+				continue
+			}
+			pth := filepath.Join(root, path)
+			info, err := os.Lstat(pth)
+			if os.IsNotExist(err) {
+				delete(trees[4], path)
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			var data []byte
+			if info.Mode()&os.ModeSymlink != 0 {
+				target, err := os.Readlink(pth)
+				if err != nil {
+					return nil, err
+				}
+				data = []byte(target)
+			} else if info.Mode().IsRegular() {
+				data, err = os.ReadFile(pth)
+				if err != nil {
+					return nil, err
+				}
+			} else {
+				trees[4][path] = "unsupported-work-entry"
+				continue
+			}
+			data = append([]byte(fmt.Sprintf("blob %d\x00", len(data))), data...)
+			if len(mv.Hash) == 64 {
+				sum := sha256.Sum256(data)
+				trees[4][path] = hex.EncodeToString(sum[:])
+			} else {
+				sum := sha1.Sum(data)
+				trees[4][path] = hex.EncodeToString(sum[:])
+			}
+		}
+	}
+	paths := map[string]bool{}
+	for _, m := range trees {
+		for path := range m {
+			paths[path] = true
+		}
+	}
+	remerge, e := git(root, "show", "--format=", "--remerge-diff", "--name-only", "-z", mv.Hash, "--")
+	if e != nil {
+		return nil, e
+	}
+	rem := map[string]bool{}
+	for _, s := range strings.Split(string(remerge), "\x00") {
+		rem[strings.TrimPrefix(s, "\n")] = true
+	}
+	for path := range paths {
+		base, jv, kv, merged, fv := trees[0][path], trees[1][path], trees[2][path], trees[3][path], trees[4][path]
+		if base == jv && base == kv && base == merged && merged == fv {
+			continue
+		}
+
+		status := func(x string) string {
+			if x == base {
+				return "-"
+			}
+			if base == "" {
+				return "A"
+			}
+			if x == "" {
+				return "D"
+			}
+			return "M"
+		}
+		j, k := status(jv), status(kv)
+		fs := "*"
+		switch {
+		case fv == jv && fv == kv:
+			fs = "="
+		case fv == jv:
+			fs = "J"
+		case fv == kv:
+			fs = "K"
+		case fv == base:
+			fs = "B"
+		}
+		r.Files = append(r.Files, Entry{Path: path, Status: j + k + fs, Both: j != "-" && k != "-", Novel: fv != jv && fv != kv, Since: fv != merged, Remerge: rem[path]})
+	}
+	slices.SortFunc(r.Files, func(a, b Entry) int { return strings.Compare(a.Path, b.Path) })
+	return r, nil
+}
+
+func (r *ReviewSet) Load(path string) (*File, error) {
+	if !valid(path) {
+		return nil, fmt.Errorf("invalid path")
+	}
+	f := &File{Path: path, root: r.root, Versions: r.Versions, Work: r.final == "Work", MarkerSize: 7}
+	var e error
+	for i := 0; i < 3; i++ {
+		f.Docs[i], e = blob(r.root, r.Versions[i].Hash, path)
+		if e != nil {
+			return nil, e
+		}
+	}
+	if f.Work {
+		f.Docs[3], e = work(r.root, path)
+		if e != nil {
+			return nil, e
+		}
+		f.index, e = index(r.root, path)
+	} else {
+		f.Docs[3], e = blob(r.root, r.final, path)
+	}
+	if e != nil {
+		return nil, e
+	}
+	f.original = f.Docs[3]
+	m, e := blob(r.root, r.merge, path)
+	if e != nil {
+		return nil, e
+	}
+	if r.final != r.merge {
+		f.Merge = &m
+	}
+	return f, nil
+}
+
+func tree(root, rev string) (map[string]string, error) {
+	b, e := git(root, "ls-tree", "-rz", "--full-tree", rev)
+	if e != nil {
+		return nil, e
+	}
+	m := map[string]string{}
+	for _, entry := range bytes.Split(b, []byte{0}) {
+		if len(entry) == 0 {
+			continue
+		}
+		parts := bytes.SplitN(entry, []byte{'\t'}, 2)
+		if len(parts) != 2 {
+			return nil, fmt.Errorf("invalid tree entry")
+		}
+		fields := strings.Fields(string(parts[0]))
+		if len(fields) != 3 {
+			return nil, fmt.Errorf("invalid tree entry")
+		}
+		m[string(parts[1])] = fields[2]
+	}
+	return m, nil
+}
+
+// liveVersions assigns a commit only when its tree confirms the index stage.
+func liveVersions(root, path string, stages [3]string) [4]Version {
+	var result [4]Version
+	result[3] = Version{Hash: "Work"}
+	for i, oid := range stages {
+		if oid != "" {
+			short := oid
+			if len(short) > 12 {
+				short = short[:12]
+			}
+			result[i] = Version{Hash: short, Branch: "Unknown", Details: "Index blob " + oid}
+		}
+	}
+	var candidates []Version
+	for _, ref := range []string{"HEAD", "MERGE_HEAD", "REBASE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"} {
+		v, err := version(root, ref)
+		if err == nil {
+			duplicate := false
+			for _, old := range candidates {
+				if old.Hash == v.Hash {
+					duplicate = true
+				}
+			}
+			if !duplicate {
+				candidates = append(candidates, v)
+			}
+		}
+	}
+	// Match exact blob IDs, never infer roles from operation type.
+	var matches [3][]Version
+	for _, v := range candidates {
+		b, err := git(root, "ls-tree", "-z", v.Hash, "--", path)
+		if err != nil {
+			continue
+		}
+		parts := bytes.SplitN(b, []byte{'\t'}, 2)
+		if len(parts) != 2 || strings.TrimSuffix(string(parts[1]), "\x00") != path {
+			continue
+		}
+		fields := strings.Fields(string(parts[0]))
+		if len(fields) != 3 {
+			continue
+		}
+		for i := 1; i < 3; i++ {
+			if stages[i] != "" && fields[2] == stages[i] {
+				matches[i] = append(matches[i], v)
+			}
+		}
+	}
+	for i := 1; i < 3; i++ {
+		if len(matches[i]) == 1 {
+			result[i] = matches[i][0]
+		}
+	}
+	// A base is meaningful only if the two stage commits are identified and have one common base.
+	if len(result[1].Hash) > 12 && len(result[2].Hash) > 12 {
+		b, err := git(root, "merge-base", "--all", result[1].Hash, result[2].Hash)
+		if err == nil {
+			bases := strings.Fields(string(b))
+			if len(bases) == 1 {
+				v, err := version(root, bases[0])
+				if err == nil {
+					entry, err := git(root, "ls-tree", "-z", v.Hash, "--", path)
+					if err == nil {
+						parts := bytes.SplitN(entry, []byte{'\t'}, 2)
+						if len(parts) == 2 && strings.TrimSuffix(string(parts[1]), "\x00") == path {
+							fields := strings.Fields(string(parts[0]))
+							if len(fields) == 3 && stages[0] != "" && fields[2] == stages[0] {
+								result[0] = v
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return result
+}

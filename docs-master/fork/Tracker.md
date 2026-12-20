@@ -33,7 +33,6 @@ Implementation in progress. The alignment and marker model is in place.
 
 ## Implementation plan
 
-1. Verify the Git loader and guarded saves against real merges.
 2. Build a usable first trial in Files with one layout, synchronized review,
    takes, manual edits, partial saves and reopen. Test that saving never
    overwrites external edits silently and that the last take stays in place.

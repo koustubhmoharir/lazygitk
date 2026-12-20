@@ -1,0 +1,116 @@
+package mergegit
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+)
+
+func TestLiveConflictAndStaleSave(t *testing.T) {
+	root := t.TempDir()
+	run := func(args ...string) {
+		t.Helper()
+		c := exec.Command("git", args...)
+		c.Dir = root
+		if b, e := c.CombinedOutput(); e != nil {
+			t.Fatalf("git %v: %v: %s", args, e, b)
+		}
+	}
+	run("init", "-q")
+	run("config", "user.name", "Test")
+	run("config", "user.email", "test@example.com")
+	path := filepath.Join(root, "file")
+	write := func(s string) {
+		t.Helper()
+		if e := os.WriteFile(path, []byte(s), 0644); e != nil {
+			t.Fatal(e)
+		}
+	}
+	write("base\n")
+	run("add", "file")
+	run("commit", "-qm", "base")
+	run("checkout", "-qb", "side")
+	write("side\n")
+	run("commit", "-qam", "side")
+	run("checkout", "-q", "-")
+	write("main\n")
+	run("commit", "-qam", "main")
+	c := exec.Command("git", "merge", "side")
+	c.Dir = root
+	if e := c.Run(); e == nil {
+		t.Fatal("expected conflict")
+	}
+	prev, e := os.Getwd()
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = os.Chdir(root); e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { os.Chdir(prev) })
+	f, e := Live("file")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if f.Docs[0].Content() != "base\n" || f.Docs[1].Content() != "main\n" || f.Docs[2].Content() != "side\n" {
+		t.Fatal("incorrect stages")
+	}
+	if f.Versions[3].Hash != "Work" || len(f.Versions[0].Hash) < 40 || len(f.Versions[1].Hash) < 40 || len(f.Versions[2].Hash) < 40 {
+		t.Fatalf("missing live versions: %+v", f.Versions)
+	}
+	if !strings.Contains(f.Versions[1].Details, "Author: Test") || !strings.Contains(f.Versions[1].Details, "Parents:") || !strings.Contains(f.Versions[1].Details, "main") {
+		t.Fatalf("incomplete details: %s", f.Versions[1].Details)
+	}
+	if f.Versions[2].Branch != "side" {
+		t.Fatalf("missing branch: %+v", f.Versions[2])
+	}
+	write("external\n")
+	if e = f.Save(filediff.NewDocument("result\n")); e == nil {
+		t.Fatal("accepted stale worktree")
+	}
+	b, e := os.ReadFile(path)
+	if e != nil || string(b) != "external\n" {
+		t.Fatalf("overwrote external edit: %q %v", b, e)
+	}
+	// Finish a real merge and inspect both the original result and later work.
+	write("resolved\n")
+	run("add", "file")
+	run("commit", "-qm", "merge")
+	review, err := Review("HEAD", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review.Files) != 1 || review.Files[0].Path != "file" || !review.Files[0].Both || !review.Files[0].Novel {
+		t.Fatalf("unexpected review: %+v", review.Files)
+	}
+	loaded, err := review.Load("file")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Docs[3].Content() != "resolved\n" {
+		t.Fatal("incorrect merge result")
+	}
+	write("later\n")
+	review, err = Review("HEAD", "Work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review.Files) != 1 || !review.Files[0].Since {
+		t.Fatalf("unexpected work review: %+v", review.Files)
+	}
+	loaded, err = review.Load("file")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Merge == nil || loaded.Merge.Content() != "resolved\n" {
+		t.Fatal("merge result not retained")
+	}
+	if _, err = Review("HEAD", "--help"); err == nil {
+		t.Fatal("accepted option as final revision")
+	}
+
+}
