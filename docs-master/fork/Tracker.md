@@ -1,4 +1,9 @@
-# Current work: none
+# Current work: glob filters
+
+- Add case-sensitive inclusion and exclusion patterns with recursive **.
+- Provide live w g filtering in Files and Commit files including comparisons,
+  preserving selection, independent session state and existing filters.
+- Check filtered folder actions, update guides and verify workflows.
 
 ## Open follow-ups
 
