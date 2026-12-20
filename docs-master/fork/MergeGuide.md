@@ -6,6 +6,18 @@ an integration point. It describes the code as it is, not its history; the
 behaviour it protects is in the [user guide](Guide.md) and the reasons in the
 [design principles](Design.md).
 
+## Explicit revision comparisons
+
+- In `pkg/commands/git_commands`, `fork_revision_comparison.go` reuses
+  the commit file loader's NUL-delimited status parser and working diff
+  builder. Detect renames before applying scope. Keep the index and Working
+  distinct from commit IDs. `fork_comparison_preview.go` reads the subject,
+  author and date from the resolved object.
+- `fork_restore_files.go` uses the existing filtered blob and index readers.
+  Preserve the destination and index checks at confirmation, regular-file
+  restriction, and worktree-only writes. Git checkout with a tree-ish would
+  also stage the restored content.
+
 ## Baseline
 
 - Upstream: `https://github.com/jesseduffield/lazygit.git`, the remote
