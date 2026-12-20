@@ -292,7 +292,7 @@ func (f *File) Save(doc filediff.Document) error {
 	return nil
 }
 
-func Review(merge, final string) (*ReviewSet, error) {
+func PrepareReview(merge, final string) (*ReviewSet, error) {
 	root, e := rootDir()
 	if e != nil {
 		return nil, e
@@ -347,11 +347,20 @@ func Review(merge, final string) (*ReviewSet, error) {
 		}
 		r.final = r.Versions[3].Hash
 	}
+	return r, nil
+}
+
+// ListFiles is separate so opening one historical file never enumerates
+// unrelated trees or reads untracked Work files.
+func (r *ReviewSet) ListFiles() error {
+	root, mv := r.root, r.Merge
+	var e error
+	r.Files = nil
 	trees := make([]map[string]string, 5)
-	for i, rev := range []string{bs[0], p[1], p[2], mv.Hash} {
+	for i, rev := range []string{r.Versions[0].Hash, r.Versions[1].Hash, r.Versions[2].Hash, mv.Hash} {
 		trees[i], e = tree(root, rev)
 		if e != nil {
-			return nil, e
+			return e
 		}
 	}
 	if r.final == mv.Hash {
@@ -359,7 +368,7 @@ func Review(merge, final string) (*ReviewSet, error) {
 	} else if r.final != "Work" {
 		trees[4], e = tree(root, r.final)
 		if e != nil {
-			return nil, e
+			return e
 		}
 	} else {
 		trees[4] = map[string]string{}
@@ -369,7 +378,7 @@ func Review(merge, final string) (*ReviewSet, error) {
 		paths := map[string]bool{}
 		changed, err := git(root, "diff", "--name-only", "-z", "--no-renames", mv.Hash, "--")
 		if err != nil {
-			return nil, err
+			return err
 		}
 		for _, path := range strings.Split(string(changed), "\x00") {
 			if path != "" {
@@ -378,7 +387,7 @@ func Review(merge, final string) (*ReviewSet, error) {
 		}
 		extra, err := git(root, "ls-files", "--others", "--exclude-standard", "-z")
 		if err != nil {
-			return nil, err
+			return err
 		}
 		for _, path := range strings.Split(string(extra), "\x00") {
 			if path != "" {
@@ -397,19 +406,19 @@ func Review(merge, final string) (*ReviewSet, error) {
 				continue
 			}
 			if err != nil {
-				return nil, err
+				return err
 			}
 			var data []byte
 			if info.Mode()&os.ModeSymlink != 0 {
 				target, err := os.Readlink(pth)
 				if err != nil {
-					return nil, err
+					return err
 				}
 				data = []byte(target)
 			} else if info.Mode().IsRegular() {
 				data, err = os.ReadFile(pth)
 				if err != nil {
-					return nil, err
+					return err
 				}
 			} else {
 				trees[4][path] = "unsupported-work-entry"
@@ -433,7 +442,7 @@ func Review(merge, final string) (*ReviewSet, error) {
 	}
 	remerge, e := git(root, "show", "--format=", "--remerge-diff", "--name-only", "-z", mv.Hash, "--")
 	if e != nil {
-		return nil, e
+		return e
 	}
 	rem := map[string]bool{}
 	for _, s := range strings.Split(string(remerge), "\x00") {
@@ -472,7 +481,7 @@ func Review(merge, final string) (*ReviewSet, error) {
 		r.Files = append(r.Files, Entry{Path: path, Status: j + k + fs, Both: j != "-" && k != "-", Novel: fv != jv && fv != kv, Since: fv != merged, Remerge: rem[path]})
 	}
 	slices.SortFunc(r.Files, func(a, b Entry) int { return strings.Compare(a.Path, b.Path) })
-	return r, nil
+	return nil
 }
 
 func (r *ReviewSet) Load(path string) (*File, error) {

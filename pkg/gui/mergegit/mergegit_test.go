@@ -83,7 +83,14 @@ func TestLiveConflictAndStaleSave(t *testing.T) {
 	write("resolved\n")
 	run("add", "file")
 	run("commit", "-qm", "merge")
-	review, err := Review("HEAD", "")
+	loadReview := func(merge, final string) (*ReviewSet, error) {
+		r, err := PrepareReview(merge, final)
+		if err != nil {
+			return nil, err
+		}
+		return r, r.ListFiles()
+	}
+	review, err := loadReview("HEAD", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +105,7 @@ func TestLiveConflictAndStaleSave(t *testing.T) {
 		t.Fatal("incorrect merge result")
 	}
 	write("later\n")
-	review, err = Review("HEAD", "Work")
+	review, err = loadReview("HEAD", "Work")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,11 +128,11 @@ func TestLiveConflictAndStaleSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	review, err = Review("HEAD^", v.Hash)
+	review, err = loadReview("HEAD^", v.Hash)
 	if err != nil || len(review.Files) != 1 || !review.Files[0].Since {
 		t.Fatalf("later commit: %v %+v", err, review)
 	}
-	if _, err = Review("HEAD^", "--help"); err == nil {
+	if _, err = loadReview("HEAD^", "--help"); err == nil {
 		t.Fatal("accepted option as final revision")
 	}
 }
