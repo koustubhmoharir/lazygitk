@@ -10,7 +10,7 @@ import (
 func TestRenderAlignmentAndSafeText(t *testing.T) {
 	m := &Model{Docs: [4]filediff.Document{filediff.NewDocument("base\n"), filediff.NewDocument("abcdefghijk\nnext\n"), filediff.NewDocument("x\ny\n"), filediff.NewDocument("z\nend\n")}, Rows: []Row{{Line: [4]int{0, 0, 0, 0}, Conflict: -1}, {Line: [4]int{-1, 1, 1, 1}, Conflict: -1}}}
 	f := Render(m, RenderOptions{Width: 20, Height: 8, Layout: '4', ActiveRow: 0})
-	var j, k int = -1, -1
+	j, k := -1, -1
 	for y, row := range f.Hits {
 		for _, h := range row {
 			if h.Row == 1 && h.Pane == 1 && j < 0 {

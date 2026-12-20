@@ -198,6 +198,7 @@ func (r *Review) Key(key gocui.Key) (string, bool, error) {
 		r.filter = (r.filter + 1) % 5
 		r.selected = 0
 		r.offset = 0
+	default: // Printable navigation keys below.
 	}
 	switch key.Str() {
 	case "j":

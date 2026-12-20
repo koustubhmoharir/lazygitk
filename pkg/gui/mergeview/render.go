@@ -43,8 +43,9 @@ type rect struct{ x, y, w, h, p int }
 
 // Panes returns the roles in screen order for keyboard focus.
 func Panes(l Layout) []int {
-	var out []int
-	for _, r := range rectangles(RenderOptions{Layout: l, Width: 100, Height: 100}) {
+	rects := rectangles(RenderOptions{Layout: l, Width: 100, Height: 100})
+	out := make([]int, 0, len(rects))
+	for _, r := range rects {
 		out = append(out, r.p)
 	}
 	return out
@@ -236,7 +237,7 @@ func Render(m *Model, o RenderOptions) Frame {
 			s = "\x1b[" + g.style + "m" + s + "\x1b[0m"
 		}
 		cells[y][x] = s
-		for i := 0; i < g.width; i++ {
+		for i := range g.width {
 			if i > 0 {
 				cells[y][x+i] = ""
 			}

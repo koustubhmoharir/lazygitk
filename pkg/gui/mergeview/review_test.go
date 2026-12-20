@@ -19,19 +19,25 @@ func TestReviewNavigationAndFilters(t *testing.T) {
 	if !strings.Contains(draw, "J K F") || !strings.Contains(draw, "> MMJ one.go") || r.Click(5) != "one.go" {
 		t.Fatalf("unexpected view: %q", draw)
 	}
-	r.Key(gocui.NewKeyRune('j'))
+	if _, _, err := r.Key(gocui.NewKeyRune('j')); err != nil {
+		t.Fatal(err)
+	}
 	path, back, err := r.Key(gocui.NewKeyName(gocui.KeyEnter))
 	if path != "two.txt" || back || err != nil {
 		t.Fatalf("selection: %q %v %v", path, back, err)
 	}
 	for _, tc := range []struct{ name, path string }{{"Both", "one.go"}, {"Novel", "two.txt"}, {"Since", "two.txt"}, {"Remerge", "two.txt"}, {"All", "one.go"}} {
-		r.Key(gocui.NewKeyName(gocui.KeyTab))
+		if _, _, err := r.Key(gocui.NewKeyName(gocui.KeyTab)); err != nil {
+			t.Fatal(err)
+		}
 		draw = r.Draw(100, 10)
 		if !strings.Contains(draw, "Filter: "+tc.name) || r.Click(5) != tc.path {
 			t.Fatalf("filter %s: %q", tc.name, draw)
 		}
 	}
-	r.Key(gocui.NewKeyStrMod("j", gocui.ModCtrl))
+	if _, _, err := r.Key(gocui.NewKeyStrMod("j", gocui.ModCtrl)); err != nil {
+		t.Fatal(err)
+	}
 	path, _, _ = r.Key(gocui.NewKeyName(gocui.KeyEnter))
 	if path != "one.go" {
 		t.Fatal("modified key moved selection")
@@ -47,19 +53,27 @@ func TestReviewGlobAndSanitization(t *testing.T) {
 	if strings.Contains(r.Draw(100, 10), "\x1b") {
 		t.Fatal("control character passed through")
 	}
-	r.Key(gocui.NewKeyRune('/'))
+	if _, _, err := r.Key(gocui.NewKeyRune('/')); err != nil {
+		t.Fatal(err)
+	}
 	r.Paste("*.go")
-	r.Key(gocui.NewKeyName(gocui.KeyEnter))
+	if _, _, err := r.Key(gocui.NewKeyName(gocui.KeyEnter)); err != nil {
+		t.Fatal(err)
+	}
 	if s := r.Draw(100, 10); !strings.Contains(s, "a.go") || strings.Contains(s, ".txt") {
 		t.Fatalf("glob: %q", s)
 	}
-	r.Key(gocui.NewKeyRune('/'))
+	if _, _, err := r.Key(gocui.NewKeyRune('/')); err != nil {
+		t.Fatal(err)
+	}
 	r.Paste("[")
 	_, _, err := r.Key(gocui.NewKeyName(gocui.KeyEnter))
 	if err == nil || !r.editing {
 		t.Fatal("invalid glob must stay editable")
 	}
-	r.Key(gocui.NewKeyName(gocui.KeyBackspace))
+	if _, _, err := r.Key(gocui.NewKeyName(gocui.KeyBackspace)); err != nil {
+		t.Fatal(err)
+	}
 	_, _, err = r.Key(gocui.NewKeyName(gocui.KeyEnter))
 	if err != nil {
 		t.Fatal(err)
@@ -68,23 +82,37 @@ func TestReviewGlobAndSanitization(t *testing.T) {
 
 func TestReviewGlobDraft(t *testing.T) {
 	r := NewReview(&mergegit.ReviewSet{Files: []mergegit.Entry{{Path: "a.go"}, {Path: "b.txt"}}})
-	r.Key(gocui.NewKeyRune('/'))
+	if _, _, err := r.Key(gocui.NewKeyRune('/')); err != nil {
+		t.Fatal(err)
+	}
 	r.Paste("*.go")
 	if s := r.Draw(100, 10); !strings.Contains(s, "*.go▏") || !strings.Contains(s, "b.txt") {
 		t.Fatalf("draft: %q", s)
 	}
-	r.Key(gocui.NewKeyName(gocui.KeyEnter))
-	r.Key(gocui.NewKeyRune('/'))
-	r.Key(gocui.NewKeyName(gocui.KeyArrowLeft))
-	r.Key(gocui.NewKeyStrMod("X", gocui.ModShift))
+	if _, _, err := r.Key(gocui.NewKeyName(gocui.KeyEnter)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := r.Key(gocui.NewKeyRune('/')); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := r.Key(gocui.NewKeyName(gocui.KeyArrowLeft)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := r.Key(gocui.NewKeyStrMod("X", gocui.ModShift)); err != nil {
+		t.Fatal(err)
+	}
 	if s := r.Draw(100, 10); !strings.Contains(s, "*.gX▏o") {
 		t.Fatalf("cursor: %q", s)
 	}
-	r.Key(gocui.NewKeyName(gocui.KeyEsc))
+	if _, _, err := r.Key(gocui.NewKeyName(gocui.KeyEsc)); err != nil {
+		t.Fatal(err)
+	}
 	if s := r.Draw(100, 10); !strings.Contains(s, "a.go") || strings.Contains(s, "b.txt") || strings.Contains(s, "X") {
 		t.Fatalf("cancel: %q", s)
 	}
-	r.Key(gocui.NewKeyRune('/'))
+	if _, _, err := r.Key(gocui.NewKeyRune('/')); err != nil {
+		t.Fatal(err)
+	}
 	r.Paste("[")
 	_, _, err := r.Key(gocui.NewKeyName(gocui.KeyEnter))
 	if err == nil {
@@ -93,7 +121,9 @@ func TestReviewGlobDraft(t *testing.T) {
 	if s := r.Draw(100, 10); !strings.Contains(s, "a.go") || strings.Contains(s, "b.txt") {
 		t.Fatalf("committed filter lost: %q", s)
 	}
-	r.Key(gocui.NewKeyName(gocui.KeyEsc))
+	if _, _, err := r.Key(gocui.NewKeyName(gocui.KeyEsc)); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestReviewDisplayWidthAndEmpty(t *testing.T) {
@@ -103,9 +133,13 @@ func TestReviewDisplayWidthAndEmpty(t *testing.T) {
 			t.Fatalf("line exceeds width: %q", line)
 		}
 	}
-	r.Key(gocui.NewKeyRune('/'))
+	if _, _, err := r.Key(gocui.NewKeyRune('/')); err != nil {
+		t.Fatal(err)
+	}
 	r.Paste("*.go")
-	r.Key(gocui.NewKeyName(gocui.KeyEnter))
+	if _, _, err := r.Key(gocui.NewKeyName(gocui.KeyEnter)); err != nil {
+		t.Fatal(err)
+	}
 	if s := r.Draw(100, 10); !strings.Contains(s, "No matching files") || r.Click(5) != "" {
 		t.Fatalf("empty view: %q", s)
 	}
