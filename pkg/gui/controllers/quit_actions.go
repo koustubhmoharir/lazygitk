@@ -88,6 +88,11 @@ func (self *QuitActions) Escape() error {
 			return nil
 		}
 	}
+	// Fork: clear the independent glob after any text filter.
+	if list, ok := currentContext.(globList); ok && list.Glob() != nil {
+		applyGlob(self.c, list, nil, list.GetSelectedPath())
+		return nil
+	}
 
 	// Fork: Escape restores the listing a temporary comparison borrowed.
 	if currentContext == self.c.Contexts().CommitFiles && self.c.Contexts().CommitFiles.Comparison != nil {
@@ -137,6 +142,10 @@ func (self *QuitActions) EscapeEnabled() bool {
 			return true
 		}
 	}
+	// Fork: clear the independent glob after any text filter.
+	if list, ok := currentContext.(globList); ok && list.Glob() != nil {
+		return true
+	}
 
 	parentContext := currentContext.GetParentContext()
 	if parentContext != nil {
@@ -179,6 +188,10 @@ func (self *QuitActions) EscapeDescription() string {
 		if ctx.IsFiltering() {
 			return self.c.Tr.ExitFilterMode
 		}
+	}
+	// Fork: clear the independent glob after any text filter.
+	if list, ok := currentContext.(globList); ok && list.Glob() != nil {
+		return "Clear file glob"
 	}
 
 	parentContext := currentContext.GetParentContext()

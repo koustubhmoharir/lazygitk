@@ -47,6 +47,8 @@ func NewFilesController(
 
 func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
 	bindings := []*types.Binding{
+		// Fork: file-list globs are independent of text and log filters.
+		globBinding(self.c, self.context()),
 		{
 			Keys:              opts.GetKeys(opts.Config.Universal.Select),
 			CommandID:         "file.toggle-stage",
@@ -327,7 +329,7 @@ func (self *FilesController) GetOnRenderToMain() func() {
 				if renderWorkingFileComparison(self.c, nil) {
 					return
 				}
-				self.renderToMainWithTask(types.NewRenderStringTask(self.c.Tr.NoChangedFiles))
+				self.renderToMainWithTask(types.NewRenderStringTask(filetree.EmptyListMessage(self.context(), self.c.Tr.NoChangedFiles)))
 				return
 			}
 
@@ -704,7 +706,7 @@ func (self *FilesController) pressWithLock(selectedNodes []*filetree.FileNode) e
 	// When filtering, expand directory nodes to individual visible file paths
 	// so that only filtered files are staged/unstaged.
 	toPaths := func(nodes []*filetree.FileNode) []string {
-		if self.context().IsFiltering() {
+		if self.context().IsPathFiltered() {
 			var paths []string
 			for _, node := range nodes {
 				_ = node.ForEachFile(func(file *models.File) error {
@@ -729,7 +731,7 @@ func (self *FilesController) pressWithLock(selectedNodes []*filetree.FileNode) e
 	}
 
 	unstage := func(nodes []*filetree.FileNode) error {
-		if self.context().IsFiltering() {
+		if self.context().IsPathFiltered() {
 			// When filtering, only unstage visible files
 			return self.unstageFilteredFiles(nodes)
 		}
@@ -780,7 +782,7 @@ func (self *FilesController) press(nodes []*filetree.FileNode) error {
 
 func (self *FilesController) pathsForDiff(node *filetree.FileNode) []string {
 	return diffPathsForNode(
-		node.Raw(), self.context().GetRoot().Raw(), self.c.Model().Files, self.context().IsFiltering())
+		node.Raw(), self.context().GetRoot().Raw(), self.c.Model().Files, self.context().IsPathFiltered())
 }
 
 // unstageFilteredFiles unstages only the visible (filtered) files from the
@@ -1118,7 +1120,7 @@ func (self *FilesController) toggleStagedAll() error {
 type stageAllScope int
 
 const (
-	// Only the files that are visible, because a text filter is active
+	// Only the files visible through the text and glob filters
 	stageAllVisibleFiles stageAllScope = iota
 	// Only tracked files, because only those are shown
 	stageAllTrackedFiles
@@ -1126,7 +1128,7 @@ const (
 )
 
 func (self *FilesController) stageAllScope() stageAllScope {
-	if self.context().IsFiltering() {
+	if self.context().IsPathFiltered() {
 		return stageAllVisibleFiles
 	}
 	if self.context().GetStatusFilter() == filetree.DisplayTracked {
@@ -1155,7 +1157,7 @@ func (self *FilesController) toggleStagedAllWithLock() error {
 	}
 
 	unstage := func(nodes []*filetree.FileNode) error {
-		if self.context().IsFiltering() {
+		if self.context().IsPathFiltered() {
 			// When filtering, only unstage visible files
 			return self.unstageFilteredFiles(nodes)
 		}
@@ -1211,6 +1213,10 @@ func (self *FilesController) ignoreOrExcludeUntracked(node *filetree.FileNode, t
 }
 
 func (self *FilesController) ignoreOrExcludeFile(node *filetree.FileNode, trText string, trPrompt string, trAction string, f func(string) error) error {
+	// Fork: a directory rule or git rm -r would also affect hidden files.
+	if !node.IsFile() && self.context().Glob() != nil {
+		return self.ignoreFilteredFolder(node, trText, trPrompt, trAction, f)
+	}
 	if node.GetIsTracked() {
 		self.c.Confirm(types.ConfirmOpts{
 			Title:  trText,

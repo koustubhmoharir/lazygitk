@@ -220,6 +220,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// Fork: # in Commits goes to a branch, tag or commit (fork_go_to_ref.go).
 	add("commits.go-to-ref", "#")
 	add("file.filter-menu", "w s")
+	add("file.filter-glob", "w g")
 	// Fork: w p, w u and w c are flat filter keys (fork_flat_filter_keys.go); w o loses its key.
 	add("filter.by-path", "w p")
 	add("filter.by-author", "w u")

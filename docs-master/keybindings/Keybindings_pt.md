@@ -74,6 +74,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | Copiar caminho para área de transferência |  |
+| `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Alternar para staging para o arquivo selecionado. |
 | `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` w s `` | Filtrar arquivos por status |  |
@@ -215,6 +216,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d e w `` | Diff with working tree (external) |  |
 | `` d e p `` | Diff with previous commit (external) |  |
 | `` d e c `` | Diff with commit… (external) |  |
+| `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` o `` | Abrir arquivo | Abrir arquivo no aplicativo padrão. |
 | `` e `` | Editar | Abrir arquivo no editor externo. |

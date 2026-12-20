@@ -248,7 +248,7 @@ func showWorkingFile(c *ControllerCommon, session *filediff.EditSession, version
 // pathsForDiffOf returns the pathspec of a node's diff, as the Files panel makes it.
 func pathsForDiffOf(c *ControllerCommon, node *filetree.FileNode) []string {
 	files := c.Contexts().Files
-	return diffPathsForNode(node.Raw(), files.GetRoot().Raw(), c.Model().Files, files.IsFiltering())
+	return diffPathsForNode(node.Raw(), files.GetRoot().Raw(), c.Model().Files, files.IsPathFiltered())
 }
 
 // editedSides returns the sides that have edits, as the render draws them in place of the file.

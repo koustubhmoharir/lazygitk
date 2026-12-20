@@ -9,6 +9,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -35,6 +36,12 @@ func openComparison(c *ControllerCommon, left, right string, paths []string, dir
 			parent := r.Origin
 			if parent == ctx {
 				parent = ctx.GetParentContext()
+			}
+			// A single file explicitly selected in Files must remain visible
+			// even if the historical list has a different filter.
+			if r.Single {
+				r.SavedGlob = ctx.Glob()
+				ctx.SetGlob(nil)
 			}
 			ctx.Comparison = r
 			ctx.Enter(context.CommitFilesEntry{Ref: r, Parent: parent, WindowName: r.Origin.GetWindowName()})
@@ -93,6 +100,9 @@ func leaveComparison(c *ControllerCommon, back bool) {
 		return
 	}
 	ctx.Comparison = nil
+	if r.Single {
+		ctx.SetGlob(r.SavedGlob)
+	}
 	if back || c.Context().CurrentSide() != c.Contexts().Files {
 		c.Contexts().Files.SetEditSession(nil)
 	}
@@ -248,7 +258,7 @@ func (self *CommitFilesController) renderComparison(r *context.Comparison) {
 	c := self.c
 	ctx := self.context()
 	node := ctx.GetSelected()
-	opts := &types.ViewUpdateOpts{Title: r.Label(), Task: types.NewRenderStringTask("No differences")}
+	opts := &types.ViewUpdateOpts{Title: r.Label(), Task: types.NewRenderStringTask(filetree.EmptyListMessage(ctx, "No differences"))}
 	if node != nil {
 		paths := self.pathsForDiff(node)
 		if len(paths) > 0 {

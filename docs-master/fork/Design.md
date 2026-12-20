@@ -86,6 +86,10 @@ recorded here or in the user guide.
   selected objects runs with the filter on and keeps it. One that needs the whole
   list offers to remove the filter and then does what was asked. A review marks the
   selected objects that the view does not show.
+- **File filters compose.** Keep the glob independent of text search,
+  file status and commit log filters. Show its scope and match count.
+  Folder actions use the matching files even when a folder is collapsed.
+  Directly opening one file takes precedence over a saved list filter.
 - **Native Git, normal concurrency.** Operations use one native Git command
   or ref transaction where possible, recheck state just before writing, and
   rely on Git's own locks. The fork adds no locks, retries or assumed

@@ -9,6 +9,7 @@ import (
 
 type ICommitFileTree interface {
 	ITree[models.CommitFile]
+	GlobFilter
 
 	Get(index int) *CommitFileNode
 	GetFile(path string) *models.CommitFile
@@ -24,6 +25,7 @@ type ICommitFileTree interface {
 }
 
 type CommitFileTree struct {
+	globState
 	getFiles       func() []*models.CommitFile
 	tree           *Node[models.CommitFile]
 	showTree       bool
@@ -103,6 +105,10 @@ func (self *CommitFileTree) GetAllFiles() []*models.CommitFile {
 
 func (self *CommitFileTree) getFilesForDisplay() []*models.CommitFile {
 	files := self.getFiles()
+	// Fork: narrow the tree itself, so folder actions walk only matches.
+	if g := self.Glob(); g != nil {
+		files = lo.Filter(files, func(file *models.CommitFile, _ int) bool { return g.Matches(file.Path) })
+	}
 	if self.textFilter != "" {
 		files = filterCommitFilesByText(files, self.textFilter, self.useFuzzySearch)
 	}
@@ -111,8 +117,9 @@ func (self *CommitFileTree) getFilesForDisplay() []*models.CommitFile {
 
 func (self *CommitFileTree) SetTree() {
 	filesForDisplay := self.getFilesForDisplay()
+	self.matchCount = len(filesForDisplay)
 	guiConfig := self.common.UserConfig().Gui
-	showRootItem := guiConfig.ShowRootItemInFileTree
+	showRootItem := guiConfig.ShowRootItemInFileTree && (self.Glob() == nil || len(filesForDisplay) > 0)
 	cmp := NodeSortComparator[models.CommitFile](guiConfig.FileTreeSortOrder, guiConfig.FileTreeSortCaseSensitive)
 	if self.showTree {
 		self.tree = BuildTreeFromCommitFiles(filesForDisplay, showRootItem, cmp)

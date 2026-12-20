@@ -74,6 +74,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | Kopieer de bestandsnaam naar het klembord |  |
+| `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Toggle staged for selected file. |
 | `` g h c `` | Bekijk merge conflict opties | Bekijk opties voor het oplossen van mergeconflicten. |
 | `` w s `` | Filter bestanden op status |  |
@@ -202,6 +203,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d e w `` | Diff with working tree (external) |  |
 | `` d e p `` | Diff with previous commit (external) |  |
 | `` d e c `` | Diff with commit… (external) |  |
+| `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` o `` | Open bestand | Open bestand in standaardapplicatie. |
 | `` e `` | Edit | Open bestand in externe editor. |

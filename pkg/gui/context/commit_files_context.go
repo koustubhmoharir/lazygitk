@@ -73,6 +73,9 @@ func NewCommitFilesContext(c *ContextCommon) *CommitFilesContext {
 	)
 
 	getDisplayStrings := func(_ int, _ int) [][]string {
+		if viewModel.Glob() != nil && viewModel.MatchCount() == 0 {
+			return [][]string{{"No matching files"}}
+		}
 		if viewModel.Len() == 0 {
 			return [][]string{{style.FgRed.Sprint("(none)")}}
 		}

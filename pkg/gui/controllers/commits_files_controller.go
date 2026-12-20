@@ -57,6 +57,8 @@ func (self *CommitFilesController) diffTarget() *commitDiffTarget {
 
 func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
 	bindings := []*types.Binding{
+		// Fork: file-list globs are independent of text and log filters.
+		globBinding(self.c, self.context()),
 		{
 			Keys:        opts.GetKeys(opts.Config.Files.CopyFileInfoToClipboard),
 			CommandID:   "history-file.copy-menu",
@@ -232,7 +234,7 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 				Pair: self.c.MainViewPairs().Normal,
 				Main: &types.ViewUpdateOpts{
 					Title: self.c.Tr.Patch,
-					Task:  types.NewRenderStringTask(self.c.Tr.NoChangedFiles),
+					Task:  types.NewRenderStringTask(filetree.EmptyListMessage(self.context(), self.c.Tr.NoChangedFiles)),
 				},
 				Secondary: secondaryPatchPanelUpdateOpts(self.c),
 			})
@@ -275,7 +277,7 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 		from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
 
 		mode := self.c.Helpers().DiffLine.MainViewDiffMode()
-		cmdObj := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, reverse, paths, mode)
+		cmdObj := self.c.Git().WorkingTree.ShowLiteralFileDiffCmdObj(from, to, reverse, paths, mode)
 		task := types.NewMainViewDiffTask(cmdObj.GetCmd(), mode)
 
 		self.c.RenderToMainViews(types.RefreshMainOpts{
@@ -639,7 +641,7 @@ func (self *CommitFilesController) pathsForDiff(node *filetree.CommitFileNode) [
 		return self.fullListingDiffPaths(node)
 	}
 	return diffPathsForNode(
-		node.Raw(), self.context().GetRoot().Raw(), self.c.Model().CommitFiles, self.context().IsFiltering())
+		node.Raw(), self.context().GetRoot().Raw(), self.c.Model().CommitFiles, self.context().IsPathFiltered())
 }
 
 // NOTE: these functions are identical to those in files_controller.go (except for types) and

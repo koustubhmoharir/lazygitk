@@ -34,6 +34,10 @@ func (gui *Gui) promptEditor(v *gocui.View, key gocui.Key) bool {
 
 	v.RenderTextArea()
 
+	// Fork: preview the current input on the UI thread, including pastes.
+	if opts := gui.State.CurrentPopupOpts; opts != nil && opts.Preview != nil {
+		opts.Preview(v.TextArea.GetContent())
+	}
 	suggestionsContext := gui.State.Contexts.Suggestions
 	// Capture the suggestions function and the input here, on the UI thread; the
 	// main thread rewrites State.FindSuggestions when it (re)creates a prompt

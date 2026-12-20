@@ -203,9 +203,10 @@ func runGitCmdOnPaths(subcommand string, paths []string, cmd oscommands.ICmdObjB
 			}
 			end++
 		}
+		// Fork: discard only the enumerated leaves of a filtered folder.
 		if err := cmd.New(NewGitCmd(subcommand).Arg("--").
 			Arg(paths[start:end]...).
-			ToArgv()).Run(); err != nil {
+			ToArgv()).AddEnvVars(literalPathspecsEnv).Run(); err != nil {
 			return err
 		}
 		start = end

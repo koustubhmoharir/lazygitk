@@ -275,6 +275,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d e w `` | Diff with working tree (external) |  |
 | `` d e p `` | Diff with previous commit (external) |  |
 | `` d e c `` | Diff with commit… (external) |  |
+| `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` o `` | 打开文件 | 使用默认程序打开该文件 |
 | `` e `` | 编辑(Edit) | 使用外部编辑器打开文件 |
@@ -302,6 +303,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | 复制路径到剪贴板 |  |
+| `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | 为选定的文件切换暂存状态 |
 | `` g h c `` | 查看合并冲突选项 | 查看用于解决合并冲突的选项。 |
 | `` w s `` | 通过状态过滤文件 |  |

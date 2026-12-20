@@ -141,6 +141,7 @@ func (self *PopupHandler) Prompt(opts types.PromptOpts) {
 		Prompt:                 opts.InitialContent,
 		Editable:               true,
 		HandleConfirmPrompt:    opts.HandleConfirm,
+		Preview:                opts.Preview,
 		HandleClose:            opts.HandleClose,
 		HandleDeleteSuggestion: opts.HandleDeleteSuggestion,
 		FindSuggestionsFunc:    opts.FindSuggestionsFunc,

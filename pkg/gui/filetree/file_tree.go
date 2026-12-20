@@ -40,6 +40,7 @@ type ITree[T any] interface {
 
 type IFileTree interface {
 	ITree[models.File]
+	GlobFilter
 
 	FilterFiles(test func(*models.File) bool) []*models.File
 	SetStatusFilter(filter FileTreeDisplayFilter)
@@ -56,6 +57,7 @@ type IFileTree interface {
 }
 
 type FileTree struct {
+	globState
 	getFiles func() []*models.File
 	tree     *Node[models.File]
 	showTree bool
@@ -115,6 +117,10 @@ func (self *FileTree) getFilesForDisplay() []*models.File {
 		panic(fmt.Sprintf("Unexpected files display filter: %d", self.filter))
 	}
 
+	// Fork: narrow the tree itself, so folder actions walk only matches.
+	if g := self.Glob(); g != nil {
+		files = lo.Filter(files, func(file *models.File, _ int) bool { return g.Matches(file.Path) })
+	}
 	if self.textFilter != "" {
 		files = filterFilesByText(files, self.textFilter, self.useFuzzySearch)
 	}
@@ -197,8 +203,9 @@ func (self *FileTree) GetAllFiles() []*models.File {
 
 func (self *FileTree) SetTree() {
 	filesForDisplay := self.getFilesForDisplay()
+	self.matchCount = len(filesForDisplay)
 	guiConfig := self.common.UserConfig().Gui
-	showRootItem := guiConfig.ShowRootItemInFileTree
+	showRootItem := guiConfig.ShowRootItemInFileTree && (self.Glob() == nil || len(filesForDisplay) > 0)
 	cmp := NodeSortComparator[models.File](guiConfig.FileTreeSortOrder, guiConfig.FileTreeSortCaseSensitive)
 	if self.showTree {
 		self.tree = BuildTreeFromFiles(filesForDisplay, showRootItem, cmp)

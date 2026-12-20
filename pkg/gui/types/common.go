@@ -238,6 +238,7 @@ type CreateMenuOptions struct {
 }
 
 type CreatePopupPanelOpts struct {
+	Preview                func(string) bool // Fork: see PromptOpts.Preview
 	HasLoader              bool
 	Editable               bool
 	Title                  string
@@ -266,6 +267,8 @@ type ConfirmOpts struct {
 }
 
 type PromptOpts struct {
+	// Fork: live preview runs on the UI thread. False keeps invalid input open.
+	Preview             func(string) bool
 	Title               string
 	InitialContent      string
 	FindSuggestionsFunc func(string) []*Suggestion

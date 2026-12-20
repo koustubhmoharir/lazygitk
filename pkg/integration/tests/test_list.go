@@ -421,6 +421,8 @@ var tests = []*components.IntegrationTest{
 	diff.DiffRendererMetadata,
 	diff.ExternalToolChooserCancel,
 	diff.ExternalToolChooserOnce,
+	diff.GlobFilterCommit,
+	diff.GlobFilterFiles,
 	diff.HistoricalDiffActions,
 	diff.IgnoreWhitespace,
 	diff.RenameSimilarityThresholdChange,

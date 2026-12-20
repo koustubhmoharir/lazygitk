@@ -90,6 +90,7 @@ func (self *ConfirmationHelper) DeactivatePrompt() {
 	self.c.State().GetRepoState().SetCurrentPopupOpts(nil)
 
 	self.c.Views().Prompt.Visible = false
+	self.c.Views().Prompt.Subtitle = ""
 	self.c.Views().Suggestions.Visible = false
 
 	self.clearPromptViewKeyBindings()
@@ -287,6 +288,16 @@ func (self *ConfirmationHelper) setPromptKeyBindings(cancel goContext.CancelFunc
 		return opts.HandleDeleteSuggestion(idx)
 	}
 
+	// Fork: invalid patterns keep the live preview and the prompt open.
+	if opts.Preview != nil {
+		confirm := onConfirm
+		onConfirm = func() error {
+			if !opts.Preview(self.c.Views().Prompt.TextArea.GetContent()) {
+				return nil
+			}
+			return confirm()
+		}
+	}
 	self.c.Contexts().Prompt.State.OnConfirm = onConfirm
 	self.c.Contexts().Prompt.State.OnClose = onClose
 	self.c.Contexts().Prompt.State.HandleTab = opts.HandleTab // Fork: see types.PromptOpts.HandleTab

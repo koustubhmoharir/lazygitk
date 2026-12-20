@@ -95,6 +95,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d e w `` | Diff with working tree (external) |  |
 | `` d e p `` | Diff with previous commit (external) |  |
 | `` d e c `` | Diff with commit… (external) |  |
+| `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` o `` | Open file | Open file in default application. |
 | `` e `` | Edit | Open file in external editor. |
@@ -206,6 +207,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | Copy path to clipboard |  |
+| `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Toggle staged for selected file. |
 | `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` w s `` | Filter files by status |  |

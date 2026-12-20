@@ -28,6 +28,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
+
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/cherrypicking"
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/diffing"
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/filtering"
@@ -688,6 +689,12 @@ func (gui *Gui) resetState(startArgs appTypes.StartArgs) types.Context {
 
 	if state := gui.RepoStateMap[Repo(worktreePath)]; state != nil {
 		gui.State = state
+		// Fork: cached contexts must not bring back filters from an earlier visit.
+		state.Contexts.Files.SetGlob(nil)
+		state.Contexts.CommitFiles.SetGlob(nil)
+		if r := state.Contexts.CommitFiles.Comparison; r != nil {
+			r.SavedGlob = nil
+		}
 		gui.State.ViewsSetup = false
 
 		// The repo we're switching to may have a per-repo config with a different

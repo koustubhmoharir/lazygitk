@@ -3,23 +3,25 @@ package context
 import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
 // Comparison borrows Commit files while preserving its original navigation state.
 type Comparison struct {
 	git_commands.RevisionComparison
-	Origin  types.Context
-	Saved   *CommitFilesState
-	Files   []*models.CommitFile
-	OriginY int
+	Origin    types.Context
+	Saved     *CommitFilesState
+	Files     []*models.CommitFile
+	OriginY   int
+	SavedGlob *filetree.Glob
 }
 
 func (self *CommitFilesContext) Title() string {
 	if self.Comparison != nil {
-		return self.Comparison.Label()
+		return globTitle(self.Comparison.Label(), self)
 	}
-	return self.DynamicTitleBuilder.Title()
+	return globTitle(self.DynamicTitleBuilder.Title(), self)
 }
 
 // Comparison implements models.Ref for the temporary listing. It is not a

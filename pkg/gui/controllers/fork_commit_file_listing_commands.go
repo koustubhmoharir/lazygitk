@@ -53,8 +53,8 @@ func (self *CommitFilesController) fullListingDiffPaths(node *filetree.CommitFil
 	changed := lo.Filter(self.c.Model().CommitFiles, func(file *models.CommitFile, _ int) bool {
 		return self.context().IsChangedFile(file)
 	})
-	paths := diffPathsForNode(node.Raw(), self.context().GetRoot().Raw(), changed, self.context().IsFiltering())
-	if self.context().IsFiltering() {
+	paths := diffPathsForNode(node.Raw(), self.context().GetRoot().Raw(), changed, self.context().IsPathFiltered())
+	if self.context().IsPathFiltered() {
 		// The filtered tree still holds the unchanged files, which diffPathsForNode
 		// names too; keep only the names of changed files.
 		changedNames := make(map[string]bool)

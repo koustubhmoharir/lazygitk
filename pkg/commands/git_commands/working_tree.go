@@ -39,13 +39,17 @@ func (self *WorkingTreeCommands) StageFile(path string) error {
 }
 
 func (self *WorkingTreeCommands) StageFiles(paths []string, extraArgs []string) error {
+	// Fork: a filtered folder supplies exact filenames, never Git patterns.
+	if len(paths) == 0 {
+		return nil
+	}
 	cmdArgs := NewGitCmd("add").
 		Arg(extraArgs...).
 		Arg("--").
 		Arg(paths...).
 		ToArgv()
 
-	return self.cmd.New(cmdArgs).Run()
+	return self.cmd.New(cmdArgs).AddEnvVars(literalPathspecsEnv).Run()
 }
 
 // StageAll stages all files
@@ -73,11 +77,19 @@ func (self *WorkingTreeCommands) UnStageFile(paths []string, tracked bool) error
 }
 
 func (self *WorkingTreeCommands) UnstageTrackedFiles(paths []string) error {
-	return self.cmd.New(NewGitCmd("reset").Arg("HEAD", "--").Arg(paths...).ToArgv()).Run()
+	// Fork: a filtered folder supplies exact filenames, never Git patterns.
+	if len(paths) == 0 {
+		return nil
+	}
+	return self.cmd.New(NewGitCmd("reset").Arg("HEAD", "--").Arg(paths...).ToArgv()).AddEnvVars(literalPathspecsEnv).Run()
 }
 
 func (self *WorkingTreeCommands) UnstageUntrackedFiles(paths []string) error {
-	return self.cmd.New(NewGitCmd("rm").Arg("--cached", "--force", "--").Arg(paths...).ToArgv()).Run()
+	// Fork: a filtered folder supplies exact filenames, never Git patterns.
+	if len(paths) == 0 {
+		return nil
+	}
+	return self.cmd.New(NewGitCmd("rm").Arg("--cached", "--force", "--").Arg(paths...).ToArgv()).AddEnvVars(literalPathspecsEnv).Run()
 }
 
 func (self *WorkingTreeCommands) BeforeAndAfterFileForRename(file *models.File) (*models.File, *models.File, error) {
@@ -117,6 +129,7 @@ func (self *WorkingTreeCommands) BeforeAndAfterFileForRename(file *models.File) 
 
 // DiscardAllFileChanges directly
 func (self *WorkingTreeCommands) DiscardAllFileChanges(file *models.File) error {
+	// Fork: keep selected filenames literal, including glob metacharacters.
 	if file.IsRename() {
 		beforeFile, afterFile, err := self.BeforeAndAfterFileForRename(file)
 		if err != nil {
@@ -137,13 +150,13 @@ func (self *WorkingTreeCommands) DiscardAllFileChanges(file *models.File) error 
 	if file.ShortStatus == "AA" {
 		if err := self.cmd.New(
 			NewGitCmd("checkout").Arg("--ours", "--", file.Path).ToArgv(),
-		).Run(); err != nil {
+		).AddEnvVars(literalPathspecsEnv).Run(); err != nil {
 			return err
 		}
 
 		if err := self.cmd.New(
 			NewGitCmd("add").Arg("--", file.Path).ToArgv(),
-		).Run(); err != nil {
+		).AddEnvVars(literalPathspecsEnv).Run(); err != nil {
 			return err
 		}
 		return nil
@@ -152,14 +165,14 @@ func (self *WorkingTreeCommands) DiscardAllFileChanges(file *models.File) error 
 	if file.ShortStatus == "DU" {
 		return self.cmd.New(
 			NewGitCmd("rm").Arg("--", file.Path).ToArgv(),
-		).Run()
+		).AddEnvVars(literalPathspecsEnv).Run()
 	}
 
 	// if the file isn't tracked, we assume you want to delete it
 	if file.HasStagedChanges || file.HasMergeConflicts {
 		if err := self.cmd.New(
 			NewGitCmd("reset").Arg("--", file.Path).ToArgv(),
-		).Run(); err != nil {
+		).AddEnvVars(literalPathspecsEnv).Run(); err != nil {
 			return err
 		}
 	}
@@ -353,8 +366,9 @@ func (self *WorkingTreeCommands) RemoveUntrackedDirFiles(node IFileNode) error {
 }
 
 func (self *WorkingTreeCommands) DiscardUnstagedFileChanges(file *models.File) error {
+	// Fork: keep selected filenames literal, including glob metacharacters.
 	cmdArgs := NewGitCmd("checkout").Arg("--", file.Path).ToArgv()
-	return self.cmd.New(cmdArgs).Run()
+	return self.cmd.New(cmdArgs).AddEnvVars(literalPathspecsEnv).Run()
 }
 
 // Escapes special characters in a filename for gitignore and exclude files, and prepends `/`
@@ -390,6 +404,7 @@ func (self *WorkingTreeCommands) WorktreeFileDiff(file *models.File, mode DiffMo
 // whether git has to compare against /dev/null, which is the case for a file
 // that isn't in the index yet.
 func (self *WorkingTreeCommands) WorktreeFileDiffCmdObj(node models.IFile, mode DiffMode, cached bool, paths []string) *oscommands.CmdObj {
+	// Fork: keep selected filenames literal, including glob metacharacters.
 	noIndex := !node.GetIsTracked() && !node.GetHasStagedChanges() && !cached && node.GetIsFile()
 
 	cmdArgs := NewGitCmd("diff").
@@ -405,7 +420,7 @@ func (self *WorkingTreeCommands) WorktreeFileDiffCmdObj(node models.IFile, mode 
 		Dir(self.repoPaths.worktreePath).
 		ToArgv()
 
-	return self.cmd.New(cmdArgs).DontLog()
+	return self.cmd.New(cmdArgs).AddEnvVars(literalPathspecsEnv).DontLog()
 }
 
 // NestedRepositoryStatusCmdObj returns the command that shows the status of a
@@ -499,10 +514,11 @@ func (self *WorkingTreeCommands) DiscardAnyUnstagedFileChanges() error {
 
 // RemoveTrackedFiles will delete the given file(s) even if they are currently tracked
 func (self *WorkingTreeCommands) RemoveTrackedFiles(name string) error {
+	// Fork: keep selected filenames literal, including glob metacharacters.
 	cmdArgs := NewGitCmd("rm").Arg("-r", "--cached", "--", name).
 		ToArgv()
 
-	return self.cmd.New(cmdArgs).Run()
+	return self.cmd.New(cmdArgs).AddEnvVars(literalPathspecsEnv).Run()
 }
 
 func (self *WorkingTreeCommands) RemoveConflictedFile(name string) error {

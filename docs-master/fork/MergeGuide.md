@@ -6,6 +6,27 @@ an integration point. It describes the code as it is, not its history; the
 behaviour it protects is in the [user guide](Guide.md) and the reasons in the
 [design principles](Design.md).
 
+## File list globs
+
+- `gui/filetree/fork_glob.go` compiles `w g` patterns. Both file trees
+  apply the predicate before building nodes and count files before folder
+  compression. Keep `IsFiltering` specific to `/` and `IsPathFiltered` for
+  actions that must enumerate leaves. Check staging, unstaging, working
+  and historical diffs, and the full listing's changed-file subset.
+- `controllers/fork_glob_filter.go` owns the prompt and filtered ignore
+  rules. Preserve the preview callback through `types/common.go`,
+  `popup/popup_handler.go`, `editors.go` and `helpers/confirmation_helper.go`.
+  Preview on the UI thread and validate before closing. Keep Escape,
+  its enabled state and its description in sync in `quit_actions.go`.
+- The contexts render active glob titles and empty results. When restoring
+  cached repo state in `gui.go`, clear both globs. A direct comparison
+  temporarily suspends the historical glob in `fork_revision_comparison.go`.
+- In `git_commands/working_tree.go` and `git_command_builder.go`, selected
+  filenames must stay literal through staging, unstaging and discard.
+  Empty filtered selections must never turn into unrestricted Git commands.
+  Check `TestGlobSelectionUsesLiteralPaths` and both `diff/glob_filter_`
+  integration scenarios after merging.
+
 ## Explicit revision comparisons
 
 - In `pkg/commands/git_commands`, `fork_revision_comparison.go` reuses

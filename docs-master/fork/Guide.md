@@ -114,6 +114,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `g h c` | Merge conflict options |
 | `g z u`, `g z w` | Upstream reset options; working-tree reset options |
 | `w s` | Filter by status |
+| `w g` | Include or exclude files by glob |
 | `t t t`, `t t c`, `t t e` | Tree or flat view; collapse all; expand all |
 | `t d e` | External diff tool |
 | `t n d` | Next comparison of the file, in the built-in view |
@@ -356,6 +357,7 @@ Commits only:
 | Space | Toggle the file in the custom patch (as `g h t`) |
 | `d w`, `d p`, `d c` | Built-in comparison with the working file, the previous commit, or a pasted commit hash |
 | `t d f` | Difftool against any working file you choose |
+| `w g` | Include or exclude files by glob, including in comparison lists |
 | `g v f` | Restore whole files into Working, preserving the index |
 | `?`, then Discard | Remove this file's changes from the commit, with confirmation. It has no key, since it rewrites the commit; the `?` palette runs it, and says why when it can't |
 | `e`, `o` | Edit, open |
@@ -409,7 +411,7 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
 | `g` Git | `c` combine, `l` pull, `f` fast-forward, `t` upstream, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e c`/`e n`/`e r`/`e a`/`e h` editor commit, commit without hooks, editor reword, commit attributes, edit hunk; `p c`/`p o`/`p v` pull request; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
 | `t` view and tools | `d` diff display: `e` external diff, `f` diff with a chosen file, `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `c` config, `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists |
-| `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
+| `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files), `g` file globs (Files and Commit files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
 ## How behaviour differs from upstream
 
@@ -695,6 +697,41 @@ row. Attribution and line numbers stay in place as the text scrolls sideways.
 - Deleting a branch offers local, remote or both, refuses branches checked out
   in any worktree, and asks before deleting unmerged history. For both, the
   remote branch is deleted first; a remote failure keeps the local branch.
+
+### Filtering file lists by glob
+
+Press `w g` in Files, Commit files or a comparison list. The list updates
+as you type. The title shows the number of matches, the total file count
+and the active patterns. Invalid input leaves the last valid preview in
+place and shows the error in the prompt.
+
+| Input | Files shown |
+| --- | --- |
+| `*.go !*_test.go` | Go files anywhere except tests |
+| `*.go *.mod` | Either extension |
+| `!vendor/** !**/generated/**` | Everything except the root vendor tree and any generated directory |
+| `pkg/gui/*.go` | Go files directly in pkg/gui |
+| `pkg/gui/**/*.go` | Go files in pkg/gui and its subdirectories |
+| `"My Files/**"` | Files under a directory whose name contains a space |
+
+Separate patterns with spaces. A pattern without a slash matches the file
+name at any depth. A slash makes the pattern relative to the repository
+root. Use `/` on every platform. Matching is case-sensitive. `*` and `?`
+match within a path component, `[a-z]` matches a character range and a
+whole `**` component matches any depth. Exclusions start with `!` and win
+in any order. With only exclusions, all files start included.
+
+- Enter accepts the filter. Escape in the prompt restores the previous
+  filter. Reopen with `w g` to edit it, or submit an empty field to clear it.
+- Use `/` to narrow the result with text and `w s` in Files to filter by
+  status. After dismissing any selection range, Escape in the list clears
+  the text filter first, then the glob on the next press.
+- Files has its own glob. Commit files shares one across commits, full
+  listings and comparison lists. Switching repositories resets both.
+  Opening a specific file directly still shows it. The log is unaffected.
+- Folder staging, unstaging, discard and restore act on matching files,
+  including matches in collapsed folders. Ignoring or excluding a filtered
+  folder writes individual rules for the matching files.
 
 ### Filtering the commit log
 
