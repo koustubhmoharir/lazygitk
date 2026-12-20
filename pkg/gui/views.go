@@ -89,6 +89,12 @@ func (gui *Gui) createAllViews() error {
 		}
 	}
 
+	// Fork: initialize the modal merge surface once, alongside the normal panels.
+	mergeView, err := gui.prepareView(mergeViewName)
+	if err != nil && !errors.Is(err, gocui.ErrUnknownView) {
+		return err
+	}
+	mergeView.Visible = false
 	gui.Views.Options.Frame = false
 
 	gui.Views.SearchPrefix.BgColor = gocui.ColorDefault

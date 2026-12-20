@@ -145,7 +145,9 @@ func (self *BasicCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 	// Fork: the flat `y` copy menu's commit actions (see fork_commit_copy.go).
 	// Fork: Space toggles the commit selection in all three commit lists, and commands that
 	// cannot act on an explicit set are disabled there (see fork_commit_multi_select.go).
-	guarded := guardCommitSelectionBindings(self.context, self.c.Tr.ClearCommitSelectionFirst, self.addSelectedCheckoutBindings(self.addSelectedResetBindings(append(self.historicalDiffBindings(opts), self.addCommitCopyBindings(bindings)...))))
+	// Fork: d b captures one merge, just like the other historical comparisons.
+	historical := append(self.historicalDiffBindings(opts), self.reviewMergeBinding())
+	guarded := guardCommitSelectionBindings(self.context, self.c.Tr.ClearCommitSelectionFirst, self.addSelectedCheckoutBindings(self.addSelectedResetBindings(append(historical, self.addCommitCopyBindings(bindings)...))))
 	return append(guarded, self.commitSelectionToggleBinding())
 }
 

@@ -34,7 +34,11 @@ func (self *FilesController) resolveConflictedFile(file *models.File) error {
 	if self.conflictNeedsResolutionDialog(file) {
 		return self.openConflictResolutionMenu(file)
 	}
-	return self.c.Helpers().MergeConflicts.SwitchToMerge(file)
+	// Fork: preserve all three index stages instead of writing marker picks immediately.
+	if self.c.UserConfig().Git.UseLegacyConflictResolver {
+		return self.c.Helpers().MergeConflicts.SwitchToMerge(file)
+	}
+	return self.c.openMergeWorkspace("", file.GetPath())
 }
 
 // isSubmoduleEntry reports whether a file entry is a submodule.

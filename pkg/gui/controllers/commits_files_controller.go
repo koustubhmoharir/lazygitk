@@ -188,7 +188,8 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
 	// Fork: the flat y copy menu's commit file actions (see fork_commit_files_copy.go).
 	bindings = self.addFlatCopyBindings(bindings)
 	// Fork direct-diff actions are additive; the existing sticky comparison remains available.
-	return self.comparisonBindings(append(self.historicalDiffBindings(opts), bindings...))
+	historical := append(self.historicalDiffBindings(opts), self.reviewMergeBinding())
+	return self.comparisonBindings(append(historical, bindings...))
 }
 
 func (self *CommitFilesController) context() *context.CommitFilesContext {

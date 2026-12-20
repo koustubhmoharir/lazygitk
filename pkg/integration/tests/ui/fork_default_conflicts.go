@@ -7,7 +7,7 @@ import (
 )
 
 var ForkDefaultConflicts = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "Real default Enter inspection, t n c/t p c conflict navigation, g h p/g h b hunk picks and u u undo in the merge conflicts view",
+	Description: "Four-version conflict review, unsaved takes and navigation",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -27,93 +27,23 @@ var ForkDefaultConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 		shared.CreateMergeConflictFileMultiple(shell)
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
-		// Opens the real default prefix menu for the first key, then picks the
-		// continuation keys from the visible menus.
-		chord := func(view *ViewDriver, keys ...string) {
-			path := ""
-			for i, key := range keys {
-				if i == 0 {
-					view.Press(config.Keybinding{key})
-				} else {
-					t.Views().Menu().Press(config.Keybinding{key})
-				}
-				if path == "" {
-					path = key
-				} else {
-					path += " " + key
-				}
-				if i < len(keys)-1 {
-					t.ExpectPopup().Menu().Title(Equals(path))
-				}
+		t.Views().Files().IsFocused().SelectedLine(Contains("UU file")).Press(config.Keybinding{"<enter>"})
+		view := t.Views().MergeWorkspace().IsVisible().Content(Contains("2 unresolved").Contains("Conflict 1"))
+		press := func(keys ...string) {
+			for _, k := range keys {
+				t.GlobalPress(config.Keybinding{k})
 			}
 		}
-
-		// 1. Files: Enter is the default inspection key; c commits or continues.
-		t.Views().Files().
-			IsFocused().
-			Lines(
-				Contains("UU file").IsSelected(),
-			)
-		t.Views().Files().Press(config.Keybinding{"<enter>"})
-
-		conflicts := t.Views().MergeConflicts()
-		conflicts.
-			IsFocused().
-			Content(Contains("<<<<<<< HEAD\nFirst Change")).
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("First Change"),
-				Contains("======="),
-			)
-
-		// 2. t n c moves to the second conflict; t p c moves back to the first.
-		chord(conflicts, "t", "n", "c")
-		conflicts.
-			IsFocused().
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("Other First Change"),
-				Contains("======="),
-			)
-		chord(conflicts, "t", "p", "c")
-		conflicts.
-			IsFocused().
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("First Change"),
-				Contains("======="),
-			)
-
-		// 3. g h p picks the first hunk of the first conflict; u u undoes it.
-		chord(conflicts, "g", "h", "p")
-		conflicts.
-			IsFocused().
-			Content(DoesNotContain("<<<<<<< HEAD\nFirst Change"))
-		chord(conflicts, "u", "u")
-		conflicts.
-			IsFocused().
-			Content(Contains("<<<<<<< HEAD\nFirst Change"))
-
-		// 4. g h b keeps both hunks of the selected second conflict.
-		chord(conflicts, "t", "n", "c")
-		conflicts.
-			IsFocused().
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("Other First Change"),
-				Contains("======="),
-			)
-		chord(conflicts, "g", "h", "b")
-		conflicts.
-			IsFocused().
-			Content(Contains("Other First Change\nOther Second Change")).
-			Content(DoesNotContain("Other Second Change\n>>>>>>>"))
-
-		// 5. Escape returns to Files without leaving a popup behind.
-		conflicts.Press(config.Keybinding{"<esc>"})
-		t.Views().Files().IsFocused()
-		t.Views().Menu().IsInvisible()
-		t.Views().Confirmation().IsInvisible()
-		t.Views().Prompt().IsInvisible()
+		press("x", "j")
+		view.Content(Contains("1 unresolved").Contains("Conflict 1"))
+		t.FileSystem().FileContent("file", Contains("<<<<<<< HEAD"))
+		press("<c-z>")
+		view.Content(Contains("2 unresolved"))
+		press("]", "x", "J", "<c-s>")
+		view.Content(Contains("1 unresolved").Contains("Conflict 2"))
+		t.FileSystem().FileContent("file", Contains("Other First Change\nOther Second Change").Contains("<<<<<<< HEAD"))
+		press("<esc>")
+		view.IsInvisible()
+		t.Views().Files().SelectedLine(Contains("UU file"))
 	},
 })

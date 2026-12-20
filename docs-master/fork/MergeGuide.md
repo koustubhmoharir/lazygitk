@@ -839,6 +839,41 @@ launch, described under "Merge tool" below.
   append one line to `GetKeybindings` to include them.
 - `keymap/default_paths.go`: `d m` routes to that command.
 
+### Four-version merge workspace
+
+- `controllers/fork_files_inspect.go` and `controllers/files_controller.go`
+  route Enter and `v r` on inline conflicts through the same decision.
+  `git.useLegacyConflictResolver` retains the upstream picker. The shared
+  integration fixture enables it for upstream scenarios. Fork scenarios
+  restore the product defaults. Keep non-textual resolution dialogs intact.
+- `controllers/fork_review_merge.go` supplies the workspace entry and
+  two-parent checks. `basic_commits_controller.go`, `commits_files_controller.go`,
+  `fork_commit_multi_select.go` and `keymap/default_paths.go` add `d b`
+  beside the existing comparisons. Recheck selection guards in all commit lists.
+- `gui.go`, `views.go` and `layout.go` give the workspace a full-screen
+  modal surface while retaining the originating context. `fork_merge_workspace.go`
+  and `fork_merge_keys.go` own its lifecycle, cursor, menus, selection and
+  input. Keep the mouse registration in `keybindings.go` after binding resets,
+  the paste routing in `fork_diff_editor.go` and the early ReviewKey handling
+  in gocui. Verify that prefix dispatch never sees typed text or paste.
+- `pkg/gui/mergegit` reads stages directly and verifies commit identities
+  by blob. Historical review fixes both parents and the base, reads only
+  the requested file on direct entry and uses Git's remerge diff for the
+  reconstructed filter. Save checks Work and index contents before replacing
+  the regular file. The editor makes no staging or continuation calls.
+- `pkg/gui/mergeview` aligns the four versions, retains raw marker text and
+  conflict ranges separately, renders the layouts and manages the review
+  list. `filediff/transaction.go` keeps coalesced text undo in step with
+  conflict metadata. Check rejected edits, undo across saves, custom markers,
+  empty inputs and literal historical markers after changes to the editor.
+- Run the mergegit, mergeview and GUI workspace unit tests. The headless
+  cases `ui/fork_default_conflicts`, `ui/fork_short_keys_conflicts`,
+  `ui/fork_default_files_inspect_menu`, `ui/fork_merge_review` and
+  `conflicts/merge_tool_from_conflict_view` exercise the real defaults.
+  Recheck conflict stops during cherry-pick and interactive rebase. The
+  integration workspace accessor observes the modal view while the calling
+  context remains on the stack.
+
 ### Blame view
 
 - `pkg/gocui/view.go` supports a fixed prefix in unwrapped views. Keep the

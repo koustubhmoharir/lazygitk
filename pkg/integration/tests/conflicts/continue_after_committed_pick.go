@@ -59,10 +59,11 @@ var ContinueAfterCommittedPick = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectedLine(Contains("file")).
 			Press(config.Keybinding{"<enter>"})
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			SelectNextItem().
-			PressPrimaryAction()
+		t.Views().MergeWorkspace().IsVisible().Content(Contains("Unresolved"))
+		for _, key := range []string{"x", "k", "<c-s>", "<esc>"} {
+			t.GlobalPress(config.Keybinding{key})
+		}
+		t.Views().MergeWorkspace().IsInvisible()
 
 		t.Views().Files().
 			Focus().

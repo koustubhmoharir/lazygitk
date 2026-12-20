@@ -11,6 +11,10 @@ import (
 
 // layout is called for every screen re-render e.g. when the screen is resized
 func (gui *Gui) layout(g *gocui.Gui) error {
+	// Fork: the full-screen merge workspace owns the screen until Escape.
+	if gui.merge != nil {
+		return gui.drawMerge()
+	}
 	if !gui.ViewsSetup {
 		gui.printCommandLogHeader()
 

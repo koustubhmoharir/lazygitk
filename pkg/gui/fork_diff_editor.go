@@ -214,7 +214,12 @@ func (gui *Gui) connectDiffEditor() {
 	ctx.SetRedraw(gui.drawDiffEditor)
 	ctx.SetOnLeave(gui.diffEditor.reset)
 	ctx.SetPointer(diffEditorMouse{gui: gui})
-	gui.g.OnPasteEnd = gui.finishDiffEditorPaste
+	gui.g.OnPasteEnd = func() error {
+		if gui.merge != nil {
+			return gui.finishMergePaste()
+		}
+		return gui.finishDiffEditorPaste()
+	}
 	gui.diffEditor.hooks = highlightPassHooks{
 		after: func(d time.Duration, f func()) {
 			time.AfterFunc(d, utils.SafeFunc(func() { gui.c.OnUIThread(func() error { f(); return nil }) }))

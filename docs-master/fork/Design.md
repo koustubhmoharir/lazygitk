@@ -51,6 +51,13 @@ recorded here or in the user guide.
   filter, View conflicts, an interactive rebase whose list is edited in Commits)
   or the pane it started in has nothing left to show.
 
+- **Merge versions have stable identities.** Base, J, K and Final describe
+  roles independent of their screen positions. Only Work can be edited.
+  Changing focus or taking a version leaves the comparison reference alone.
+  Taking a complete conflict is the decision. Keep the result in place for
+  further edits, with no confirmation or automatic jump. Staging and
+  continuing remain separate from the editor.
+
 ## Operations act on what was selected
 
 - **Selection is captured when an action starts.** The commit, branch or file
@@ -126,8 +133,10 @@ recorded here or in the user guide.
   function key other than F5 (refresh) and F6 (switch side), so no global key
   runs from the text.
 - **Letters are case-insensitive; punctuation is literal.** `p` and `P` are
-  the same key. Shift+J and Shift+K are the one exception: they extend the
+  the same key. Shift+J and Shift+K extend the
   selection like Shift+Down and Shift+Up, since `j` and `k` move it.
+  In the merge editor, Shift also selects both inputs in the take menu
+  and hides Base in the horizontal or vertical layout choices.
   Shifted punctuation is its own key, so `<` and `>` move commits while `,`
   and `.` do nothing.
 - **No Ctrl for core actions.** The only Ctrl keys are editor controls inside

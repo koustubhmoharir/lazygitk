@@ -7,8 +7,9 @@ in the [design principles](Design.md). The generated per-pane reference is
 
 ## How keys work
 
-- **Letters are case-insensitive.** `p` and `P` are the same key. The one
-  exception is Shift+J and Shift+K, which extend the selection. Punctuation
+- **Letters are case-insensitive.** `p` and `P` are the same key. Shift+J and
+  Shift+K extend the selection. The merge editor also labels uppercase
+  alternatives in its layout and take menus. Punctuation
   is literal: `<` is not `,`.
 - **Key paths.** A path such as `d w` means: press `d`, which opens a small
   menu, then press `w` in it. The first key never changes anything. Escape
@@ -292,7 +293,113 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
   first. Nothing is done until every side is answered. Cancel brings back the
   same file, comparison, focus and line.
 
-### Merge conflicts view
+### Four-version merge editor
+
+Open a text conflict in Files with Enter or `v r`. This opens the full screen
+with the first unresolved region selected and focus in Final. You can also
+open an unmerged file after removing its markers. Delete/modify conflicts
+and submodules keep their existing resolution menus. For an external tool
+use `d m` in Files or in Row during live resolution.
+
+**Base**, **J** and **K** are read-only. Their identities stay fixed even
+when their positions change. During a live operation they are Git's index
+stages 1, 2 and 3. The headers show eight-character commit IDs and branch
+names where known. An unknown live input shows a blob ID when its commit
+cannot be verified. **Final** is editable only when it is **Work**.
+
+#### Resolving a file
+
+For a starting version, press `x j` or `x k`. The whole-conflict take resolves
+that region immediately. Stay there to edit or compare it, or press `]` for
+the next unresolved region. Use `c` to select the original region again,
+including after changing its contents. A check mark in the gutter identifies
+a resolved region. Ctrl+Z can bring back the unresolved placeholder.
+
+For example, take J with `x j`, press Enter and edit Work. Alt+K can bring
+over a line from K while you type. To insert lines elsewhere, leave Edit,
+position the cursor on the destination in Final, press F6 to focus an input,
+select its lines and press `x i` or `x a`.
+
+| Keys | Action |
+| --- | --- |
+| `[`, `]` | Previous or next unresolved conflict, or change when there are no conflict regions |
+| `{`, `}` | Previous or next original conflict, including resolved ones |
+| `(`, `)` | Previous or next change, including automatic changes |
+| `j`, `k`, arrows | Move by line. Shift+Up/Down or `K`/`J` extends the range in Row |
+| `c`, `b` | Select the containing conflict, or toggle a change block |
+| F6, Shift+F6 | Move focus through the visible versions |
+| Shift+Enter | Inspect the focused version's commit information |
+| Space | Toggle Row and read-only Text. In Text select and copy with Shift and Ctrl+C |
+| Enter | Edit Work. On an unresolved placeholder choose a starting version first |
+| `x j`, `x k`, `x b` | Replace the selected region in Work with J, K or Base |
+| `x J`, `x K` | Take both versions, starting with the uppercase choice |
+| `x d` | Delete the selected region |
+| `x i`, `x a` | Insert selected input lines before or after the retained Final cursor |
+| Alt+J, Alt+K | Take J or K in Row or Edit |
+| Alt+X, Alt+B, Alt+[, Alt+] | Take menu, block selection, previous or next region while editing |
+| Ctrl+Z, Ctrl+Y | Undo or redo a take or text edit |
+| Ctrl+S | Save Work, retaining untouched marker regions exactly |
+| Escape | Clear a selection, leave Edit, leave a pair, or go back. Unsaved changes offer Cancel, Save or Discard |
+
+Each take is one unsaved edit. Resolve a placeholder before replacing just
+part of it. If marker boundaries cannot be matched safely, the editor
+reports the problem. It also refuses to save over a changed file or index
+entry. Saving the last resolution leaves the editor open. Stage in Files
+and continue the operation separately. The existing automatic staging
+setting still applies if explicitly enabled.
+
+#### Layout and comparison
+
+Press `\` for the layout picker. The picker and take menu distinguish the
+uppercase choices shown here. Choose among seven multi-pane layouts.
+
+| Key | Arrangement |
+| --- | --- |
+| `h` | Base above J and K, Final below |
+| `H` | J and K above Final |
+| `v` | Base beside a stack of J and K, Final on the right |
+| `V` | J and K stacked beside Final |
+| `j`, `k` | Quadrants, Base top left and Final bottom right. The chosen input is top right |
+| `t` | J, Base and K above Final |
+
+With Base hidden, J and K include removed Base lines inline. Drag separators
+or choose `\ r`, Tab between dividers and use the arrows to resize. Enter
+finishes resizing. `\ 0` restores the current layout's proportions. Each
+layout remembers its proportions for the session.
+
+The picker also offers `1` Base vs J, `2` Base vs K, `3` Base vs Final,
+`4` J vs K, `5` J vs Final and `6` K vs Final. Escape restores the most
+recent multi-pane layout. A pair without Work is read-only.
+
+Use `r b`, `r j` or `r k` to choose Final's highlighting reference, or Tab
+and Shift+Tab to move between references in review. Focusing an input and
+taking its changes leave the reference alone. A pair compares its two
+visible versions.
+
+#### Reviewing a merge
+
+Press `d b` on a two-parent merge in Commits, or on one of its files in
+Commit files. Review the hashes, branch names and subjects before choosing
+`m` for the recorded result, `c` for another commit hash or `w` for Work.
+J and K are the first and second parents. Historical review requires a
+single merge base. It treats marker-looking text literally.
+
+From Commits, select a file and press Enter. The first two status characters
+show additions, modifications, deletions or no change relative to Base.
+The third shows whether Final equals J, K, both (`=`), Base (`B`) or none
+(`*`). Tab cycles All, Both branches changed, Novel (Final differs from
+both parents), Since (changed since the merge) and Remerge (differences
+from Git's reconstruction). These comparisons cannot prove which conflicts
+the author encountered. Use `/` for the same inclusion and exclusion globs
+as in Files. Enter applies the pattern and Escape cancels the draft.
+
+With another Final, `r m` compares against the recorded merge and `\ 7`
+shows that pair. In the pair, `x m` can take the recorded merge into Work.
+
+#### Original marker picker
+
+Set `git.useLegacyConflictResolver: true` to use the previous marker picker
+for live conflicts. Its keys are listed below.
 
 | Keys | Action |
 | --- | --- |
@@ -313,6 +420,7 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
 | --- | --- |
 | Enter, `v d` | Show the files the commit changed |
 | `v f` | Show all files at the commit |
+| `d b` | [Review a two-parent merge](#reviewing-a-merge) |
 | `d w`, `d p`, `d c` | Built-in comparison with the working tree, the previous commit, or a pasted commit hash |
 | `s c` | Check out the commit on a branch: a name prompt that lists the branches already at the commit first; a new name is created there, and a name that points elsewhere is moved here after a warning |
 | `s d` | Check out the commit as a detached HEAD |
@@ -355,6 +463,7 @@ Commits only:
 | --- | --- |
 | Enter | Show the file's diff |
 | Space | Toggle the file in the custom patch (as `g h t`) |
+| `d b` | [Review this file in a merge](#reviewing-a-merge) |
 | `d w`, `d p`, `d c` | Built-in comparison with the working file, the previous commit, or a pasted commit hash |
 | `t d f` | Difftool against any working file you choose |
 | `w g` | Include or exclude files by glob, including in comparison lists |
@@ -403,7 +512,7 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 
 | Group | Entries |
 | --- | --- |
-| `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit, `r` reverse two commits, `e` external comparisons, `m` merge tool (Files, conflicts view) |
+| `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit, `r` reverse two commits, `b` review a merge, `e` external comparisons, `m` merge tool (Files, conflicts view) |
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
 | `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule |
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |

@@ -477,6 +477,7 @@ func (gui *Gui) resetKeybindings() {
 	}
 	// Fork: the comparisons of a working file are the main view's tabs (fork_working_file_tabs.go).
 	gui.setWorkingFileTabClickBinding()
+	gui.bindMergeMouse()
 }
 
 func (gui *Gui) SetKeybinding(binding *types.Binding) {

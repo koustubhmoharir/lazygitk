@@ -524,6 +524,10 @@ git:
   # of these things.
   autoStageResolvedConflicts: false
 
+  # Use the original conflict marker picker and its keybindings instead of the
+  # four-version merge editor.
+  useLegacyConflictResolver: false
+
   # Command used when displaying the current branch git log in the main window
   branchLogCmd: git log --graph --color=always --abbrev-commit --decorate --date=relative --pretty=medium {{branchName}} --
 

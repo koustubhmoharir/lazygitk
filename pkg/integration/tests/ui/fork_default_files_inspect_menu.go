@@ -67,8 +67,9 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"v"})
 		t.ExpectPopup().Menu().Title(Equals("v"))
 		t.Views().Menu().Press(config.Keybinding{"r"})
-		t.Views().MergeConflicts().IsFocused()
-		t.Views().MergeConflicts().PressEscape()
+		t.Views().MergeWorkspace().IsVisible()
+		t.GlobalPress(config.Keybinding{"<esc>"})
+		t.Views().MergeWorkspace().IsInvisible()
 		t.Views().Files().IsFocused()
 
 		// The merge filters Files to its conflicts. Clear the filter so that the plain

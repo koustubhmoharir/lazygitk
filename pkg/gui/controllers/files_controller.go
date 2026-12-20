@@ -1498,7 +1498,8 @@ func (self *FilesController) switchToMerge() error {
 		return nil
 	}
 
-	return self.c.Helpers().MergeConflicts.SwitchToMerge(file)
+	// Fork: share the same resolution flow with the Files inspection menu.
+	return self.resolveConflictedFile(file)
 }
 
 func (self *FilesController) createStashMenu() error {

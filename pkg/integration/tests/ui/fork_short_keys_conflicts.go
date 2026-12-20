@@ -7,7 +7,7 @@ import (
 )
 
 var ForkShortKeysConflicts = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "Real default short keys in the merge conflicts view: ] and [ move between conflicts, and Space picks the selected hunk",
+	Description: "Four-version conflict review, unsaved takes and navigation",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -27,46 +27,22 @@ var ForkShortKeysConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 		shared.CreateMergeConflictFileMultiple(shell)
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
-		t.Views().Files().
-			IsFocused().
-			Lines(
-				Contains("UU file").IsSelected(),
-			)
-		t.Views().Files().Press(config.Keybinding{"<enter>"})
-
-		conflicts := t.Views().MergeConflicts()
-		conflicts.
-			IsFocused().
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("First Change"),
-				Contains("======="),
-			)
-
-		// ] moves to the second conflict; [ moves back to the first.
-		conflicts.Press(config.Keybinding{"]"})
-		conflicts.
-			IsFocused().
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("Other First Change"),
-				Contains("======="),
-			)
-		conflicts.Press(config.Keybinding{"["})
-		conflicts.
-			IsFocused().
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("First Change"),
-				Contains("======="),
-			)
-
-		// Space picks the first hunk of the selected (first) conflict, the same
-		// hunk that g h p picks in ForkDefaultConflicts.
-		conflicts.Press(config.Keybinding{"<space>"})
-		conflicts.
-			IsFocused().
-			Content(DoesNotContain("<<<<<<< HEAD\nFirst Change")).
-			Content(Contains("<<<<<<< HEAD\nOther First Change"))
+		t.Views().Files().IsFocused().SelectedLine(Contains("UU file")).Press(config.Keybinding{"<enter>"})
+		view := t.Views().MergeWorkspace().IsVisible().Content(Contains("2 unresolved").Contains("Conflict 1"))
+		press := func(keys ...string) {
+			for _, k := range keys {
+				t.GlobalPress(config.Keybinding{k})
+			}
+		}
+		press("]")
+		view.Content(Contains("Conflict 2"))
+		press("[")
+		view.Content(Contains("Conflict 1"))
+		press("<space>")
+		view.Content(Contains("Text"))
+		press("x")
+		view.Content(Contains("2 unresolved"))
+		press("<space>", "<alt+k>")
+		view.Content(Contains("1 unresolved"))
 	},
 })

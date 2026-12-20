@@ -1,0 +1,103 @@
+package gui
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
+	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
+)
+
+func mergeTrial(t *testing.T) *Gui {
+	t.Helper()
+	f := &mergegit.File{Path: "example.go", Work: true, Live: true}
+	for i, s := range []string{"first\nbase\nlast\n", "first\nj\nlast\n", "first\nk\nlast\n", "first\n<<<<<<< J\nj\n=======\nk\n>>>>>>> K\nlast\n"} {
+		f.Docs[i] = filediff.NewDocument(s)
+	}
+	model, err := mergeview.NewModel(f.Docs, true, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &mergeWorkspace{file: f, session: mergeview.NewSession(model, 4), opt: mergeview.RenderOptions{Focus: 3, Layout: 'h', Proportions: map[mergeview.Layout][3]int{}}}
+	for i := range 3 {
+		m.readers[i] = filediff.NewTextEditor(filediff.NewBuffer(f.Docs[i]), 4)
+	}
+	m.readers[3] = m.session.Editor
+	m.selectConflict(0)
+	return &Gui{merge: m, mergePrefs: mergePreferences{layout: 'h', proportions: m.opt.Proportions}}
+}
+
+func TestMergeWorkspaceFocusAndMouse(t *testing.T) {
+	gui := mergeTrial(t)
+	m := gui.merge
+	m.drawFile(120, 32)
+	// Drag the upper horizontal divider, then select J by clicking its text.
+	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 25, Y: 8}, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 25, Y: 10}, gocui.ModMotion); err != nil {
+		t.Fatal(err)
+	}
+	if p := m.opt.Proportions['h']; p[0] != 30 {
+		t.Fatalf("resize %v", p)
+	}
+	m.drawFile(120, 32)
+	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 9, Y: 12}, 0); err != nil {
+		t.Fatal(err)
+	}
+	if m.opt.Focus != 1 || m.row != 1 {
+		t.Fatalf("focus %d row %d", m.opt.Focus, m.row)
+	}
+	if err := gui.mergeKey(gocui.NewKeyName(gocui.KeyEnter)); err == nil || m.edit {
+		t.Fatal("edited J")
+	}
+	for _, k := range []gocui.Key{gocui.NewKeyRune('r'), gocui.NewKeyRune('k'), gocui.NewKeyName(gocui.KeyF6), gocui.NewKeyName(gocui.KeyF6), gocui.NewKeyStrMod("j", gocui.ModAlt), gocui.NewKeyName(gocui.KeyEnter), gocui.NewKeyRune('x')} {
+		if err := gui.mergeKey(k); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if m.opt.Focus != 3 || m.opt.Reference != 2 || m.row != 1 || !m.edit || m.session.Buffer.Document().Content() != "first\nxj\nlast\n" {
+		t.Fatalf("unexpected state %d %d %d %q", m.opt.Focus, m.opt.Reference, m.row, m.session.Buffer.Document().Content())
+	}
+	if err := gui.mergeKey(gocui.NewKeyStrMod("k", gocui.ModAlt)); err != nil {
+		t.Fatal(err)
+	}
+	if !m.edit || !strings.Contains(m.session.Buffer.Document().Content(), "\nk\n") {
+		t.Fatal("Alt+K did not take K in Edit")
+	}
+}
+
+func TestMergeWorkspaceLayoutsKeepWork(t *testing.T) {
+	gui := mergeTrial(t)
+	m := gui.merge
+	if err := m.take("k"); err != nil {
+		t.Fatal(err)
+	}
+	m.opt.Reference = 1
+	for _, layout := range "vVhHjkt123456" {
+		if err := gui.mergeKey(gocui.NewKeyRune('\\')); err != nil {
+			t.Fatal(err)
+		}
+		if err := gui.mergeKey(gocui.NewKeyRune(layout)); err != nil {
+			t.Fatal(err)
+		}
+		m.drawFile(100, 35)
+		if m.opt.Layout != mergeview.Layout(layout) || m.opt.Reference != 1 || m.row != 1 || !m.session.Buffer.Modified() {
+			t.Fatalf("lost state on %c", layout)
+		}
+	}
+	if err := gui.mergeKey(gocui.NewKeyName(gocui.KeyEsc)); err != nil {
+		t.Fatal(err)
+	}
+	if m.opt.Layout != 't' {
+		t.Fatal("lost last multi-pane layout")
+	}
+	if err := gui.mergeKey(gocui.NewKeyName(gocui.KeyEsc)); err != nil {
+		t.Fatal(err)
+	}
+	if m.menu != "leave" {
+		t.Fatal("missing unsaved changes guard")
+	}
+}

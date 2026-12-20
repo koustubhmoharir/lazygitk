@@ -46,6 +46,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("diff.working-file.staged.external-tool", "d e s")
 	add("diff.commit.selected-commit.external-tool diff.history-file.selected-commit.external-tool diff.working-file.selected-commit.external-tool", "d e c")
 	add("diff.comparison.reverse", "d r")
+	add("diff.commit.review-merge diff.history-file.review-merge", "d b")
 	add("diff.comparison.take-files", "x")
 	add("conflict.open-merge-tool-selected", "d m")
 	add("tag.push branch.push-current branch.push-selected", "p")

@@ -1,42 +1,4 @@
-# Current work: four-version merge editor
-
-The model, editor undo history, layouts and review list are ready for GUI integration.
-
-## Behaviour and acceptance criteria
-
-- Open a conflicted file with Base, J and K from index stages 1, 2 and 3
-  and Final from Work. Preserve partial resolutions and marker-free edits.
-  Show unresolved regions as placeholders. Saving must preserve untouched
-  markers exactly. A whole-conflict take resolves it immediately and stays
-  there. No per-conflict confirmation, automatic advance, staging or continue.
-  Keep original conflicts navigable during the session. Undoing the initial
-  take restores the unresolved region.
-- Review a two-parent merge from Commits or Commit files. Fix Base and the
-  parents J and K while choosing the merge result, another commit or Work
-  as Final. Keep the merge result available for comparison with later work.
-  Distinguish reconstructed conflicts from known history. Treat review content
-  literally, even when it resembles conflict markers. Only Work is editable.
-- Identify versions by role, short hash and known branch names. Shift+Enter
-  shows commit details. Select Final's reference explicitly, independent of
-  focus and layout. Use shared logical alignment, physical alignment across
-  adjacent columns and synchronized context across rows.
-- The `\` picker offers horizontal and vertical layouts each with or without
-  Base, both quadrant arrangements, three inputs above Final and all six
-  pairs. Hidden Base means inline Base diffs in J and K. Remember adjustable
-  proportions per layout. Preserve position, selection and edits on switches.
-- Reuse Row, Text and Edit. Navigate unresolved conflicts with brackets,
-  select a conflict with `c`, a block with `b`, or individual rows and ranges.
-  Keep `j` and `k` for movement. Offer `x j`, `x k`, `x b`, both orders,
-  deletion and insertion around a retained Final cursor. Alt+J/K take directly
-  in Row and Edit. Text stays read-only. Establish a result before replacing
-  individual rows inside a placeholder. Each take is one undoable edit.
-
-## Implementation plan
-
-- Connect Files, Commits and Commit files to the merge workspace. Wire up
-  the picker, manual editing, taking, saving and returning to the originating pane.
-- Verify end-to-end workflows, including keyboard and mouse interaction,
-   and refine through real merges. Update fork docs with each integration.
+# Current work: none
 
 ## Open follow-ups
 

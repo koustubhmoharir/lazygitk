@@ -159,6 +159,8 @@ gui:
   # Scenarios that test the palette's real ordering reset the config to the defaults.
   animateExplosion: false # takes too long
 git:
+  # Upstream scenarios exercise the original marker picker. Fork tests reset to product defaults.
+  useLegacyConflictResolver: true
   log:
     # Keep legacy integration scenarios on the branch-only log unless they opt in.
     showWholeGraph: false

@@ -83,6 +83,7 @@ var commitSelectionScoped = map[string]bool{
 	"branch.reset.soft":                          true,
 	"commit.select-current-branch-history":       true,
 	"worktree.create-menu":                       true,
+	"diff.commit.review-merge":                   true,
 	"diff.commit.external":                       true,
 	"diff.commit.worktree":                       true,
 	"diff.commit.previous":                       true,
