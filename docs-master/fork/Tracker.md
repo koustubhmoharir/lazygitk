@@ -1,6 +1,6 @@
 # Current work: four-version merge editor
 
-Implementation in progress. The alignment and marker model is in place.
+The model, editor undo history, layouts and review list are ready for GUI integration.
 
 ## Behaviour and acceptance criteria
 
@@ -33,15 +33,9 @@ Implementation in progress. The alignment and marker model is in place.
 
 ## Implementation plan
 
-2. Build a usable first trial in Files with one layout, synchronized review,
-   takes, manual edits, partial saves and reopen. Test that saving never
-   overwrites external edits silently and that the last take stays in place.
-3. Add the picker, resizing, pair comparisons and explicit reference controls.
-   Exercise wrapping, gaps, focus, selection and undo across layout changes.
-4. Add historical review, version selection and a glob-filterable file list
-   showing each branch's changes and Final's relationship to the inputs.
-   Test later commits, Work, unusual bases and reconstructed merge differences.
-5. Verify end-to-end workflows, including keyboard and mouse interaction,
+- Connect Files, Commits and Commit files to the merge workspace. Wire up
+  the picker, manual editing, taking, saving and returning to the originating pane.
+- Verify end-to-end workflows, including keyboard and mouse interaction,
    and refine through real merges. Update fork docs with each integration.
 
 ## Open follow-ups
