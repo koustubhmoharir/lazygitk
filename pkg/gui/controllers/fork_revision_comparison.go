@@ -1,0 +1,287 @@
+package controllers
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
+)
+
+// These actions have their own pinned endpoints. Neither the sticky diff
+// reference nor the configured renderer is changed to open a comparison.
+func openComparison(c *ControllerCommon, left, right string, paths []string, directory bool) error {
+	if len(paths) == 0 {
+		return errors.New(c.Tr.WorkingFileNoPathsMatchFilter)
+	}
+	ctx := c.Contexts().CommitFiles
+	if ctx.Comparison != nil {
+		return errors.New("Leave the current comparison first")
+	}
+	r := &context.Comparison{RevisionComparison: git_commands.RevisionComparison{Left: left, Right: right, Paths: paths, Single: !directory}, Origin: c.Context().CurrentSide()}
+	return loadComparison(c, r, func(files []*models.CommitFile) error {
+		c.Contexts().Files.GuardLeaving(func() {
+			if ctx.HasCommit() {
+				saved := ctx.State()
+				r.Saved = &saved
+				r.OriginY = ctx.GetView().OriginY()
+			}
+			r.Files = c.Model().CommitFiles
+			// When Commit files was the source it cannot also be its own parent.
+			parent := r.Origin
+			if parent == ctx {
+				parent = ctx.GetParentContext()
+			}
+			ctx.Comparison = r
+			ctx.Enter(context.CommitFilesEntry{Ref: r, Parent: parent, WindowName: r.Origin.GetWindowName()})
+			c.Contexts().Files.SetEditSession(nil)
+			setComparisonFiles(c, files, "")
+			// PostRefreshUpdate paints the selected file. Triggering another
+			// render on Push would race its paint hook for the same session.
+			c.Context().Push(ctx, types.OnFocusOpts{SkipMainViewUpdate: true})
+			c.PostRefreshUpdate(ctx)
+			if r.Single {
+				if err := focusMainView(c, ctx, -1); err != nil {
+					c.ErrorToast(err.Error())
+				}
+			}
+		})
+		return nil
+	})
+}
+
+// A whole-tree rename scan may be expensive. Queue input until the list
+// has been installed so the next keystroke acts on the requested comparison.
+func loadComparison(c *ControllerCommon, r *context.Comparison, show func([]*models.CommitFile) error) error {
+	git, generation := c.Git(), c.State().GetRepoGeneration()
+	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: "Comparing revisions…"}, func(gocui.Task) error {
+		files, err := git.Loaders.CommitFileLoader.ComparisonFiles(r.RevisionComparison)
+		if err != nil {
+			return err
+		}
+		c.OnUIThread(func() error {
+			if err := checkHistoricalRepository(c, git, generation); err != nil {
+				return err
+			}
+			return show(files)
+		})
+		return nil
+	})
+}
+
+func setComparisonFiles(c *ControllerCommon, files []*models.CommitFile, path string) {
+	ctx := c.Contexts().CommitFiles
+	c.Model().CommitFiles = files
+	ctx.SetTree()
+	if ctx.Comparison.Single && len(files) > 0 {
+		path = files[0].Path
+	}
+	if path != "" {
+		ctx.SelectPath(path, c.UserConfig().Gui.ShowRootItemInFileTree)
+	}
+	ctx.GetView().Title = ctx.Title()
+}
+
+func leaveComparison(c *ControllerCommon, back bool) {
+	ctx := c.Contexts().CommitFiles
+	r := ctx.Comparison
+	if r == nil {
+		return
+	}
+	ctx.Comparison = nil
+	if back || c.Context().CurrentSide() != c.Contexts().Files {
+		c.Contexts().Files.SetEditSession(nil)
+	}
+	c.Model().CommitFiles = r.Files
+	if r.Saved != nil {
+		ctx.Restore(*r.Saved)
+	} else {
+		ctx.ClearFilter()
+		ctx.SetRef(nil)
+		ctx.SetRefRange(nil)
+		ctx.SetParentContext(nil)
+	}
+	ctx.SetTree()
+	if r.Saved != nil {
+		ctx.SetSelection(r.Saved.Selection)
+		ctx.GetView().SetOriginY(r.OriginY)
+	}
+	if back {
+		c.Context().Push(r.Origin, types.OnFocusOpts{SkipMainViewUpdate: r.Origin == ctx})
+		if r.Origin == ctx {
+			c.PostRefreshUpdate(ctx)
+		}
+	}
+}
+
+func (self *CommitFilesController) GetOnFocusLost() func(types.OnFocusLostOpts) {
+	return func(_ types.OnFocusLostOpts) {
+		if self.context().Comparison == nil {
+			return
+		}
+		// Switching side panes replaces the whole stack. Allow Cancel at the
+		// existing unsaved-edits prompt to put this comparison back.
+		self.c.OnUIThread(func() error {
+			self.c.Contexts().Files.GuardLeaving(func() {
+				if self.c.Context().CurrentSide() != self.context() {
+					leaveComparison(self.c, false)
+				}
+			})
+			return nil
+		})
+	}
+}
+
+func reverseComparisonBinding(c *ControllerCommon) *types.Binding {
+	return &types.Binding{
+		CommandID: "diff.comparison.reverse", Verb: "reverse-comparison", Description: "Reverse comparison",
+		GetDisabledReason: func() *types.DisabledReason {
+			if r := c.Contexts().CommitFiles.Comparison; r == nil || r.Right == "" {
+				return &types.DisabledReason{Inapplicable: true}
+			}
+			return nil
+		}, Handler: func() error {
+			ctx := c.Contexts().CommitFiles
+			r := ctx.Comparison
+			if r == nil || r.Right == "" {
+				return nil
+			}
+			next := *r
+			next.Left, next.Right = r.Right, r.Left
+			path := ctx.GetSelectedPath()
+			if file := ctx.GetSelectedFile(); file != nil && file.PreviousPath != "" {
+				path = file.PreviousPath
+			}
+			if r.Single {
+				next.Paths = []string{path}
+			}
+			return loadComparison(c, &next, func(files []*models.CommitFile) error {
+				ctx.Comparison = &next
+				ctx.SetRef(&next)
+				setComparisonFiles(c, files, path)
+				if c.Context().CurrentStatic() == c.Contexts().Normal {
+					c.Helpers().DiffLine.PreserveDiffPositionOnRerender(c.Views().Main)
+				}
+				c.PostRefreshUpdate(ctx)
+				return nil
+			})
+		},
+	}
+}
+
+func (self *CommitFilesController) restoreFiles() error {
+	self.c.Contexts().Files.GuardLeaving(func() {
+		if err := self.restoreSelectedFiles(); err != nil {
+			self.c.ErrorToast(err.Error())
+		}
+	})
+	return nil
+}
+
+func (self *CommitFilesController) restoreSelectedFiles() error {
+	ctx := self.context()
+	nodes, _, _ := ctx.GetSelectedItems()
+	var files []*models.CommitFile
+	for _, node := range normalisedSelectedCommitFileNodes(nodes) {
+		if err := node.Raw().ForEachFile(func(file *models.CommitFile) error { files = append(files, file); return nil }); err != nil {
+			return err
+		}
+	}
+	left, right := ctx.GetFromAndToForDiff()
+	if ctx.Comparison == nil {
+		hash, err := self.c.Git().Commit.ResolveRefCommitHash(right)
+		if err != nil {
+			return err
+		}
+		left, right = hash, hash
+	}
+	return restoreComparisonFiles(self.c, left, right, files, func() {
+		self.c.Refresh(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES, types.COMMIT_FILES}})
+	})
+}
+
+func (self *CommitFilesController) comparisonBindings(bindings []*types.Binding) []*types.Binding {
+	for _, b := range bindings {
+		switch b.CommandID {
+		case "patch.toggle-file-selection", "patch.toggle-all-file-selection", "commit.discard-file-changes":
+			old := b.GetDisabledReason
+			b.GetDisabledReason = func() *types.DisabledReason {
+				if self.context().Comparison != nil {
+					return &types.DisabledReason{Text: "Unavailable in a revision comparison"}
+				}
+				if old != nil {
+					return old()
+				}
+				return nil
+			}
+		}
+	}
+	return append(bindings, reverseComparisonBinding(self.c), &types.Binding{
+		CommandID: "diff.comparison.take-files", Verb: "take-files", Description: "Take whole files into Working", DisplayOnScreen: true,
+		Handler: self.restoreFiles, GetDisabledReason: func() *types.DisabledReason {
+			r := self.context().Comparison
+			if r == nil || r.Right != "" || self.context().GetSelected() == nil {
+				return &types.DisabledReason{Inapplicable: true}
+			}
+			return nil
+		},
+	})
+}
+
+func comparisonSides(r *context.Comparison, file *models.CommitFile) (types.FileRevision, types.FileRevision) {
+	left, right := fileDiffRevisions(file, r.Left, r.Right, false)
+	if r.Left == git_commands.ComparisonIndex {
+		left.Source = types.FileInIndex
+		left.Rev = ""
+	}
+	if r.Right == "" {
+		right.Source = types.FileInWorkingTree
+	}
+	return left, right
+}
+
+func (self *CommitFilesController) renderComparison(r *context.Comparison) {
+	c := self.c
+	ctx := self.context()
+	node := ctx.GetSelected()
+	opts := &types.ViewUpdateOpts{Title: r.Label(), Task: types.NewRenderStringTask("No differences")}
+	if node != nil {
+		paths := self.pathsForDiff(node)
+		if len(paths) > 0 {
+			cmd := c.Git().WorkingTree.RevisionDiff(r.RevisionComparison, paths, git_commands.DiffModeRaw)
+			opts.Task = types.NewMainViewDiffTask(cmd.GetCmd(), git_commands.DiffModeRaw)
+			if ctx.ShowsBuiltinDiff() {
+				file := node.File
+				if r.Right == "" && file.ChangeStatus != "U" {
+					comparison := git_commands.ComparisonCommittedWorking
+					if r.Left == git_commands.ComparisonIndex {
+						comparison = git_commands.ComparisonStagedWorking
+					}
+					session := c.Contexts().Files.EditSession()
+					if session == nil || session.Path() != file.Path || session.Comparison() != comparison {
+						if session != nil && session.AnyModified() {
+							c.Contexts().Files.GuardLeaving(ctx.HandleRenderToMain)
+							return
+						}
+						session = filediff.NewEditSession(file.Path, comparison)
+						c.Contexts().Files.SetEditSession(session)
+					}
+					drawWorkingFile(c, session, &models.File{Path: file.Path, PreviousPath: file.PreviousPath}, paths, nil, nil)
+					return
+				}
+				old, newSide := comparisonSides(r, file)
+				options := builtinDiffOptions(c)
+				options.NoChangesNote = "No differences"
+				opts.Task = &types.FileDiffTask{
+					Key:  fmt.Sprintf("comparison\x00%s\x00%s\x00%d\x00%t", old.Key(), newSide.Key(), options.Context, options.IgnoreWhitespace),
+					Path: file.Path, HeaderPath: file.Path, Old: old, New: newSide, Reader: newFileSideReader(c), Fallback: cmd.GetCmd(), Options: options,
+				}
+			}
+		}
+	}
+	c.RenderToMainViews(types.RefreshMainOpts{Pair: c.MainViewPairs().Normal, Main: opts})
+}

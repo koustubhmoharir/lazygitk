@@ -18,6 +18,26 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   restriction, and worktree-only writes. Git checkout with a tree-ish would
   also stage the restored content.
 
+- `controllers/historical_diff_actions.go` and `working_file_diff_actions.go`
+  pair built-in handlers with the old external routes under `d e`. Keep
+  stable IDs, the prefix label, multi-selection rules and the shared
+  two-commit preview in `historical_commit_comparison.go`. Files skips it.
+- `context/commit_files_context.go` and `controllers/commits_files_controller.go`
+  borrow Commit files for the comparison. Preserve its state on entry,
+  use the pinned endpoints for refresh, rendering, copying and blame, and
+  restore the previous list on Escape. Keep the comparison identity check
+  in `helpers/refresh_helper.go` when installing background results.
+- `types/fork_file_diff_task.go` and `fork_file_diff_task.go` deliver the
+  working documents at the paint that installs the comparison's review.
+  Keep those together when switching from another renderer. Check that
+  taking and saving a line works immediately after a direct file comparison.
+- `main_view_controller.go`, `quit_actions.go` and the working file editor
+  share the unsaved-edit guard. Direct comparisons skip the temporary list
+  on return. Keep `commit_diff_actions.go` from applying comparison rows to
+  a commit. The checkout binding calls `fork_restore_files.go` to restore
+  only Working. Exercise the comparison, checkout_file and external tool
+  integration tests after merges.
+
 ## Baseline
 
 - Upstream: `https://github.com/jesseduffield/lazygit.git`, the remote

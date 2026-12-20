@@ -98,6 +98,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <mouse wheel down> (fn+up) `` | 向下捲動 |  |
 | `` <mouse wheel up> (fn+down) `` | 向上捲動 |  |
 | `` <space> `` | Toggle text review |  |
+| `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切換程式碼塊選擇 | 切換逐行選擇與程式碼塊選擇模式。 |
 | `` e `` | 編輯檔案 | 使用外部編輯器開啟 |
@@ -168,6 +169,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
+| `` d e w `` | Diff with working tree (external) |  |
+| `` d e p `` | Diff with previous commit (external) |  |
+| `` d e c `` | Diff with commit… (external) |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -250,6 +254,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
+| `` d e w `` | Diff with working tree (external) |  |
+| `` d e p `` | Diff with previous commit (external) |  |
+| `` d e c `` | Diff with commit… (external) |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -291,7 +298,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d p `` | Diff with previous commit |  |
 | `` t d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
-| `` g v f `` | 檢出 | 檢出檔案 |
+| `` d e w `` | Diff with working tree (external) |  |
+| `` d e p `` | Diff with previous commit (external) |  |
+| `` d e c `` | Diff with commit… (external) |  |
+| `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` o `` | 開啟檔案 | 使用預設軟體開啟 |
 | `` e `` | 編輯 | 使用外部編輯器開啟 |
 | `` t d e `` | Diff using current comparison mode |  |
@@ -308,6 +318,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y f `` | Copy absolute path |  |
 | `` y d `` | Copy file diff |  |
 | `` y c `` | Copy file content |  |
+| `` d r `` | Reverse comparison |  |
+| `` x `` | Take whole files into Working |  |
 | `` 0 `` | 聚焦主檢視 |  |
 | `` / `` | 搜尋 |  |
 
@@ -338,6 +350,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
+| `` d e w `` | Diff with working tree (external) |  |
+| `` d e p `` | Diff with previous commit (external) |  |
+| `` d e c `` | Diff with commit… (external) |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -463,6 +478,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with HEAD |  |
 | `` d s `` | Diff with staged version |  |
 | `` d c `` | Diff with commit… |  |
+| `` d e w `` | Diff with HEAD (external) |  |
+| `` d e s `` | Diff with staged version (external) |  |
+| `` d e c `` | Diff with commit… (external) |  |
 | `` d m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
@@ -481,6 +499,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` <space> `` | Toggle text review |  |
+| `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切換程式碼塊選擇 | 切換逐行選擇與程式碼塊選擇模式。 |
 | `` e `` | 編輯檔案 | 使用外部編輯器開啟 |

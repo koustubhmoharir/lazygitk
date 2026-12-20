@@ -107,7 +107,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `x` | Discard changes, always with confirmation |
 | `i` | Ignore or exclude |
 | `e`, `o` | Edit, open |
-| `d w`, `d s`, `d c` | Difftool against HEAD, the staged version, or a pasted commit hash |
+| `d w`, `d s`, `d c` | Built-in comparison with HEAD, the staged version, or a pasted commit hash |
 | `d m` | Merge tool for the selected conflicted files |
 | `g e c`, `g e n` | Commit with the Git editor; commit without hooks |
 | `g s s`, `g s o` | Stash all changes; stash options |
@@ -312,7 +312,7 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
 | --- | --- |
 | Enter, `v d` | Show the files the commit changed |
 | `v f` | Show all files at the commit |
-| `d w`, `d p`, `d c` | Difftool against the working tree, the previous commit, or a pasted commit hash |
+| `d w`, `d p`, `d c` | Built-in comparison with the working tree, the previous commit, or a pasted commit hash |
 | `s c` | Check out the commit on a branch: a name prompt that lists the branches already at the commit first; a new name is created there, and a name that points elsewhere is moved here after a warning |
 | `s d` | Check out the commit as a detached HEAD |
 | `n b` | Create or move a branch here without checking out |
@@ -354,9 +354,9 @@ Commits only:
 | --- | --- |
 | Enter | Show the file's diff |
 | Space | Toggle the file in the custom patch (as `g h t`) |
-| `d w`, `d p`, `d c` | Difftool against the working file, the previous commit, or a pasted commit hash |
+| `d w`, `d p`, `d c` | Built-in comparison with the working file, the previous commit, or a pasted commit hash |
 | `t d f` | Difftool against any working file you choose |
-| `g v f` | Restore this version of the file into the working tree |
+| `g v f` | Restore whole files into Working, preserving the index |
 | `?`, then Discard | Remove this file's changes from the commit, with confirmation. It has no key, since it rewrites the commit; the `?` palette runs it, and says why when it can't |
 | `e`, `o` | Edit, open |
 | `g h t`, `g h a` | Toggle the file (the same as Space), or all files, in the custom patch |
@@ -401,7 +401,7 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 
 | Group | Entries |
 | --- | --- |
-| `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit; `m` merge tool (Files, conflicts view) |
+| `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit, `r` reverse two commits, `e` external comparisons, `m` merge tool (Files, conflicts view) |
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
 | `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule |
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
@@ -574,10 +574,37 @@ row. Attribution and line numbers stay in place as the text scrolls sideways.
 
 ### Comparing versions
 
-- `d w`, `d p` and `d c` open the configured Git difftool for the selected
-  commit, file or directory: against the working tree, against the previous
-  commit (first parent for a merge), or against a commit whose full or partial
-  hash you paste. They do not use or change the sticky diff mode (`t d c`).
+- In Commits and Commit files, `d w` compares the selected commit with
+  Working. `d p` puts the first parent on the left and the selected commit
+  on the right. `d c` takes a full or abbreviated commit hash.
+- In Files, `d w`, `d s` and `d c` put HEAD, the staged version or a pasted
+  commit on the left. Working is always on the right. Untracked files have
+  no base. If the built-in tabs are visible, `d w` and `d s` select the
+  matching tab and focus the diff.
+- Only `d c` or `d e c` between two commits previews the pair. Check each
+  side's short hash, author, date and subject. The selected commit starts
+  on the left. Press `s` to swap, Enter to compare or Escape to revise the
+  hash. Comparisons with Working open directly.
+- A commit or folder opens a list of changed files. Enter focuses a file's
+  built-in diff. A single file goes straight to the diff. Escape returns to
+  the list or, for a direct file comparison, to where you started. These
+  actions leave the renderer setting and sticky diff mode alone.
+  Use `d r` in the list or diff to reverse two commits.
+- From a comparison list against Working, `x` takes whole files from the
+  left into Working. In a two-commit list `x` is unavailable. Use `g v f`
+  and choose left (`l`) or right (`r`). In ordinary Commit files, `g v f`
+  uses the listed revision. For a folder, review the files underneath it.
+  A rename can offer both destination paths.
+- Review the source and destination before confirming. A missing source
+  means deletion. Restoring replaces local edits on disk and leaves the
+  index alone. Only regular files are supported. Conflicts and untracked
+  destinations are refused. A failed batch stops at the first error and
+  reports how many files were processed.
+
+### External comparisons
+
+- Insert `e` after `d` to use Git's difftool for the same comparison
+  (`d e w`, `d e p`, `d e s` or `d e c`, depending on the pane).
 - The tool is the one Git would use. In GUI mode (`difftool.guiDefault`:
   `true`, or `auto` with a `DISPLAY` set; `--gui` and `--no-gui` override it)
   that is `diff.guitool`, then `merge.guitool`, then `diff.tool`, then
@@ -592,9 +619,6 @@ row. Attribution and line numbers stay in place as the text scrolls sideways.
   guesses another. A configured name that Git does not know fails with Git's
   own error in the terminal, and nothing else runs; set the tool with `git
   config` to one of the names `git difftool --tool-help` lists.
-- In Files, `d w`, `d s` and `d c` compare the working file with HEAD, the
-  index or a pasted commit, base on the left. Untracked files have no base, so
-  they are disabled.
 - `t d f` compares a historical file with any file in the worktree that you
   choose, including untracked, ignored or renamed ones. The historical version
   is a temporary read-only copy, removed when the tool exits. The difftool

@@ -192,6 +192,11 @@ recorded here or in the user guide.
 - A single file's diff opens in the built-in view. Folders and whole commits
   are shown by delta when it is installed, and by Git's own diff otherwise;
   `t d n` cycles through the built-in view, delta and Git's own diff.
+- Explicit comparisons use the built-in viewer by default and leave sticky
+  diff settings intact. Keep Working on the right. Preview a pasted revision
+  against another commit with both subjects and an opportunity to swap.
+  Reserve the file list's `x` for taking files into Working. A whole-file
+  restore asks before changing disk and always preserves the index.
 - A built-in comparison starts with a row cursor on the right. Show selections
   on actual line numbers. Distinguish read-only text inspection with a block
   cursor and typing with a bar. Show the mode and its shortcuts in the hints

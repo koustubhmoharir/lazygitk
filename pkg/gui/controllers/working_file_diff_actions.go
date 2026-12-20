@@ -9,14 +9,14 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
-// Fork: Files-panel external-difftool comparisons of the selected working-tree
+// Fork: Files-panel built-in and external comparisons of the selected working-tree
 // file, or of a directory as a directory diff: d w (HEAD), d s (index) and d c
 // (a pasted commit). The left side is the base and the right side the working
 // file. They reuse the historical difftool builders, so Git's literal-pathspec
 // and tracked-file rules apply. Sticky diff mode is deliberately not consulted.
 
 func (self *FilesController) workingFileDiffBindings() []*types.Binding {
-	return []*types.Binding{
+	bindings := []*types.Binding{
 		{
 			CommandID: "diff.working-file.head", Verb: "diff-head",
 			Handler:           self.withItem(self.diffWorkingFileWithHead),
@@ -36,6 +36,11 @@ func (self *FilesController) workingFileDiffBindings() []*types.Binding {
 			Description:       self.c.Tr.DiffWorkingFileWithCommit, OpensMenu: true,
 		},
 	}
+	return withExternalDiffBindings(bindings, map[string]func() error{
+		"diff-head":   self.withItem(self.builtinDiffWorkingFileWithHead),
+		"diff-staged": self.withItem(self.builtinDiffWorkingFileWithStaged),
+		"diff-commit": self.withItem(self.builtinPromptWorkingFileCommitDiff),
+	})
 }
 
 // untrackedWorkingFileDisabledReason rejects an untracked file, which has no
@@ -140,5 +145,62 @@ func (self *FilesController) promptWorkingFileCommitDiff(node *filetree.FileNode
 		func(left git_commands.HistoricalDiffCommit) error {
 			return runHistoricalRevisionDiff(self.c, left.OID, false, paths, directory)
 		})
+	return nil
+}
+
+func (self *FilesController) builtinDiffWorkingFileWithHead(node *filetree.FileNode) error {
+	if reason := self.workingFileHeadDisabledReason(node); reason != nil {
+		return disabledReasonError(reason)
+	}
+	head, err := self.c.Git().Diff.ResolveHeadDiffCommit()
+	if err != nil {
+		return err
+	}
+	paths, err := self.workingFileDiffPaths(node)
+	if err != nil {
+		return err
+	}
+	if node.GetIsFile() && self.context().ShowsBuiltinDiff() && !self.c.Modes().Diffing.Active() {
+		self.context().ShowComparisonLeaving(git_commands.ComparisonCommittedWorking, func() {
+			if err := focusMainView(self.c, self.context(), -1); err != nil {
+				self.c.ErrorToast(err.Error())
+			}
+		})
+		return nil
+	}
+	return openComparison(self.c, head.OID, "", paths, !node.GetIsFile())
+}
+
+func (self *FilesController) builtinDiffWorkingFileWithStaged(node *filetree.FileNode) error {
+	if reason := self.workingFileStagedDisabledReason(node); reason != nil {
+		return disabledReasonError(reason)
+	}
+	paths, err := self.workingFileDiffPaths(node)
+	if err != nil {
+		return err
+	}
+	if node.GetIsFile() && self.context().ShowsBuiltinDiff() && !self.c.Modes().Diffing.Active() {
+		self.context().ShowComparisonLeaving(git_commands.ComparisonStagedWorking, func() {
+			if err := focusMainView(self.c, self.context(), -1); err != nil {
+				self.c.ErrorToast(err.Error())
+			}
+		})
+		return nil
+	}
+	return openComparison(self.c, git_commands.ComparisonIndex, "", paths, !node.GetIsFile())
+}
+
+func (self *FilesController) builtinPromptWorkingFileCommitDiff(node *filetree.FileNode) error {
+	if reason := self.workingFileCommitDisabledReason(node); reason != nil {
+		return disabledReasonError(reason)
+	}
+	paths, err := self.workingFileDiffPaths(node)
+	if err != nil {
+		return err
+	}
+	git, generation := self.c.Git(), self.c.State().GetRepoGeneration()
+	promptPastedHistoricalCommit(self.c, git, generation, self.c.Tr.WorkingFileCommitPrompt, func(left git_commands.HistoricalDiffCommit) error {
+		return openComparison(self.c, left.OID, "", paths, !node.GetIsFile())
+	})
 	return nil
 }

@@ -57,6 +57,7 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 	// Fork: the keys that edit a working file in the built-in view are appended (fork_working_file_keys.go).
 	return slices.Concat([]*types.Binding{
 		self.toggleTextBinding(),
+		reverseComparisonBinding(self.c),
 		{
 			Keys:            opts.GetKeys(opts.Config.Universal.TogglePanel),
 			CommandID:       "navigation.diff.switch-pane",
@@ -437,6 +438,18 @@ func (self *MainViewController) escape() error {
 		return nil
 	}
 
+	// Fork: a direct file comparison skips the temporary file list on return.
+	if r := self.c.Contexts().CommitFiles.Comparison; r != nil {
+		self.c.Contexts().Files.GuardLeaving(func() {
+			self.c.Context().Pop()
+			if r.Single {
+				leaveComparison(self.c, true)
+			} else if r.Right == "" {
+				self.c.Refresh(types.RefreshOptions{Scope: []types.RefreshableView{types.COMMIT_FILES}})
+			}
+		})
+		return nil
+	}
 	self.c.Context().Pop()
 	return nil
 }

@@ -101,6 +101,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with HEAD |  |
 | `` d s `` | Diff with staged version |  |
 | `` d c `` | Diff with commit… |  |
+| `` d e w `` | Diff with HEAD (external) |  |
+| `` d e s `` | Diff with staged version (external) |  |
+| `` d e c `` | Diff with commit… (external) |  |
 | `` d m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
@@ -209,7 +212,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d p `` | Diff with previous commit |  |
 | `` t d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
-| `` g v f `` | Verificar | Arquivo de check-out. Isso substitui o arquivo em sua árvore de trabalho com a versão do commit selecionado. |
+| `` d e w `` | Diff with working tree (external) |  |
+| `` d e p `` | Diff with previous commit (external) |  |
+| `` d e c `` | Diff with commit… (external) |  |
+| `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` o `` | Abrir arquivo | Abrir arquivo no aplicativo padrão. |
 | `` e `` | Editar | Abrir arquivo no editor externo. |
 | `` t d e `` | Diff using current comparison mode |  |
@@ -226,6 +232,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y f `` | Copy absolute path |  |
 | `` y d `` | Copy file diff |  |
 | `` y c `` | Copy file content |  |
+| `` d r `` | Reverse comparison |  |
+| `` x `` | Take whole files into Working |  |
 | `` 0 `` | Focar visualização principal |  |
 | `` / `` | Filtrar a visualização atual por texto |  |
 
@@ -262,6 +270,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
+| `` d e w `` | Diff with working tree (external) |  |
+| `` d e p `` | Diff with previous commit (external) |  |
+| `` d e c `` | Diff with commit… (external) |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -343,6 +354,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <mouse wheel down> (fn+up) `` | Rolar para baixo |  |
 | `` <mouse wheel up> (fn+down) `` | Rolar para cima |  |
 | `` <space> `` | Toggle text review |  |
+| `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Ativa/desativa modo linha por linha vs. modo de seleção por partes. |
 | `` e `` | Editar arquivo | Abrir arquivo no editor externo. |
@@ -413,6 +425,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
+| `` d e w `` | Diff with working tree (external) |  |
+| `` d e p `` | Diff with previous commit (external) |  |
+| `` d e c `` | Diff with commit… (external) |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -453,6 +468,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` <space> `` | Toggle text review |  |
+| `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Ativa/desativa modo linha por linha vs. modo de seleção por partes. |
 | `` e `` | Editar arquivo | Abrir arquivo no editor externo. |
@@ -525,6 +541,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
+| `` d e w `` | Diff with working tree (external) |  |
+| `` d e p `` | Diff with previous commit (external) |  |
+| `` d e c `` | Diff with commit… (external) |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |

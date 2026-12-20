@@ -336,10 +336,12 @@ func (flow *forkPrefixFlow) show(tree *keymap.CommandTree, bindings []*types.Bin
 }
 
 func forkPrefixDescription(tree *keymap.CommandTree) string {
+	externalDiff := true
 	var descriptions []string
 	var visit func(*keymap.CommandTree)
 	visit = func(node *keymap.CommandTree) {
 		for _, binding := range node.Bindings {
+			externalDiff = externalDiff && strings.HasSuffix(binding.CommandID, ".external-tool") && strings.HasPrefix(binding.CommandID, "diff.")
 			if binding.Description != "" {
 				descriptions = append(descriptions, binding.Description)
 			}
@@ -349,6 +351,9 @@ func forkPrefixDescription(tree *keymap.CommandTree) string {
 		}
 	}
 	visit(tree)
+	if externalDiff && len(descriptions) > 0 {
+		return "External diff"
+	}
 	return strings.Join(descriptions, " / ")
 }
 

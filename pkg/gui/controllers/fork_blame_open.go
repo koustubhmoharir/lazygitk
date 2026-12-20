@@ -4,6 +4,7 @@ import (
 	"errors"
 	"path/filepath"
 
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gui/blame"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -94,6 +95,14 @@ func (self *CommitFilesController) blameCommitFileBinding() *types.Binding {
 // commitFileVersion returns the version of a commit's file that the blame is of.
 func (self *CommitFilesController) commitFileVersion(node *filetree.CommitFileNode) blame.Version {
 	from, to := self.context().GetFromAndToForDiff()
+	if r := self.context().Comparison; r != nil && r.Right == "" && node.File != nil {
+		if !node.File.Deleted() {
+			return blame.Version{Kind: blame.KindWorking, Path: node.File.Path}
+		}
+		if r.Left == git_commands.ComparisonIndex {
+			return blame.Version{Kind: blame.KindStaged, Path: node.File.Path}
+		}
+	}
 	rev := to
 	if node.File != nil && node.File.ChangeStatus == "D" {
 		rev = from

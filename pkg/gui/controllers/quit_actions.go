@@ -89,6 +89,11 @@ func (self *QuitActions) Escape() error {
 		}
 	}
 
+	// Fork: Escape restores the listing a temporary comparison borrowed.
+	if currentContext == self.c.Contexts().CommitFiles && self.c.Contexts().CommitFiles.Comparison != nil {
+		self.c.Contexts().Files.GuardLeaving(func() { leaveComparison(self.c, true) })
+		return nil
+	}
 	parentContext := currentContext.GetParentContext()
 	if parentContext != nil {
 		// TODO: think about whether this should be marked as a return rather than adding to the stack

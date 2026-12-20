@@ -74,6 +74,14 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 	headUnborn := headIsUnborn(c)
 	oldSide, newSide, staged := workingFileSides(file, comparison, headUnborn)
 
+	// Explicit comparisons keep the pinned base through edits and reloads.
+	r := c.Contexts().CommitFiles.Comparison
+	if r != nil && r.Right == "" && c.Context().CurrentSide() == c.Contexts().CommitFiles {
+		oldSide, newSide = comparisonSides(r, &models.CommitFile{Path: file.Path, PreviousPath: file.PreviousPath})
+		staged = nil
+	} else {
+		r = nil
+	}
 	options := builtinDiffOptions(c)
 	oldName, newName := comparisonSideNames(tr, comparison)
 	options.NoChangesNote = fmt.Sprintf(tr.WorkingComparisonNoChanges, oldName, newName)
@@ -88,6 +96,15 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 	}
 
 	cmdObj := c.Git().WorkingTree.ComparisonDiffCmdObj(file, comparison, headUnborn, git_commands.DiffModeRaw, paths)
+	title := comparisonLabel(tr, comparison)
+	if r != nil {
+		title = r.Label()
+		if session.AnyModified() {
+			title += "*"
+		}
+		cmdObj = c.Git().WorkingTree.RevisionDiff(r.RevisionComparison, paths, git_commands.DiffModeRaw)
+		options.NoChangesNote = "No differences"
+	}
 	matcher := filediff.LineMatcher{IgnoreWhitespace: options.IgnoreWhitespace}
 	version := session.Version()
 	// What the render read is set on the UI thread, before the rows are drawn (the render reads them
@@ -111,6 +128,10 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 		TabIndex:   int(comparison),
 		Edits:      editedSides(session),
 		Prepare: func(task *types.FileDiffTask) error {
+			if r != nil {
+				workerHead = r.Left
+				return nil
+			}
 			if headUnborn {
 				workerHead = "Empty"
 				return nil
@@ -153,18 +174,30 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 			done()
 		}
 	}
-	manager.AddPaintHookForNextTask(task.Key, func() {
-		session.SetHeadHash(resolvedHead)
-		view.Tabs = workingDiffHeader(c, session)
-		showWorkingFile(c, session, version, matcher, load)
-		if editing {
-			c.Contexts().DiffEditor.Redraw()
+	// A comparison can replace a pending render from another side panel.
+	// Adopt the reading at the same paint as its review, after the old
+	// panel's pending hooks have been discarded. Synchronous edit redraws
+	// still need the release hook even if their task never paints.
+	if r != nil && !editing && done == nil && afterPaint == nil {
+		task.Loaded = nil
+		task.ReviewPaint = func(reading *types.FileDiffLoad) {
+			session.SetHeadHash(r.Left)
+			showWorkingFile(c, session, version, matcher, reading)
 		}
-		if afterPaint != nil {
-			afterPaint(view)
-		}
-		release()
-	}, release)
+	} else {
+		manager.AddPaintHookForNextTask(task.Key, func() {
+			session.SetHeadHash(resolvedHead)
+			view.Tabs = workingDiffHeader(c, session)
+			showWorkingFile(c, session, version, matcher, load)
+			if editing {
+				c.Contexts().DiffEditor.Redraw()
+			}
+			if afterPaint != nil {
+				afterPaint(view)
+			}
+			release()
+		}, release)
+	}
 	if place != nil && !editing && !manager.HasRestoreForNextTask() {
 		manager.SetRestoreForNextTask(placeRestore(view, *place))
 	}
@@ -172,7 +205,7 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 	c.RenderToMainViews(types.RefreshMainOpts{
 		Pair: pair,
 		Main: &types.ViewUpdateOpts{
-			Title:    comparisonLabel(tr, comparison),
+			Title:    title,
 			SubTitle: options.Subtitle,
 			Task:     task,
 		},

@@ -380,6 +380,9 @@ func TestWorkingFileDiffBindingMetadata(t *testing.T) {
 		"diff.working-file.staged":          "diff-staged",
 		"diff.working-file.selected-commit": "diff-commit",
 	}
+	for _, id := range []string{"diff.working-file.head", "diff.working-file.staged", "diff.working-file.selected-commit"} {
+		want[id+".external-tool"] = want[id]
+	}
 	seen := map[string]bool{}
 	for _, binding := range bindings {
 		if seen[binding.CommandID] {
@@ -392,7 +395,7 @@ func TestWorkingFileDiffBindingMetadata(t *testing.T) {
 		if len(binding.Keys) != 0 {
 			t.Errorf("%s keys = %v, want none (path routes only)", binding.CommandID, binding.Keys)
 		}
-		if binding.OpensMenu != (binding.CommandID == "diff.working-file.selected-commit") {
+		if binding.OpensMenu != (binding.CommandID == "diff.working-file.selected-commit" || binding.CommandID == "diff.working-file.selected-commit.external-tool") {
 			t.Errorf("%s OpensMenu = %v", binding.CommandID, binding.OpensMenu)
 		}
 	}

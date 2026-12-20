@@ -63,16 +63,19 @@ exit 0
 		// Each action is a path route, so the second key is pressed through the
 		// global prefix menu like the other fork diff routes.
 		t.Views().Files().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.Views().Files().IsFocused()
 		assertDiffInputs("head\n")
 
 		t.Views().Files().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"s"})
 		t.Views().Files().IsFocused()
 		assertDiffInputs("staged\n")
 
 		t.Views().Files().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"c"})
 		t.ExpectPopup().Prompt().
 			Title(Equals("Compare commit hash (left) with working file (right)")).
@@ -97,11 +100,13 @@ exit 0
 			Confirm()
 
 		t.Views().Files().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"s"})
 		t.Views().Files().IsFocused()
 		assertDiffInputs("staged\n")
 
 		t.Views().Files().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.Views().Files().IsFocused()
 		assertDiffInputs("head\n")

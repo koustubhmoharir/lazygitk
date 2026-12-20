@@ -18,6 +18,7 @@ type historicalCommitComparisonTarget struct {
 	paths      []string
 	directory  bool
 	selected   string
+	input      string
 }
 
 func (target *historicalCommitComparisonTarget) checkRepository() error {
@@ -39,9 +40,13 @@ func checkHistoricalRepository(c *ControllerCommon, git *commands.GitCommand, ge
 // that resolved to a commit (partial, full, unambiguous; see
 // ResolveHistoricalComparisonCommit).
 func promptPastedHistoricalCommit(c *ControllerCommon, git *commands.GitCommand, generation int, title string, confirm func(git_commands.HistoricalDiffCommit) error) {
+	promptPastedHistoricalCommitWithInput(c, git, generation, title, "", func(input string, commit git_commands.HistoricalDiffCommit) error { return confirm(commit) })
+}
+
+func promptPastedHistoricalCommitWithInput(c *ControllerCommon, git *commands.GitCommand, generation int, title, initial string, confirm func(string, git_commands.HistoricalDiffCommit) error) {
 	c.Prompt(types.PromptOpts{
 		Title:          title,
-		InitialContent: "", PreserveWhitespace: true,
+		InitialContent: initial, PreserveWhitespace: true,
 		HandleClose: func() error { return checkHistoricalRepository(c, git, generation) },
 		HandleConfirm: func(input string) error {
 			if err := checkHistoricalRepository(c, git, generation); err != nil {
@@ -51,7 +56,7 @@ func promptPastedHistoricalCommit(c *ControllerCommon, git *commands.GitCommand,
 			if err != nil {
 				return err
 			}
-			return confirm(commit)
+			return confirm(input, commit)
 		},
 	})
 }
@@ -73,29 +78,42 @@ func newHistoricalCommitComparisonTarget(c *ControllerCommon, oid string, paths 
 	return target, nil
 }
 
-func (target *historicalCommitComparisonTarget) prompt() {
-	promptPastedHistoricalCommit(target.c, target.git, target.generation,
-		fmt.Sprintf(target.c.Tr.HistoricalDiffCommitPrompt, target.selected),
-		func(right git_commands.HistoricalDiffCommit) error {
-			cmd, err := target.git.Diff.HistoricalCommitComparisonCmdObj(target.left, right, target.paths, target.directory)
-			if err != nil {
-				return err
-			}
-			// Fork: no tool configured asks the user first (fork_external_tool.go).
-			return target.c.Helpers().ExternalTool.WithExternalTool(git_commands.ExternalToolDiff, func(apply func(*oscommands.CmdObj) error) error {
-				if err := apply(cmd); err != nil {
+func (target *historicalCommitComparisonTarget) prompt(external bool) {
+	promptPastedHistoricalCommitWithInput(target.c, target.git, target.generation,
+		fmt.Sprintf(target.c.Tr.HistoricalDiffCommitPrompt, target.selected), target.input,
+		func(input string, right git_commands.HistoricalDiffCommit) error {
+			target.input = input
+			return previewHistoricalComparison(target.c, target.left, right, target.paths, func(left, right git_commands.HistoricalDiffCommit) error {
+				if err := target.checkRepository(); err != nil {
 					return err
 				}
-				_, runErr := target.c.RunSubprocess(cmd)
-				if target.c.Git() == target.git && target.c.State().GetRepoGeneration() == target.generation {
-					target.c.Refresh(types.RefreshOptions{})
+				if !external {
+					return openComparison(target.c, left.OID, right.OID, target.paths, target.directory)
 				}
-				return runErr
-			}, nil)
+				cmd, err := target.git.Diff.HistoricalCommitComparisonCmdObj(left, right, target.paths, target.directory)
+				if err != nil {
+					return err
+				}
+				// Fork: no tool configured asks the user first (fork_external_tool.go).
+				return target.c.Helpers().ExternalTool.WithExternalTool(git_commands.ExternalToolDiff, func(apply func(*oscommands.CmdObj) error) error {
+					if err := apply(cmd); err != nil {
+						return err
+					}
+					_, runErr := target.c.RunSubprocess(cmd)
+					if target.c.Git() == target.git && target.c.State().GetRepoGeneration() == target.generation {
+						target.c.Refresh(types.RefreshOptions{})
+					}
+					return runErr
+				}, nil)
+			}, func() { target.prompt(external) })
 		})
 }
 
 func (self *BasicCommitsController) promptHistoricalCommitComparison() error {
+	return self.promptHistoricalCommitComparisonMode(true)
+}
+
+func (self *BasicCommitsController) promptHistoricalCommitComparisonMode(external bool) error {
 	commit, reason := self.historicalCommitSelection(false)
 	if reason != nil {
 		return disabledReasonError(reason)
@@ -104,11 +122,15 @@ func (self *BasicCommitsController) promptHistoricalCommitComparison() error {
 	if err != nil {
 		return err
 	}
-	target.prompt()
+	target.prompt(external)
 	return nil
 }
 
 func (self *CommitFilesController) promptHistoricalCommitComparison() error {
+	return self.promptHistoricalCommitComparisonMode(true)
+}
+
+func (self *CommitFilesController) promptHistoricalCommitComparisonMode(external bool) error {
 	selection, reason := self.captureHistoricalFileSelection()
 	if reason != nil {
 		return disabledReasonError(reason)
@@ -121,6 +143,6 @@ func (self *CommitFilesController) promptHistoricalCommitComparison() error {
 	if err != nil {
 		return err
 	}
-	target.prompt()
+	target.prompt(external)
 	return nil
 }

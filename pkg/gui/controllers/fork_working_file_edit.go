@@ -257,6 +257,11 @@ func (e workingFileEditor) redrawThen(done func(), place *viewPlace, afterPaint 
 		}
 		return
 	}
+	if ctx := e.c.Contexts().CommitFiles; ctx.Comparison != nil && ctx.GetSelectedFile() != nil && ctx.GetSelectedFile().Path == session.Path() {
+		file := ctx.GetSelectedFile()
+		drawWorkingFileThen(e.c, session, &models.File{Path: file.Path, PreviousPath: file.PreviousPath}, file.Names(), done, place, afterPaint)
+		return
+	}
 	if node := e.files().GetSelected(); node != nil && node.File != nil && node.File.Path == session.Path() {
 		drawWorkingFileThen(e.c, session, node.File, pathsForDiffOf(e.c, node), done, place, afterPaint)
 		return
@@ -421,7 +426,11 @@ func (e workingFileEditor) restoreFocus(focus types.Context) {
 		return
 	}
 	if focus.GetKey() != e.c.Contexts().Files.GetKey() {
-		e.c.Context().Push(e.c.Contexts().Files, types.OnFocusOpts{})
+		if e.c.Contexts().CommitFiles.Comparison != nil {
+			e.c.Context().Push(e.c.Contexts().CommitFiles, types.OnFocusOpts{})
+		} else {
+			e.c.Context().Push(e.c.Contexts().Files, types.OnFocusOpts{})
+		}
 	}
 	e.c.Context().Push(focus, types.OnFocusOpts{})
 }
@@ -518,7 +527,7 @@ func (l *workingFileLeave) leave(then func()) {
 func (l *workingFileLeave) drawFocusedPanel() {
 	current := l.c.Context().Current()
 	if current.GetKey() == l.c.Contexts().Normal.GetKey() {
-		l.c.Contexts().Files.HandleRenderToMain()
+		l.c.Context().CurrentSide().HandleRenderToMain()
 		return
 	}
 	current.HandleFocus(types.OnFocusOpts{})
@@ -540,6 +549,10 @@ func (l *workingFileLeave) cancel(snap leaveSnapshot) {
 // reselect selects the file at path in Files, when it is still listed. A file that is no longer
 // listed is drawn from the session, which keeps its edits.
 func (l *workingFileLeave) reselect(path string) {
+	if ctx := l.c.Contexts().CommitFiles; ctx.Comparison != nil {
+		ctx.SelectPath(path, l.c.UserConfig().Gui.ShowRootItemInFileTree)
+		return
+	}
 	files := l.c.Contexts().Files
 	if node := files.GetSelected(); node != nil && node.File != nil && node.File.Path == path {
 		return

@@ -6,7 +6,7 @@ import (
 )
 
 var CheckoutFileFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Checkout a file from a commit",
+	Description:  "Restore a file from a commit",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -45,10 +45,8 @@ var CheckoutFileFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.CommitFiles.CheckoutCommitFile)
 
-		t.Views().Files().
-			Lines(
-				Equals("M  file.txt"),
-			)
+		t.ExpectPopup().Confirmation().Title(Contains("Restore")).Content(Contains("file.txt")).Confirm()
+		t.Views().Files().Lines(Equals(" M file.txt"))
 
 		t.FileSystem().FileContent("file.txt", Equals("three\n"))
 	},

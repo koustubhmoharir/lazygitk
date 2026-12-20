@@ -6,7 +6,7 @@ import (
 )
 
 var CheckoutFileWithLocalModifications = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Checkout a file from a commit that has local modifications",
+	Description:  "Restore a file from a commit that has local modifications",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -33,8 +33,7 @@ var CheckoutFileWithLocalModifications = NewIntegrationTest(NewIntegrationTestAr
 			).
 			Press(keys.CommitFiles.CheckoutCommitFile)
 
-		t.ExpectPopup().Alert().Title(Equals("Error")).
-			Content(Contains("local modifications")).
-			Confirm()
+		t.ExpectPopup().Confirmation().Title(Contains("Restore")).Content(Contains("file1.txt").Contains("file2.txt")).Cancel()
+		t.FileSystem().FileContent("dir/file1.txt", Equals("file1\nfile1 change\n"))
 	},
 })

@@ -96,8 +96,9 @@ var BrowseAllFilesCommands = NewIntegrationTest(NewIntegrationTestArgs{
 		// Restoring the unchanged top.txt from the commit works without an error.
 		t.Views().CommitFiles().
 			NavigateToLine(Equals("    top.txt")).
-			Press(keys.CommitFiles.CheckoutCommitFile).
-			IsFocused()
+			Press(keys.CommitFiles.CheckoutCommitFile)
+		t.ExpectPopup().Confirmation().Title(Contains("Restore")).Content(Contains("top.txt")).Confirm()
+		t.Views().CommitFiles().IsFocused()
 		t.FileSystem().FileContent("top.txt", Equals("top\n"))
 	},
 })

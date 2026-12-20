@@ -7,7 +7,10 @@ import (
 )
 
 // workingDiffHeader names the compared versions, retaining dirty markers on their sides.
-func workingDiffHeader(_ *ControllerCommon, session *filediff.EditSession) []string {
+func workingDiffHeader(c *ControllerCommon, session *filediff.EditSession) []string {
+	if c != nil && c.Contexts().CommitFiles != nil && c.Contexts().CommitFiles.Comparison != nil && c.Context().CurrentSide() == c.Contexts().CommitFiles {
+		return nil
+	}
 	committed := session.HeadHash()
 	if len(committed) > 8 {
 		committed = committed[:8]

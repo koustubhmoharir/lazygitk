@@ -24,7 +24,7 @@ type historicalDiffSelection struct {
 }
 
 func (self *BasicCommitsController) historicalDiffBindings(opts types.KeybindingsOpts) []*types.Binding {
-	return []*types.Binding{
+	bindings := []*types.Binding{
 		{
 			CommandID: "diff.commit.worktree", Verb: "diff-worktree",
 			Keys:              opts.GetKeys(opts.Config.Universal.DiffWithWorkingTree),
@@ -46,6 +46,11 @@ func (self *BasicCommitsController) historicalDiffBindings(opts types.Keybinding
 			Description:       self.c.Tr.DiffWithSelectedCommit, OpensMenu: true,
 		},
 	}
+	return withExternalDiffBindings(bindings, map[string]func() error{
+		"diff-worktree": self.builtinDiffCommitWithWorktree,
+		"diff-previous": self.builtinDiffCommitWithPrevious,
+		"diff-commit":   func() error { return self.promptHistoricalCommitComparisonMode(false) },
+	})
 }
 
 func (self *BasicCommitsController) historicalCommitSelection(previous bool) (*models.Commit, *types.DisabledReason) {
@@ -112,7 +117,7 @@ func runHistoricalRevisionDiff(c *ControllerCommon, oid string, previous bool, p
 }
 
 func (self *CommitFilesController) historicalDiffBindings(opts types.KeybindingsOpts) []*types.Binding {
-	return []*types.Binding{
+	bindings := []*types.Binding{
 		{
 			CommandID: "diff.history-file.worktree", Verb: "diff-worktree",
 			Keys:              opts.GetKeys(opts.Config.Universal.DiffWithWorkingTree),
@@ -141,9 +146,17 @@ func (self *CommitFilesController) historicalDiffBindings(opts types.Keybindings
 			Description:       self.c.Tr.DiffWithSelectedCommit, OpensMenu: true,
 		},
 	}
+	return withExternalDiffBindings(bindings, map[string]func() error{
+		"diff-worktree": self.builtinDiffHistoricalFileWithWorktree,
+		"diff-previous": self.builtinDiffHistoricalFileWithPrevious,
+		"diff-commit":   func() error { return self.promptHistoricalCommitComparisonMode(false) },
+	})
 }
 
 func (self *CommitFilesController) captureHistoricalFileSelection() (*historicalDiffSelection, *types.DisabledReason) {
+	if self.context().Comparison != nil {
+		return nil, &types.DisabledReason{Inapplicable: true}
+	}
 	if self.context().GetRefRange() != nil {
 		return nil, &types.DisabledReason{Text: self.c.Tr.HistoricalDiffSingleCommitOnly}
 	}
@@ -285,4 +298,79 @@ func (self *CommitFilesController) runPreparedHistoricalFileDiff(prepared *git_c
 		_, resultErr = self.c.RunSubprocess(prepared.Command)
 		return resultErr
 	}, prepared.Close)
+}
+
+// Fork: built-in comparisons use resolved endpoints without changing sticky diff mode.
+func builtinHistoricalRevisionDiff(c *ControllerCommon, oid string, previous bool, paths []string, directory bool) error {
+	resolved, err := c.Git().Diff.ResolveHistoricalDiffCommit(oid)
+	if err != nil {
+		return err
+	}
+	left, right := resolved.OID, ""
+	if previous {
+		left, right = resolved.FirstParent, resolved.OID
+		if left == "" {
+			return fmt.Errorf("%s", c.Tr.HistoricalDiffRootCommit)
+		}
+	}
+	return openComparison(c, left, right, paths, directory)
+}
+
+func (self *BasicCommitsController) builtinDiffCommitWithWorktree() error {
+	commit, reason := self.historicalCommitSelection(false)
+	if reason != nil {
+		return disabledReasonError(reason)
+	}
+	return builtinHistoricalRevisionDiff(self.c, commit.Hash(), false, []string{"."}, true)
+}
+
+func (self *BasicCommitsController) builtinDiffCommitWithPrevious() error {
+	commit, reason := self.historicalCommitSelection(true)
+	if reason != nil {
+		return disabledReasonError(reason)
+	}
+	return builtinHistoricalRevisionDiff(self.c, commit.Hash(), true, []string{"."}, true)
+}
+
+func (self *CommitFilesController) builtinDiffHistoricalFileWithWorktree() error {
+	if reason := self.canHistoricalFileDiff(false, false); reason != nil {
+		return disabledReasonError(reason)
+	}
+	selection, reason := self.captureHistoricalFileSelection()
+	if reason != nil {
+		return disabledReasonError(reason)
+	}
+	return builtinHistoricalRevisionDiff(self.c, selection.oid, false, []string{selection.path}, !selection.isFile)
+}
+
+func (self *CommitFilesController) builtinDiffHistoricalFileWithPrevious() error {
+	if reason := self.canHistoricalFileDiff(true, false); reason != nil {
+		return disabledReasonError(reason)
+	}
+	selection, reason := self.captureHistoricalFileSelection()
+	if reason != nil {
+		return disabledReasonError(reason)
+	}
+	paths := []string{selection.path}
+	if selection.previousPath != "" && selection.previousPath != selection.path {
+		paths = append(paths, selection.previousPath)
+	}
+	return builtinHistoricalRevisionDiff(self.c, selection.oid, true, paths, !selection.isFile)
+}
+
+// The original handlers launch Git's difftool. Give those actions their own
+// paths, keeping the same selection checks as their built-in counterparts.
+func withExternalDiffBindings(bindings []*types.Binding, builtin map[string]func() error) []*types.Binding {
+	for _, binding := range bindings {
+		if handler, ok := builtin[binding.Verb]; ok {
+			external := *binding
+			external.CommandID += ".external-tool"
+			external.Description += " (external)"
+			external.Keys = nil
+			external.DisplayOnScreen = false
+			bindings = append(bindings, &external)
+			binding.Handler = handler
+		}
+	}
+	return bindings
 }

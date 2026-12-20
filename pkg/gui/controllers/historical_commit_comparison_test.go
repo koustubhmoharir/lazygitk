@@ -29,10 +29,15 @@ type historicalComparisonUI struct {
 	types.IGuiCommon
 	git      *commands.GitCommand
 	state    *historicalComparisonState
+	menus    []types.CreateMenuOptions
 	prompts  []types.PromptOpts
 	commands []*oscommands.CmdObj
 }
 
+func (ui *historicalComparisonUI) Menu(opts types.CreateMenuOptions) error {
+	ui.menus = append(ui.menus, opts)
+	return nil
+}
 func (ui *historicalComparisonUI) Git() *commands.GitCommand   { return ui.git }
 func (ui *historicalComparisonUI) State() types.IStateAccessor { return ui.state }
 func (ui *historicalComparisonUI) Prompt(opts types.PromptOpts) {
@@ -93,7 +98,7 @@ func TestHistoricalCommitComparisonPromptCancellationAndCapturedTarget(t *testin
 		t.Fatal(err)
 	}
 	paths[0] = "mutated-after-prompt"
-	target.prompt()
+	target.prompt(true)
 	if len(ui.prompts) != 1 {
 		t.Fatalf("prompts=%d", len(ui.prompts))
 	}
@@ -104,6 +109,21 @@ func TestHistoricalCommitComparisonPromptCancellationAndCapturedTarget(t *testin
 		t.Fatal("cancelled prompt ran a subprocess")
 	}
 	if err := ui.prompts[0].HandleConfirm(right); err != nil {
+		t.Fatal(err)
+	}
+	if len(ui.menus) != 1 || len(ui.commands) != 0 || !strings.Contains(ui.menus[0].Prompt, left[:8]) || !strings.Contains(ui.menus[0].Prompt, right[:8]) {
+		t.Fatal("expected preview before external diff")
+	}
+	if err := ui.menus[0].OnCancel(); err != nil {
+		t.Fatal(err)
+	}
+	if len(ui.prompts) != 2 || ui.prompts[1].InitialContent != right || len(ui.commands) != 0 {
+		t.Fatal("Back should retain the typed hash without launching the tool")
+	}
+	if err := ui.prompts[1].HandleConfirm(right); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.menus[1].Items[0].OnPress(); err != nil {
 		t.Fatal(err)
 	}
 	if len(ui.commands) != 1 {
@@ -123,7 +143,7 @@ func TestHistoricalCommitComparisonRejectsRepositoryChange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	target.prompt()
+	target.prompt(true)
 	ui.state.generation++
 	if err := ui.prompts[0].HandleConfirm(right); err == nil {
 		t.Fatal("expected changed-repository refusal")

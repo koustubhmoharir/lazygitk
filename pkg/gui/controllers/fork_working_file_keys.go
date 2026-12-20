@@ -64,6 +64,9 @@ func (self *MainViewController) workingFileReadOnlyReason() *types.DisabledReaso
 // working file's comparison they are read-only, and the menus show them crossed out with the way
 // out as the reason. Space belongs to review mode in the built-in view.
 func (self *MainViewController) stagingDisabledReason() *types.DisabledReason {
+	if ctx := self.c.Contexts().CommitFiles; ctx != nil && ctx.Comparison != nil {
+		return &types.DisabledReason{Text: "Unavailable in a revision comparison"}
+	}
 	if reason := self.textReviewDisabledReason(); reason != nil {
 		return reason
 	}

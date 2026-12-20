@@ -1,0 +1,36 @@
+package context
+
+import (
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
+)
+
+// Comparison borrows Commit files while preserving its original navigation state.
+type Comparison struct {
+	git_commands.RevisionComparison
+	Origin  types.Context
+	Saved   *CommitFilesState
+	Files   []*models.CommitFile
+	OriginY int
+}
+
+func (self *CommitFilesContext) Title() string {
+	if self.Comparison != nil {
+		return self.Comparison.Label()
+	}
+	return self.DynamicTitleBuilder.Title()
+}
+
+// Comparison implements models.Ref for the temporary listing. It is not a
+// commit, in particular when comparing the index to the working tree.
+func (r *Comparison) RefName() string {
+	if r.Right != "" {
+		return r.Right
+	}
+	return r.Left
+}
+func (r *Comparison) FullRefName() string   { return r.RefName() }
+func (r *Comparison) ShortRefName() string  { return r.Label() }
+func (r *Comparison) Description() string   { return r.Label() }
+func (r *Comparison) ParentRefName() string { return r.Left }

@@ -34,8 +34,15 @@ func NewDiffEditorController(c *ControllerCommon, ctx *context.DiffEditorContext
 // comparison, with the editing's notes in the subtitle.
 func diffEditorHeaderOf(c *ControllerCommon, session *filediff.EditSession) types.DiffEditorHeader {
 	base := builtinDiffOptions(c).Subtitle
+	title := comparisonLabel(c.Tr, session.Comparison())
+	if r := c.Contexts().CommitFiles.Comparison; r != nil {
+		title = r.Label()
+		if session.AnyModified() {
+			title += "*"
+		}
+	}
 	return types.DiffEditorHeader{
-		Title:      comparisonLabel(c.Tr, session.Comparison()),
+		Title:      title,
 		Subtitle:   newWorkingFileEditor(c).subtitle(session, base),
 		Tabs:       workingDiffHeader(c, session),
 		HeaderPath: session.Path(),

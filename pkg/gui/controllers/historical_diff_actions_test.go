@@ -136,6 +136,11 @@ func TestHistoricalDiffBindingMetadata(t *testing.T) {
 		GetKeys: config.GetValidatedKeyBindingKeys,
 	})
 	want := map[string]string{"diff.commit.worktree": "diff-worktree", "diff.commit.previous": "diff-previous", "diff.commit.selected-commit": "diff-commit"}
+	for _, id := range []string{"diff.commit.worktree", "diff.commit.previous", "diff.commit.selected-commit"} {
+		if verb, ok := want[id]; ok {
+			want[id+".external-tool"] = verb
+		}
+	}
 	seen := map[string]bool{}
 	for _, binding := range bindings {
 		if seen[binding.CommandID] {
@@ -280,6 +285,9 @@ func TestHistoricalFileDiffBindingMetadata(t *testing.T) {
 		"diff.history-file.previous":        "diff-previous",
 		"diff.history-file.working-file":    "diff-working-file",
 		"diff.history-file.selected-commit": "diff-commit",
+	}
+	for _, id := range []string{"diff.history-file.worktree", "diff.history-file.previous", "diff.history-file.selected-commit"} {
+		want[id+".external-tool"] = want[id]
 	}
 	seen := map[string]bool{}
 	for _, binding := range bindings {

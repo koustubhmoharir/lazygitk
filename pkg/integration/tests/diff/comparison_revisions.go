@@ -1,0 +1,57 @@
+package diff
+
+import (
+	"github.com/jesseduffield/lazygit/pkg/config"
+	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+)
+
+var ComparisonRevisions = NewIntegrationTest(NewIntegrationTestArgs{
+	Description: "Review and swap two selected revisions before opening their comparison",
+	SetupConfig: setupBuiltinEditConfig,
+	SetupRepo: func(shell *Shell) {
+		shell.CreateFileAndAdd("notes.txt", "first\n")
+		shell.Commit("first subject")
+		shell.UpdateFileAndAdd("notes.txt", "second\n")
+		shell.Commit("second subject")
+	},
+	Run: func(t *TestDriver, keys config.KeybindingConfig) {
+		second := t.Git().GetCommitHash("HEAD")
+		first := t.Git().GetCommitHash("HEAD~1")
+		t.Views().Commits().Focus().NavigateToLine(Contains("second subject")).Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"c"})
+		t.ExpectPopup().Prompt().Title(Contains("Compare selected")).Type(first[:7]).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Compare revisions"))
+		t.Views().Menu().Content(MatchesRegexp(`LEFT: [^\n]*second subject`).Contains("first subject"))
+		t.Views().Menu().Press(config.Keybinding{"s"})
+		t.ExpectPopup().Menu().Title(Equals("Compare revisions"))
+		t.Views().Menu().Content(MatchesRegexp(`LEFT: [^\n]*first subject`).Contains("second subject"))
+		t.Views().Menu().PressEnter()
+		t.Views().CommitFiles().IsFocused().NavigateToLine(Contains("notes.txt"))
+		t.Views().Main().Content(Contains("first")).Content(Contains("second"))
+		t.Views().CommitFiles().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"r"})
+		t.Views().CommitFiles().Title(Contains(second[:8] + " vs " + first[:8])).PressEnter()
+		t.Views().Main().IsFocused().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"r"})
+		t.Views().CommitFiles().Title(Contains(first[:8] + " vs " + second[:8]))
+		t.Views().Main().PressEscape()
+		t.Views().CommitFiles().Press(config.Keybinding{"g"})
+		t.GlobalPress(config.Keybinding{"v"})
+		t.GlobalPress(config.Keybinding{"f"})
+		t.ExpectPopup().Menu().Title(Equals("Choose restore source"))
+		t.Views().Menu().Press(config.Keybinding{"l"})
+		t.ExpectPopup().Confirmation().Title(Contains("Restore")).Content(Contains("first subject").Contains("notes.txt")).Confirm()
+		t.FileSystem().FileContent("notes.txt", Equals("first\n"))
+		pressEditPath(t, t.Views().CommitFiles().IsFocused(), "g", "v", "f")
+		t.ExpectPopup().Menu().Title(Equals("Choose restore source"))
+		t.Views().Menu().Press(config.Keybinding{"r"})
+		t.ExpectPopup().Confirmation().Title(Contains("Restore")).Content(Contains("second subject")).Confirm()
+		t.FileSystem().FileContent("notes.txt", Equals("second\n"))
+		t.Views().CommitFiles().PressEscape()
+		t.Views().Commits().IsFocused().NavigateToLine(Contains("second subject")).PressEnter()
+		pressEditPath(t, t.Views().CommitFiles().IsFocused().NavigateToLine(Contains("notes.txt")), "d", "p")
+		t.Views().Main().IsFocused().Content(Contains("first")).Content(Contains("second")).PressEscape()
+		t.Views().CommitFiles().IsFocused().Content(Contains("notes.txt")).PressEscape()
+		t.Views().Commits().IsFocused()
+	},
+})

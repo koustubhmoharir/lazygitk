@@ -13,6 +13,7 @@ import (
 )
 
 type CommitFilesContext struct {
+	Comparison *Comparison
 	*filetree.CommitFileTreeViewModel
 	*ListContextTrait
 	*DynamicTitleBuilder
@@ -123,6 +124,9 @@ func (self *CommitFilesContext) RefForAdjustingLineNumberInDiff() string {
 }
 
 func (self *CommitFilesContext) GetFromAndToForDiff() (string, string) {
+	if r := self.Comparison; r != nil {
+		return r.Left, r.Right
+	}
 	return FromAndToForDiff(self.GetRef(), self.GetRefRange())
 }
 

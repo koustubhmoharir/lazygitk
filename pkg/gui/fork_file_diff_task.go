@@ -41,6 +41,7 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 		// The view wraps to this width, as a plain render does (see plainRender).
 		spec.view.SetContentWidth(spec.width)
 		var review *diffReview
+		var reading *types.FileDiffLoad
 		defer func() {
 			if spec.view != gui.Views.Main {
 				return
@@ -50,7 +51,12 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 					if review != nil {
 						review.Comparison = comparison
 					}
-					gui.getManager(spec.view).AddPaintHookForNextTask(task.Key, func() { gui.installReview(spec.view, review) }, func() {})
+					gui.getManager(spec.view).AddPaintHookForNextTask(task.Key, func() {
+						if task.ReviewPaint != nil {
+							task.ReviewPaint(reading)
+						}
+						gui.installReview(spec.view, review)
+					}, func() {})
 				}
 			})
 			if err != nil {
@@ -69,6 +75,10 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 		}
 		// The callback hands what was read to the UI thread before anything is drawn, so that
 		// the view keeps the documents its rows come from (see fork_working_file_edit.go).
+		if task.ReviewPaint != nil {
+			load := sides.load()
+			reading = &load
+		}
 		if task.Loaded != nil {
 			task.Loaded(sides.load())
 		}

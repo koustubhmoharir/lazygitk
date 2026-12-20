@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/patch"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/samber/lo"
 )
@@ -42,6 +43,15 @@ func NewCommitDiffActions(
 	return &CommitDiffActions{c: c, panel: panel, target: target}
 }
 
+// Only Commit files can host an explicit comparison. Never apply its rows
+// to a commit patch, even when another pane has a local commit selected.
+func (self *CommitDiffActions) comparison() *context.Comparison {
+	if ctx, ok := self.panel.(*context.CommitFilesContext); ok && ctx != nil {
+		return ctx.Comparison
+	}
+	return nil
+}
+
 // PlainDiff hands out the diff the asking pane is showing, for the given files — the
 // commit's diff as in the main view, only without the commit's message and stat above it,
 // or the diff the custom patch is previewed as, whose lines are the patch's own rather
@@ -51,6 +61,13 @@ func NewCommitDiffActions(
 // names its files under the trees the patch was materialized into rather than under the
 // paths asked for.
 func (self *CommitDiffActions) PlainDiff(pane types.DiffPaneContext, paths []string) string {
+	if r := self.comparison(); r != nil {
+		out, err := self.c.Git().WorkingTree.RevisionDiff(r.RevisionComparison, paths, git_commands.DiffModePlain).RunWithOutput()
+		if err != nil {
+			self.c.ErrorToast(err.Error())
+		}
+		return out
+	}
 	if self.showsCustomPatch(pane) {
 		return self.customPatchDiff()
 	}
@@ -230,6 +247,12 @@ func (self *CommitDiffActions) removePatchLines(
 // diff (fork_command_projection.go), and the custom patch pane is refused before this
 // runs (DiscardSelectionDisabledReason). Do not reconnect it; the merge guide lists it.
 func (self *CommitDiffActions) DiscardSelection(pane types.DiffPaneContext, firstBufferLine int, lastBufferLine int) error {
+	if r := self.comparison(); r != nil {
+		if r.Right != "" {
+			return nil
+		}
+		return newWorkingFileEditor(self.c).takeLines(pane, firstBufferLine, lastBufferLine)
+	}
 	target := self.target()
 	if target == nil {
 		return nil
@@ -295,6 +318,12 @@ func (self *CommitDiffActions) DiscardSelection(pane types.DiffPaneContext, firs
 // patch there is nothing to discard from — the lines there are the patch's, and space
 // takes them back out of it.
 func (self *CommitDiffActions) DiscardSelectionDisabledReason(pane types.DiffPaneContext) *types.DisabledReason {
+	if r := self.comparison(); r != nil {
+		if r.Right != "" || !showsWorkingFileIn(self.c, pane) || newWorkingFileEditor(self.c).unavailableIn(pane) {
+			return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
+		}
+		return nil
+	}
 	if self.showsCustomPatch(pane) {
 		return &types.DisabledReason{Text: self.c.Tr.CannotDiscardFromCustomPatchView, ShowErrorInPanel: true}
 	}
@@ -319,6 +348,9 @@ func (self *CommitDiffActions) DiscardSelectionDisabledReason(pane types.DiffPan
 // built from it. nil when there is no such patch: none is being built at all, or the one
 // being built is of another diff, whose lines are not these however alike they look.
 func (self *CommitDiffActions) PatchInclusion() func(types.DiffLineInfo) bool {
+	if r := self.comparison(); r != nil {
+		return nil
+	}
 	patchBuilder := self.c.Git().Patch.PatchBuilder
 	target := self.target()
 	if !patchBuilder.Active() || target == nil {
@@ -501,6 +533,11 @@ func (self *CommitDiffActions) showsCustomPatch(pane types.DiffPaneContext) bool
 // same pair of trees the main view shows, so a reversed diff's sides are swapped. A custom patch's
 // preview has no such sides, as its lines are the patch's own.
 func (self *CommitDiffActions) BlameSides(pane types.DiffPaneContext, path string, removed bool) (types.FileRevision, types.FileRevision, bool) {
+	// Fork: the actual compared revisions own the two blame targets.
+	if ctx := self.c.Contexts().CommitFiles; self.panel == ctx && ctx.Comparison != nil && ctx.GetSelectedFile() != nil {
+		old, newSide := comparisonSides(ctx.Comparison, ctx.GetSelectedFile())
+		return old, newSide, true
+	}
 	if self.showsCustomPatch(pane) {
 		return types.FileRevision{}, types.FileRevision{}, false
 	}

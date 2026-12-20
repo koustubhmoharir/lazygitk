@@ -102,7 +102,7 @@ func (self *CommitFilesContext) ShowsBuiltinDiff() bool {
 // A submodule is not a file the view can show, and neither is a path with control characters,
 // which would break the rows' records (see types.FileDiffTask).
 func (self *CommitFilesContext) showsBuiltinDiff(node *filetree.CommitFileNode) bool {
-	if node == nil || !node.IsFile() || self.IsFullListing() || !self.builtinDiffSelected() {
+	if node == nil || !node.IsFile() || self.IsFullListing() || (self.Comparison == nil && !self.builtinDiffSelected()) {
 		return false
 	}
 	file := node.File

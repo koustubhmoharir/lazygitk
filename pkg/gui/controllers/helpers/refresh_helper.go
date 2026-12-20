@@ -822,7 +822,9 @@ func (self *RefreshHelper) refreshCommitsAndCommitFiles(captured capturedCommitS
 			commit := self.c.Contexts().LocalCommits.GetSelected()
 			if commit != nil && commit.RefName() != "" {
 				refRange := self.c.Contexts().LocalCommits.GetSelectedRefRangeForDiffFiles()
-				self.c.Contexts().CommitFiles.ReInit(commit, refRange)
+				if self.c.Contexts().CommitFiles.Comparison == nil {
+					self.c.Contexts().CommitFiles.ReInit(commit, refRange)
+				}
 				// Capture the diff endpoints here, on the UI thread and after
 				// ReInit has set them, before dispatching the git work.
 				capturedCommitFiles := self.captureCommitFilesState()
@@ -1124,9 +1126,10 @@ func (self *RefreshHelper) RefreshAuthors(commits []*models.Commit) {
 // capturedCommitFilesState holds the commit-files refresh's context/mode inputs
 // (the diff endpoints), gathered on the UI thread before the git work runs.
 type capturedCommitFilesState struct {
-	from    string
-	to      string
-	reverse bool
+	comparison *context.Comparison
+	from       string
+	to         string
+	reverse    bool
 	// Fork: the commit's parent, as the commit files panel knows it (not the diff's
 	// from, which a diffing mode can change); see refreshCommitFilesContext.
 	parent string
@@ -1144,6 +1147,10 @@ type capturedCommitFilesState struct {
 // an immutable snapshot. It must run on the UI thread.
 func (self *RefreshHelper) captureCommitFilesState() capturedCommitFilesState {
 	commitFilesContext := self.c.Contexts().CommitFiles
+	// Fork: explicit comparisons stay pinned across refreshes, independent of sticky diff mode.
+	if r := commitFilesContext.Comparison; r != nil {
+		return capturedCommitFilesState{comparison: r, hasCommit: true}
+	}
 	if commitFilesContext.GetRef() == nil && commitFilesContext.GetRefRange() == nil {
 		return capturedCommitFilesState{}
 	}
@@ -1159,7 +1166,13 @@ func (self *RefreshHelper) refreshCommitFilesContext(captured capturedCommitFile
 		return nil
 	}
 
-	files, err := env.git.Loaders.CommitFileLoader.GetFilesInDiff(captured.from, captured.to, captured.reverse)
+	var files []*models.CommitFile
+	var err error
+	if r := captured.comparison; r != nil {
+		files, err = env.git.Loaders.CommitFileLoader.ComparisonFiles(r.RevisionComparison)
+	} else {
+		files, err = env.git.Loaders.CommitFileLoader.GetFilesInDiff(captured.from, captured.to, captured.reverse)
+	}
 	if err != nil {
 		return err
 	}
@@ -1182,6 +1195,9 @@ func (self *RefreshHelper) refreshCommitFilesContext(captured capturedCommitFile
 		files = git_commands.MergeTreePathsIntoCommitFiles(files, treeFiles, fromTreeFiles)
 	}
 	self.onUIThreadUnlessRepoChanged(env, func() {
+		if self.c.Contexts().CommitFiles.Comparison != captured.comparison {
+			return
+		}
 		self.c.Model().CommitFiles = files
 		self.c.Contexts().CommitFiles.CommitFileTreeViewModel.SetTree()
 	})

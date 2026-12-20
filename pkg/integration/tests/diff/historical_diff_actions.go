@@ -115,17 +115,28 @@ exit 0
 
 		t.Views().Commits().
 			Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.Views().Commits().IsFocused()
 		assertToolInputs("historical\n", "working\n")
 
+		// Two commit endpoints get the same preview before launching a tool.
+		pressEditPath(t, t.Views().Commits(), "d", "e", "c")
+		t.ExpectPopup().Prompt().Title(Contains("Compare selected")).Type(t.Git().GetCommitHash("HEAD~1")[:8]).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Compare revisions"))
+		t.Views().Menu().Content(Contains("historical").Contains("before")).PressEnter()
+		t.Views().Commits().IsFocused()
+		assertToolInputs("historical\n", "before\n")
+
 		// Letters are case-insensitive by design, so uppercase reaches the same action.
 		t.Views().Commits().Press(config.Keybinding{"D"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"W"})
 		t.Views().Commits().IsFocused()
 		assertToolInputs("historical\n", "working\n")
 
 		t.Views().Commits().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"p"})
 		t.Views().Commits().IsFocused()
 		assertToolInputs("before\n", "historical\n")
@@ -138,6 +149,7 @@ exit 0
 			NavigateToLine(Contains("sample.txt"))
 		t.Views().Options().Content(Contains("Diff with working tree: d w"))
 		t.Views().CommitFiles().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.Views().CommitFiles().IsFocused()
 		assertToolInputs("historical\n", "working\n")
@@ -145,6 +157,7 @@ exit 0
 		t.FileSystem().FileContent("sample.txt", Equals("working\n"))
 
 		t.Views().CommitFiles().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"p"})
 		t.Views().CommitFiles().IsFocused()
 		assertToolInputs("before\n", "historical\n")
@@ -185,6 +198,7 @@ exit 0
 
 		t.Shell().CreateFile(".git/fail-diff-tool", "fail")
 		t.Views().CommitFiles().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
@@ -201,6 +215,7 @@ exit 0
 			return
 		}
 		t.Views().CommitFiles().Press(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.Views().CommitFiles().IsFocused()
 		assertToolInputs("historical\n", "working\n")

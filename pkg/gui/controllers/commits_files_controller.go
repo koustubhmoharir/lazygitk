@@ -1,7 +1,6 @@
 package controllers
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
@@ -12,7 +11,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/constants"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
-	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
@@ -68,14 +66,14 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
 			OpensMenu:   true,
 		},
 		{
+			// Fork: restoreFiles replaces checkout, which also changed the index.
 			Keys:              opts.GetKeys(opts.Config.CommitFiles.CheckoutCommitFile),
 			CommandID:         "history-file.checkout",
 			Verb:              "checkout",
-			Handler:           self.withItem(self.checkout),
-			GetDisabledReason: self.require(self.singleItemSelected()),
-			Description:       self.c.Tr.Checkout,
-			Tooltip:           self.c.Tr.CheckoutCommitFileTooltip,
-			DisplayOnScreen:   true,
+			Handler:           self.restoreFiles,
+			GetDisabledReason: self.require(self.itemsSelected()),
+			Description:       "Restore files into Working", Tooltip: "Restore whole files without changing the index",
+			DisplayOnScreen: true,
 		},
 		{
 			Keys:              opts.GetKeys(opts.Config.Universal.Remove),
@@ -188,7 +186,7 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
 	// Fork: the flat y copy menu's commit file actions (see fork_commit_files_copy.go).
 	bindings = self.addFlatCopyBindings(bindings)
 	// Fork direct-diff actions are additive; the existing sticky comparison remains available.
-	return append(self.historicalDiffBindings(opts), bindings...)
+	return self.comparisonBindings(append(self.historicalDiffBindings(opts), bindings...))
 }
 
 func (self *CommitFilesController) context() *context.CommitFilesContext {
@@ -221,6 +219,11 @@ func (self *CommitFilesController) GetOnClick() func(opts gocui.ViewMouseBinding
 
 func (self *CommitFilesController) GetOnRenderToMain() func() {
 	return func() {
+		// Fork: an explicit comparison replaces the normal commit or sticky diff.
+		if r := self.context().Comparison; r != nil {
+			self.renderComparison(r)
+			return
+		}
 		node := self.context().GetSelected()
 		if node == nil {
 			// Fork: upstream renders nothing here, which leaves the previous diff and custom
@@ -302,6 +305,12 @@ func (self *CommitFilesController) copyDiffToClipboard(paths []string, toastMess
 		// Fork: literal pathspecs, so a name such as a*.txt copies only that file's
 		// diff; rename ends and directories are literal too (fork_literal_pathspecs.go).
 		cmdObj := self.c.Git().WorkingTree.ShowLiteralFileDiffCmdObj(from, to, reverse, paths, git_commands.DiffModePlain)
+		if r := self.context().Comparison; r != nil {
+			if len(paths) == 1 && paths[0] == "." {
+				paths = r.Paths
+			}
+			cmdObj = self.c.Git().WorkingTree.RevisionDiff(r.RevisionComparison, paths, git_commands.DiffModePlain)
+		}
 		var err error
 		diff, err = cmdObj.RunWithOutput()
 		if err != nil {
@@ -317,6 +326,22 @@ func (self *CommitFilesController) copyDiffToClipboard(paths []string, toastMess
 
 func (self *CommitFilesController) copyFileContentToClipboard(path string) error {
 	_, to := self.context().GetFromAndToForDiff()
+	if r := self.context().Comparison; r != nil && r.Right == "" {
+		reader := newFileSideReader(self.c)
+		side := types.FileRevision{Source: types.FileInWorkingTree, Path: path}
+		stat, err := reader.Stat(side)
+		if err != nil {
+			return err
+		}
+		if stat.Mode != "100644" && stat.Mode != "100755" {
+			return fmt.Errorf("no regular working file at %q", path)
+		}
+		text, err := reader.Read(side, stat)
+		if err != nil {
+			return err
+		}
+		return self.c.OS().CopyToClipboard(text)
+	}
 	cmdObj := self.c.Git().Commit.ShowFileContentCmdObj(to, path)
 	diff, err := cmdObj.RunWithOutput()
 	if err != nil {
@@ -332,23 +357,6 @@ func (self *CommitFilesController) openCopyMenu() error {
 		Title: self.c.Tr.CopyToClipboardMenu,
 		Items: self.copyMenuItems(),
 	})
-}
-
-func (self *CommitFilesController) checkout(node *filetree.CommitFileNode) error {
-	hasModifiedFiles := helpers.AnyTrackedFilesInPathExceptSubmodules(node.GetPath(),
-		self.c.Model().Files, self.c.Model().Submodules)
-	if hasModifiedFiles {
-		return errors.New(self.c.Tr.CannotCheckoutWithModifiedFilesErr)
-	}
-
-	self.c.LogAction(self.c.Tr.Actions.CheckoutFile)
-	_, to := self.context().GetFromAndToForDiff()
-	if err := self.c.Git().WorkingTree.CheckoutFile(to, node.GetPath()); err != nil {
-		return err
-	}
-
-	self.c.Refresh(types.RefreshOptions{})
-	return nil
 }
 
 func (self *CommitFilesController) discard(selectedNodes []*filetree.CommitFileNode) error {
@@ -465,7 +473,12 @@ func (self *CommitFilesController) canEditFiles(nodes []*filetree.CommitFileNode
 
 func (self *CommitFilesController) openDiffTool(node *filetree.CommitFileNode) error {
 	from, to := self.context().GetFromAndToForDiff()
-	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
+	reverse := false
+	if self.context().Comparison == nil {
+		from, reverse = self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
+	} else if from == git_commands.ComparisonIndex {
+		from = ""
+	}
 	// Fork: literal pathspecs, so the selected name opens only that file
 	// (fork_literal_pathspecs.go).
 	cmd := self.c.Git().Diff.OpenLiteralDiffToolCmdObj(
