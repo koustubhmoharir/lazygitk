@@ -87,7 +87,7 @@ func TestRenderCursorAndGraphemes(t *testing.T) {
 
 func TestViewportScrollClickAndCenter(t *testing.T) {
 	var text strings.Builder
-	for i := 0; i < 30; i++ {
+	for range 30 {
 		text.WriteString("abcdefghijklmnop\n")
 	}
 	m, err := NewModel(modelDocs(text.String(), text.String(), text.String(), text.String()), false, 0)
@@ -106,9 +106,9 @@ func TestViewportScrollClickAndCenter(t *testing.T) {
 		}
 		return -1
 	}
-	f := Render(m, o)
+	Render(m, o)
 	v.Scroll(5)
-	f = Render(m, o)
+	f := Render(m, o)
 	scrolled := first(f)
 	if scrolled <= first(Render(m, RenderOptions{Width: 24, Height: 7, Layout: '4'})) {
 		t.Fatal("wheel did not scroll")
