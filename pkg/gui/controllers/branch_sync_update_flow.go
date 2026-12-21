@@ -292,7 +292,7 @@ func (flow *branchSyncUpdateFlow) executeFetch(plan git_commands.BranchFetchPlan
 		if err != nil {
 			return err
 		}
-		if err := cmd.Run(); err != nil {
+		if err := flow.retryFetch(task, plan, cmd.Run()); err != nil {
 			return flow.fetchError(err)
 		}
 		update, err := flow.target.git.Sync.PrepareFetchedBranchUpdate(plan)

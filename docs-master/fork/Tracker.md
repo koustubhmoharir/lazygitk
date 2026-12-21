@@ -1,7 +1,4 @@
-# Current work: remote selection and generic OAuth retries
-
-- Retry one explicit single-remote HTTPS operation after a matching Git authentication failure with unambiguous GCM generic OAuth. Preserve captured plans and leases and exclude background or batch operations.
-- Verify the workflows and update the guides.
+# Current work: none
 
 ## Open follow-ups
 

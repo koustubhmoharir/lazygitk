@@ -744,6 +744,13 @@ re-apply it if upstream changes that code.
   push and advanced pull, plus the pull request target in `branches_controller.go`
   and tag push and deletion in `tags_controller.go`. Preserve the return to
   the push menu before execution and the remote deletion confirmation.
+- `controllers/fork_auth_retry.go` wraps foreground single-remote fetches
+  in `fork_fetch.go` and `remotes_controller.go`, plus the transport steps
+  in the branch push, update and current pull flows. Keep the retry inside
+  the worker and rebuild commands from the original plans. Keep integration,
+  background fetch and batch execution outside it. The check in
+  `git_commands/fork_auth_retry.go` relies on Git's English HTTP discovery
+  diagnostic and on the command runner preserving stderr or PTY output.
 - `controllers/sync_controller.go` (replacement): push and pull act on the
   captured focused branch through the branch-sync flows. In Commits that is
   the branch at the selected commit, with a menu when several are there

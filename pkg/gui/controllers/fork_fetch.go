@@ -76,7 +76,7 @@ func forkFetch(c *ControllerCommon) error {
 func forkFetchRemote(c *ControllerCommon, remote string) error {
 	return forkReviewFetchRefspecs(c, []string{remote}, func() error {
 		return forkRunFetch(c, func(task gocui.Task) error {
-			return c.Git().Sync.FetchRemote(task, remote)
+			return forkFetchOne(c, task, remote)
 		})
 	})
 }

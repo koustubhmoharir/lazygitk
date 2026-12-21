@@ -1175,6 +1175,20 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   (`.`). Tag push, remote tag deletion and pull request target selection use
   the same list, starting on `origin` when available.
 
+- When an HTTPS server rejects a saved credential, lazygitk can retry once
+  so Git Credential Manager (GCM) can open the browser for a fresh login.
+  This applies to a single remote fetched with `f` or from Remotes, the
+  fetch step of Update and advanced Pull, and a reviewed branch push.
+  The command log shows the first failure and the retry. A second failure
+  is shown normally. A force push keeps the exact lease you reviewed.
+- Git must see GCM as the sole active helper and `provider = generic` with
+  an OAuth client ID, authorization endpoint and token endpoint for the URL.
+  When using Windows GCM from WSL, copy the matching credential section
+  into WSL Git's configuration too. Keep `useHttpPath = true` for a provider
+  scoped to a path. A forwarding helper or a chain of helpers skips the retry.
+- Automatic and batch fetches, ordinary fetches that write local branches,
+  multiple push destinations, tag operations and deletions never retry.
+  Network errors and failures during transfer also stop immediately.
 - **Push** pushes the selected local branch (or the checked-out one outside
   Branches) directly from the push menu, which shows the commit, remote,
   destination, and its options as checkboxes. A separate review appears only for replacing

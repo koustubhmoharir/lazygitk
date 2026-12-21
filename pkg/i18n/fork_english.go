@@ -391,6 +391,7 @@ type ForkTranslationSet struct {
 	BranchSyncAlreadyAhead                string
 	BranchSyncOffBranchOnly               string
 	BranchSyncUpdateDiverged              string
+	ForkAuthRetry                         string
 	BranchSyncFetchStatus                 string
 	BranchSyncUpdateStatus                string
 	ContinueOperation                     string
@@ -963,6 +964,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncAlreadyAhead:                "Local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " already contains the reviewed upstream commit " + promptmark.Hash("%s") + ". No branch update is needed; it will not be rewound.",
 		BranchSyncOffBranchOnly:               "Branch %q is checked out here; use the current-branch fetch and integration review instead.",
 		BranchSyncUpdateDiverged:              "The upstream was inspected but local branch " + promptmark.Branch("%q") + " has diverged. No local branch was moved. Integration needs an explicit checkout; this action will not reset, merge, rebase, stash or create a worktree.",
+		ForkAuthRetry:                         "Authentication failed. Retrying with fresh credentials…",
 		BranchSyncFetchStatus:                 "Fetching upstream for selected branch %q",
 		BranchSyncUpdateStatus:                "Fast-forwarding selected branch %q",
 		ContinueOperation:                     "Continue the operation in progress",

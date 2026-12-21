@@ -380,7 +380,7 @@ func (flow *branchSyncUpdateFlow) executeCurrentFetch(review git_commands.Curren
 			}
 			return err
 		}
-		if err := cmd.Run(); err != nil {
+		if err := flow.retryFetch(task, plan, cmd.Run()); err != nil {
 			return flow.fetchError(err)
 		}
 		tip, err := flow.target.git.Sync.FetchedBranchTip(plan)

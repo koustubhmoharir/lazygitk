@@ -436,7 +436,14 @@ func (flow *branchSyncPushFlow) execute(plan git_commands.BranchPushPlan) error 
 			})
 			return nil
 		}
-		return cmd.Run()
+		return flow.target.retryOAuth(task, plan.Options().Remote, true, cmd.Run(), func(task gocui.Task) error {
+			// Revalidate the original plan, including the exact reviewed lease.
+			retry, err := flow.target.git.Sync.BranchPushCommand(plan, task)
+			if err != nil {
+				return err
+			}
+			return retry.Run()
+		})
 	}
 	if flow.acceptPlan != nil {
 		// Collection is read-only. Do not hold a one-branch push flag across

@@ -384,7 +384,8 @@ func (self *RemotesController) fetchAndCheckout(remote *models.Remote, branchNam
 
 func (self *RemotesController) fetchAndCheckoutReviewed(remote *models.Remote, branchName string) error {
 	return self.c.WithInlineStatus(remote, types.ItemOperationFetching, context.REMOTES_CONTEXT_KEY, func(task gocui.Task) error {
-		err := self.c.Git().Sync.FetchRemote(task, remote.Name)
+		// Fork: retry only discovery on a rejected generic OAuth credential.
+		err := forkFetchOne(self.c, task, remote.Name)
 		if err != nil {
 			return err
 		}
