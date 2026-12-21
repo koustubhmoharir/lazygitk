@@ -24,11 +24,16 @@ func forkRemotePicker(c *ControllerCommon, title, current string, local bool, ca
 		if name == current {
 			initial = i
 		}
-		label := name
-		if name == "." {
-			label = "Local repository (.)"
+		item := &types.MenuItem{
+			CommandID: "branch.sync.remote-choice",
+			Verb:      "configure",
+			Label:     name,
+			OnPress:   func() error { return choose(name) },
 		}
-		items = append(items, &types.MenuItem{CommandID: "branch.sync.remote-choice", Verb: "configure", Label: label, OnPress: func() error { return choose(name) }})
+		if name == "." {
+			item.Label = "Local repository (.)"
+		}
+		items = append(items, item)
 	}
 	return c.Menu(types.CreateMenuOptions{Title: title, Items: items, InitialIndex: initial, OnCancel: cancel})
 }
