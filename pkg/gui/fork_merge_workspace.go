@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
@@ -12,6 +11,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -216,15 +216,6 @@ func (gui *Gui) exitMerge() {
 	}
 }
 
-func mergeSafe(s string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return '�'
-		}
-		return r
-	}, s)
-}
-
 func mergeVersion(v mergegit.Version) string {
 	return strings.TrimSpace(v.Hash[:min(8, len(v.Hash))] + " " + v.Branch)
 }
@@ -284,14 +275,14 @@ func (m *mergeWorkspace) drawFile(w, h int) string {
 	if m.anchor != m.row {
 		state += fmt.Sprintf("   %d rows", o.SelectionEnd-o.SelectionStart)
 	}
-	m.title = mergeSafe(m.file.Path) + "   " + state
+	m.title = presentation.MergeSafe(m.file.Path) + "   " + state
 	m.frame = mergeview.Render(model, *o)
 	return m.frame.Text
 }
 
 func (m *mergeWorkspace) hints() (string, []string) {
 	if m.msg != "" {
-		return mergeSafe(m.msg), nil
+		return presentation.MergeSafe(m.msg), nil
 	}
 	if m.edit {
 		return "EDIT", []string{"Alt+J/K Take", "Alt+X Choices", "Alt+B Block", "Alt+[ ] Navigate", "Ctrl+S Save", "Esc Review"}
@@ -315,11 +306,11 @@ func (gui *Gui) drawMerge() {
 	}
 	v.TitlePrefix = gui.focusMainViewJumpLabel
 	if m.session == nil {
-		v.Title = mergeSafe(m.path)
+		v.Title = presentation.MergeSafe(m.path)
 		if m.loading {
 			v.SetContent("Loading…")
 		} else {
-			v.SetContent(mergeSafe(m.msg))
+			v.SetContent(presentation.MergeSafe(m.msg))
 		}
 		return
 	}

@@ -1,11 +1,14 @@
 package controllers
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -37,6 +40,47 @@ func TestMergeListFilters(t *testing.T) {
 		assert.Equal(t, tc.paths, paths)
 	}
 	assert.Equal(t, "MM-", set.Files[0].Status)
+}
+
+func TestMergeListFilterMenuParentSubjectsFitWidth(t *testing.T) {
+	controller, _ := historicalTestFileController(t, nil, nil, false)
+	set := &mergegit.ReviewSet{}
+	set.Versions[1] = mergegit.Version{Hash: "123456789abcdef0", Branch: "main", Details: "123456789abcdef0\nShort subject\nAuthor: First Author"}
+	wide := strings.Repeat("界", 20)
+	set.Versions[2] = mergegit.Version{Hash: "abcdef0123456789", Details: "abcdef0123456789\nWide subject " + wide + "\nAuthor: Second Author"}
+	controller.context().Comparison = &context.Comparison{Merge: set}
+	ui := &historicalComparisonUI{}
+	controller.c.HelperCommon.IGuiCommon = ui
+	if !assert.NoError(t, controller.mergeFilterBinding().Handler()) {
+		return
+	}
+	if !assert.Len(t, ui.menus, 1) {
+		return
+	}
+	if !assert.NotNil(t, ui.menus[0].PromptForWidth) {
+		return
+	}
+
+	for _, width := range []int{36, 100} {
+		lines := strings.Split(promptmark.Strip(ui.menus[0].PromptForWidth(width)), "\n")
+		if !assert.Len(t, lines, 2) {
+			return
+		}
+		for _, line := range lines {
+			assert.LessOrEqual(t, utils.StringWidth(line), width)
+			assert.NotContains(t, line, "Author:")
+		}
+		assert.Contains(t, lines[0], "12345678")
+		assert.Contains(t, lines[0], "main")
+		assert.Contains(t, lines[0], "Short subject")
+		assert.Contains(t, lines[1], "abcdef01")
+		assert.Contains(t, lines[1], "Wide subject")
+		if width == 36 {
+			assert.True(t, strings.HasSuffix(lines[1], "…"))
+		} else {
+			assert.Contains(t, lines[1], wide)
+		}
+	}
 }
 
 func TestMergeListActionGates(t *testing.T) {

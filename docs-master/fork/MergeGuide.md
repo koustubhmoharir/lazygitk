@@ -864,8 +864,9 @@ launch, described under "Merge tool" below.
   `options_map.go` and early ReviewKey dispatch in gocui. Apply InitialIndex
   from `types/common.go` inside `menu_panel.go` when the menu opens.
   Keep `PromptForWidth` and `SideTooltipWidth` in sync with `context/menu_context.go`.
-  In `helpers/confirmation_helper.go` refit the Final prompt on resize and
-  place the tooltip beside the layout list for `fork_merge_diagram.go`.
+  In `helpers/confirmation_helper.go` refit the Final and category prompts
+  on resize. Both use `presentation.MergePromptRow` to fit the parent subject.
+  Place the tooltip beside the layout list for `fork_merge_diagram.go`.
   Other menus keep their tooltip below the list.
 - Historical merge listings reuse Commit files. Keep the comparison state
   in `context/fork_revision_comparison.go`, the patch exclusion in

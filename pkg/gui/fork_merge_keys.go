@@ -10,8 +10,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
@@ -62,14 +62,7 @@ func (m *mergeWorkspace) finalPrompt(width int) string {
 	lines := make([]string, 0, len(m.set.Versions))
 	for i, v := range m.set.Versions {
 		role := []string{"Base  ", "J     ", "K     ", "Merge "}[i]
-		identity := utils.TruncateWithEllipsis(mergeSafe(mergeVersion(v)), max(0, width-len(role)))
-		row := promptmark.Label(role) + promptmark.Hash(identity)
-		_, rest, _ := strings.Cut(v.Details, "\n")
-		subject, _, _ := strings.Cut(rest, "\n")
-		if available := width - len(role) - utils.StringWidth(identity) - 2; available > 0 && subject != "" {
-			row += "  " + utils.TruncateWithEllipsis(mergeSafe(subject), available)
-		}
-		lines = append(lines, row)
+		lines = append(lines, presentation.MergePromptRow(role, v, width))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -91,9 +84,9 @@ func (gui *Gui) openMergeMenu(m *mergeWorkspace, menu string) error {
 		}
 		details := strings.Split(v.Details, "\n")
 		for i := range details {
-			details[i] = mergeSafe(details[i])
+			details[i] = presentation.MergeSafe(details[i])
 		}
-		gui.c.Alert(mergeSafe(mergeVersion(v)), strings.Join(details, "\n"))
+		gui.c.Alert(presentation.MergeSafe(mergeVersion(v)), strings.Join(details, "\n"))
 		return nil
 	case "take":
 		a, b := m.bounds()
@@ -112,7 +105,7 @@ func (gui *Gui) openMergeMenu(m *mergeWorkspace, menu string) error {
 		}
 	case "leave":
 		title = "Unsaved edits"
-		lines = []string{"Leave " + promptmark.Path(mergeSafe(m.file.Path)) + "?"}
+		lines = []string{"Leave " + promptmark.Path(presentation.MergeSafe(m.file.Path)) + "?"}
 	case "layout":
 		title = "Choose a layout"
 		selected = string(m.opt.Layout)

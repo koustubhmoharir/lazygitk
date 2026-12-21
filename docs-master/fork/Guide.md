@@ -407,8 +407,9 @@ show additions, modifications, deletions or no change relative to Base.
 The third shows whether Final equals J, K, both (`=`), Base (`B`) or none
 (`*`).
 
-Use `w s` to filter the merge file list. The menu identifies J and K and
-shows the file count for each category within the current `w g` glob.
+Use `w s` to filter the merge file list. Each parent row shows the short
+hash, branch if available and as much of the commit subject as fits on
+one line. The counts reflect the current `w g` glob.
 Empty categories are disabled. The active category appears in the list title.
 
 | Category | Initial view |

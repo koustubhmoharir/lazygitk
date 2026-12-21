@@ -11,8 +11,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 // These actions have their own pinned endpoints. Neither the sticky diff
@@ -393,12 +393,12 @@ func (self *CommitFilesController) mergeFilterBinding() *types.Binding {
 				}
 				items = append(items, item)
 			}
-			parent := func(role string, v mergegit.Version) string {
-				return promptmark.Label(role+"  ") + promptmark.Hash(fmt.Sprintf("%.8s", v.Hash)) + "  " + promptmark.Branch(v.Branch)
-			}
 			return self.c.Menu(types.CreateMenuOptions{
-				Title: "Filter merge files", InitialIndex: int(r.MergeFilter),
-				Prompt: parent("J", r.Merge.Versions[1]) + "\n" + parent("K", r.Merge.Versions[2]), Items: items,
+				Title: "Filter merge files", InitialIndex: int(r.MergeFilter), Items: items,
+				PromptForWidth: func(width int) string {
+					return presentation.MergePromptRow("J  ", r.Merge.Versions[1], width) + "\n" +
+						presentation.MergePromptRow("K  ", r.Merge.Versions[2], width)
+				},
 			})
 		},
 	}
