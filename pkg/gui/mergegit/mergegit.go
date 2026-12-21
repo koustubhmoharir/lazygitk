@@ -22,6 +22,7 @@ type (
 	Version struct{ Hash, Branch, Details string }
 	Entry   struct {
 		Path, Status                string
+		DiffJ, DiffK                bool
 		Both, Novel, Since, Remerge bool
 	}
 )
@@ -480,7 +481,10 @@ func (r *ReviewSet) ListFiles() error {
 		case fv == base:
 			fs = "B"
 		}
-		r.Files = append(r.Files, Entry{Path: path, Status: j + k + fs, Both: j != "-" && k != "-", Novel: fv != jv && fv != kv, Since: fv != merged, Remerge: rem[path]})
+		r.Files = append(r.Files, Entry{
+			Path: path, Status: j + k + fs, DiffJ: fv != jv, DiffK: fv != kv,
+			Both: j != "-" && k != "-", Novel: fv != jv && fv != kv, Since: fv != merged, Remerge: rem[path],
+		})
 	}
 	slices.SortFunc(r.Files, func(a, b Entry) int { return strings.Compare(a.Path, b.Path) })
 	return nil

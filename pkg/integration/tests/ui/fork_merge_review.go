@@ -64,5 +64,9 @@ var ForkMergeReview = NewIntegrationTest(NewIntegrationTestArgs{
 		press("<esc>")
 		t.Views().CommitFiles().IsFocused().SelectedLine(Contains("file"))
 		t.Views().Options().Content(Contains("Category").Contains("Glob"))
+		press("w", "s", "7")
+		view.Content(Contains("vs Merge"))
+		press("<enter>", "\\")
+		t.Views().Menu().SelectedLine(Contains("Merge vs Final"))
 	},
 })

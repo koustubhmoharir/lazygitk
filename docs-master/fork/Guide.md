@@ -405,11 +405,29 @@ tree, then to the commit. Starting on one file skips the tree.
 The first two status characters
 show additions, modifications, deletions or no change relative to Base.
 The third shows whether Final equals J, K, both (`=`), Base (`B`) or none
-(`*`). Use `w s` to choose All, Both (both branches changed), Novel (Final differs from
-both parents), Since (changed since the merge) and Remerge (differences
-from Git's reconstruction). These comparisons cannot prove which conflicts
-the author encountered. Use `w g` for the same inclusion and exclusion globs
-as in Files. The standard file tree and search commands remain available.
+(`*`).
+
+Use `w s` to filter the merge file list. The menu identifies J and K and
+shows the file count for each category within the current `w g` glob.
+Empty categories are disabled. The active category appears in the list title.
+
+| Category | Initial view |
+| --- | --- |
+| Final differs from J | J vs Final |
+| Final differs from K | K vs Final |
+| J and K both changed from Base | Last multi-pane layout |
+| Final differs from both J and K | Last multi-pane layout |
+| Merge differs from Git’s auto-merge | Last multi-pane layout |
+| Final differs from merge commit (when using another Final) | Merge vs Final |
+
+The auto-merge comparison uses Git's reconstruction of the recorded merge.
+It cannot prove which conflicts the author encountered. A layout you pick
+with `\` stays in use across files in that category. Returning to All files
+restores the layout from before filtering.
+
+In the list, Escape clears text search first, then the category and glob
+in reverse order of application. Another Escape returns to the commit.
+When a filter hides the selected file, the first visible file is previewed.
 
 With another Final, `r m` compares against the recorded merge and `\ 7`
 shows that pair. In the pair, `x m` can take the recorded merge into Work.

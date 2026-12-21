@@ -941,6 +941,7 @@ var tests = []*components.IntegrationTest{
 	ui.ForkGoToRefRevision,
 	ui.ForkGoToRefSuggestions,
 	ui.ForkGoToRefTag,
+	ui.ForkMergeFilters,
 	ui.ForkMergeReview,
 	ui.ForkOpenRepoByPath,
 	ui.ForkPaletteSections,

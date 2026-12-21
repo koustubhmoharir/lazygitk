@@ -12,6 +12,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 // These actions have their own pinned endpoints. Neither the sticky diff
@@ -43,7 +44,7 @@ func OpenMergeListing(c *ControllerCommon, set *mergegit.ReviewSet) error {
 		if err := set.ListFiles(); err != nil {
 			return err
 		}
-		files := mergeReviewFiles(set, 0)
+		files := mergeReviewFiles(set, context.MergeAll)
 		c.OnUIThread(func() error {
 			if err := checkHistoricalRepository(c, git, generation); err != nil {
 				return err
@@ -117,7 +118,9 @@ func setComparisonFiles(c *ControllerCommon, files []*models.CommitFile, path st
 	if ctx.Comparison.Single && len(files) > 0 {
 		path = files[0].Path
 	}
-	if path != "" {
+	if ctx.Comparison.Merge != nil {
+		selectMergeFile(ctx, path, c.UserConfig().Gui.ShowRootItemInFileTree)
+	} else if path != "" {
 		ctx.SelectPath(path, c.UserConfig().Gui.ShowRootItemInFileTree)
 	}
 	ctx.GetView().Title = ctx.Title()
@@ -361,20 +364,51 @@ func (self *CommitFilesController) mergeFilterBinding() *types.Binding {
 		},
 		Handler: func() error {
 			r := self.context().Comparison
-			labels := []string{"All", "Both", "Novel", "Since", "Remerge"}
-			items := make([]*types.MenuItem, 0, len(labels))
-			for i, label := range labels {
-				items = append(items, &types.MenuItem{Label: label, Widget: types.MakeMenuRadioButton(i == r.MergeFilter), OnPress: func() error {
-					r.MergeFilter = i
-					files := mergeReviewFiles(r.Merge, i)
-					setComparisonFiles(self.c, files, self.context().GetSelectedPath())
-					self.c.PostRefreshUpdate(self.context())
-					return nil
-				}})
+			last := context.MergeRemerge
+			if r.Merge.Versions[3].Hash != r.Merge.Merge.Hash {
+				last = context.MergeSince
 			}
-			return self.c.Menu(types.CreateMenuOptions{Title: "Filter merge files", InitialIndex: r.MergeFilter, Prompt: "Current: " + labels[r.MergeFilter], Items: items})
+			counts := make([]int, last+1)
+			glob := self.context().Glob()
+			for _, e := range r.Merge.Files {
+				if !glob.Matches(e.Path) {
+					continue
+				}
+				for f := context.MergeAll; f <= last; f++ {
+					if f.Matches(e) {
+						counts[f]++
+					}
+				}
+			}
+			items := make([]*types.MenuItem, 0, len(counts))
+			for i, count := range counts {
+				f := context.MergeFilter(i)
+				item := &types.MenuItem{
+					LabelColumns: []string{f.String(), fmt.Sprintf("%5d", count)},
+					Widget:       types.MakeMenuRadioButton(f == r.MergeFilter),
+					OnPress:      func() error { applyMergeFilter(self.c, f); return nil },
+				}
+				if count == 0 {
+					item.DisabledReason = &types.DisabledReason{Text: "No matching files"}
+				}
+				items = append(items, item)
+			}
+			parent := func(role string, v mergegit.Version) string {
+				return promptmark.Label(role+"  ") + promptmark.Hash(fmt.Sprintf("%.8s", v.Hash)) + "  " + promptmark.Branch(v.Branch)
+			}
+			return self.c.Menu(types.CreateMenuOptions{
+				Title: "Filter merge files", InitialIndex: int(r.MergeFilter),
+				Prompt: parent("J", r.Merge.Versions[1]) + "\n" + parent("K", r.Merge.Versions[2]), Items: items,
+			})
 		},
 	}
+}
+
+func applyMergeFilter(c *ControllerCommon, f context.MergeFilter) {
+	ctx := c.Contexts().CommitFiles
+	r := ctx.Comparison
+	r.SetMergeFilter(f)
+	RefreshMergeListing(c, r.Merge, ctx.GetSelectedPath())
 }
 
 // RefreshMergeListing keeps the selected path and status filter after a Work save.
@@ -387,12 +421,30 @@ func RefreshMergeListing(c *ControllerCommon, set *mergegit.ReviewSet, path stri
 }
 
 // mergeReviewFiles applies the independent status filter without changing the review set.
-func mergeReviewFiles(set *mergegit.ReviewSet, filter int) []*models.CommitFile {
+func mergeReviewFiles(set *mergegit.ReviewSet, filter context.MergeFilter) []*models.CommitFile {
 	var files []*models.CommitFile
 	for _, e := range set.Files {
-		if filter == 0 || filter == 1 && e.Both || filter == 2 && e.Novel || filter == 3 && e.Since || filter == 4 && e.Remerge {
+		if filter.Matches(e) {
 			files = append(files, &models.CommitFile{Path: e.Path, ChangeStatus: e.Status, MergeReview: true})
 		}
 	}
 	return files
+}
+
+// Keep the current file when possible. Starting on the root or a folder
+// would leave the preview blank after changing the comparison.
+func selectMergeFile(ctx *context.CommitFilesContext, path string, root bool) {
+	if path != "" {
+		if idx, ok := ctx.GetIndexForPath(filetree.InternalTreePathForFilePath(path, root)); ok && idx >= 0 && ctx.Get(idx).File != nil {
+			ctx.SetSelection(idx)
+			return
+		}
+	}
+	for i := range ctx.Len() {
+		if ctx.Get(i).File != nil {
+			ctx.SetSelection(i)
+			return
+		}
+	}
+	ctx.SetSelection(0)
 }

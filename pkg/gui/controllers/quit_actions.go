@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -88,7 +89,11 @@ func (self *QuitActions) Escape() error {
 			return nil
 		}
 	}
-	// Fork: clear the independent glob after any text filter.
+	// Fork: unwind category and glob in reverse order after any text filter.
+	if list, ok := currentContext.(*context.CommitFilesContext); ok && list.ClearCategoryFirst() {
+		applyMergeFilter(self.c, context.MergeAll)
+		return nil
+	}
 	if list, ok := currentContext.(globList); ok && list.Glob() != nil {
 		applyGlob(self.c, list, nil, list.GetSelectedPath())
 		return nil
@@ -142,7 +147,10 @@ func (self *QuitActions) EscapeEnabled() bool {
 			return true
 		}
 	}
-	// Fork: clear the independent glob after any text filter.
+	// Fork: unwind category and glob in reverse order after any text filter.
+	if list, ok := currentContext.(*context.CommitFilesContext); ok && list.ClearCategoryFirst() {
+		return true
+	}
 	if list, ok := currentContext.(globList); ok && list.Glob() != nil {
 		return true
 	}
@@ -189,7 +197,10 @@ func (self *QuitActions) EscapeDescription() string {
 			return self.c.Tr.ExitFilterMode
 		}
 	}
-	// Fork: clear the independent glob after any text filter.
+	// Fork: unwind category and glob in reverse order after any text filter.
+	if list, ok := currentContext.(*context.CommitFilesContext); ok && list.ClearCategoryFirst() {
+		return "Clear merge category"
+	}
 	if list, ok := currentContext.(globList); ok && list.Glob() != nil {
 		return "Clear file glob"
 	}

@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
@@ -22,6 +23,8 @@ type mergePreferences struct {
 }
 
 type mergeWorkspace struct {
+	review      *context.Comparison
+	filter      context.MergeFilter
 	merge, path string
 	mode        types.ScreenMode
 	area        types.ScreenModeArea
@@ -71,16 +74,27 @@ func (m *mergeWorkspace) load() (*mergegit.File, *mergeview.Model, error) {
 	return f, model, err
 }
 
+func (gui *Gui) reviewListing(set *mergegit.ReviewSet) *context.Comparison {
+	if r := gui.State.Contexts.CommitFiles.Comparison; set != nil && r != nil && r.Merge == set {
+		return r
+	}
+	return nil
+}
+
 func (gui *Gui) PreviewMerge(set *mergegit.ReviewSet, path string) {
 	if gui.State.ContextMgr.IsInStack(gui.State.Contexts.MergeWorkspace) {
 		return
 	}
-	if m := gui.merge; m != nil && m.path == path && m.set == set && (m.loading || m.file != nil && !m.file.Work) {
+	var filter context.MergeFilter
+	if r := gui.reviewListing(set); r != nil {
+		filter = r.MergeFilter
+	}
+	if m := gui.merge; m != nil && m.path == path && m.set == set && m.filter == filter && (m.loading || m.file != nil && !m.file.Work) {
 		return
 	}
 	gui.moveMainContextToTop(gui.State.Contexts.MergeWorkspace)
 	gui.setMainPanes(types.MainPaneOnly)
-	m := &mergeWorkspace{set: set, path: path, loading: path != ""}
+	m := &mergeWorkspace{set: set, path: path, loading: path != "", filter: filter}
 	gui.merge = m
 	if path == "" {
 		m.msg = "Select a file"
@@ -160,6 +174,14 @@ func (gui *Gui) startMergeFile(m *mergeWorkspace, f *mergegit.File, model *merge
 		m.readers[i] = filediff.NewTextEditor(filediff.NewBuffer(d[i]), tab)
 	}
 	m.readers[3] = m.session.Editor
+	m.review = gui.reviewListing(m.set)
+	if r := m.review; r != nil {
+		m.filter = r.MergeFilter
+		if r.FilterLayout != 0 {
+			m.layout(r.FilterLayout)
+			model = m.session.Model
+		}
+	}
 	m.setColors(fileHighlightAppearance{lightBackground: gui.terminalHasLightBackground(), trueColor: gui.g.TrueColor()})
 	m.selectRow(0, false)
 	if len(model.Conflicts) > 0 {

@@ -11,21 +11,23 @@ import (
 
 func TestMergeListFilters(t *testing.T) {
 	set := &mergegit.ReviewSet{Files: []mergegit.Entry{
-		{Path: "both", Status: "MM-", Both: true},
-		{Path: "novel", Status: "--M", Novel: true},
+		{Path: "both", Status: "MM-", DiffJ: true, Both: true},
+		{Path: "novel", Status: "--M", DiffJ: true, DiffK: true, Novel: true},
 		{Path: "since", Status: "M--", Since: true},
 		{Path: "remerge", Status: "-M-", Remerge: true},
-		{Path: "several", Status: "MMM", Both: true, Novel: true, Since: true, Remerge: true},
+		{Path: "several", Status: "MMM", DiffK: true, DiffJ: true, Both: true, Novel: true, Since: true, Remerge: true},
 	}}
 	for _, tc := range []struct {
-		filter int
+		filter context.MergeFilter
 		paths  []string
 	}{
 		{0, []string{"both", "novel", "since", "remerge", "several"}},
-		{1, []string{"both", "several"}},
-		{2, []string{"novel", "several"}},
-		{3, []string{"since", "several"}},
-		{4, []string{"remerge", "several"}},
+		{context.MergeVsJ, []string{"both", "novel", "several"}},
+		{context.MergeVsK, []string{"novel", "several"}},
+		{context.MergeBoth, []string{"both", "several"}},
+		{context.MergeNeither, []string{"novel", "several"}},
+		{context.MergeSince, []string{"since", "several"}},
+		{context.MergeRemerge, []string{"remerge", "several"}},
 	} {
 		files := mergeReviewFiles(set, tc.filter)
 		var paths []string
@@ -78,14 +80,24 @@ func TestMergeListFilterMenuDefault(t *testing.T) {
 		return
 	}
 	menu := ui.menus[0]
-	assert.Equal(t, "Current: All", menu.Prompt)
-	if assert.Len(t, menu.Items, 5) {
-		for i, label := range []string{"All", "Both", "Novel", "Since", "Remerge"} {
-			assert.Equal(t, label, menu.Items[i].Label)
-			assert.Equal(t, types.MakeMenuRadioButton(i == 0), menu.Items[i].Widget)
+	assert.Equal(t, 0, menu.InitialIndex)
+	if assert.Len(t, menu.Items, 6) {
+		for i, item := range menu.Items {
+			assert.Equal(t, context.MergeFilter(i).String(), item.LabelColumns[0])
+			assert.Equal(t, types.MakeMenuRadioButton(i == 0), item.Widget)
+			assert.NotNil(t, item.DisabledReason)
 		}
 	}
-	controller.context().Comparison.MergeFilter = 3
+	r := controller.context().Comparison
+	r.Merge.Versions[3].Hash = "Work"
+	r.Merge.Files = []mergegit.Entry{{Path: "file", DiffJ: true, Since: true}}
+	r.SetMergeFilter(context.MergeSince)
 	assert.NoError(t, binding.Handler())
-	assert.Equal(t, "Current: Since", ui.menus[1].Prompt)
+	menu = ui.menus[1]
+	assert.Equal(t, 6, menu.InitialIndex)
+	if assert.Len(t, menu.Items, 7) {
+		assert.Nil(t, menu.Items[1].DisabledReason)
+		assert.NotNil(t, menu.Items[2].DisabledReason)
+		assert.Equal(t, "    1", menu.Items[6].LabelColumns[1])
+	}
 }

@@ -874,6 +874,11 @@ launch, described under "Merge tool" below.
   and `presentation/files.go`, the preview and action gates in
   `controllers/fork_revision_comparison.go`, Enter in `commits_files_controller.go`
   and the `w s` category filter alongside the `w g` glob.
+  Keep category predicates and layout choices in `context/fork_merge_filter.go`.
+  Check the category when reusing a cached preview of the same file.
+  Preserve confirmed glob ordering in `controllers/fork_glob_filter.go`
+  and all three Escape paths in `controllers/quit_actions.go`. Keep parent
+  comparisons in `mergegit.ListFiles` consistent with the file status.
 - `pkg/gui/mergegit` reads stages directly and verifies commit identities
   by blob. Historical review fixes both parents and the base, reads only
   the requested file on direct entry and uses Git's remerge diff for the
@@ -888,7 +893,7 @@ launch, described under "Merge tool" below.
   empty inputs and literal historical markers after changes to the editor.
 - Run the mergegit, mergeview and GUI workspace unit tests. The headless
   cases `ui/fork_default_conflicts`, `ui/fork_short_keys_conflicts`,
-  `ui/fork_default_files_inspect_menu`, `ui/fork_merge_review` and
+  `ui/fork_default_files_inspect_menu`, `ui/fork_merge_review`, `ui/fork_merge_filters` and
   `conflicts/merge_tool_from_conflict_view` exercise the real defaults.
   Recheck conflict stops during cherry-pick and interactive rebase. Check focus explicitly
   because the merge preview remains visible on return to the list.

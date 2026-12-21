@@ -59,6 +59,11 @@ recorded here or in the user guide.
   continuing remain separate from the editor. Preview the selected file in
   pane 0 alongside its list. Opening it in Full keeps that layout and
   selection. Clicking a visible line keeps it under the pointer.
+- **Match the preview to the question.** A merge filter comparing two
+  versions opens that pair. An explicit layout choice persists across files
+  within the category. Clearing the category restores the previous layout.
+  Show counts before applying a category and let Escape undo the most recent
+  category or glob before leaving the file list.
 
 ## Operations act on what was selected
 

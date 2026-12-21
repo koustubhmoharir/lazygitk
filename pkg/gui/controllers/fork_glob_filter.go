@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -32,6 +33,11 @@ func globBinding(c *ControllerCommon, list globList) *types.Binding {
 func applyGlob(c *ControllerCommon, list globList, g *filetree.Glob, path string) {
 	list.SetGlob(g)
 	list.SetTree()
+	if ctx, ok := list.(*context.CommitFilesContext); ok && ctx.Comparison != nil && ctx.Comparison.Merge != nil {
+		selectMergeFile(ctx, path, c.UserConfig().Gui.ShowRootItemInFileTree)
+		c.PostRefreshUpdate(list)
+		return
+	}
 	idx, found := list.GetIndexForPath(filetree.InternalTreePathForFilePath(path, c.UserConfig().Gui.ShowRootItemInFileTree))
 	if path == "" || !found || idx < 0 {
 		idx = 0
@@ -57,8 +63,14 @@ func promptGlob(c *ControllerCommon, list globList) {
 	}
 	c.Prompt(types.PromptOpts{
 		Title: "Filter files by glob", InitialContent: original.String(), AllowEmptyInput: true, PreserveWhitespace: true,
-		Preview:       preview,
-		HandleConfirm: func(string) error { return nil },
+		Preview: preview,
+		HandleConfirm: func(string) error {
+			// Track confirmed changes only. Live preview and Cancel preserve Escape order.
+			if ctx, ok := list.(*context.CommitFilesContext); ok && ctx.Comparison != nil && ctx.Comparison.Merge != nil && original.String() != list.Glob().String() {
+				ctx.Comparison.GlobNewer = list.Glob() != nil
+			}
+			return nil
+		},
 		HandleClose: func() error {
 			applyGlob(c, list, original, path)
 			list.GetView().SetOriginY(origin)

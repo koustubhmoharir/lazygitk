@@ -239,7 +239,9 @@ func (gui *Gui) applyMergeChoice(m *mergeWorkspace, menu, key string) error {
 			delete(m.opt.Proportions, m.opt.Layout)
 		default:
 			l := mergeview.Layout(key[0])
-			if l >= 'A' {
+			if m.review != nil && m.review.MergeFilter != 0 {
+				m.review.RememberLayout(l)
+			} else if l >= 'A' {
 				gui.mergePrefs.layout = l
 			}
 			m.layout(l)
@@ -374,7 +376,11 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 		case m.anchor != m.row:
 			m.anchor = m.row
 		case m.opt.Layout < 'A':
-			m.layout(gui.mergePrefs.layout)
+			layout := gui.mergePrefs.layout
+			if m.review != nil && m.review.FilterMulti != 0 {
+				layout = m.review.FilterMulti
+			}
+			m.layout(layout)
 		case m.session.Buffer.Modified():
 			m.show("leave")
 		default:
