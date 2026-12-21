@@ -1261,6 +1261,16 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 
 ### Repositories
 
+- When you start lazygitk outside a repository and no recent repository
+  can be opened, **No repository open** appears. Press `s n` to browse
+  from the launch directory. Type a path or use Up and Down to select a
+  directory. Tab completes it and Enter opens the working tree. An invalid
+  path stays editable. Escape returns to the empty screen and `q` quits.
+- With the default `notARepository: prompt`, `i` offers to initialize the
+  launch directory and asks for confirmation. If a recent repository is
+  available, the usual startup question still appears. `skip` leaves out
+  initialization. Explicit `create` and `quit` settings still take effect.
+
 - In Status, `s r` lists recent repositories and `s n` opens one by path.
   The `s n` prompt starts at the current
   repository's parent directory, lists matching subdirectories as you type,

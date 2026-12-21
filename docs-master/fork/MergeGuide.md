@@ -198,6 +198,18 @@ Each entry names the upstream file, what the fork changed and what to keep
 when merging. "Replacement" means upstream code was removed or rerouted;
 re-apply it if upstream changes that code.
 
+### Startup outside a repository
+
+- `pkg/app/app.go` routes non-repository startup to `fork_empty_start.go`
+  in place of exiting when no recent repository can open. Keep the explicit
+  startup policies, the shared direnv handling and the clean exit from
+  `Run` when the chooser returns `gocui.ErrQuit`.
+- `pkg/gui/controllers/helpers/fork_empty_start.go` runs before repository
+  views and background tasks exist. It reuses the directory matching and
+  Tab completion in `fork_open_repo_path.go`. Check that cancel and reopen
+  work and that the terminal accepts input after the selected repository
+  starts the normal UI.
+
 ### Configuration
 
 - `pkg/config/user_config.go`: `GetDefaultConfigForPlatform` wraps its literal

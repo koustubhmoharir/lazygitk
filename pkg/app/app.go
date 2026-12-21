@@ -14,13 +14,13 @@ import (
 	"github.com/spf13/afero"
 
 	appTypes "github.com/jesseduffield/lazygit/pkg/app/types"
-	"github.com/jesseduffield/lazygit/pkg/commands/direnv"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/common"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/constants"
 	"github.com/jesseduffield/lazygit/pkg/env"
+	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui"
 	"github.com/jesseduffield/lazygit/pkg/i18n"
 	integrationTypes "github.com/jesseduffield/lazygit/pkg/integration/types"
@@ -44,6 +44,10 @@ func Run(
 	startArgs appTypes.StartArgs,
 ) {
 	app, err := NewApp(config, startArgs.IntegrationTest, common)
+	// Fork: quitting the empty startup screen is a normal exit before Gui.Run.
+	if errors.Is(err, gocui.ErrQuit) {
+		return
+	}
 
 	if err == nil {
 		err = app.Run(startArgs)
@@ -170,18 +174,8 @@ func isDirectoryAGitRepository(dir string) (bool, error) {
 func openRecentRepo(app *App) bool {
 	for _, repoDir := range app.Config.GetAppState().RecentRepos {
 		if isRepo, _ := isDirectoryAGitRepository(repoDir); isRepo {
-			if err := os.Chdir(repoDir); err == nil {
-				// We're still in setup, before the gui exists, so we can't show the approval popup
-				// that DispatchSwitchTo offers for blocked .envrc files; just log and move on.
-				// Also, the logs only go to the debug log, not the Command Log, because that's not
-				// available yet, either.
-				result := direnv.Load(app.OSCommand.Cmd)
-				if result.Message != "" {
-					app.Log.WithField("message", result.Message).Info("direnv")
-				}
-				if result.Err != nil {
-					app.Log.WithError(result.Err).Warn("direnv load failed")
-				}
+			// Fork: skip stale entries and share startup direnv handling with s n.
+			if err := app.openStartupPath(repoDir); err == nil {
 				return true
 			}
 		}
@@ -198,7 +192,7 @@ func (app *App) setupRepo(
 		return false, nil
 	}
 
-	// if we are not in a git repo, we ask if we want to `git init`
+	// Outside a working tree the startup policy determines what to offer.
 	if repoPaths == nil {
 		cwd, err := os.Getwd()
 		if err != nil {
@@ -209,53 +203,8 @@ func (app *App) setupRepo(
 			return false, err
 		}
 
-		var shouldInitRepo bool
-		initialBranchArg := ""
-		switch app.UserConfig().NotARepository {
-		case "prompt":
-			// Offer to initialize a new repository in current directory.
-			fmt.Print(app.Tr.CreateRepo)
-			response, _ := bufio.NewReader(os.Stdin).ReadString('\n')
-			shouldInitRepo = (strings.Trim(response, " \r\n") == "y")
-			if shouldInitRepo {
-				// Ask for the initial branch name
-				fmt.Print(app.Tr.InitialBranch)
-				response, _ := bufio.NewReader(os.Stdin).ReadString('\n')
-				if trimmedResponse := strings.Trim(response, " \r\n"); len(trimmedResponse) > 0 {
-					initialBranchArg += "--initial-branch=" + trimmedResponse
-				}
-			}
-		case "create":
-			shouldInitRepo = true
-		case "skip":
-			shouldInitRepo = false
-		case "quit":
-			fmt.Fprintln(os.Stderr, app.Tr.NotARepository)
-			os.Exit(1)
-		default:
-			fmt.Fprintln(os.Stderr, app.Tr.IncorrectNotARepository)
-			os.Exit(1)
-		}
-
-		if shouldInitRepo {
-			args := []string{"git", "init"}
-			if initialBranchArg != "" {
-				args = append(args, initialBranchArg)
-			}
-			if err := app.OSCommand.Cmd.New(args).Run(); err != nil {
-				return false, err
-			}
-
-			return false, nil
-		}
-
-		// check if we have a recent repo we can open
-		if openRecentRepo(app) {
-			return true, nil
-		}
-
-		fmt.Fprintln(os.Stderr, app.Tr.NoRecentRepositories)
-		os.Exit(1)
+		// Fork: replace the no-recent-repository exit with an empty workspace.
+		return app.startOutsideRepo(cwd)
 	}
 
 	// Run this afterward so that the previous repo creation steps can run without this interfering
