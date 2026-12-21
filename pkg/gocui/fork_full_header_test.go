@@ -20,7 +20,7 @@ func TestFullHeaderDrawsTitleTabsAndContentToEdges(t *testing.T) {
 	}
 	row := func(y int) string {
 		var b strings.Builder
-		for x := 0; x < 80; x++ {
+		for x := range 80 {
 			s, _, _ := Screen.Get(x, y)
 			b.WriteString(s)
 		}
@@ -53,7 +53,7 @@ func TestFullHeaderDiffFilenameAndTabClick(t *testing.T) {
 		}
 	}
 	var row strings.Builder
-	for x := 0; x < 80; x++ {
+	for x := range 80 {
 		s, _, _ := Screen.Get(x, 0)
 		row.WriteString(s)
 	}
