@@ -163,7 +163,13 @@ func (m *Model) fragments(o RenderOptions, r rect, row, width int) []fragment {
 	}
 	var out []fragment
 	if (o.Layout == 'H' || o.Layout == 'V') && (r.p == 1 || r.p == 2) && has && changed {
-		removed := wrap("− "+old.Text, width, o.TabWidth, semantic(o, "inline-removed", "31;9"), "", nil)
+		// The gutter already marks the deletion. Keep an empty deleted
+		// line distinguishable from an alignment gap.
+		text := old.Text
+		if text == "" {
+			text = " "
+		}
+		removed := wrap(text, width, o.TabWidth, semantic(o, "inline-removed", "31;9"), "", nil)
 		for _, part := range removed {
 			for i := range part {
 				part[i].col = -2
@@ -446,9 +452,6 @@ func Render(m *Model, o RenderOptions) Frame {
 	// Join only the edges the horizontal rule touches. In a vertical
 	// layout it ends at the full-height pane on either side of the stack.
 	for _, r := range rects {
-		if r.y == 0 {
-			continue
-		}
 		for _, edge := range rects {
 			x, y := edge.x, r.y
 			if x == 0 || x < r.x || x > r.x+r.w || y < edge.y || y > edge.y+edge.h {
