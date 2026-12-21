@@ -17,6 +17,7 @@ type MenuContext struct {
 	PromptForWidth   func(int) string
 	SideTooltipWidth int
 	Anchor           *types.MenuAnchor
+	ActivateOnClick  bool
 	c                *ContextCommon
 
 	*MenuViewModel

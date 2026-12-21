@@ -323,6 +323,7 @@ func (flow *forkPrefixFlow) show(tree *keymap.CommandTree, bindings []*types.Bin
 	opts := types.CreateMenuOptions{
 		Title: types.CommandPathLabel(path), Items: items, OnCancel: back,
 		BlockUnmatchedKeys: forkPrefixBlockedKeys(),
+		ActivateOnClick:    flow.contextRoot,
 		BeforeAccept: func() bool {
 			if flow.active != frame || !flow.currentMenu() {
 				return false

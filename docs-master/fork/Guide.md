@@ -24,7 +24,8 @@ in the [design principles](Design.md). The generated per-pane reference is
   (Escape) gets none. Menus where typing filters (the `?` palette, the
   repository switcher, file pickers) and prefix menus have no digits.
 - **F10 or right-click** opens a menu of actions for a list item. Choose
-  a top-level key to see its group. Escape returns one level. Right-click
+  a top-level key to see its group. A single click opens a group or runs
+  its command, including in submenus. Escape returns one level. Right-click
   inside a selection keeps it, while clicking another item selects it alone.
   The hints bar prioritizes frequent actions that apply here. For example,
   `v f` browses all files at a commit and `v b` blames a file. The bar

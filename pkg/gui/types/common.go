@@ -223,7 +223,9 @@ const (
 type MenuAnchor struct{ X, Y int }
 
 type CreateMenuOptions struct {
-	Anchor *MenuAnchor
+	// Fork: context menus accept a row on the first click.
+	ActivateOnClick bool
+	Anchor          *MenuAnchor
 	// Fork: pickers can fit their prompt to the actual menu width and show
 	// a diagram beside the selected item using the existing tooltip view.
 	PromptForWidth   func(int) string

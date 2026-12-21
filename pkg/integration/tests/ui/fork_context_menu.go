@@ -35,6 +35,23 @@ var ForkContextMenu = NewIntegrationTest(NewIntegrationTestArgs{
 		files.IsFocused()
 		press("<esc>")
 		commits.IsFocused()
+
+		// A context menu activates both the group and its child on one click.
+		commits.RightClick(4, 0)
+		t.Views().Menu().Title(Equals("Context menu")).Click(1, 1) // Inspect
+		t.Views().Menu().IsFocused().Title(Equals("v"))
+		t.Views().Menu().Click(1, 1) // All files
+		files.IsFocused().Content(Contains("old.txt").Contains("new.txt"))
+		press("<esc>")
+		commits.IsFocused()
+
+		// A keyboard-opened prefix menu retains normal single-click selection.
+		press("v")
+		t.Views().Menu().IsFocused().Title(Equals("v"))
+		t.Views().Menu().Click(1, 1).IsFocused().SelectedLine(Contains("All files"))
+		press("<esc>")
+		commits.IsFocused()
+
 		t.Views().Files().Focus()
 		commits.RightClick(4, 1)
 		t.Views().Menu().IsFocused().Title(Equals("Context menu"))

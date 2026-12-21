@@ -116,6 +116,19 @@ func (self *MenuController) physicalKeyBindings(opts types.KeybindingsOpts) []*t
 	return bindings
 }
 
+// Fork: the list controller has selected the row. Only item context menus
+// accept it immediately, through the same checks as keyboard activation.
+func (self *MenuController) GetOnClick() func(gocui.ViewMouseBindingOpts) error {
+	accept := self.withItemGraceful(self.press)
+	return func(opts gocui.ViewMouseBindingOpts) error {
+		menu := self.context()
+		if !menu.ActivateOnClick || menu.ModelIndexToViewIndex(menu.GetList().GetSelectedLineIdx()) != opts.Y {
+			return nil
+		}
+		return accept()
+	}
+}
+
 func (self *MenuController) GetOnDoubleClick() func() error {
 	return self.withItemGraceful(self.press)
 }

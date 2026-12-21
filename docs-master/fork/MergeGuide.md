@@ -16,6 +16,9 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   It uses the effective command tree and `fork_prefix_menu.go` to preserve
   ownership, disabled reasons and selection. Carry menu anchors through
   `confirmation_helper.go`, `menu_context.go` and `menu_panel.go`.
+  Keep `ActivateOnClick` scoped to the context menu and its submenus.
+  `controllers/menu_controller.go` receives the click after row selection
+  and uses the normal menu acceptance checks. Other menus keep double-click.
   `gocui/tcell_driver.go` must deliver the initial secondary press before
   classifying motion. Keep right-click support in the integration drivers.
 - `sync_controller.go` starts `fork_update.go` with the same source selection
