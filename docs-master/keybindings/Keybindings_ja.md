@@ -9,6 +9,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <alt+up>, <pgup> (fn+up/shift+k) `` | メインウィンドウを上にスクロール |  |
 | `` <alt+down>, <pgdown> (fn+down/shift+j) `` | メインウィンドウを下にスクロール |  |
 | `` t l c `` | コマンドログオプションを表示 | コマンドログのオプションを表示します（例：コマンドログの表示/非表示、コマンドログへのフォーカスなど）。 |
+| `` u `` | Update branch | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` p `` | プッシュ | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` g l `` | プル | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` t d > `` | リネーム検出の類似度しきい値を上げる | Increase the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |

@@ -9,6 +9,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <alt+up>, <pgup> (fn+up/shift+k) `` | Scroll up main window |  |
 | `` <alt+down>, <pgdown> (fn+down/shift+j) `` | Scroll down main window |  |
 | `` t l c `` | View command log options | View options for the command log e.g. show/hide the command log and focus the command log. |
+| `` u `` | Update branch | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` p `` | Push | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` g l `` | Pull | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` t d > `` | Increase rename similarity threshold | Increase the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |

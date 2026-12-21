@@ -1,7 +1,4 @@
-# Current work: command discovery and branch updates
-
-- Add fetch-first u with explicit integration and retain advanced g l.
-- Verify workflows, generated bindings and documentation.
+# Current work: none
 
 ## Open follow-ups
 

@@ -140,3 +140,17 @@ func TestBlockingEvents_MouseClicksDroppedNotBuffered(t *testing.T) {
 	g.EndBlockingEvents()
 	runQueuedWork(t, g)
 }
+
+func TestBlockingEvents_DiscardBufferedInput(t *testing.T) {
+	g := newTestGui(t)
+	keyEvent, fired := setupKeyRecorder(t, g)
+	g.BeginBlockingEvents()
+	assert.NoError(t, g.handleEvent(&keyEvent))
+	g.DiscardBlockedKeys()
+	g.EndBlockingEvents()
+	assert.NoError(t, g.handleEvent(&keyEvent))
+	runQueuedWork(t, g)
+	assert.Empty(t, *fired)
+	assert.NoError(t, g.handleEvent(&keyEvent))
+	assert.Len(t, *fired, 1)
+}

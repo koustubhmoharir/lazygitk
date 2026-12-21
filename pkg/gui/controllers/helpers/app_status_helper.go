@@ -99,7 +99,7 @@ func (self *AppStatusHelper) WithWaitingStatusBlockingInput(opts types.WaitingSt
 		self.modeHelper.SetSuppressWorkingTreeStateMode(true)
 	}
 	self.c.OnWorker(func(task gocui.Task) error {
-		defer self.endBlockingInput(opts.HideWorkingTreeState)
+		defer self.endBlockingInput(opts)
 		return self.WithWaitingStatusImpl(opts.Message, f, task)
 	})
 }
@@ -110,10 +110,13 @@ func (self *AppStatusHelper) WithWaitingStatusBlockingInput(opts types.WaitingSt
 // RefreshFromWorker has already enqueued by the time the operation returns), so
 // the replayed keys act on the refreshed state and any resulting working tree
 // state shows correctly.
-func (self *AppStatusHelper) endBlockingInput(hideWorkingTreeState bool) {
+func (self *AppStatusHelper) endBlockingInput(opts types.WaitingStatusOpts) {
 	self.c.OnUIThread(func() error {
-		if hideWorkingTreeState {
+		if opts.HideWorkingTreeState {
 			self.modeHelper.SetSuppressWorkingTreeStateMode(false)
+		}
+		if opts.DiscardBufferedInput {
+			self.c.GocuiGui().DiscardBlockedKeys()
 		}
 		self.c.GocuiGui().EndBlockingEvents()
 		return nil

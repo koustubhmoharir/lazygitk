@@ -20,6 +20,7 @@ type branchSyncUpdateFlow struct {
 	// currentMode is fixed when the inspected target is routed. In particular,
 	// a later HEAD change must never promote an off-branch flow to current pull.
 	currentMode bool
+	quickUpdate bool
 	collector   *branchSyncUpdateCollector
 	stackChoice func() error
 }
@@ -182,7 +183,7 @@ func (flow *branchSyncUpdateFlow) prepareOffBranchLocalUpdate() error {
 		return err
 	}
 	name, sourceOID, upstreamRef := flow.info.Name, flow.info.OID, flow.options.RemoteRef
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.waitInspect(func(gocui.Task) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
@@ -192,6 +193,17 @@ func (flow *branchSyncUpdateFlow) prepareOffBranchLocalUpdate() error {
 			return nil
 		}
 		if errors.Is(err, git_commands.ErrBranchSyncDiverged) {
+			if flow.quickUpdate {
+				comparison, inspectErr := flow.target.git.Sync.InspectUpstreamFastForward(name)
+				if inspectErr != nil {
+					return inspectErr
+				}
+				if comparison.Info.OID != sourceOID || comparison.Info.UpstreamTrackingRef != upstreamRef {
+					return git_commands.ErrBranchSyncChanged
+				}
+				flow.target.c.OnUIThread(func() error { return flow.quickOffBranchDiverged(name, sourceOID, comparison.UpstreamOID) })
+				return nil
+			}
 			flow.target.c.OnUIThread(func() error { return flow.showDiverged(name) })
 			return nil
 		}
@@ -203,6 +215,9 @@ func (flow *branchSyncUpdateFlow) prepareOffBranchLocalUpdate() error {
 				return err
 			}
 			flow.update = &plan
+			if flow.quickUpdate {
+				return flow.quickReviewOffBranch(plan)
+			}
 			return flow.reviewUpdate()
 		})
 		return nil
@@ -214,7 +229,7 @@ func (flow *branchSyncUpdateFlow) prepareOffBranchFetch() error {
 		return err
 	}
 	name, sourceOID, options := flow.info.Name, flow.info.OID, flow.options
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.waitInspect(func(gocui.Task) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
@@ -231,6 +246,9 @@ func (flow *branchSyncUpdateFlow) prepareOffBranchFetch() error {
 				return err
 			}
 			flow.fetch = &plan
+			if flow.quickUpdate {
+				return flow.executeFetch(plan)
+			}
 			return flow.reviewFetch()
 		})
 		return nil
@@ -269,7 +287,7 @@ func (flow *branchSyncUpdateFlow) executeFetch(plan git_commands.BranchFetchPlan
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}
-	return flow.target.withOperation(types.ItemOperationPulling, flow.target.c.Tr.BranchSyncFetchStatus, func(task gocui.Task) error {
+	return flow.target.withOperationInputGuard(types.ItemOperationPulling, flow.target.c.Tr.BranchSyncFetchStatus, flow.quickUpdate, func(task gocui.Task) error {
 		cmd, err := flow.target.git.Sync.BranchFetchCommand(plan, task)
 		if errors.Is(err, git_commands.ErrBranchSyncChanged) {
 			flow.target.c.OnUIThread(func() error { return flow.reinspect() })
@@ -279,7 +297,7 @@ func (flow *branchSyncUpdateFlow) executeFetch(plan git_commands.BranchFetchPlan
 			return err
 		}
 		if err := cmd.Run(); err != nil {
-			return err
+			return flow.fetchError(err)
 		}
 		update, err := flow.target.git.Sync.PrepareFetchedBranchUpdate(plan)
 		if errors.Is(err, git_commands.ErrBranchSyncChanged) {
@@ -287,6 +305,14 @@ func (flow *branchSyncUpdateFlow) executeFetch(plan git_commands.BranchFetchPlan
 			return nil
 		}
 		if errors.Is(err, git_commands.ErrBranchSyncDiverged) {
+			if flow.quickUpdate {
+				tip, tipErr := flow.target.git.Sync.FetchedBranchTip(plan)
+				if tipErr != nil {
+					return tipErr
+				}
+				flow.target.c.OnUIThread(func() error { return flow.quickOffBranchDiverged(plan.Name(), plan.SourceOID(), tip) })
+				return nil
+			}
 			flow.target.c.OnUIThread(func() error { return flow.showDiverged(plan.Name()) })
 			return nil
 		}
@@ -298,6 +324,9 @@ func (flow *branchSyncUpdateFlow) executeFetch(plan git_commands.BranchFetchPlan
 				return err
 			}
 			flow.update = &update
+			if flow.quickUpdate {
+				return flow.quickReviewOffBranch(update)
+			}
 			return flow.reviewUpdate()
 		})
 		return nil
@@ -351,6 +380,9 @@ func (flow *branchSyncUpdateFlow) applyUpdate(plan git_commands.BranchFastForwar
 }
 
 func (flow *branchSyncUpdateFlow) reinspectOffBranch() error {
+	if flow.quickUpdate {
+		return git_commands.ErrBranchSyncChanged
+	}
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}

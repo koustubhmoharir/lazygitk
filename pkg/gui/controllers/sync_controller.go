@@ -33,6 +33,15 @@ func NewSyncController(
 func (self *SyncController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
 	bindings := []*types.Binding{
 		{
+			// Fork: Update fetches the captured branch before offering integration.
+			CommandID:     "branch.update-current",
+			CommandIDFunc: func() string { return self.branchSyncCommandID("update") },
+			Verb:          "update", Keys: []gocui.Key{gocui.NewKeyRune('u')},
+			Handler:           opts.Guards.NoPopupPanel(self.handleFocusedBranchUpdate),
+			GetDisabledReason: self.getDisabledReasonForBranchSync,
+			Description:       "Update branch", Tooltip: self.c.Tr.BranchSyncCaptureTooltip, OpensMenu: true,
+		},
+		{
 			// Fork: resolve the focused local branch (or an explicitly labeled
 			// current target), replacing upstream's implicit-current push route.
 			// HandlePush remains current-only for callers requesting that workflow.

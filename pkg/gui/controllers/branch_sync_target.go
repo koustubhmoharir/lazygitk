@@ -30,10 +30,14 @@ func (target *branchSyncTarget) checkRepository() error {
 }
 
 func (target *branchSyncTarget) inspect(callback func(git_commands.BranchSyncInfo) error) error {
+	return target.inspectWithInputGuard(false, callback)
+}
+
+func (target *branchSyncTarget) inspectWithInputGuard(block bool, callback func(git_commands.BranchSyncInfo) error) error {
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
-	return target.c.WithWaitingStatus(target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return target.wait(block, target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
 		if err := target.checkRepository(); err != nil {
 			return err
 		}
@@ -63,6 +67,10 @@ func syncOperationItem(git *commands.GitCommand, branchName string) types.HasUrn
 }
 
 func (target *branchSyncTarget) withOperation(operation types.ItemOperation, message string, run func(gocui.Task) error) error {
+	return target.withOperationInputGuard(operation, message, false, run)
+}
+
+func (target *branchSyncTarget) withOperationInputGuard(operation types.ItemOperation, message string, block bool, run func(gocui.Task) error) error {
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
@@ -74,7 +82,7 @@ func (target *branchSyncTarget) withOperation(operation types.ItemOperation, mes
 	// Mark synchronously on the UI thread, before the worker is dispatched.
 	target.c.State().SetItemOperation(item, operation)
 	status := fmt.Sprintf(message, target.source.name)
-	err := target.c.WithWaitingStatus(status, func(task gocui.Task) (err error) {
+	err := target.wait(block, status, func(task gocui.Task) (err error) {
 		defer target.c.State().ClearItemOperation(item)
 		defer func() {
 			if target.c.Git() == target.git && target.c.State().GetRepoGeneration() == target.generation {
@@ -90,4 +98,11 @@ func (target *branchSyncTarget) withOperation(operation types.ItemOperation, mes
 		target.c.State().ClearItemOperation(item)
 	}
 	return err
+}
+
+func (target *branchSyncTarget) wait(block bool, message string, run func(gocui.Task) error) error {
+	if block {
+		return target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: message, DiscardBufferedInput: true}, run)
+	}
+	return target.c.WithWaitingStatus(message, run)
 }

@@ -61,6 +61,7 @@ in the [design principles](Design.md). The generated per-pane reference is
 | F3, Shift+F3 | Next, previous search result |
 | `p` | Push the selected branch; in Commits, the branch whose tip is the selected commit (a menu asks when there are several); otherwise the checked-out branch. Push the selected tag in Tags |
 | `f` | Fetch `origin`, or the only remote; with several remotes and no `origin`, choose one or all from a menu. In Remotes, fetch the selected remote |
+| `u` | Update the branch chosen as for push. Fetch, then choose what to do |
 | `g l` | Advanced pull with target and integration reviews |
 | F5 | Reload all repository state and redraw every pane, drawing the commit graph again; never fetches |
 | `z u`, `z r` | Undo, redo (from the reflog) |
@@ -1172,7 +1173,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   `remote.pushDefault`): that is a triangular setup, where the branch pulls
   from one place and pushes to another, so the push destination should not
   become its upstream.
-- In Commits, with one commit selected, push and pull act on the local branch
+- In Commits, with one commit selected, push, update and pull act on the local branch
   whose tip is that commit, as if it were selected in Branches. When several
   branches point at it, a menu asks which: the checked-out branch is listed
   first when it is one of them, then the Branches pane's order. With no branch
@@ -1191,12 +1192,24 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   and **Fetch all remotes**. In Remotes, `f` fetches the selected remote. The
   palette's **Fetch all remotes** fetches every remote. `git.fetchAll` no
   longer affects `f`.
-- **Fetch refspecs that write local branches.** Before any fetch, the
+- **Fetch refspecs that write local branches.** For the standalone fetch command, the
   remotes' fetch refspecs are checked. A refspec whose destination is under
   `refs/heads/` makes Git move those local branches, even when they are not
   checked out. The confirmation names each remote and refspec, and says that
   Git will move those branches. Fetch is the default; Cancel and Escape fetch
   nothing. Remotes without such a refspec fetch at once.
+- **Update** (`u`) fetches the tracked branch immediately with one remote.
+  With several, the tracking remote is selected in a chooser. Choosing a
+  different remote opens target setup. A local upstream needs no fetch.
+  Without tracking, choose to set it or configure an advanced pull.
+  Update fetches the specific tracking ref and refuses a destination that
+  would write a local branch.
+- After the fetch, compare the two tips. Escape leaves the fetched refs in
+  place and the local branch unchanged. When behind, choose `f` to
+  fast-forward or `m` for merge options. After divergence choose `r` for
+  rebase, `m` for merge or `o` for other methods. If the branch is current or
+  ahead, Update stops there. A branch that is not checked out can only
+  fast-forward here.
 - **Batch fast-forward** (`m f` with several branches selected, or the
   fast-forward command in `?` for one) moves each branch to its upstream as
   fetched, without fetching again and without prompts. Up-to-date branches are
@@ -1297,7 +1310,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 
 | Upstream | lazygitk |
 | --- | --- |
-| `P` push, `p` pull | `p` push, `g l` advanced pull |
+| `P` push, `p` pull | `p` push, `u` update, `g l` advanced pull |
 | `R` refresh, `r` rebase | F5 refresh, `r` rebase |
 | Left/Right or Tab between panes | `h`/`l` or numbers; Tab changes tabs |
 | `n`/`N` search results | F3 / Shift+F3 |

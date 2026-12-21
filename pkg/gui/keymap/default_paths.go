@@ -145,6 +145,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("submodule.create", "n s")
 	add("history-file.checkout", "g v f")
 	add("branch.pull-current branch.pull-selected", "g l")
+	add("branch.update-current branch.update-selected", "u")
 	add("branch.upstream-menu branch.set-upstream-to-selection", "g t")
 	add("commit.rebase-interactive", "g i")
 	add("bisect.options-menu", "g b")

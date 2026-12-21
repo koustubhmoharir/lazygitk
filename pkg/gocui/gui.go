@@ -252,9 +252,10 @@ type Gui struct {
 	// that the replay is queued but hasn't run yet, and input is withheld until
 	// it has. All three fields are only touched on the UI thread. See
 	// BeginBlockingEvents.
-	blockInputCount   int
-	bufferedKeyEvents []GocuiEvent
-	replayPending     bool
+	blockInputCount    int
+	bufferedKeyEvents  []GocuiEvent
+	replayPending      bool
+	discardBlockedKeys bool
 }
 
 type NewGuiOpts struct {
@@ -945,6 +946,10 @@ func (g *Gui) BeginBlockingEvents() {
 	g.blockInputCount++
 }
 
+// DiscardBlockedKeys prevents typeahead during a fetch from deciding how to
+// integrate its result. Include keys withheld until replay actually runs.
+func (g *Gui) DiscardBlockedKeys() { g.discardBlockedKeys = true }
+
 // EndBlockingEvents balances a BeginBlockingEvents call. When the last nested
 // block ends, the keys buffered while blocked are replayed in order through the
 // normal dispatch path, so they act on the now-current context (a key whose
@@ -979,6 +984,10 @@ func (g *Gui) replayBufferedKeys() error {
 
 	buffered := g.bufferedKeyEvents
 	g.bufferedKeyEvents = nil
+	if g.discardBlockedKeys {
+		g.discardBlockedKeys = false
+		return nil
+	}
 	for i := range buffered {
 		if err := g.handleEvent(&buffered[i]); err != nil {
 			return err

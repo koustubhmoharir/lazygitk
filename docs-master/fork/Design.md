@@ -165,7 +165,9 @@ recorded here or in the user guide.
 - **Short keys for frequent or repeated actions.** Actions used often, or
   pressed several times in a row, get single keys; occasional ones get two-
   or three-key paths. Deliberate friction is kept where it prevents surprises:
-  integration after a fetch always requires a separate choice.
+  `u` may fetch, but must wait for a fresh, explicit integration choice.
+  Discard keystrokes buffered while preparing that decision. Keep advanced
+  pull under `g l` and separate fetched-only integration under `m`.
 - **Discovery follows context.** Rank applicable hints by command, with
   built-in inspection ahead of external tools. F10 and right-click show
   the same item actions and prefix groups as keyboard dispatch. Keep the

@@ -52,7 +52,7 @@ func (flow *branchSyncUpdateFlow) prepareCurrentLocalUpdate() error {
 		return err
 	}
 	name, sourceOID, upstreamRef := flow.info.Name, flow.info.OID, flow.options.RemoteRef
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.waitInspect(func(gocui.Task) error {
 		if err := flow.currentModeValid(); err != nil {
 			return err
 		}
@@ -68,6 +68,9 @@ func (flow *branchSyncUpdateFlow) prepareCurrentLocalUpdate() error {
 			if err := flow.currentModeValid(); err != nil {
 				return err
 			}
+			if flow.quickUpdate {
+				return flow.quickChooseIntegration(review, targetOID)
+			}
 			return flow.chooseIntegration(review, targetOID)
 		})
 		return nil
@@ -78,7 +81,7 @@ func (flow *branchSyncUpdateFlow) chooseIntegration(review git_commands.CurrentP
 	if err := flow.currentModeValid(); err != nil {
 		return err
 	}
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.waitInspect(func(gocui.Task) error {
 		defaultPlan, defaultErr := flow.target.git.Sync.PrepareCurrentPullIntegration(review, targetOID, git_commands.PullIntegrationDefault)
 		if errors.Is(defaultErr, git_commands.ErrBranchSyncChanged) {
 			flow.target.c.OnUIThread(func() error { return flow.reinspectCurrent() })
@@ -168,7 +171,7 @@ func (flow *branchSyncUpdateFlow) prepareIntegration(review git_commands.Current
 	if err := flow.currentModeValid(); err != nil {
 		return err
 	}
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.waitInspect(func(gocui.Task) error {
 		plan, err := flow.target.git.Sync.PrepareCurrentPullIntegration(review, targetOID, requested)
 		if err != nil {
 			if errors.Is(err, git_commands.ErrBranchSyncChanged) {
@@ -180,6 +183,9 @@ func (flow *branchSyncUpdateFlow) prepareIntegration(review git_commands.Current
 		flow.target.c.OnUIThread(func() error {
 			if err := flow.currentModeValid(); err != nil {
 				return err
+			}
+			if flow.quickUpdate && requested != git_commands.PullIntegrationDefault && plan.ReplayBaseOID() == plan.TargetOID() {
+				return flow.reviewIgnoredIntegration(plan)
 			}
 			return flow.reviewIntegration(plan)
 		})
@@ -226,7 +232,7 @@ func (flow *branchSyncUpdateFlow) reviewIgnoredIntegration(plan git_commands.Cur
 }
 
 // reviewIgnoredApproval is the Cancel / approve menu for ignored files that Git
-// may overwrite. Pull and `g f` share it: approve receives the plan marked as
+// may overwrite. Pull and batch fast-forward share it: approve receives the plan marked as
 // approved, and cancel (also the menu's Escape) decides what the caller does
 // next. Inspection entries reopen this same menu.
 func (target *branchSyncTarget) reviewIgnoredApproval(plan git_commands.CurrentPullIntegrationPlan, reviewPrompt string, approve func(git_commands.CurrentPullIntegrationPlan) error, cancel func() error) error {
@@ -286,7 +292,7 @@ func (flow *branchSyncUpdateFlow) executeIntegration(plan git_commands.CurrentPu
 
 func (flow *branchSyncUpdateFlow) reprepareAfterChange(plan git_commands.CurrentPullIntegrationPlan) error {
 	review := plan.Review()
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.waitInspect(func(gocui.Task) error {
 		fresh, err := flow.target.git.Sync.PrepareCurrentPullIntegration(review, plan.TargetOID(), plan.RequestedMethod())
 		flow.target.c.OnUIThread(func() error {
 			if errors.Is(err, git_commands.ErrBranchSyncChanged) {
@@ -313,7 +319,7 @@ func (flow *branchSyncUpdateFlow) prepareCurrentFetch() error {
 		return flow.prepareLocalUpdate()
 	}
 	name, sourceOID, options := flow.info.Name, flow.info.OID, flow.options
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(task gocui.Task) error {
+	return flow.waitInspect(func(task gocui.Task) error {
 		if err := flow.currentModeValid(); err != nil {
 			return err
 		}
@@ -336,6 +342,9 @@ func (flow *branchSyncUpdateFlow) prepareCurrentFetch() error {
 		flow.target.c.OnUIThread(func() error {
 			if err := flow.currentModeValid(); err != nil {
 				return err
+			}
+			if flow.quickUpdate {
+				return flow.executeCurrentFetch(review, fetch)
 			}
 			return flow.confirmCurrentFetch(review, fetch)
 		})
@@ -362,7 +371,7 @@ func (flow *branchSyncUpdateFlow) executeCurrentFetch(review git_commands.Curren
 	if err := flow.currentModeValid(); err != nil {
 		return err
 	}
-	return flow.target.withOperation(types.ItemOperationPulling, flow.target.c.Tr.BranchSyncFetchStatus, func(task gocui.Task) error {
+	return flow.target.withOperationInputGuard(types.ItemOperationPulling, flow.target.c.Tr.BranchSyncFetchStatus, flow.quickUpdate, func(task gocui.Task) error {
 		cmd, err := flow.target.git.Sync.BranchFetchCommand(plan, task)
 		if err != nil {
 			if errors.Is(err, git_commands.ErrBranchSyncChanged) {
@@ -372,7 +381,7 @@ func (flow *branchSyncUpdateFlow) executeCurrentFetch(review git_commands.Curren
 			return err
 		}
 		if err := cmd.Run(); err != nil {
-			return err
+			return flow.fetchError(err)
 		}
 		tip, err := flow.target.git.Sync.FetchedBranchTip(plan)
 		if err != nil {
@@ -386,6 +395,9 @@ func (flow *branchSyncUpdateFlow) executeCurrentFetch(review git_commands.Curren
 			if err := flow.currentModeValid(); err != nil {
 				return err
 			}
+			if flow.quickUpdate {
+				return flow.quickChooseIntegration(review, tip)
+			}
 			return flow.chooseIntegration(review, tip)
 		})
 		return nil
@@ -393,6 +405,9 @@ func (flow *branchSyncUpdateFlow) executeCurrentFetch(review git_commands.Curren
 }
 
 func (flow *branchSyncUpdateFlow) reinspectCurrent() error {
+	if flow.quickUpdate {
+		return git_commands.ErrBranchSyncChanged
+	}
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}

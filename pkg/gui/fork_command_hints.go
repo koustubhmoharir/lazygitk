@@ -35,6 +35,8 @@ var itemHints = map[string]struct {
 	"branch.rebase-current-onto-selected":        {9, "Rebase"},
 	"branch.rebase-current-onto-selected-commit": {9, "Rebase"},
 	"branch.merge-selected-into-current":         {10, "Merge"},
+	"branch.update-current":                      {11, "Update current"},
+	"branch.update-selected":                     {11, "Update"},
 	"app.context-menu":                           {12, "Actions"},
 	"history-file.checkout":                      {40, ""},
 }

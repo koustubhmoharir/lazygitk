@@ -9,6 +9,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <alt+up>, <pgup> (fn+up/shift+k) `` | 向上捲動主面板 |  |
 | `` <alt+down>, <pgdown> (fn+down/shift+j) `` | 向下捲動主面板 |  |
 | `` t l c `` | 開啟命令記錄選單 | 檢視命令日誌的選項，例如顯示/隱藏命令日誌以及聚焦命令日誌。 |
+| `` u `` | Update branch | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` p `` | 推送 | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` g l `` | 拉取 | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` t d > `` | 提高重新命名相似度閾值 | 提高將刪除和新增對視為重新命名所需的相似度閾值。<br><br>預設值可在設定檔中透過鍵 'git.renameSimilarityThreshold' 更改。 |

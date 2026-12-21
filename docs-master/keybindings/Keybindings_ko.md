@@ -9,6 +9,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <alt+up>, <pgup> (fn+up/shift+k) `` | 메인 패널을 위로 스크롤 |  |
 | `` <alt+down>, <pgdown> (fn+down/shift+j) `` | 메인 패널을 아래로로 스크롤 |  |
 | `` t l c `` | 명령어 로그 메뉴 열기 | View options for the command log e.g. show/hide the command log and focus the command log. |
+| `` u `` | Update branch | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` p `` | 푸시 | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` g l `` | 업데이트 | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
 | `` t d > `` | Increase rename similarity threshold | Increase the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |

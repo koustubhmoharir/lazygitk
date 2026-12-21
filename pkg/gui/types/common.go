@@ -195,6 +195,10 @@ type IPopupHandler interface {
 }
 
 type WaitingStatusOpts struct {
+	// DiscardBufferedInput prevents keys pressed during an operation from
+	// accepting decisions whose options depend on the result.
+	DiscardBufferedInput bool
+
 	// The message shown alongside the spinner while the operation runs.
 	Message string
 

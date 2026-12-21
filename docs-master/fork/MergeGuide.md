@@ -18,7 +18,12 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   `confirmation_helper.go`, `menu_context.go` and `menu_panel.go`.
   `gocui/tcell_driver.go` must deliver the initial secondary press before
   classifying motion. Keep right-click support in the integration drivers.
-  Run `ui/fork_context_menu` to verify selection and command routing.
+- `sync_controller.go` starts `fork_update.go` with the same source selection
+  as pull. Preserve the separate quick and advanced paths in the branch
+  sync flows, captured tips, risk reviews and stale-target checks.
+  `app_status_helper.go` opts into discarding buffered keys in `gocui/gui.go`
+  for Update decisions. Other blocking actions still replay input.
+  Run `ui/fork_context_menu` and the `ui/fork_update` scenarios.
 
 ## Integrating fetched branches
 
