@@ -12,7 +12,11 @@ import (
 )
 
 type MenuContext struct {
-	c *ContextCommon
+	// Fork: pickers can fit their prompt to the actual menu width and show
+	// a diagram beside the selected item using the existing tooltip view.
+	PromptForWidth   func(int) string
+	SideTooltipWidth int
+	c                *ContextCommon
 
 	*MenuViewModel
 	*ListContextTrait

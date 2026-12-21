@@ -848,7 +848,7 @@ launch, described under "Merge tool" below.
   restore the product defaults. Keep non-textual resolution dialogs intact.
 - `controllers/fork_review_merge.go` supplies the workspace entry and
   two-parent checks. `basic_commits_controller.go`, `commits_files_controller.go`,
-  `fork_commit_multi_select.go` and `keymap/default_paths.go` add `d b`
+  `fork_commit_multi_select.go` and `keymap/default_paths.go` add `d m`
   beside the existing comparisons. Recheck selection guards in all commit lists.
 - Keep `forkMerge` in `pkg/config/user_config_validation.go` in the same
   position as in the main context list.
@@ -863,6 +863,10 @@ launch, described under "Merge tool" below.
   in `keybindings.go`, paste routing in `fork_diff_editor.go`, hints in
   `options_map.go` and early ReviewKey dispatch in gocui. Apply InitialIndex
   from `types/common.go` inside `menu_panel.go` when the menu opens.
+  Keep `PromptForWidth` and `SideTooltipWidth` in sync with `context/menu_context.go`.
+  In `helpers/confirmation_helper.go` refit the Final prompt on resize and
+  place the tooltip beside the layout list for `fork_merge_diagram.go`.
+  Other menus keep their tooltip below the list.
 - Historical merge listings reuse Commit files. Keep the comparison state
   in `context/fork_revision_comparison.go`, the patch exclusion in
   `context/commit_files_context.go`, and the refresh guard in

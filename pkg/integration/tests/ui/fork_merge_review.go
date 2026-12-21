@@ -18,7 +18,7 @@ var ForkMergeReview = NewIntegrationTest(NewIntegrationTestArgs{
 			}
 		}
 		commits := t.Views().Commits().Focus()
-		press("d", "b")
+		press("d", "m")
 		t.ExpectPopup().Menu().Title(Equals("Choose Final"))
 		press("m")
 		t.Views().CommitFiles().IsFocused().SelectedLine(Contains("file"))
@@ -33,6 +33,9 @@ var ForkMergeReview = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectScreenMode(types.SCREEN_FULL, types.SCREEN_AREA_MAIN)
 		press("\\")
 		t.Views().Menu().SelectedLine(Contains("J K / F"))
+		t.Views().Tooltip().IsVisible().Content(Contains("├─────┴─────┤"))
+		press("<up>")
+		t.Views().Tooltip().Content(Contains("├─────┬─────┤"))
 		press("<esc>")
 		press("<enter>")
 		t.Views().Options().Content(Contains("only Work is editable"))
@@ -51,7 +54,7 @@ var ForkMergeReview = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Filter merge files")).Cancel()
 		press("<esc>")
 		commits.IsFocused()
-		press("d", "b", "w", "<enter>")
+		press("d", "m", "w", "<enter>")
 		view.IsVisible().Content(Contains("Final Work"))
 		press("<enter>", "T", "<esc>", "<esc>")
 		t.ExpectPopup().Menu().Title(Equals("Unsaved edits")).Cancel()

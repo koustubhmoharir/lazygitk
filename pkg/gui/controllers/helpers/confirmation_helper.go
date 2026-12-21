@@ -3,6 +3,7 @@ package helpers
 import (
 	goContext "context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
@@ -390,14 +391,24 @@ func (self *ConfirmationHelper) resizeMenu(parentPopupContext types.Context) {
 	itemCount := menuContext.UnfilteredLen()
 	offset := 3
 	panelWidth := self.getPopupPanelWidth(menuMaxWidth)
-	contentWidth := panelWidth - 2 // minus 2 for the frame
+	// Fork: reserve the preview column even on items without a diagram,
+	// so moving through the picker never shifts the list.
+	side := menuContext.SideTooltipWidth
+	if panelWidth-side < 36 {
+		side = 0
+	}
+	if side > 0 {
+		offset = 0
+	}
+	contentWidth := panelWidth - side - 2 // minus 2 for the frame
 	promptLinesCount := self.layoutMenuPrompt(contentWidth)
 	// The row is reserved for the whole time the menu is open, even though it only
 	// becomes visible once the user starts typing, so that revealing it doesn't
 	// move the menu.
 	filterRowHeight := lo.Ternary(menuContext.FilterAsYouType(), menuFilterRowHeight, 0)
 	x0, y0, x1, y1 := self.getPopupPanelDimensionsForContentHeight(
-		contentWidth, itemCount+offset+promptLinesCount+filterRowHeight, parentPopupContext)
+		contentWidth+side, itemCount+offset+promptLinesCount+filterRowHeight, parentPopupContext)
+	x1 -= side
 	menuBottom := y1 - offset - filterRowHeight
 	_, _ = self.c.GocuiGui().SetView(self.c.Views().Menu.Name(), x0, y0, x1, menuBottom, 0)
 
@@ -423,6 +434,17 @@ func (self *ConfirmationHelper) resizeMenu(parentPopupContext types.Context) {
 	if selectedItem != nil {
 		tooltip = self.TooltipForMenuItem(selectedItem)
 	}
+	if menuContext.SideTooltipWidth > 0 {
+		// In narrow terminals keep the layout descriptions and hide the diagram.
+		v := self.c.Views().Tooltip
+		v.Visible = side > 0 && tooltip != ""
+		if v.Visible {
+			_, _ = self.c.GocuiGui().SetView(v.Name(), x1+1, y0, x1+side, menuBottom, 0)
+			padding := strings.Repeat("\n", max(0, (v.InnerHeight()-strings.Count(tooltip, "\n")-1)/2))
+			v.SetContent(padding + "  " + strings.ReplaceAll(tooltip, "\n", "\n  "))
+		}
+		return
+	}
 	tooltipHeight := getMessageHeight(true, false, tooltip, contentWidth, self.c.Views().Menu.TabWidth) + 2 // plus 2 for the frame
 	_, _ = self.c.GocuiGui().SetView(self.c.Views().Tooltip.Name(), x0, tooltipTop, x1, tooltipTop+tooltipHeight-1, 0)
 }
@@ -433,12 +455,15 @@ func (self *ConfirmationHelper) layoutMenuPrompt(contentWidth int) int {
 	oldPromptLines := self.c.Contexts().Menu.GetPromptLines()
 	var promptLines []string
 	prompt := self.c.Contexts().Menu.GetPrompt()
+	if fit := self.c.Contexts().Menu.PromptForWidth; fit != nil {
+		prompt = theme.ResolvePromptMarks(fit(contentWidth))
+	}
 	if len(prompt) > 0 {
 		promptLines, _, _ = utils.WrapViewLinesToWidth(true, false, prompt, contentWidth, self.c.Views().Menu.TabWidth)
 		promptLines = append(promptLines, "")
 	}
 	self.c.Contexts().Menu.SetPromptLines(promptLines)
-	if len(oldPromptLines) != len(promptLines) {
+	if len(oldPromptLines) != len(promptLines) || self.c.Contexts().Menu.PromptForWidth != nil && !slices.Equal(oldPromptLines, promptLines) {
 		// The number of lines in the prompt has changed; this happens either
 		// because we're now showing a menu that has a prompt, and the previous
 		// menu didn't (or vice versa), or because the user is resizing the

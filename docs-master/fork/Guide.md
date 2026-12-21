@@ -358,6 +358,8 @@ setting still applies if explicitly enabled.
 
 The preview starts with J and K above Final (`H`). Maximizing keeps the
 layout. Press `\` for the picker, which opens on the current layout.
+Move with the arrows to preview each arrangement in a diagram beside the
+list. Narrow terminals keep the text descriptions and hide the diagram.
 The picker and take menu distinguish the uppercase choices shown here.
 Your last multi-pane choice carries over to the next file.
 
@@ -390,8 +392,9 @@ visible versions.
 
 #### Reviewing a merge
 
-Press `d b` on a two-parent merge in Commits, or on one of its files in
-Commit files. Review the hashes, branch names and subjects before choosing
+Press `d m` on a two-parent merge in Commits, or on one of its files in
+Commit files. The picker shows each hash, branch and subject on one line,
+shortening long subjects with an ellipsis. Choose
 `m` for the recorded result, `c` for another commit hash or `w` for Work.
 J and K are the first and second parents. Historical review requires a
 single merge base. It treats marker-looking text literally.
@@ -435,7 +438,7 @@ for live conflicts. Its keys are listed below.
 | --- | --- |
 | Enter, `v d` | Show the files the commit changed |
 | `v f` | Show all files at the commit |
-| `d b` | [Review a two-parent merge](#reviewing-a-merge) |
+| `d m` | [Review a two-parent merge](#reviewing-a-merge) |
 | `d w`, `d p`, `d c` | Built-in comparison with the working tree, the previous commit, or a pasted commit hash |
 | `s c` | Check out the commit on a branch: a name prompt that lists the branches already at the commit first; a new name is created there, and a name that points elsewhere is moved here after a warning |
 | `s d` | Check out the commit as a detached HEAD |
@@ -478,7 +481,7 @@ Commits only:
 | --- | --- |
 | Enter | Show the file's diff |
 | Space | Toggle the file in the custom patch (as `g h t`) |
-| `d b` | [Review this file in a merge](#reviewing-a-merge) |
+| `d m` | [Review this file in a merge](#reviewing-a-merge) |
 | `d w`, `d p`, `d c` | Built-in comparison with the working file, the previous commit, or a pasted commit hash |
 | `t d f` | Difftool against any working file you choose |
 | `w g` | Include or exclude files by glob, including in comparison lists |

@@ -1,4 +1,7 @@
-# Current work: none
+# Current work: merge review navigation
+
+- Count and explain filters, unwind filters in reverse order, choose matching layouts and retain manual overrides across files.
+- Check the SheetKraft example, native menus and keyboard workflows.
 
 ## Open follow-ups
 

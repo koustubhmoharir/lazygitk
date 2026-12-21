@@ -107,7 +107,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d e w `` | Diff with working tree (external) |  |
 | `` d e p `` | Diff with previous commit (external) |  |
 | `` d e c `` | Diff with commit… (external) |  |
-| `` d b `` | Review a two-parent merge |  |
+| `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -173,7 +173,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d e w `` | Diff with working tree (external) |  |
 | `` d e p `` | Diff with previous commit (external) |  |
 | `` d e c `` | Diff with commit… (external) |  |
-| `` d b `` | Review a two-parent merge |  |
+| `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -233,7 +233,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d e w `` | Diff with working tree (external) |  |
 | `` d e p `` | Diff with previous commit (external) |  |
 | `` d e c `` | Diff with commit… (external) |  |
-| `` d b `` | Review a two-parent merge |  |
+| `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -278,7 +278,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d e w `` | Diff with working tree (external) |  |
 | `` d e p `` | Diff with previous commit (external) |  |
 | `` d e c `` | Diff with commit… (external) |  |
-| `` d b `` | Review a two-parent merge |  |
+| `` d m `` | Review a two-parent merge |  |
 | `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` o `` | 打开文件 | 使用默认程序打开该文件 |

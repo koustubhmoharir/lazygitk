@@ -8,6 +8,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
+	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 func mergeTrial(t *testing.T) *Gui {
@@ -126,5 +128,23 @@ func TestMergeUsesDiffPaletteAndKeepsBlankEOFEditable(t *testing.T) {
 	m.drawFile(100, 22)
 	if !m.frame.HasCursor {
 		t.Fatal("missing editable EOF cursor")
+	}
+}
+
+func TestMergeFinalPromptFitsSubject(t *testing.T) {
+	m := &mergeWorkspace{set: &mergegit.ReviewSet{}}
+	for i := range m.set.Versions {
+		m.set.Versions[i] = mergegit.Version{Hash: "123456789", Branch: "topic", Details: "hash\n" + strings.Repeat("界", 60) + "\nAuthor"}
+	}
+	for _, width := range []int{32, 64, 88} {
+		lines := strings.Split(promptmark.Strip(m.finalPrompt(width)), "\n")
+		if len(lines) != 4 {
+			t.Fatal(lines)
+		}
+		for _, line := range lines {
+			if utils.StringWidth(line) > width || !strings.HasSuffix(line, "…") || !strings.Contains(line, "12345678 topic") {
+				t.Fatalf("width %d: %q", width, line)
+			}
+		}
 	}
 }

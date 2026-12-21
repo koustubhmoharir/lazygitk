@@ -216,6 +216,10 @@ const (
 )
 
 type CreateMenuOptions struct {
+	// Fork: pickers can fit their prompt to the actual menu width and show
+	// a diagram beside the selected item using the existing tooltip view.
+	PromptForWidth   func(int) string
+	SideTooltipWidth int
 	// Fork: open a picker on its current value.
 	InitialIndex int
 	Title        string

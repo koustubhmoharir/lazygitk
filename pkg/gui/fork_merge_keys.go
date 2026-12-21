@@ -11,6 +11,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
@@ -57,6 +58,22 @@ func (m *mergeWorkspace) choices(menu string) []string {
 	return nil
 }
 
+func (m *mergeWorkspace) finalPrompt(width int) string {
+	var lines []string
+	for i, v := range m.set.Versions {
+		role := []string{"Base  ", "J     ", "K     ", "Merge "}[i]
+		identity := utils.TruncateWithEllipsis(mergeSafe(mergeVersion(v)), max(0, width-len(role)))
+		row := promptmark.Label(role) + promptmark.Hash(identity)
+		_, rest, _ := strings.Cut(v.Details, "\n")
+		subject, _, _ := strings.Cut(rest, "\n")
+		if available := width - len(role) - utils.StringWidth(identity) - 2; available > 0 && subject != "" {
+			row += "  " + utils.TruncateWithEllipsis(mergeSafe(subject), available)
+		}
+		lines = append(lines, row)
+	}
+	return strings.Join(lines, "\n")
+}
+
 func (gui *Gui) openMergeMenu(m *mergeWorkspace, menu string) error {
 	var lines []string
 	title := "Merge tool"
@@ -64,14 +81,6 @@ func (gui *Gui) openMergeMenu(m *mergeWorkspace, menu string) error {
 	switch menu {
 	case "final":
 		title = "Choose Final"
-		for i, v := range m.set.Versions {
-			parts := strings.Split(v.Details, "\n")
-			subject := ""
-			if len(parts) > 1 {
-				subject = parts[1]
-			}
-			lines = append(lines, promptmark.Label([]string{"Base  ", "J     ", "K     ", "Merge "}[i])+promptmark.Hash(mergeSafe(mergeVersion(v)))+"  "+mergeSafe(subject))
-		}
 	case "details":
 		v := m.file.Versions[m.opt.Focus]
 		if m.opt.Layout == '7' && m.opt.Focus == 0 {
@@ -113,12 +122,23 @@ func (gui *Gui) openMergeMenu(m *mergeWorkspace, menu string) error {
 	}
 	opts := types.CreateMenuOptions{Title: title, Prompt: strings.Join(lines, "\n"), HideCancel: menu == "leave"}
 
+	if menu == "final" {
+		opts.PromptForWidth = m.finalPrompt
+	}
+	if menu == "layout" {
+		opts.SideTooltipWidth = 19
+	}
 	for i, choice := range m.choices(menu) {
 		key := choice[:1]
 		if selected == key {
 			opts.InitialIndex = i
 		}
+		var diagram string
+		if menu == "layout" {
+			diagram = mergeLayoutDiagram(mergeview.Layout(key[0]))
+		}
 		opts.Items = append(opts.Items, &types.MenuItem{
+			Tooltip: diagram,
 			Label:   strings.TrimSpace(choice[1:]),
 			Keys:    []gocui.Key{gocui.NewKeyRune(rune(key[0]))},
 			OnPress: func() error { return gui.applyMergeChoice(m, menu, key) },
