@@ -35,7 +35,7 @@ func forkContextTree(tree *keymap.CommandTree) *keymap.CommandTree {
 
 func forkContextCommand(b *types.Binding) bool {
 	id := b.GetCommandID()
-	if id == "" || id == "app.context-menu" {
+	if id == "" || id == "app.context-menu" || id == "commit.cancel-drag" {
 		return false
 	}
 	if strings.HasPrefix(id, "navigation.") {
@@ -145,6 +145,11 @@ func (gui *Gui) forkMenuAt(list types.IListContext, anchor *types.MenuAnchor) er
 	// A right-click may have just switched views, before the next keybinding reset.
 	bindings, _ := gui.GetInitialKeybindingsWithCustomCommands()
 	tree := forkContextTree(keymap.BuildCommandTree(bindings, list.GetViewName()))
+	// Menu Escape stays reserved for closing the popup. Expose the source
+	// pane's Escape separately, with its current description and no shortcut.
+	if back := gui.contextEscape(list, bindings); back != nil {
+		tree.Children = append(tree.Children, keymap.CommandEdge{Key: gocui.NewKeyName(gocui.KeyEsc), Tree: &keymap.CommandTree{Bindings: []*types.Binding{back}}})
+	}
 	if len(tree.Children) == 0 {
 		return nil
 	}
@@ -153,6 +158,9 @@ func (gui *Gui) forkMenuAt(list types.IListContext, anchor *types.MenuAnchor) er
 		rank := func(k gocui.Key) int {
 			if k == enterKey() {
 				return -1
+			}
+			if k.KeyName() == gocui.KeyEsc {
+				return 0
 			}
 			if i := strings.Index("vdsncmrupfyzgwte", config.LabelForKey(k)); i >= 0 {
 				return i
@@ -172,4 +180,50 @@ func (gui *Gui) forkMenuAt(list types.IListContext, anchor *types.MenuAnchor) er
 	gui.invalidateForkPrefix()
 	gui.forkPrefix = flow
 	return flow.show(freezeForkCommandTree(tree), nil, nil, nil)
+}
+
+// Dismiss the whole prefix chain, bypassing the submenu's one-level Back.
+// Popping restores the origin and invalidates the active acceptance token.
+func (gui *Gui) dismissOutsideContextMenu(x, y int) bool {
+	if gui.State == nil || gui.State.ContextMgr.Current() != gui.State.Contexts.Menu || !gui.State.Contexts.Menu.ActivateOnClick {
+		return false
+	}
+	left, top, right, bottom := gui.Views.Menu.Dimensions()
+	if x >= left && x <= right && y >= top && y <= bottom {
+		return false
+	}
+	gui.State.ContextMgr.Pop()
+	return true
+}
+
+func (gui *Gui) contextEscape(list types.IListContext, bindings []*types.Binding) *types.Binding {
+	for _, b := range bindings {
+		if b.CommandID != "app.cancel" {
+			continue
+		}
+		describe := func() string {
+			if list.GetView().IsSearching() {
+				return "Exit search"
+			}
+			if b.IsDisabled() {
+				return ""
+			}
+			return b.GetDescription()
+		}
+		label := describe()
+		if label == "" {
+			return nil
+		}
+		return &types.Binding{
+			CommandID: "menu.source-escape", Verb: "back", Description: label,
+			Handler: func() error {
+				// Do not run a different action (possibly Quit) if state changed.
+				if describe() != label {
+					return nil
+				}
+				return gui.g.DispatchEscape()
+			},
+		}
+	}
+	return nil
 }

@@ -21,6 +21,12 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   and uses the normal menu acceptance checks. Other menus keep double-click.
   `gocui/tcell_driver.go` must deliver the initial secondary press before
   classifying motion. Keep right-click support in the integration drivers.
+  In `gui.go`, install the outside-press handler before hit testing in
+  `gocui/gui.go` so it consumes the entire gesture, including over links.
+  Reset click history in `menu_panel.go` as each new menu reuses the view.
+  Keep Escape reserved in the menu. The separate pane action uses
+  `app.cancel` for its label and dispatches Escape after restoring focus,
+  so search, selections and filters retain their normal precedence.
 - `sync_controller.go` starts `fork_update.go` with the same source selection
   as pull. Preserve the separate quick and advanced paths in the branch
   sync flows, captured tips, risk reviews and stale-target checks.

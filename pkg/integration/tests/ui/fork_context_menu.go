@@ -33,8 +33,19 @@ var ForkContextMenu = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Title(Equals("e"))
 		press("<esc>", "<esc>")
 		files.IsFocused()
-		press("<esc>")
+		press("<f10>")
+		t.Views().Menu().NavigateToLine(Contains("Exit subview")).PressEnter()
 		commits.IsFocused()
+
+		// Dismissing either level with an outside click keeps the origin active.
+		commits.NavigateToLine(Contains("second"))
+		press("<f10>")
+		t.Views().Main().Click(85, 1)
+		commits.IsFocused().SelectedLine(Contains("second"))
+		press("<f10>", "v")
+		t.Views().Menu().Title(Equals("v"))
+		t.Views().Main().Click(85, 1)
+		commits.IsFocused().SelectedLine(Contains("second"))
 
 		// A context menu activates both the group and its child on one click.
 		commits.RightClick(4, 0)
@@ -65,5 +76,11 @@ var ForkContextMenu = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().IsFocused()
 		press("<esc>")
 		commits.ExplicitSelection().SelectedLine(Contains("second"))
+		commits.NavigateToLine(Contains("first")).Press(config.Keybinding{"<space>"})
+		commits.NavigateToLine(Contains("second")).Press(config.Keybinding{"<space>"})
+		commits.ExplicitSelection(Contains("second"), Contains("first"))
+		press("<f10>")
+		t.Views().Menu().NavigateToLine(Contains("Clear selection")).PressEnter()
+		commits.IsFocused().ExplicitSelection()
 	},
 })

@@ -214,3 +214,32 @@ func TestCancelMouseCaptureSuppressesRemainingGesture(t *testing.T) {
 
 	assert.Equal(t, "right", receivedBy)
 }
+
+func TestOutsidePressConsumesGestureBeforePopupAwareBindings(t *testing.T) {
+	g := newTestGui(t)
+	_, _ = g.SetView("behind", 0, 0, 20, 10, 0)
+	var received []KeyName
+	for _, key := range []KeyName{MouseLeft, MouseRelease, MouseWheelDown} {
+		g.SetViewClickBinding(&ViewMouseBinding{
+			ViewName: "behind", Key: key, HandleWhenPopupPanelFocused: true,
+			Handler: func(opts ViewMouseBindingOpts) error { received = append(received, opts.Key); return nil },
+		})
+	}
+	presses := 0
+	g.ConsumeMousePress = func(x, y int) bool {
+		presses++
+		return presses == 1
+	}
+	send := func(key Key) {
+		assert.NoError(t, g.onKey(&GocuiEvent{Type: eventMouse, MouseX: 4, MouseY: 2, Key: key}))
+	}
+	send(NewKeyName(MouseWheelDown))
+	send(NewKeyName(MouseLeft))
+	send(NewKey(MouseLeft, "", ModMotion))
+	send(NewKeyName(MouseRelease))
+	assert.Equal(t, 1, presses)
+	assert.Equal(t, []KeyName{MouseWheelDown}, received)
+	send(NewKeyName(MouseLeft))
+	send(NewKeyName(MouseRelease))
+	assert.Equal(t, []KeyName{MouseWheelDown, MouseLeft, MouseRelease}, received)
+}

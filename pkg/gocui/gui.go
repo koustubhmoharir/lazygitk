@@ -213,6 +213,10 @@ type Gui struct {
 
 	ShouldHandleMouseEvent func(view *View, key KeyName) bool
 
+	// Fork: allow a modal to consume an outside press before hit testing,
+	// including clicks on gaps, hyperlinks and popup-aware bindings.
+	ConsumeMousePress func(x, y int) bool
+
 	screen         tcell.Screen
 	suspendedMutex sync.Mutex
 	suspended      bool
@@ -1816,6 +1820,12 @@ func (g *Gui) onKey(ev *GocuiEvent) error {
 			}
 			return nil
 		}
+		button := ev.Key.KeyName()
+		press := (button == MouseLeft || button == MouseMiddle || button == MouseRight) && ev.Key.Mod()&ModMotion == 0
+		if press && g.mouseCapture == nil && g.ConsumeMousePress != nil && g.ConsumeMousePress(mx, my) {
+			g.CancelMouseCapture()
+			return nil
+		}
 		// While the mouse is captured, all mouse events go to the view that
 		// was under the pointer when the button was pressed, even if the
 		// pointer has since left it; this is what lets drag gestures keep
@@ -1975,6 +1985,9 @@ func (g *Gui) onKey(ev *GocuiEvent) error {
 	return nil
 }
 
+// ResetClickHistory starts a new sequence when a reused view changes identity.
+func (g *Gui) ResetClickHistory() { g.lastClick = nil }
+
 // isDoubleClick reports whether this click follows one just like it, closely
 // enough in time to count as a double click. It goes by when the clicks were
 // read. The second click may wait in the event queue while the first one is
@@ -2068,6 +2081,12 @@ func IsMouseScrollKey(keyName KeyName) bool {
 	default:
 		return false
 	}
+}
+
+// DispatchEscape runs Escape synchronously after a context menu has restored
+// its source view. This preserves search and view-specific key precedence.
+func (g *Gui) DispatchEscape() error {
+	return g.execKeybindings(g.currentView, &GocuiEvent{Type: eventKey, Key: NewKeyName(KeyEsc)})
 }
 
 // execKeybindings executes the keybinding handlers that match the passed view

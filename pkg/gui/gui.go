@@ -1069,6 +1069,8 @@ func (gui *Gui) Run(startArgs appTypes.StartArgs) error {
 		return nil
 	})
 
+	// Fork: an outside press dismisses an item menu before any underlying action.
+	gui.g.ConsumeMousePress = gui.dismissOutsideContextMenu
 	gui.g.ShouldHandleMouseEvent = func(view *gocui.View, key gocui.KeyName) bool {
 		// Fork: a side-pane click must pass the same save guard as Escape.
 		if !gui.allowMergeMouse(view, key) {

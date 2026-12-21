@@ -15,6 +15,9 @@ func (gui *Gui) createMenu(opts types.CreateMenuOptions) error {
 	// Fork: replace any outstanding prefix token when a menu is replaced.
 	// The new captured flow arms its token only after this menu is installed.
 	gui.invalidateForkPrefix()
+	// Fork: a click in a previous menu must not count toward a double-click
+	// on the same row of this one, even though both share a view.
+	gui.g.ResetClickHistory()
 	if !opts.HideCancel {
 		// this is mutative but I'm okay with that for now
 		opts.Items = append(opts.Items, &types.MenuItem{
