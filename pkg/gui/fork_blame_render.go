@@ -167,6 +167,8 @@ type blameDrawer struct {
 	subduedStyle  *chroma.Style
 	side          fileSide
 	runBackground string
+	appearance    fileHighlightAppearance
+	ageColours    map[string]string
 }
 
 // newBlameDrawer prepares the drawing of a blame: the text of its lines, highlighted, and the colours.
@@ -182,6 +184,8 @@ func newBlameDrawer(path string, blame git_commands.BlameResult, columns blameCo
 		subduedStyle:  forkLineNumberStyle(appearance.lightBackground),
 		side:          blameTextSide(path, blame.Lines, appearance),
 		runBackground: forkBlameRunBackground(appearance),
+		appearance:    appearance,
+		ageColours:    make(map[string]string),
 	}
 }
 
@@ -247,7 +251,15 @@ func (d *blameDrawer) row(i int, background string, area string) string {
 	paint(&b, background, area)
 	b.WriteString(resetStyle)
 	b.WriteString(d.subdued(blameBar))
-	b.WriteString(d.subdued(fmt.Sprintf("%*d", d.numberWidth, i+1)))
+	line := d.blame.Lines[i]
+	colour, ok := d.ageColours[line.CommitHash]
+	if !ok {
+		colour = blameAgeStyle(d.now, d.blame.Commits[line.CommitHash].AuthorTime, line.Uncommitted, d.appearance)
+		d.ageColours[line.CommitHash] = colour
+	}
+	b.WriteString(colour)
+	fmt.Fprintf(&b, "%*d", d.numberWidth, i+1)
+	b.WriteString(resetStyle)
 	b.WriteString(" ")
 	tokens := d.side.tokens[i]
 	if strings.Contains(d.side.shown[i], "\t") {

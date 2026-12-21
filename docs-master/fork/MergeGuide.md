@@ -909,6 +909,9 @@ launch, described under "Merge tool" below.
 The blame is a main-window view of its own (`BLAME_CONTEXT_KEY`, window `main`,
 like the merge conflicts view). It owns the full main area in all screen modes.
 
+- `fork_blame_render.go` caches the number colors from `fork_blame_age.go`
+  per commit during rendering. Leave the number ranges empty in the blame
+  review decoration so the cursor does not overwrite the age gradient.
 - `pkg/gui/blame/` holds the pure state: the stack of blames (Frame, Stack), and
   the previous-line choice. Nothing else imports gocui.
 - `pkg/commands/git_commands/fork_blame.go`: `BlameCommands` reads `git blame`

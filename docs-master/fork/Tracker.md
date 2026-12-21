@@ -1,4 +1,10 @@
-# Current work: none
+# Current work: command discovery and branch updates
+
+- Group external launches under e and move undo and redo to z.
+- Prioritize useful contextual hints and expose applicable commands through F10 and right-click.
+- Support fetched branch integration from m and current commit tips, including fast-forward only.
+- Add fetch-first u with explicit integration and retain advanced g l.
+- Verify workflows, generated bindings and documentation.
 
 ## Open follow-ups
 

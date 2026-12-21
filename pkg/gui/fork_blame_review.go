@@ -146,8 +146,7 @@ func (r *blameReview) Click(x, y int, extend, double bool) {
 }
 
 func (r *blameReview) decoration(line, _ int) gocui.ReviewLine {
-	d := gocui.ReviewLine{Marker: r.numbers.End - 1}
-	d.Numbers[0] = r.numbers
+	d := gocui.ReviewLine{}
 	start, end, ok := r.editor.Caret().Range()
 	if !ok || line < start.Line || line > end.Line {
 		return d

@@ -677,8 +677,11 @@ shows the selected line’s commit and subject. The hints bar follows the
 cursor and omits commit actions on uncommitted lines. Use Shift+Enter for
 the message or `w v` to inspect the commit in Commits.
 
-Blame always has a read-only block cursor. The line number marks the current
-row. Attribution and line numbers stay in place as the text scrolls sideways.
+The block cursor marks your position. Line numbers show when each line was
+last changed. Deep yellow fades towards the background over five years on a
+logarithmic scale. The scale uses the author date relative to today, even for
+historical files. Green marks uncommitted lines. Attribution and line numbers
+stay in place as the text scrolls sideways.
 
 | Keys | Action |
 | --- | --- |

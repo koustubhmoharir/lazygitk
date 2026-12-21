@@ -222,7 +222,8 @@ recorded here or in the user guide.
   cursor and typing with a bar. Show the mode and its shortcuts in the hints
   bar. Never silently move from a read-only side to an editable one on Enter.
 - Blame keeps the source in view. It uses the read-only text cursor throughout,
-  with attribution fixed beside the source. Show the selected subject from the
+  with attribution fixed beside the source. Reserve the line-number background
+  for absolute age so colors stay comparable across revisions. Show the selected subject from the
   blame data and load full commit messages only on request.
 - A commit's or stash entry's diff is read-only. `x` does nothing there.
   In Row, `g h t` still toggles lines in the custom patch, which changes the
