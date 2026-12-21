@@ -165,8 +165,8 @@ func (self *BranchesController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			CommandID:         "branch.merge-selected-into-current",
 			Verb:              "merge",
 			Keys:              opts.GetKeys(opts.Config.Branches.MergeIntoCurrentBranch),
-			Handler:           self.merge,
-			GetDisabledReason: self.require(self.singleItemSelected(self.notMergingIntoYourself)),
+			Handler:           self.withItems(self.mergeSelected),
+			GetDisabledReason: self.require(self.itemRangeSelected(self.branchesAreReal)),
 			Description:       self.c.Tr.BranchSyncMergeSelectedIntoCurrent,
 			Tooltip:           self.c.Tr.MergeBranchTooltip,
 			DisplayOnScreen:   true,
@@ -426,10 +426,18 @@ func (self *BranchesController) delete(branches []*models.Branch) error {
 	return helpers.DeleteSelectedLocalBranches(self.c.HelperCommon, refs)
 }
 
-func (self *BranchesController) merge() error {
-	// Fork: retain the selected literal full ref across merge review callbacks.
-	ref := self.context().GetSelected().FullRefName()
-	return self.c.Helpers().MergeAndRebase.MergeRefIntoCheckedOutBranch(ref)
+func (self *BranchesController) mergeSelected(branches []*models.Branch) error {
+	if len(branches) == 1 {
+		if branches[0].Head {
+			return helpers.MergeFetchedTracking(self.c.HelperCommon, branches[0].FullRefName())
+		}
+		return self.c.Helpers().MergeAndRebase.MergeRefIntoCheckedOutBranch(branches[0].FullRefName())
+	}
+	names := lo.Map(branches, func(branch *models.Branch, _ int) string { return branch.Name })
+	return self.c.Menu(types.CreateMenuOptions{Title: self.c.Tr.Merge, Items: []*types.MenuItem{{
+		CommandID: "branch.merge.fast-forward-selected", Verb: "fast-forward", Label: self.c.Tr.BranchSyncFastForwardSelected,
+		Keys: menuKey('f'), OnPress: func() error { return self.fastForwardCapturedBranches(names) },
+	}}})
 }
 
 func (self *BranchesController) rebase(branch *models.Branch) error {
@@ -616,17 +624,6 @@ func (self *BranchesController) branchesAreReal(selectedBranches []*models.Branc
 		return branch.IsRealBranch()
 	}) {
 		return &types.DisabledReason{Text: self.c.Tr.SelectedItemIsNotABranch}
-	}
-
-	return nil
-}
-
-func (self *BranchesController) notMergingIntoYourself(branch *models.Branch) *types.DisabledReason {
-	selectedBranchName := branch.Name
-	checkedOutBranch := self.c.Helpers().Refs.GetCheckedOutRef().Name
-
-	if checkedOutBranch == selectedBranchName {
-		return &types.DisabledReason{Text: self.c.Tr.CantMergeBranchIntoItself}
 	}
 
 	return nil

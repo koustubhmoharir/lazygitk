@@ -38,7 +38,7 @@ var MergeNonFastForward = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Merge")).
 			ContainsLines(
 				Contains("Merge using configured options"),
-				Contains("Merge (allow fast-forward)"),
+				Contains("Fast-forward only"),
 				Contains("Merge (no fast-forward)"),
 				Contains("Squash merge and leave uncommitted"),
 				Contains("Squash merge and commit"),

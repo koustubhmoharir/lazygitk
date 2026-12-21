@@ -494,6 +494,7 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 	editCommitKey := opts.Config.Universal.Edit
 
 	bindings := []*types.Binding{
+		self.mergeCommitTipBinding(opts),
 		{
 			Keys:      opts.GetKeys(opts.Config.Universal.Return),
 			CommandID: "commit.cancel-drag",

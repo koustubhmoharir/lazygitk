@@ -72,7 +72,7 @@ func (self *BranchCommands) PrepareBranchActionMerge(review BranchActionMergeRev
 	switch mode {
 	case BranchActionMergeConfigured:
 	case BranchActionMergeAllowFF:
-		plan.modeArguments = []string{"--ff"}
+		plan.modeArguments = []string{"--ff-only"}
 	case BranchActionMergeNoFF:
 		plan.modeArguments = []string{"--no-ff"}
 	case BranchActionMergeSquash, BranchActionMergeSquashAndCommit:
@@ -92,6 +92,9 @@ func (self *BranchCommands) PrepareBranchActionMerge(review BranchActionMergeRev
 		if strategy == "ours" || strategy == "subtree" {
 			plan.policy.ff = "false"
 		}
+	}
+	if mode == BranchActionMergeAllowFF && plan.policy.ff != "only" {
+		return BranchActionMergePlan{}, fmt.Errorf("configured merge strategy does not permit fast-forward-only")
 	}
 	if plan.policy.squash && plan.policy.ff == "false" {
 		return BranchActionMergePlan{}, fmt.Errorf("Git cannot combine squash with no-fast-forward")

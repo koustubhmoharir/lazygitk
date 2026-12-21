@@ -54,19 +54,20 @@ func forkSelectionHashes(source ContainsCommits) []string {
 // gutter marks, as the main view shows it.
 var commitSelectionScoped = map[string]bool{
 	// LocalCommitsController
-	"commit.reword":               true,
-	"commit.reword-with-editor":   true,
-	"commit.drop":                 true,
-	"commit.edit":                 true,
-	"commit.mark-pick":            true,
-	"commit.move-down":            true,
-	"commit.move-up":              true,
-	"commit.amend-selected":       true,
-	"commit.edit-attributes-menu": true,
-	"commit.revert":               true,
-	"commit.mark-rebase-base":     true,
-	"tag.create-at-selection":     true,
-	"filter.ref":                  true,
+	"branch.merge-selected-into-current": true,
+	"commit.reword":                      true,
+	"commit.reword-with-editor":          true,
+	"commit.drop":                        true,
+	"commit.edit":                        true,
+	"commit.mark-pick":                   true,
+	"commit.move-down":                   true,
+	"commit.move-up":                     true,
+	"commit.amend-selected":              true,
+	"commit.edit-attributes-menu":        true,
+	"commit.revert":                      true,
+	"commit.mark-rebase-base":            true,
+	"tag.create-at-selection":            true,
+	"filter.ref":                         true,
 	// BisectController
 	"bisect.options-menu": true,
 	// BasicCommitsController

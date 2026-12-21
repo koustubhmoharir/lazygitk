@@ -41,6 +41,11 @@ type capturedRebaseChoice struct {
 // RebaseCurrentOntoCapturedRef retains a literal source and marked base across
 // mode, confirmation, ignored-file review and terminal execution.
 func RebaseCurrentOntoCapturedRef(c *HelperCommon, ref string) error {
+	return RebaseCurrentOntoCapturedRefAt(c, ref, "")
+}
+
+// RebaseCurrentOntoCapturedRefAt pins a commit-tip entry to its selected HEAD.
+func RebaseCurrentOntoCapturedRefAt(c *HelperCommon, ref, expectedHeadOID string) error {
 	flow := &capturedRebaseFlow{
 		repository: captureActionRepository(c), markedBase: c.Modes().MarkedBaseCommit.GetHash(),
 	}
@@ -53,6 +58,9 @@ func RebaseCurrentOntoCapturedRef(c *HelperCommon, ref string) error {
 		flow.source, err = flow.captureSource(ref)
 		if err != nil {
 			return err
+		}
+		if expectedHeadOID != "" && (flow.source.HeadOID() != expectedHeadOID || flow.source.SourceRef() != flow.source.HeadRef()) {
+			return git_commands.ErrBranchActionChanged
 		}
 		if flow.source.HeadRef() == "" {
 			return errors.New("cannot rebase with a detached HEAD")

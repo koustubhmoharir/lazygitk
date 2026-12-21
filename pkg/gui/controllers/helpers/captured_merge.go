@@ -19,12 +19,13 @@ type capturedMergeChoice struct {
 }
 
 type capturedMergeFlow struct {
-	repository      *capturedActionRepository
-	review          git_commands.BranchActionMergeReview
-	squashMessage   string
-	skipHookPrefix  string
-	signOff         bool
-	applicationArgs string
+	repository         *capturedActionRepository
+	review             git_commands.BranchActionMergeReview
+	squashMessage      string
+	skipHookPrefix     string
+	signOff            bool
+	applicationArgs    string
+	trackingComparison *git_commands.ForkUpdateComparison
 }
 
 type capturedMergeReview struct {
@@ -38,6 +39,15 @@ type capturedMergeReview struct {
 // MergeSelectedIntoCurrent captures the selected source, repository and all
 // application merge/commit configuration before background inspection begins.
 func MergeSelectedIntoCurrent(c *HelperCommon, ref string) error {
+	return mergeSelectedIntoCurrentAt(c, ref, "")
+}
+
+// MergeBranchTipIntoCurrent pins the source branch to the selected commit.
+func MergeBranchTipIntoCurrent(c *HelperCommon, ref, oid string) error {
+	return mergeSelectedIntoCurrentAt(c, ref, oid)
+}
+
+func mergeSelectedIntoCurrentAt(c *HelperCommon, ref, expectedOID string) error {
 	config := c.UserConfig().Git
 	flow := &capturedMergeFlow{
 		repository:      captureActionRepository(c),
@@ -53,6 +63,9 @@ func MergeSelectedIntoCurrent(c *HelperCommon, ref string) error {
 		target, err := flow.captureTarget(ref)
 		if err != nil {
 			return err
+		}
+		if expectedOID != "" && target.SourceOID() != expectedOID {
+			return git_commands.ErrBranchActionChanged
 		}
 		flow.review, err = flow.repository.git.Branch.PrepareBranchActionMergeReview(target, flow.applicationArgs)
 		if err != nil {
@@ -85,6 +98,9 @@ func (flow *capturedMergeFlow) prompt(choice capturedMergeChoice) string {
 		ShortBranchName(target.HeadRef()), target.HeadOID(),
 		promptmark.RefAs(sourceRef, ShortBranchName(sourceRef)), promptmark.RefAs(sourceRef, sourceRef),
 		target.SourceOID(), mode)
+	if flow.trackingComparison != nil {
+		text = TrackingPrompt(ShortBranchName(target.HeadRef()), target.HeadOID(), sourceRef, target.SourceOID(), *flow.trackingComparison)
+	}
 	args := flow.review.Arguments()
 	if len(args) > 0 {
 		quoted := make([]string, len(args))
@@ -102,6 +118,10 @@ func (flow *capturedMergeFlow) menu() error {
 	}
 	c := flow.repository.c
 	target := flow.review.Target()
+	if comparison := flow.trackingComparison; comparison != nil && comparison.Behind == 0 {
+		c.Toast(TrackingStatus(*comparison))
+		return nil
+	}
 	var disabled *types.DisabledReason
 	if target.SourceRef() == target.HeadRef() {
 		disabled = &types.DisabledReason{Text: "cannot merge the current branch into itself"}
@@ -113,14 +133,28 @@ func (flow *capturedMergeFlow) menu() error {
 		{id: "branch.merge.squash-uncommitted", label: c.Tr.SquashMergeUncommitted, verb: "squash-merge", mode: git_commands.BranchActionMergeSquash, key: 'u'},
 		{id: "branch.merge.squash-committed", label: c.Tr.SquashMergeCommitted, verb: "squash-merge", mode: git_commands.BranchActionMergeSquashAndCommit, key: 's'},
 	}
+	if flow.trackingComparison != nil && flow.trackingComparison.Ahead > 0 && flow.trackingComparison.Behind > 0 {
+		choices[0].mode = git_commands.BranchActionMergeNoFF
+		choices[0].label = c.Tr.Merge
+		// Divergent tracking tips already require a merge commit.
+		choices = append(choices[:2], choices[3:]...)
+	}
 	items := make([]*types.MenuItem, 0, len(choices))
 	for _, choice := range choices {
+		choiceDisabled := disabled
+		if choice.mode == git_commands.BranchActionMergeAllowFF && !flow.review.CanFastForward() && !flow.review.AlreadyMerged() {
+			choiceDisabled = &types.DisabledReason{Text: "fast-forward-only cannot merge divergent history"}
+		}
 		items = append(items, &types.MenuItem{
-			CommandID: choice.id, Verb: choice.verb, Label: choice.label, Keys: menuKey(choice.key), DisabledReason: disabled,
+			CommandID: choice.id, Verb: choice.verb, Label: choice.label, Keys: menuKey(choice.key), DisabledReason: choiceDisabled,
 			OpensMenu: true, OnPress: func() error { return flow.choose(choice) },
 		})
 	}
-	return c.Menu(types.CreateMenuOptions{Title: c.Tr.Merge, Prompt: flow.prompt(choices[0]), Items: items, OnCancel: flow.repository.checkRepository})
+	initialIndex := 0
+	if flow.review.CanFastForward() && !flow.review.AlreadyMerged() {
+		initialIndex = 1
+	}
+	return c.Menu(types.CreateMenuOptions{Title: c.Tr.Merge, Prompt: flow.prompt(choices[initialIndex]), InitialIndex: initialIndex, Items: items, OnCancel: flow.repository.checkRepository})
 }
 
 func (flow *capturedMergeFlow) choose(choice capturedMergeChoice) error {

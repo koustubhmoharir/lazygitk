@@ -6,6 +6,17 @@ an integration point. It describes the code as it is, not its history; the
 behaviour it protects is in the [user guide](Guide.md) and the reasons in the
 [design principles](Design.md).
 
+## Integrating fetched branches
+
+- Keep the Branches and Commits `m` bindings together. `fork_tracking_commit.go`
+  resolves local tips, `helpers/fork_tracking_merge.go` reuses the tracking
+  candidates for rebase, and `selected_commit_rebase_actions.go` routes the
+  current tip to captured rebase. Check the selected OID before acting.
+- Preserve the captured merge risk reviews and the strict `--ff-only` check
+  in `branch_action_merge_plan.go`. The batch choice calls the existing
+  fast-forward flow. Neither path fetches. Run the tracking merge tests and
+  the branch merge scenarios when updating these controllers.
+
 ## File list globs
 
 - `gui/filetree/fork_glob.go` compiles `w g` patterns. Both file trees

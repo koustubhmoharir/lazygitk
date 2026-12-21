@@ -55,17 +55,25 @@ func TestBranchActionMergePlanFastForwardAndExplicitAllowFF(t *testing.T) {
 	}
 }
 
-func TestBranchActionMergePlanExplicitAllowFFDivergenceCreatesMerge(t *testing.T) {
+func TestBranchActionMergePlanExplicitAllowFFRejectsDivergence(t *testing.T) {
 	root, base, _ := transactionHistory(t)
 	gitTest(t, root, "branch", "source", base)
 	mergeFixtureCommit(t, root, "source", "incoming", "incoming\n", "incoming")
 	gitTest(t, root, "checkout", "-q", "master")
 	mergeFixtureCommit(t, root, "master", "local", "local\n", "local")
 	commands := transactionCommands(t, root)
-	plan := prepareMergePlan(t, commands, BranchActionMergeAllowFF)
-	assert.NoError(t, runMergePlan(t, commands, plan))
-	assert.Equal(t, 3, len(strings.Fields(gitTest(t, root, "rev-list", "--parents", "-n", "1", "HEAD"))))
-	assert.FileExists(t, filepath.Join(root, "incoming"))
+	target, err := commands.PrepareBranchActionTarget("refs/heads/source", gitTest(t, root, "rev-parse", "refs/heads/source"))
+	if !assert.NoError(t, err) {
+		return
+	}
+	review, err := commands.PrepareBranchActionMergeReview(target, "")
+	if !assert.NoError(t, err) {
+		return
+	}
+	before := mergePreviewSnapshot(t, root)
+	_, err = commands.PrepareBranchActionMerge(review, BranchActionMergeAllowFF, "")
+	assert.ErrorContains(t, err, "fast-forward-only")
+	assert.Equal(t, before, mergePreviewSnapshot(t, root))
 }
 
 func TestBranchActionMergePlanNoFFForcesMergeCommitOnFastForward(t *testing.T) {

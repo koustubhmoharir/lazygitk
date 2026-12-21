@@ -707,7 +707,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchActionRebasePausedError:         "The reviewed rebase is paused without unresolved conflicts. Inspect the pending commits, then open Rebase options to choose continue, skip or abort.",
 		BranchActionMergeReviewPrompt:         promptmark.Label("Current branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Selected source:") + " %s (%s) at " + promptmark.Hash("%s") + "\n\n" + promptmark.Label("Mode:") + " %s\n\nThe selected source is merged into the current branch. Its ref is not moved.",
 		BranchActionMergeConfigured:           "Merge using configured options",
-		BranchActionMergeAllowFF:              "Merge (allow fast-forward)",
+		BranchActionMergeAllowFF:              "Fast-forward only",
 		BranchActionMergeNoFF:                 "Merge (no fast-forward)",
 		BranchActionMergeDefaultMessage:       "Merge branch %q into %q",
 		BranchActionMergeOptions:              "\n\n" + promptmark.Label("Configured merge arguments:") + " %s",

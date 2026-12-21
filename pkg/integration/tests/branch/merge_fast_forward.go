@@ -6,7 +6,7 @@ import (
 )
 
 var MergeFastForward = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Allow-fast-forward merge a selected divergent branch into current",
+	Description:  "Fast-forward only when possible, then explicitly merge divergent history",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
@@ -29,7 +29,7 @@ var MergeFastForward = NewIntegrationTest(NewIntegrationTestArgs{
 
 		firstSourceOID := t.Git().GetCommitHash("refs/heads/branch1")
 		t.ExpectPopup().Menu().Title(Equals("Merge")).
-			Select(MatchesRegexp(`^[[:space:]]*f → Merge \(allow fast-forward\)`)).Confirm()
+			Select(MatchesRegexp(`^[[:space:]]*f → Fast-forward only`)).Confirm()
 		t.Views().Commits().EventuallyContent(Contains("branch1"))
 		if got := t.Git().GetCommitHash("HEAD"); got != firstSourceOID {
 			t.Fail("allow-fast-forward merge did not fast-forward current HEAD")
@@ -42,12 +42,12 @@ var MergeFastForward = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Merge")).
 			ContainsLines(
 				Contains("Merge using configured options"),
-				Contains("Merge (allow fast-forward)"),
+				Contains("Fast-forward only"),
 				Contains("Merge (no fast-forward)"),
 				Contains("Squash merge and leave uncommitted"),
 				Contains("Squash merge and commit"),
 			).
-			Select(MatchesRegexp(`^[[:space:]]*f → Merge \(allow fast-forward\)`)).Confirm()
+			Select(MatchesRegexp(`^[[:space:]]*m → Merge using configured options`)).Confirm()
 
 		t.Views().Commits().EventuallyContent(Contains("branch2")).ContainsLines(
 			Contains(`Merge branch "branch2" into "original-branch"`).IsSelected(),
@@ -55,7 +55,7 @@ var MergeFastForward = NewIntegrationTest(NewIntegrationTestArgs{
 		)
 		t.Git().CurrentBranchName("original-branch")
 		if got := t.Git().GetCommitHash("HEAD"); got == headOID || got == sourceOID {
-			t.Fail("allow-fast-forward merge of divergent branches did not create a merge commit")
+			t.Fail("explicit merge of divergent branches did not create a merge commit")
 		}
 		if got := t.Git().GetCommitHash("refs/heads/branch1"); got != unrelatedOID {
 			t.Fail("unexpectedly changed unrelated branch tip")

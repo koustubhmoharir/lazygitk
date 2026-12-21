@@ -13,7 +13,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
-// fastForwardRun is one `g f` invocation (roadmap item 16). Each captured
+// fastForwardRun is one batch fast-forward invocation (roadmap item 16). Each captured
 // branch moves to its configured upstream exactly as it is locally: nothing is
 // fetched and no fetch review is shown. The only prompt is the existing
 // ignored-file approval for the checked-out branch. Every other branch that

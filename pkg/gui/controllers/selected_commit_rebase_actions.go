@@ -9,6 +9,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 )
@@ -39,6 +40,11 @@ func (self *BasicCommitsController) beginSelectedCommitRebase() error {
 	oid, reason := self.selectedRebaseSource()
 	if reason != nil {
 		return disabledReasonError(reason)
+	}
+	for _, branch := range self.c.Model().Branches {
+		if self.context == self.c.Contexts().LocalCommits && branch.Head && !branch.DetachedHead && branch.CommitHash == oid {
+			return helpers.RebaseCurrentOntoCapturedRefAt(self.c.HelperCommon, branch.FullRefName(), oid)
+		}
 	}
 	flow := &selectedCommitRebaseFlow{c: self.c, git: self.c.Git(), oid: oid}
 	return self.c.Menu(types.CreateMenuOptions{

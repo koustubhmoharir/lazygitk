@@ -986,15 +986,26 @@ in any order. With only exclusions, all files start included.
 
 ### Rebase, merge, reset
 
+- Press `m` on the checked-out branch or its tip in Commits to integrate a
+  **previously fetched** tracking branch. The configured upstream comes first
+  when several remotes have candidates. Compare the names, hashes, subjects
+  and ahead/behind counts. If behind, `f` fast-forwards. When histories
+  diverge, `m` makes a merge commit and `f` is disabled. Neither fetches.
+  Use `r s` at the same tip to rebase onto the tracking branch instead.
+- On a different branch or its tip, `m` takes that branch **into the current
+  branch**. If several local branches share a commit, choose one first.
+  With several branches selected in Branches, `m f` fast-forwards each
+  against its own fetched upstream.
+
 - `r` rebases the checked-out branch onto the selected commit or branch;
   `m` merges the selected branch into it. The menu names the current branch,
   the source and the commits involved. Its rebase keys are `s` onto the
   tracking branch, `b` simple, `i` interactive and `m` onto the base branch.
   `s` rebases the checked-out branch onto its remote tracking branch. It is
-  available only when the cursor is on the checked-out branch; with several
+  available on the checked-out branch or its tip in Commits; with several
   candidates it opens a chooser, the configured upstream first and then
   same-named branches on other remotes. Its keys for a merge are `m`
-  configured options, `f` allow fast-forward, `n` no fast-forward, `u` squash
+  configured options, `f` fast-forward only, `n` no fast-forward, `u` squash
   and leave uncommitted, and `s` squash and commit. Choosing an entry runs it
   straight from the menu, since the menu already names the branches and the
   mode. What still asks: ignored files that the action would overwrite, which
