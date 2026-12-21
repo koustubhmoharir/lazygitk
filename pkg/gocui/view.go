@@ -207,6 +207,9 @@ type View struct {
 	// If Frame is true, a border will be drawn around the view.
 	Frame bool
 
+	// FullHeader replaces the frame with a single styled header row.
+	FullHeader bool
+
 	// FrameColor allow to configure the color of the Frame when it is not highlighted.
 	FrameColor Attribute
 

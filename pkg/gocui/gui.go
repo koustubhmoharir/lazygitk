@@ -1754,15 +1754,21 @@ func (g *Gui) draw(v *View) {
 			}
 		}
 
-		g.drawFrameEdges(v, frameColor, bgColor)
-		g.drawFrameCorners(v, frameColor, bgColor)
+		if v.FullHeader {
+			for x := max(0, v.x0+1); x < min(g.maxX, v.x1); x++ {
+				g.SetRune(x, v.y0, ' ', fgColor, bgColor)
+			}
+		} else {
+			g.drawFrameEdges(v, frameColor, bgColor)
+			g.drawFrameCorners(v, frameColor, bgColor)
+		}
 		if v.Title != "" || len(v.Tabs) > 0 {
 			g.drawTitle(v, fgColor, bgColor)
 		}
 		if v.Subtitle != "" {
 			g.drawSubtitle(v, fgColor, bgColor)
 		}
-		if v.Footer != "" && g.ShowListFooter {
+		if v.Footer != "" && g.ShowListFooter && !v.FullHeader {
 			g.drawListFooter(v, fgColor, bgColor)
 		}
 	}

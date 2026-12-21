@@ -66,6 +66,9 @@ in the [design principles](Design.md). The generated per-pane reference is
 | Escape | Leave the current layer, mode or menu |
 | Enter | Run the selected menu item (Space does not) |
 
+Full gives the focused pane the entire workspace. The title and tabs stay
+on a single header row. The outer border and command log disappear.
+
 In pane 0, half hides the command log and keeps the file list. Full also hides
 the side panes. With the log already hidden, the keys skip half. Edit fills
 the workspace temporarily. Escape restores the layout you came from.

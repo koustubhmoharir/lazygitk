@@ -239,6 +239,8 @@ recorded here or in the user guide.
   `-` do, and `w v` and `#`, whose purpose is to show a commit in Commits,
   raise a normal side area to half. Entering Edit temporarily fills the
   workspace and leaves the underlying screen mode intact.
+  Full gives one pane the entire workspace with a header in place of the
+  frame, preserving the title, subtitle and clickable tabs.
 
 ## Coexistence with upstream
 

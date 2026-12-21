@@ -1219,3 +1219,42 @@ func TestMainScreenModesAndCommandLog(t *testing.T) {
 		}
 	}
 }
+
+func TestFullScreenHidesCommandLogInBothAreas(t *testing.T) {
+	for _, area := range []types.ScreenModeArea{types.SCREEN_AREA_SIDE, types.SCREEN_AREA_MAIN} {
+		args := WindowArrangementArgs{UserConfig: config.GetDefaultConfig(), ShowExtrasWindow: true, ScreenModeArea: area, ScreenMode: types.SCREEN_FULL}
+		if len(mainPanelChildren(args)) != 1 {
+			t.Errorf("area %v: command log remains visible", area)
+		}
+	}
+}
+
+func TestFullScreenPaneSpansScreenWidth(t *testing.T) {
+	for _, tc := range []struct {
+		area   types.ScreenModeArea
+		window string
+		panes  types.MainPanes
+	}{
+		{types.SCREEN_AREA_SIDE, "files", types.MainPaneOnly},
+		{types.SCREEN_AREA_SIDE, "branches", types.MainPaneOnly},
+		{types.SCREEN_AREA_SIDE, "commits", types.MainPaneOnly},
+		{types.SCREEN_AREA_SIDE, "stash", types.MainPaneOnly},
+		{types.SCREEN_AREA_MAIN, "main", types.BothMainPanes},
+		{types.SCREEN_AREA_MAIN, "secondary", types.BothMainPanes},
+	} {
+		t.Run(tc.window, func(t *testing.T) {
+			args := WindowArrangementArgs{Width: 80, Height: 24, UserConfig: config.GetDefaultConfig(), CurrentWindow: tc.window, CurrentSideWindow: "files", ActiveViewForWindow: func(window string) string { return window }, MainPanes: tc.panes, ScreenMode: types.SCREEN_FULL, ScreenModeArea: tc.area, ShowExtrasWindow: true}
+			if tc.area == types.SCREEN_AREA_SIDE {
+				args.CurrentSideWindow = tc.window
+			}
+			windows := GetWindowDimensions(args)
+			d, ok := windows[tc.window]
+			if !ok || d.X0 != 0 || d.X1 != 79 {
+				t.Errorf("full pane %q dimensions = %+v, present %t", tc.window, d, ok)
+			}
+			if _, ok := windows["extras"]; ok {
+				t.Error("command log remains visible")
+			}
+		})
+	}
+}

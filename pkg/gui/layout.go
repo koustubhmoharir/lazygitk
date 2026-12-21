@@ -74,6 +74,7 @@ func (gui *Gui) layout(g *gocui.Gui) error {
 			return nil, err
 		}
 
+		view.FullHeader = false
 		if !ok {
 			// view not specified in dimensions object: so create the view and hide it
 			// making the view take up the whole space in the background in case it needs
@@ -82,6 +83,16 @@ func (gui *Gui) layout(g *gocui.Gui) error {
 			_, err := g.SetView(viewName, 0, 0, width, height, 0)
 			view.Visible = false
 			return view, err
+		}
+
+		// Fork: a full-width Full-mode pane keeps its title row but moves the
+		// other frame edges outside the screen, recovering their content space.
+		full := gui.c.State().GetRepoState().GetScreenMode() == types.SCREEN_FULL || gui.c.Context().IsInStack(gui.c.Contexts().DiffEditor)
+		if full && view.Frame && dimensionsObj.X0 == 0 && dimensionsObj.X1 == width-1 {
+			dimensionsObj.X0--
+			dimensionsObj.X1++
+			dimensionsObj.Y1++
+			view.FullHeader = true
 		}
 
 		frameOffset := 1

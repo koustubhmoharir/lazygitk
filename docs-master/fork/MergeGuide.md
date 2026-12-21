@@ -1380,6 +1380,9 @@ unreachable` marker that names its replacement. Do not reconnect them.
   from `configureViewProperties`, `ContextMgr.Activate` and initial layout.
   Port new upstream border styles into `focusFrameStyle`.
   It also sets the Commits cursor marker (`▶`) for multi-select mode.
+- Full panes use `View.FullHeader` in `gocui/gui.go` and `view.go`. Keep the
+  expanded bounds in `layout.go` aligned with title and tab hit testing,
+  and suppress extras for both Full areas in `window_arrangement_helper.go`.
 - Screen mode area (`types/fork_screen_mode_area.go`): `GuiRepoState` has a
   `ScreenModeArea` field, and `SetScreenMode` resets it to the side area;
   `IRepoStateAccessor` gains `GetScreenModeArea` and `SetScreenModeInArea`.

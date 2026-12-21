@@ -1,4 +1,9 @@
-# Current work: none
+# Current work: merge editor polish
+
+- Keep clicks stable, theme the merge panes and use line separators.
+- Use native dialogs, a Commits review tree and Files conflict previews.
+- Open pane 0 in Full with J K above Final, keeping the chosen layout selected.
+- Verify preview, focus, exit and editing in live and historical sessions.
 
 ## Open follow-ups
 

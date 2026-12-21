@@ -206,7 +206,7 @@ func mainPanelChildren(args WindowArrangementArgs) []*boxlayout.Box {
 			Weight:    1,
 		},
 	}
-	if args.ShowExtrasWindow && !(args.ScreenModeArea == types.SCREEN_AREA_MAIN && args.ScreenMode != types.SCREEN_NORMAL) {
+	if args.ShowExtrasWindow && args.ScreenMode != types.SCREEN_FULL && !(args.ScreenModeArea == types.SCREEN_AREA_MAIN && args.ScreenMode != types.SCREEN_NORMAL) {
 		result = append(result, &boxlayout.Box{
 			Window: "extras",
 			Size:   getExtrasWindowSize(args),
