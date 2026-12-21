@@ -34,6 +34,7 @@ type GuiDriver interface {
 	// Two clicks in immediate succession, waiting for lazygit to become idle only
 	// after the second one. If it waited after the first one too, the second click
 	// could come too late to count as a double click.
+	RightClick(int, int)
 	DoubleClick(int, int)
 	ClickAndHold(int, int)
 	MouseMove(int, int)

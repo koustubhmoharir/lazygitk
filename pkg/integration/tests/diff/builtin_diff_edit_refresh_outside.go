@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffEditRefreshOutside = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "After a saved edit, an outside change and a refresh (F5) show the new content with no edits, and the undo history is gone: u u has nothing to undo",
+	Description:  "After a saved edit, an outside change and a refresh (F5) show the new content with no edits, and the undo history is gone: z u has nothing to undo",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -30,7 +30,7 @@ var BuiltinDiffEditRefreshOutside = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Subtitle(DoesNotContain("saving deletes the file from disk"))
 
 		// The undo history of the saved edit is gone with the old content.
-		pressEditPath(t, t.Views().Main(), "u", "u")
+		pressEditPath(t, t.Views().Main(), "z", "u")
 		t.ExpectToast(Equals("Disabled: Nothing to undo in the Working side"))
 		t.Views().Main().Content(Contains("+ outside fifteen"))
 		t.FileSystem().FileContent("notes.txt", Equals(notesWith("outside five", "outside fifteen")))

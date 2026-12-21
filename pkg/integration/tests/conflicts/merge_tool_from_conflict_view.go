@@ -7,7 +7,7 @@ import (
 )
 
 var MergeToolFromConflictView = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "d m in the conflicts view resolves the file being edited and returns focus to Files",
+	Description:  "e m in the conflicts view resolves the file being edited and returns focus to Files",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,
@@ -26,7 +26,7 @@ var MergeToolFromConflictView = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"<enter>"})
 
 		t.Views().MergeWorkspace().IsFocused()
-		t.GlobalPress(config.Keybinding{"d"})
+		t.GlobalPress(config.Keybinding{"e"})
 
 		t.GlobalPress(config.Keybinding{"m"})
 

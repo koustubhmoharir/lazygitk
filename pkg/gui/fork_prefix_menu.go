@@ -25,6 +25,7 @@ type (
 		// unavailable is the reason for a continuation whose leaves are all
 		// disabled for different reasons.
 		unavailable string
+		contextRoot bool
 	}
 )
 
@@ -302,9 +303,13 @@ func (flow *forkPrefixFlow) show(tree *keymap.CommandTree, bindings []*types.Bin
 		// Fork: a continuation shows the state of the leaves it reaches, as a
 		// direct leaf does, so a failed precondition is crossed out here too.
 		disabled, tooltip := forkContinuationState(forkContinuationLeaves(edge.Tree), flow.unavailable)
+		label := forkPrefixDescription(edge.Tree)
+		if flow.contextRoot && len(path) == 0 {
+			label = forkContextGroupDescription(edge.Tree)
+		}
 		items = append(items, &types.MenuItem{
 			CommandID: "menu.command-prefix", Verb: "discover-commands",
-			Label: forkPrefixDescription(edge.Tree), Keys: []gocui.Key{edge.Key},
+			Label: label, Keys: []gocui.Key{edge.Key},
 			OpensMenu:      len(edge.Tree.Children) > 0,
 			DisabledReason: disabled, Tooltip: tooltip,
 			OnPress: func() error {
@@ -327,6 +332,9 @@ func (flow *forkPrefixFlow) show(tree *keymap.CommandTree, bindings []*types.Bin
 			return true
 		},
 	}
+	if flow.contextRoot && len(path) == 0 {
+		opts.Title = "Context menu"
+	}
 	if err := flow.openMenu(opts); err != nil {
 		flow.invalidate()
 		return err
@@ -341,7 +349,7 @@ func forkPrefixDescription(tree *keymap.CommandTree) string {
 	var visit func(*keymap.CommandTree)
 	visit = func(node *keymap.CommandTree) {
 		for _, binding := range node.Bindings {
-			externalDiff = externalDiff && strings.HasSuffix(binding.CommandID, ".external-tool") && strings.HasPrefix(binding.CommandID, "diff.")
+			externalDiff = externalDiff && (strings.HasSuffix(binding.CommandID, ".external-tool") || strings.HasSuffix(binding.CommandID, ".external") || binding.CommandID == "diff.history-file.working-file") && strings.HasPrefix(binding.CommandID, "diff.")
 			if binding.Description != "" {
 				descriptions = append(descriptions, binding.Description)
 			}

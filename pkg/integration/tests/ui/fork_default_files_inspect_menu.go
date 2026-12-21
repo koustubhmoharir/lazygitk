@@ -7,7 +7,7 @@ import (
 )
 
 var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "Real default Files v on a conflicted file lists resolve, merge tool and diff; on a submodule entry it lists enter and diff; on any other file it lists show diff and a crossed-out blame",
+	Description: "Real default Files v on a conflicted file lists resolve and diff; on a submodule entry it lists enter and diff; on any other file it lists show diff and a crossed-out blame",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -42,14 +42,13 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
 		t.Common().PretendMergeOrRebaseStartedInLazygit()
 
-		// a. On a conflicted file, v lists resolve, merge tool and diff, in that order.
+		// a. On a conflicted file, v lists resolve and diff, in that order.
 		t.Views().Files().
 			IsFocused().
 			NavigateToLine(Contains("UU file1")).
 			Press(config.Keybinding{"v"})
 		t.ExpectPopup().Menu().Title(Equals("v")).Lines(
 			Contains("Resolve conflict"),
-			Contains("Open merge tool"),
 			Contains("Show diff"),
 			Contains("Blame the file"),
 			Contains("Cancel"),
@@ -109,11 +108,11 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectToast(Equals("Opened repo"))
 		t.Views().Status().Content(DoesNotContain("my_submodule_path"))
 
-		// e. v m on a conflicted file opens the merge tool for that file alone.
+		// e. e m on a conflicted file opens the merge tool for that file alone.
 		t.Views().Files().
 			NavigateToLine(Contains("UU file2")).
-			Press(config.Keybinding{"v"})
-		t.ExpectPopup().Menu().Title(Equals("v"))
+			Press(config.Keybinding{"e"})
+		t.ExpectPopup().Menu().Title(Equals("e"))
 		t.Views().Menu().Press(config.Keybinding{"m"})
 		t.Views().Files().IsFocused()
 		t.FileSystem().FileContent("file2", Equals("resolved by tool\n"))

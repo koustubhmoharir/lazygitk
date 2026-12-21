@@ -408,6 +408,13 @@ func (self *ConfirmationHelper) resizeMenu(parentPopupContext types.Context) {
 	filterRowHeight := lo.Ternary(menuContext.FilterAsYouType(), menuFilterRowHeight, 0)
 	x0, y0, x1, y1 := self.getPopupPanelDimensionsForContentHeight(
 		contentWidth+side, itemCount+offset+promptLinesCount+filterRowHeight, parentPopupContext)
+	// Fork: only item menus follow the clicked item or keyboard cursor.
+	if anchor := menuContext.Anchor; anchor != nil {
+		w, h := self.c.GocuiGui().Size()
+		dx := max(0, min(anchor.X, w-1-(x1-x0))) - x0
+		dy := max(0, min(anchor.Y, h-1-(y1-y0))) - y0
+		x0, x1, y0, y1 = x0+dx, x1+dx, y0+dy, y1+dy
+	}
 	x1 -= side
 	menuBottom := y1 - offset - filterRowHeight
 	_, _ = self.c.GocuiGui().SetView(self.c.Views().Menu.Name(), x0, y0, x1, menuBottom, 0)

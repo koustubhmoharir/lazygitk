@@ -36,12 +36,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` q `` | Wyjdź |  |
 | `` t a s `` | Suspend the application |  |
 | `` t d w `` | Przełącz białe znaki | Toggle whether or not whitespace changes are shown in the diff view.<br><br>The default can be changed in the config file with the key 'git.ignoreWhitespaceInDiffView'. |
-| `` t a c `` | Edytuj plik konfiguracyjny | Otwórz plik w zewnętrznym edytorze. |
+| `` e a `` | Edytuj plik konfiguracyjny | Otwórz plik w zewnętrznym edytorze. |
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
 | `` w c `` | Clear the log filter |  |
-| `` u u `` | Cofnij | Dziennik reflog zostanie użyty do określenia, jakie polecenie git należy uruchomić, aby cofnąć ostatnie polecenie git. Nie obejmuje to zmian w drzewie roboczym; brane są pod uwagę tylko commity. |
-| `` u r `` | Ponów | Dziennik reflog zostanie użyty do określenia, jakie polecenie git należy uruchomić, aby ponowić ostatnie polecenie git. Nie obejmuje to zmian w drzewie roboczym; brane są pod uwagę tylko commity. |
+| `` z u `` | Cofnij | Dziennik reflog zostanie użyty do określenia, jakie polecenie git należy uruchomić, aby cofnąć ostatnie polecenie git. Nie obejmuje to zmian w drzewie roboczym; brane są pod uwagę tylko commity. |
+| `` z r `` | Ponów | Dziennik reflog zostanie użyty do określenia, jakie polecenie git należy uruchomić, aby ponowić ostatnie polecenie git. Nie obejmuje to zmian w drzewie roboczym; brane są pod uwagę tylko commity. |
+| `` <f10> `` | Context menu |  |
 
 ## Nawigacja panelu listy
 
@@ -79,7 +80,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w v `` | Show in Commits |  |
 | `` y h `` | Copy abbreviated commit hash to clipboard |  |
 | `` y d `` | Copy the selected line |  |
-| `` e `` | Edit the working file at this line |  |
+| `` e e `` | Edit the working file at this line |  |
 | `` <esc> `` | Wróć do panelu plików |  |
 | `` / `` | Szukaj w bieżącym widoku po tekście |  |
 
@@ -89,10 +90,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` g b `` | Zobacz opcje bisect |  |
+| `` m `` | Merge selected branch into current… | Scal wybraną gałąź z aktualnie sprawdzoną gałęzią. |
 | `` <f2> `` | Przeformułuj | Przeformułuj wiadomość wybranego commita. |
-| `` g e r `` | Przeformułuj za pomocą edytora |  |
+| `` e r `` | Przeformułuj za pomocą edytora |  |
 | `` <delete> `` | Usuń | Usuń wybrany commit. To usunie commit z gałęzi za pomocą przebazowania. Jeśli commit wprowadza zmiany, od których zależą późniejsze commity, być może będziesz musiał rozwiązać konflikty scalania. |
-| `` e `` | Edytuj (rozpocznij interaktywne przebazowanie) | Edytuj wybrany commit. Użyj tego, aby rozpocząć interaktywne przebazowanie od wybranego commita. Podczas trwania przebazowania, to oznaczy wybrany commit do edycji, co oznacza, że po kontynuacji przebazowania, przebazowanie zostanie wstrzymane na wybranym commicie, aby umożliwić wprowadzenie zmian. |
+| `` g e p `` | Edytuj (rozpocznij interaktywne przebazowanie) | Edytuj wybrany commit. Użyj tego, aby rozpocząć interaktywne przebazowanie od wybranego commita. Podczas trwania przebazowania, to oznaczy wybrany commit do edycji, co oznacza, że po kontynuacji przebazowania, przebazowanie zostanie wstrzymane na wybranym commicie, aby umożliwić wprowadzenie zmian. |
 | `` g i `` | Rozpocznij interaktywne przebazowanie | Rozpocznij interaktywne przebazowanie dla commitów na twojej gałęzi. To będzie zawierać wszystkie commity od HEAD do pierwszego commita scalenia lub commita głównej gałęzi.<br>Jeśli zamiast tego chcesz rozpocząć interaktywne przebazowanie od wybranego commita, naciśnij `{{.editKey}}`. |
 | `` g r p `` | Wybierz | Oznacz wybrany commit do wybrania (podczas przebazowania). Oznacza to, że commit zostanie zachowany po kontynuacji przebazowania. |
 | `` > `` | Przesuń commit w dół |  |
@@ -104,7 +106,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v c `` | Cofnij | Utwórz commit cofający dla wybranego commita, który stosuje zmiany wybranego commita w odwrotnej kolejności. |
 | `` n t `` | Otaguj commit | Utwórz nowy tag wskazujący na wybrany commit. Zostaniesz poproszony o wprowadzenie nazwy tagu i opcjonalnego opisu. |
 | `` t l o `` | Zobacz opcje logów | Zobacz opcje dla logów commitów, np. zmiana kolejności sortowania, ukrywanie grafu gita, pokazywanie całego grafu gita. |
-| `` g p v `` | Otwórz żądanie ściągnięcia w przeglądarce |  |
+| `` e p v `` | Otwórz żądanie ściągnięcia w przeglądarce |  |
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
@@ -116,18 +118,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Przełącz | Przełącz wybrany commit jako odłączoną HEAD. |
-| `` o `` | Otwórz commit w przeglądarce |  |
+| `` e b `` | Otwórz commit w przeglądarce |  |
 | `` g m n `` | Przenieś commity do nowej gałęzi | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | Nowe drzewo pracy |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -151,7 +153,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
-| `` e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
+| `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
 | `` g h s `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
 | `` <space> `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
 | `` g h u `` | Unstage selected changes |  |
@@ -163,20 +165,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` x `` | Odrzuć | Gdy zaznaczona jest niezatwierdzona zmiana, odrzuć ją używając `git reset`. Gdy zaznaczona jest zatwierdzona zmiana, cofnij zatwierdzenie. |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
-| `` g e h `` | Edytuj fragment | Edytuj wybrany fragment w zewnętrznym edytorze. |
+| `` e h `` | Edytuj fragment | Edytuj wybrany fragment w zewnętrznym edytorze. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Idź do poprzedniego fragmentu |  |
 | `` ], t n h `` | Idź do następnego fragmentu |  |
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` g p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Zatwierdź zmiany bez hooka pre-commit |  |
-| `` g e c `` | Zatwierdź zmiany używając edytora git |  |
+| `` e c `` | Zatwierdź zmiany używając edytora git |  |
 | `` <enter> `` | Edit the file |  |
-| `` <ctrl+z>, u u `` | Undo edit |  |
-| `` <ctrl+y>, u r `` | Redo edit |  |
+| `` <ctrl+z>, z u `` | Undo edit |  |
+| `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
@@ -188,7 +190,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` n w `` | Nowe drzewo pracy |  |
 | `` s w `` | Przełącz | Przełącz do wybranego drzewa pracy. |
-| `` o `` | Otwórz w edytorze |  |
+| `` e w `` | Otwórz w edytorze |  |
 | `` <delete> `` | Usuń | Usuń wybrane drzewo pracy. To usunie zarówno katalog drzewa pracy, jak i metadane o drzewie pracy w katalogu .git. |
 | `` <enter> `` | Pokaż commity |  |
 | `` / `` | Filtruj bieżący widok po tekście |  |
@@ -206,18 +208,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Przełącz | Przełącz wybrany commit jako odłączoną HEAD. |
-| `` o `` | Otwórz commit w przeglądarce |  |
+| `` e b `` | Otwórz commit w przeglądarce |  |
 | `` g m n `` | Przenieś commity do nowej gałęzi | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | Nowe drzewo pracy |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -273,19 +275,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s c `` | Przełącz | Przełącz wybrany element. |
 | `` g m n `` | Przenieś commity do nowej gałęzi | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | Nowe drzewo pracy |  |
-| `` g p c `` | Utwórz żądanie ściągnięcia |  |
-| `` g p o `` | Zobacz opcje tworzenia pull requesta |  |
-| `` g p v `` | Otwórz żądanie ściągnięcia w przeglądarce |  |
+| `` e p c `` | Utwórz żądanie ściągnięcia |  |
+| `` e p o `` | Zobacz opcje tworzenia pull requesta |  |
+| `` e p v `` | Otwórz żądanie ściągnięcia w przeglądarce |  |
 | `` y r `` | Kopiuj adres URL żądania ściągnięcia do schowka |  |
 | `` <delete> `` | Usuń | Wyświetl opcje usuwania lokalnej/odległej gałęzi. |
 | `` r `` | Rebase current onto selected branch… | Przebazuj przełączoną gałąź na wybraną gałąź. |
 | `` m `` | Merge selected branch into current… | Scal wybraną gałąź z aktualnie sprawdzoną gałęzią. |
-| `` g f `` | Fast-forward selected branches | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
 | `` n t `` | Nowy tag |  |
 | `` t s o `` | Kolejność sortowania |  |
 | `` <f2> `` | Zmień nazwę gałęzi |  |
 | `` g t `` | Pokaż opcje upstream | Pokaż opcje dotyczące upstream gałęzi, np. ustawianie/usuwanie upstream i resetowanie do upstream. |
-| `` t d e `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
+| `` e d d `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | Pokaż commity |  |
 | `` / `` | Filtruj bieżący widok po tekście |  |
@@ -308,7 +309,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
-| `` e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
+| `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
 | `` g h s `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
 | `` <space> `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
 | `` g h u `` | Unstage selected changes |  |
@@ -319,20 +320,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Odrzuć | Gdy zaznaczona jest niezatwierdzona zmiana, odrzuć ją używając `git reset`. Gdy zaznaczona jest zatwierdzona zmiana, cofnij zatwierdzenie. |
 | `` x `` | Unstage selected changes |  |
-| `` g e h `` | Edytuj fragment | Edytuj wybrany fragment w zewnętrznym edytorze. |
+| `` e h `` | Edytuj fragment | Edytuj wybrany fragment w zewnętrznym edytorze. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Idź do poprzedniego fragmentu |  |
 | `` ], t n h `` | Idź do następnego fragmentu |  |
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` g p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Zatwierdź zmiany bez hooka pre-commit |  |
-| `` g e c `` | Zatwierdź zmiany używając edytora git |  |
+| `` e c `` | Zatwierdź zmiany używając edytora git |  |
 | `` <enter> `` | Edit the file |  |
-| `` <ctrl+z>, u u `` | Undo edit |  |
-| `` <ctrl+y>, u r `` | Redo edit |  |
+| `` <ctrl+z>, z u `` | Undo edit |  |
+| `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
@@ -348,12 +349,12 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` j, <down> `` | Następny fragment |  |
 | `` [, t p c `` | Poprzedni konflikt |  |
 | `` ], t n c `` | Następny konflikt |  |
-| `` u u `` | Cofnij | Cofnij ostatnie rozwiązanie konfliktu scalania. |
-| `` e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
-| `` o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
+| `` z u `` | Cofnij | Cofnij ostatnie rozwiązanie konfliktu scalania. |
+| `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
+| `` e o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
 | `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` <esc> `` | Wróć do panelu plików |  |
-| `` d m `` | Open merge tool |  |
+| `` e m `` | Open merge tool |  |
 
 ## Panel potwierdzenia
 
@@ -375,9 +376,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` c `` | Commit | Zatwierdź zmiany zatwierdzone. |
 | `` g e n `` | Zatwierdź zmiany bez hooka pre-commit |  |
 | `` a `` | Popraw ostatni commit |  |
-| `` g e c `` | Zatwierdź zmiany używając edytora git |  |
-| `` e `` | Edytuj | Otwórz plik w zewnętrznym edytorze. |
-| `` o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
+| `` e c `` | Zatwierdź zmiany używając edytora git |  |
+| `` e e `` | Edytuj | Otwórz plik w zewnętrznym edytorze. |
+| `` e o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
 | `` i `` | Ignoruj lub wyklucz plik |  |
 | `` <f5> `` | Odśwież | Odśwież stan git (tj. uruchom `git status`, `git branch`, itp. w tle, aby zaktualizować zawartość paneli). To nie uruchamia `git fetch`. |
 | `` g s s `` | Schowaj | Schowaj wszystkie zmiany. Dla innych wariantów schowania, użyj klawisza wyświetlania opcji schowka. |
@@ -386,7 +387,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g z u `` | Pokaż opcje resetowania do upstream |  |
 | `` g z w `` | Reset | Wyświetl opcje resetu dla drzewa roboczego (np. zniszczenie drzewa roboczego). |
 | `` t t t `` | Przełącz widok drzewa plików | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
-| `` t d e `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
+| `` e d d `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
 | `` t t c `` | Collapse all files | Collapse all directories in the files tree |
 | `` t t e `` | Expand all files | Expand all directories in the file tree |
 | `` y n `` | Copy file name |  |
@@ -396,14 +397,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with HEAD |  |
 | `` d s `` | Diff with staged version |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with HEAD (external) |  |
-| `` d e s `` | Diff with staged version (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
-| `` d m `` | Open merge tool |  |
+| `` e d w `` | Diff with HEAD (external) |  |
+| `` e d s `` | Diff with staged version (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
+| `` e m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
-| `` v m `` | Open merge tool |  |
 | `` v d `` | Show diff |  |
 | `` t n d `` | Next comparison of the file |  |
 | `` <left> `` | Collapse directory or select parent |  |
@@ -419,17 +419,17 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | Kopiuj ścieżkę do schowka |  |
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
-| `` t d f `` | Diff with working file… |  |
+| `` e d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
-| `` o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
-| `` e `` | Edytuj | Otwórz plik w zewnętrznym edytorze. |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
+| `` e e `` | Edytuj | Otwórz plik w zewnętrznym edytorze. |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` <space>, g h t `` | Przełącz plik włączony w łatkę | Przełącz, czy plik jest włączony w niestandardową łatkę. Zobacz https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` g h a `` | Przełącz wszystkie pliki | Dodaj/usuń wszystkie pliki commita do niestandardowej łatki. Zobacz https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
@@ -477,7 +477,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
-| `` t a c `` | Edytuj plik konfiguracyjny | Otwórz plik w zewnętrznym edytorze. |
+| `` e a `` | Edytuj plik konfiguracyjny | Otwórz plik w zewnętrznym edytorze. |
 | `` t a u `` | Sprawdź aktualizacje |  |
 | `` s r `` | Przełącz na ostatnie repozytorium |  |
 | `` t l n `` | Show/cycle all branch logs |  |
@@ -497,18 +497,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Przełącz | Przełącz wybrany commit jako odłączoną HEAD. |
-| `` o `` | Otwórz commit w przeglądarce |  |
+| `` e b `` | Otwórz commit w przeglądarce |  |
 | `` g m n `` | Przenieś commity do nowej gałęzi | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | Nowe drzewo pracy |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -533,7 +533,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | Usuń | Usuń wybrany submoduł i odpowiadający mu katalog. |
 | `` g u s `` | Aktualizuj | Aktualizuj wybrany submoduł. |
 | `` n s `` | Nowy submoduł |  |
-| `` e `` | Zaktualizuj URL submodułu |  |
+| `` <f2> `` | Zaktualizuj URL submodułu |  |
 | `` g u i `` | Zainicjuj | Zainicjuj wybrany submoduł, aby przygotować do pobrania. Prawdopodobnie chcesz to kontynuować, wywołując akcję 'update', aby pobrać submoduł. |
 | `` g u b `` | Pokaż opcje masowych operacji na submodułach |  |
 | `` t a g `` | Jajko wielkanocne |  |
@@ -562,7 +562,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | Nowe drzewo pracy |  |
 | `` <delete> `` | Usuń | Wyświetl opcje usuwania lokalnego/odległego tagu. |
 | `` p `` | Wyślij tag | Wyślij wybrany tag do zdalnego. Zostaniesz poproszony o wybranie zdalnego. |
-| `` t d e `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
+| `` e d d `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | Pokaż commity |  |
 | `` / `` | Filtruj bieżący widok po tekście |  |
@@ -574,7 +574,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <enter> `` | Wyświetl gałęzie |  |
 | `` n r `` | Nowy zdalny |  |
 | `` <delete> `` | Usuń | Usuń wybrany zdalny. Wszelkie lokalne gałęzie śledzące gałąź zdalną z tego zdalnego nie zostaną dotknięte. |
-| `` e `` | Edytuj | Edytuj nazwę lub URL wybranego zdalnego. |
+| `` <f2> `` | Edytuj | Edytuj nazwę lub URL wybranego zdalnego. |
 | `` f `` | Pobierz | Pobierz aktualizacje z zdalnego repozytorium. Pobiera nowe commity i gałęzie bez scalania ich z lokalnymi gałęziami. |
 | `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
 | `` / `` | Filtruj bieżący widok po tekście |  |
@@ -604,7 +604,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | Usuń | Usuń gałąź zdalną ze zdalnego. |
 | `` g t `` | Ustaw jako upstream | Ustaw wybraną gałąź zdalną jako upstream sprawdzonej gałęzi. |
 | `` t s o `` | Kolejność sortowania |  |
-| `` t d e `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
+| `` e d d `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | Pokaż commity |  |
 | `` / `` | Filtruj bieżący widok po tekście |  |

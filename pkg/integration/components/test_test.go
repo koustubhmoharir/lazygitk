@@ -67,6 +67,7 @@ func (self *fakeGuiDriver) ClickWithModifier(x, y int, modifier gocui.Modifier) 
 	self.clickedCoordinates = append(self.clickedCoordinates, coordinate{x: x, y: y})
 }
 
+func (self *fakeGuiDriver) RightClick(x, y int) {}
 func (self *fakeGuiDriver) DoubleClick(x, y int) {
 	self.clickedCoordinates = append(self.clickedCoordinates, coordinate{x: x, y: y})
 }

@@ -62,6 +62,12 @@ func (self *GuiDriver) ClickWithModifier(x, y int, modifier gocui.Modifier) {
 	self.replayMouseEvent(x, y, tcell.ButtonNone, modifier)
 }
 
+func (self *GuiDriver) RightClick(x, y int) {
+	self.CheckAllToastsAcknowledged()
+	self.replayMouseEvent(x, y, tcell.ButtonSecondary, gocui.ModNone)
+	self.replayMouseEvent(x, y, tcell.ButtonNone, gocui.ModNone)
+}
+
 func (self *GuiDriver) DoubleClick(x, y int) {
 	self.CheckAllToastsAcknowledged()
 

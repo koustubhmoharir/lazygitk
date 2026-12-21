@@ -125,7 +125,7 @@ func (self *MainViewController) redoWorkingFileEdit() error {
 	return newWorkingFileEditor(self.c).redo(self.context)
 }
 
-// undoWorkingFileEditDescription names u u as the undo of the edits where the pane shows a working
+// undoWorkingFileEditDescription names z u as the undo of the edits where the pane shows a working
 // file, and as the reflog undo, its other meaning, everywhere else.
 func (self *MainViewController) undoWorkingFileEditDescription() string {
 	if showsWorkingFileIn(self.c, self.context) {

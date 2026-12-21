@@ -215,7 +215,11 @@ const (
 	ToastKindError
 )
 
+// MenuAnchor positions an item menu beside its origin in screen coordinates.
+type MenuAnchor struct{ X, Y int }
+
 type CreateMenuOptions struct {
+	Anchor *MenuAnchor
 	// Fork: pickers can fit their prompt to the actual menu width and show
 	// a diagram beside the selected item using the existing tooltip view.
 	PromptForWidth   func(int) string

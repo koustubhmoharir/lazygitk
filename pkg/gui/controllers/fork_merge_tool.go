@@ -6,7 +6,7 @@ import (
 	"github.com/samber/lo"
 )
 
-// Fork: `d m` opens the external merge tool for the selected conflicted files,
+// Fork: `e m` opens the external merge tool for the selected conflicted files,
 // in Files and in the conflicts view. It never lets Git guess a tool; see
 // helpers/working_tree_helper.go OpenMergeTool and docs-master/fork/Guide.md.
 // The path itself is the default key route in keymap/default_paths.go.

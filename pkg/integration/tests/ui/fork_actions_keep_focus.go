@@ -61,9 +61,9 @@ var ForkActionsKeepFocus = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectedLine(Contains("two"))
 
 		// 2. Undo the checkout from Commits. Focus stays in Commits.
-		// The fork's reflog undo is the u prefix menu's u key, not Universal.Undo.
-		t.Views().Commits().Press(config.Keybinding{"u"})
-		t.ExpectPopup().Menu().Title(Equals("u"))
+		// The fork's reflog undo is the z prefix menu's u key, not Universal.Undo.
+		t.Views().Commits().Press(config.Keybinding{"z"})
+		t.ExpectPopup().Menu().Title(Equals("z"))
 		t.Views().Menu().Press(config.Keybinding{"u"})
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Undo")).

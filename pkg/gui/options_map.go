@@ -73,16 +73,19 @@ func (self *OptionsMapMgr) renderContextOptionsMap() {
 	displayBindings = deduplicateForkDisplayAliases(displayBindings)
 	modeHintBindings := displayBindings
 
+	_, list := currentContext.(types.IListContext)
 	bindingsToDisplay := lo.Filter(displayBindings, func(binding *types.Binding, _ int) bool {
-		// A binding that describes itself as nothing has nothing to do where we are —
-		// that is how a command which only applies to some of a view's contents says so
-		// — and an empty entry in the options bar would say nothing about it.
-		return len(binding.KeyLabels()) > 0 && binding.DisplayOnScreen && !binding.IsDisabled() &&
-			binding.GetShortDescription() != ""
+		id := binding.GetCommandID()
+		_, promoted := itemHints[id]
+		if id == "app.context-menu" && (!list || currentContext.GetKind() != types.SIDE_CONTEXT) {
+			return false
+		}
+		if !binding.DisplayOnScreen && !promoted {
+			return false
+		}
+		return len(binding.KeyLabels()) > 0 && !binding.IsDisabled() && binding.GetShortDescription() != ""
 	})
-	// Fork: prioritize the primary history comparison in hints only; upstream
-	// controller/dispatch ordering remains unchanged.
-	bindingsToDisplay = prioritizeHistoricalDiffHints(bindingsToDisplay)
+	bindingsToDisplay = prioritizeHints(bindingsToDisplay)
 
 	optionsMap := lo.Map(bindingsToDisplay, func(binding *types.Binding, _ int) bindingInfo {
 		displayStyle := theme.OptionsFgColor
@@ -90,9 +93,10 @@ func (self *OptionsMapMgr) renderContextOptionsMap() {
 			displayStyle = *binding.DisplayStyle
 		}
 
+		keys := binding.KeyLabels()
 		return bindingInfo{
-			key:         strings.Join(binding.KeyLabels(), ", "),
-			description: binding.GetShortDescription(),
+			key: keys[0], aliases: keys[1:],
+			description: hintLabel(binding),
 			style:       displayStyle,
 		}
 	})
@@ -126,33 +130,53 @@ func (self *OptionsMapMgr) renderContextOptionsMap() {
 
 func (self *OptionsMapMgr) formatBindingInfos(bindingInfos []bindingInfo) string {
 	width := self.c.Views().Options.InnerWidth() - 2 // -2 for some padding
-	var builder strings.Builder
-	ellipsis := "…"
-	separator := " | "
+	return fitHints(bindingInfos, width)
+}
 
-	length := 0
-
-	for i, info := range bindingInfos {
-		plainText := fmt.Sprintf("%s: %s", info.description, info.key)
-
-		// Check if adding the next formatted string exceeds the available width
-		textLen := utils.StringWidth(plainText)
-		if i > 0 && length+len(separator)+textLen > width {
-			builder.WriteString(theme.OptionsFgColor.Sprint(separator + ellipsis))
-			break
-		}
-
-		formatted := info.style.Sprint(plainText)
-
-		if i > 0 {
-			builder.WriteString(theme.OptionsFgColor.Sprint(separator))
-			length += len(separator)
-		}
-		builder.WriteString(formatted)
-		length += textLen
+// Spend the width on distinct commands first. A long item can be skipped
+// without hiding every shorter command to its right.
+func fitHints(infos []bindingInfo, width int) string {
+	const separator = " | "
+	const more = "…"
+	if width < 1 {
+		return ""
 	}
-
-	return builder.String()
+	used := 0
+	visible := make([]bindingInfo, 0, len(infos))
+	for i, info := range infos {
+		size := utils.StringWidth(info.description) + 2 + utils.StringWidth(info.key)
+		if len(visible) > 0 {
+			size += len(separator)
+		}
+		reserve := 0
+		if i < len(infos)-1 || len(visible) < i {
+			reserve = len(separator) + 1
+		}
+		if used+size+reserve > width {
+			continue
+		}
+		visible = append(visible, info)
+		used += size
+	}
+	var parts []string
+	omitted := len(visible) < len(infos)
+	if omitted {
+		used += len(separator) + 1
+	}
+	for _, info := range visible {
+		text := fmt.Sprintf("%s: %s", info.description, info.key)
+		for _, alias := range info.aliases {
+			if n := 2 + utils.StringWidth(alias); used+n <= width {
+				text += ", " + alias
+				used += n
+			}
+		}
+		parts = append(parts, info.style.Sprint(text))
+	}
+	if omitted {
+		parts = append(parts, theme.OptionsFgColor.Sprint(more))
+	}
+	return strings.Join(parts, theme.OptionsFgColor.Sprint(separator))
 }
 
 func (self *OptionsMapMgr) renderOptions(options string) {
@@ -160,6 +184,7 @@ func (self *OptionsMapMgr) renderOptions(options string) {
 }
 
 type bindingInfo struct {
+	aliases     []string
 	key         string
 	description string
 	style       style.TextStyle

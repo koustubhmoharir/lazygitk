@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffEditUntracked = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "An untracked file in the built-in view: x on all its rows empties it, with the warning that saving deletes the file; u u brings the rows back, and Ctrl+S deletes the file from disk",
+	Description:  "An untracked file in the built-in view: x on all its rows empties it, with the warning that saving deletes the file; z u brings the rows back, and Ctrl+S deletes the file from disk",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -28,8 +28,8 @@ var BuiltinDiffEditUntracked = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Subtitle(Contains("saving deletes the file from disk"))
 		t.FileSystem().FileContent("new.txt", Equals("one\ntwo\n"))
 
-		// u u brings the rows back, and the warning goes with the edit.
-		pressEditPath(t, t.Views().Main(), "u", "u")
+		// z u brings the rows back, and the warning goes with the edit.
+		pressEditPath(t, t.Views().Main(), "z", "u")
 		t.Views().Main().Content(Contains("+ one")).Content(Contains("+ two"))
 		t.Views().Main().Subtitle(DoesNotContain("saving deletes the file from disk"))
 

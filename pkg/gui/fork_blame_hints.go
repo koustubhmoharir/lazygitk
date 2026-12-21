@@ -44,15 +44,15 @@ func (self *OptionsMapMgr) blameHints(current types.Context) bool {
 			add("clipboard.copy-commit-hash", "Hash")
 		}
 		add("clipboard.copy-diff-selection", "Line")
-		if frame, ok := pane.Stack().Top(); ok && frame.Version.Kind == blame.KindWorking {
-			add("file.edit-line", "Edit")
-		}
 		add("search.open", "Search")
 	}
 	add("app.command-palette", "Help")
 	add("app.refresh", "Reload")
 	add("diff.toggle-whitespace", "Whitespace")
 	add("blame.toggle-moves", "Moves")
+	if frame, ok := pane.Stack().Top(); ok && frame.Version.Kind == blame.KindWorking {
+		add("file.edit-line", "External editor")
+	}
 	self.renderReviewHints("BLAME", hints)
 	return true
 }

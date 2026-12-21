@@ -6,6 +6,20 @@ an integration point. It describes the code as it is, not its history; the
 behaviour it protects is in the [user guide](Guide.md) and the reasons in the
 [design principles](Design.md).
 
+## Discovering commands and updating branches
+
+- Keep `keymap/default_paths.go`, the generated cheatsheets and prefix
+  menus together. External launches use `e`, undo and redo use `z`.
+  `options_map.go` ranks eligible commands through `fork_command_hints.go`
+  before fitting whole hints. Check the separate diff and blame bars too.
+- `keybindings.go` routes F10 and secondary clicks to `fork_context_menu.go`.
+  It uses the effective command tree and `fork_prefix_menu.go` to preserve
+  ownership, disabled reasons and selection. Carry menu anchors through
+  `confirmation_helper.go`, `menu_context.go` and `menu_panel.go`.
+  `gocui/tcell_driver.go` must deliver the initial secondary press before
+  classifying motion. Keep right-click support in the integration drivers.
+  Run `ui/fork_context_menu` to verify selection and command routing.
+
 ## Integrating fetched branches
 
 - Keep the Branches and Commits `m` bindings together. `fork_tracking_commit.go`
@@ -51,7 +65,7 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   also stage the restored content.
 
 - `controllers/historical_diff_actions.go` and `working_file_diff_actions.go`
-  pair built-in handlers with the old external routes under `d e`. Keep
+  pair built-in handlers with the old external routes under `e d`. Keep
   stable IDs, the prefix label, multi-selection rules and the shared
   two-commit preview in `historical_commit_comparison.go`. Files skips it.
 - `context/commit_files_context.go` and `controllers/commits_files_controller.go`
@@ -439,9 +453,9 @@ re-apply it if upstream changes that code.
   `commit.create` has no default route: Files' `c` is the fork's
   `file.commit-or-continue` (`controllers/fork_file_commit_or_continue.go`,
   registered in `files_controller.go` beside upstream's commit binding).
-  Files' `v` menu (`v r`, `v s`, `v m`, `v d`) is
+  Files' `v` menu (`v r`, `v s`, `v b`, `v d`) is
   `controllers/fork_files_inspect_menu.go`, also registered there; its routes
-  are inapplicable except on conflicted and submodule entries.
+  include the diff for regular files and specialized actions for conflicts and submodules.
 - `controllers/menu_controller.go`: the execute binding's Space comes from
   `forkMenuExecuteKeys` (`fork_menu_execute.go`): only filtering menus (where
   Space types) or an explicit `universal.select` keep it; upstream runs the
@@ -848,7 +862,7 @@ launch, described under "Merge tool" below.
   inapplicable with none) and for the conflicts view (the file being resolved).
   `controllers/files_controller.go` and `merge_conflicts_controller.go` each
   append one line to `GetKeybindings` to include them.
-- `keymap/default_paths.go`: `d m` routes to that command.
+- `keymap/default_paths.go`: `e m` routes to that command.
 
 ### Four-version merge workspace
 
@@ -982,7 +996,7 @@ like the merge conflicts view). It owns the full main area in all screen modes.
   commit's files.
 - `pkg/gui/keymap/default_paths.go`: `blame.show-message` (Shift+Enter),
   `blame.open` (`v b`) and `blame.toggle-moves`
-  (`t d m`) are new command IDs. Enter, Escape, `e`, `y h`, `y d`, `w v`, `t d w`
+  (`t d m`) are new command IDs. Enter, Escape, `e e`, `y h`, `y d`, `w v`, `t d w`
   and F5 reuse the existing IDs, so their verbs must stay the same as theirs
   (`copy`, `show`, `view-files`, `edit`, `return-to-files`).
 - `pkg/i18n/fork_english.go`: the blame strings; `pkg/cheatsheet/generate.go`:
@@ -1679,7 +1693,7 @@ unreachable` marker that names its replacement. Do not reconnect them.
   the diff renderers' stdin filter (`NewShell` with git's environment).
 - Commands in the full listing (`fork_commit_file_listing_commands.go`):
   `commits_files_controller.go` adds changed-file disabled reasons to `x`,
-  `t d e`, `g h t` and `g h a`; `discard` and `toggleForPatch` act on
+  `e d d`, `g h t` and `g h a`; `discard` and `toggleForPatch` act on
   `changedFilesUnder` instead of every file under the nodes; `pathsForDiff`
   uses `fullListingDiffPaths`, and `GetOnRenderToMain` and
   `copyDiffToClipboard` treat an empty path list as nothing changed (an empty

@@ -41,8 +41,8 @@ func TestSortPaletteBindingsByKeyGroup(t *testing.T) {
 	got := bindingIDs(sortPaletteBindingsByKeyGroup(bindings))
 	want := []string{
 		"single-b", "mixed", "single-x",
-		"d-w", "s", "n", "c", "u", "y", "g-a", "g-b", "t", "w",
-		"a-b", "other-z",
+		"d-w", "s", "n", "c", "other-z", "y", "g-a", "g-b", "t", "w",
+		"a-b", "u",
 		"no-path",
 	}
 	if !reflect.DeepEqual(got, want) {

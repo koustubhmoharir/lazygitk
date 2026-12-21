@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffEditCommitView = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "While a commit's changed file is in the built-in view, x does nothing and Space switches review mode, and a working file selected in Files is not edited by u u or Ctrl+S: they act on the commit's diff",
+	Description:  "While a commit's changed file is in the built-in view, x does nothing and Space switches review mode, and a working file selected in Files is not edited by z u or Ctrl+S: they act on the commit's diff",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -47,8 +47,8 @@ var BuiltinDiffEditCommitView = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().Press(config.Keybinding{"<space>"})
 
-		// u u in a commit's diff is the reflog undo, which asks first; that question is declined.
-		pressEditPath(t, t.Views().Main(), "u", "u")
+		// z u in a commit's diff is the reflog undo, which asks first; that question is declined.
+		pressEditPath(t, t.Views().Main(), "z", "u")
 		t.ExpectPopup().Confirmation().
 			Title(Contains("Undo")).
 			Content(Contains("soft reset")).

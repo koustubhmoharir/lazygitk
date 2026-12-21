@@ -422,7 +422,9 @@ func gocuiEventFromTcellEvent(tev tcell.Event) GocuiEvent {
 		default:
 		}
 
-		if !wheeling && !buttonReleased {
+		// Fork: deliver the initial secondary press to the item context menu.
+		// Only subsequent motion without a primary drag is hover.
+		if !wheeling && !buttonReleased && !newButtonPress {
 			switch dragState {
 			case NOT_DRAGGING:
 				return GocuiEvent{
@@ -433,14 +435,8 @@ func gocuiEventFromTcellEvent(tev tcell.Event) GocuiEvent {
 			// if we haven't released the left mouse button and we've moved the cursor then we're dragging
 			case MAYBE_DRAGGING:
 				if x == lastX && y == lastY {
-					// Deliver the button press itself, but swallow held-button
-					// motion events within the same cell: they carry no new
-					// information, and if they fell through they would be
-					// delivered with the default MouseRelease key.
-					if !newButtonPress {
-						return GocuiEvent{Type: eventNone}
-					}
-					break
+					// The press was delivered separately. Ignore motion within the same cell.
+					return GocuiEvent{Type: eventNone}
 				}
 				// The first movement is already part of the drag; give it the
 				// same key and modifier as the DRAGGING events below so it

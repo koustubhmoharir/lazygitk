@@ -23,12 +23,18 @@ in the [design principles](Design.md). The generated per-pane reference is
   digit 1-9, so a review menu's actions can be run by number. Cancel
   (Escape) gets none. Menus where typing filters (the `?` palette, the
   repository switcher, file pickers) and prefix menus have no digits.
+- **F10 or right-click** opens a menu of actions for a list item. Choose
+  a top-level key to see its group. Escape returns one level. Right-click
+  inside a selection keeps it, while clicking another item selects it alone.
+  The hints bar prioritizes frequent actions that apply here. For example,
+  `v f` browses all files at a commit and `v b` blames a file. The bar
+  skips hints that do not fit. Use F10 for the rest of the item actions.
 - **`?` lists every command** in the app with its full key path, including
   commands that have no key. The focused pane's and the global commands come
   first, then each other pane's in its own section, then the focused pane's
   navigation. Popups (menus, prompts, confirmations, search, suggestions and
-  the commit message editor) list their commands only while they are focused. Within a section, single keys come first, then the `d`, `s`,
-  `n`, `c`, `u`, `y`, `g`, `t` and `w` groups, then commands without a key.
+  the commit message editor) list their commands only while they are focused. Within a section, single keys come first, then the `v`, `d`, `s`,
+  `n`, `c`, `z`, `y`, `g`, `t`, `w` and `e` groups, then commands without a key.
   Commands that have nothing to act on here (such as another pane's, "Available
   in Commits") are faded; commands that apply but cannot run now are crossed
   out; selecting either says why. Typing filters by name. Usage counts are
@@ -55,9 +61,9 @@ in the [design principles](Design.md). The generated per-pane reference is
 | F3, Shift+F3 | Next, previous search result |
 | `p` | Push the selected branch; in Commits, the branch whose tip is the selected commit (a menu asks when there are several); otherwise the checked-out branch. Push the selected tag in Tags |
 | `f` | Fetch `origin`, or the only remote; with several remotes and no `origin`, choose one or all from a menu. In Remotes, fetch the selected remote |
-| `g l` | Pull (deliberately no single key); chooses its branch as `p` does |
+| `g l` | Advanced pull with target and integration reviews |
 | F5 | Reload all repository state and redraw every pane, drawing the commit graph again; never fetches |
-| `u u`, `u r` | Undo, redo (from the reflog) |
+| `z u`, `z r` | Undo, redo (from the reflog) |
 | `c p` | Cherry-pick the selected commits, after reviewing the list; a successful pick clears the selection, and one that stops on conflicts keeps it |
 | `c c` | Continue the cherry-pick, rebase, merge or revert in progress, from any pane but Files (where `c` does it); refuses while files are unmerged |
 | `:` | Run a shell command |
@@ -105,22 +111,22 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | Space | Stage or unstage the selected files or directory; select the root to stage everything |
 | Enter | Inspect: focus the diff (also of a directory), open conflict resolution, or enter a submodule |
 | `c` | Commit; while an operation is in progress, continue it (see below) |
-| `v` | A menu: `d` show the diff (on every file), `b` blame the file (crossed out, with its reason, where there is no history: untracked, no commits yet, conflicted, submodule); on a conflicted file also `r` resolve here and `m` merge tool; on a submodule entry also `s` enter it |
+| `v` | A menu: `d` show the diff (on every file), `b` blame the file (crossed out, with its reason, where there is no history: untracked, no commits yet, conflicted, submodule); on a conflicted file also `r` resolve here; on a submodule entry also `s` enter it |
 | `a` | Amend the last commit |
 | Left, Right | Collapse the directory or select its parent; expand it or select its first child |
 | `x` | Discard changes, always with confirmation |
 | `i` | Ignore or exclude |
-| `e`, `o` | Edit, open |
+| `e e`, `e o` | Edit, open |
 | `d w`, `d s`, `d c` | Built-in comparison with HEAD, the staged version, or a pasted commit hash |
-| `d m` | Merge tool for the selected conflicted files |
-| `g e c`, `g e n` | Commit with the Git editor; commit without hooks |
+| `e m` | Merge tool for the selected conflicted files |
+| `e c`, `g e n` | Commit with the Git editor; commit without hooks |
 | `g s s`, `g s o` | Stash all changes; stash options |
 | `g h c` | Merge conflict options |
 | `g z u`, `g z w` | Upstream reset options; working-tree reset options |
 | `w s` | Filter by status |
 | `w g` | Include or exclude files by glob |
 | `t t t`, `t t c`, `t t e` | Tree or flat view; collapse all; expand all |
-| `t d e` | External diff tool |
+| `e d d` | External diff tool |
 | `t n d` | Next comparison of the file, in the built-in view |
 | `y n`, `y p`, `y f`, `y d`, `y w` | Copy name, path, absolute path, file diff, all files' diff |
 
@@ -135,16 +141,16 @@ of a stash entry:
 | `x` | Discard the selected unstaged lines, with confirmation; unstage staged lines immediately. In a commit's or a stash entry's diff it does nothing: the diff is read-only |
 | `]`, `[` | Next, previous hunk |
 | `}`, `{` | Next, previous file |
-| `e` | Edit the file |
+| `e e` | Edit the file |
 | Enter | In the built-in view of a working file, open the diff editor on the selected line (see below). In a commit's diff it does nothing |
 | `g h s`, `g h u`, `g h t` | Stage, unstage, toggle in patch. Use `g h t` in Row to toggle lines from a commit |
-| `g e h` | Edit the hunk in the external editor |
-| `g e c`, `g e n` | Commit with the Git editor; without hooks |
-| `g p v` | Open the pull request at this line |
+| `e h` | Edit the hunk in the external editor |
+| `e c`, `g e n` | Commit with the Git editor; without hooks |
+| `e p v` | Open the pull request at this line |
 | `t n d` | Switch between the staged and unstaged diff; in the built-in view of a working file, the next comparison |
 | Tab, Shift+Tab | Next, previous comparison, in the built-in view of a working file; in the diff editor they indent and unindent |
 | `x` | In the built-in view of a working file, take the other side's lines (see below) |
-| `u u`, `u r` | In the built-in view of a working file, undo, redo the unsaved edits of the side being edited |
+| `z u`, `z r` | In the built-in view of a working file, undo, redo the unsaved edits of the side being edited |
 | Ctrl+S | In the built-in view of a working file, save the side being edited |
 | F6 | Switch review focus between left and right, including read-only sides |
 | `b` | Select the change block or return to a line |
@@ -177,7 +183,7 @@ side receives edits.
   selected row. A read-only side refuses Enter. Use F6 to return to the
   editable side. Escape returns to the previous review mode.
 
-Line actions (Space, `x`, `y d`, `g p v`, and the hunk and line selection) need
+Line actions (Space, `x`, `y d`, `e p v`, and the hunk and line selection) need
 a diff renderer that says which line each row is. Delta doesn't, so focusing
 keeps delta's view with those actions crossed out, and `t d n` switches to
 Git's diff. The built-in view does say which line each row is.
@@ -268,7 +274,7 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
   Escape never asks. A popup over the editor is not leaving it.
 - Each side has its own undo history. Undoing a saved change makes the side
   unsaved again.
-- `u u` and `u r` in the diff work on the same edits, also after Escape.
+- `z u` and `z r` in the diff work on the same edits, also after Escape.
 - The editor has the title, the tabs and the subtitle of the diff it was opened
   from. Its subtitle lists the sides with unsaved edits, as the view's does.
 
@@ -280,8 +286,8 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
   Staged ↔ Working the working file until F6 switches to the staged version.
   In a side-by-side comparison, a take replaces the selected row in place.
   Nothing reaches the file or the index until Ctrl+S saves the side.
-- `u u` undoes the last edit of that side, and `u r` redoes it. Outside a working
-  file's view they keep their meaning: `u u` is the reflog undo.
+- `z u` undoes the last edit of that side, and `z r` redoes it. Outside a working
+  file's view they keep their meaning: `z u` is the reflog undo.
 - Ctrl+S saves the side being edited. It is crossed out when that side has no
   unsaved changes. Saving keeps the undo history.
 - If the side changed on disk or in the index since the view read it, Ctrl+S
@@ -305,7 +311,7 @@ In Row, `-` brings the list back and `+` enlarges the editor. Leaving the
 editor restores your previous screen mode and file selection. You can also
 open an unmerged file after removing its markers. Delete/modify conflicts
 and submodules keep their existing resolution menus. For an external tool
-use `d m` in Files or in Row during live resolution.
+use `e m` in Files or in Row during live resolution.
 
 **Base**, **J** and **K** are read-only. Their identities stay fixed even
 when their positions change. During a live operation they are Git's index
@@ -445,10 +451,10 @@ for live conflicts. Its keys are listed below.
 | Space | Pick the selected hunk |
 | `g h b` | Pick both hunks |
 | `g h p` | Pick the selected hunk (the same as Space) |
-| `u u` | Undo the last pick |
-| `e`, `o` | Edit, open the file |
+| `z u` | Undo the last pick |
+| `e e`, `e o` | Edit, open the file |
 | `g h c` | Conflict options |
-| `d m` | Merge tool for this file |
+| `e m` | Merge tool for this file |
 | Escape | Back to Files |
 
 ### Commits, Reflog and Sub-commits
@@ -466,7 +472,7 @@ for live conflicts. Its keys are listed below.
 | `r` | Rebase the checked-out branch onto this commit |
 | `g c` | Combine the selected commits |
 | `n t`, `n w` | New tag here; new worktree |
-| `o` | Open the commit in the browser |
+| `e b` | Open the commit in the browser |
 | `t l s` | Select the commits of the checked-out branch that no main branch has, down to its last merge; in Sub-commits, those of the branch shown. Not in Reflog |
 | `w v` | Show the commit in Commits (Reflog, Sub-commits) |
 | `y h`, `y i`, `y s`, `y m`, `y b`, `y u`, `y a`, `y t`, `y d` | Copy full hash, short hash, subject, message, body, URL, author, tags, diff |
@@ -477,8 +483,8 @@ Commits only:
 | --- | --- |
 | Space | Add the commit to the selection, or remove it; on a Shift run, toggle the whole run |
 | Escape | Cancel a lone Shift run; otherwise remove the log filter, then clear the selection |
-| F2, `g e r` | Reword; reword in the editor |
-| `e` | While a rebase is paused: pause again after this commit |
+| F2, `e r` | Reword; reword in the editor |
+| `g e p` | While a rebase is paused: pause again after this commit |
 | Delete | Drop |
 | `a` | Amend this commit with the staged changes |
 | `<`, `>` | While a rebase is paused: move the commit up, down (`,` and `.` do nothing) |
@@ -488,7 +494,7 @@ Commits only:
 | `g v c` | Revert |
 | `g m n` | Move unpushed commits to a new branch |
 | `g b` | Bisect options |
-| `g p v` | Open the pull request |
+| `e p v` | Open the pull request |
 | `t l o` | Log options |
 | `w a`, `w d` | Show only the selected commits and their ancestors, or their descendants |
 | `w b` | Show branch / tag: only a branch or tag at this commit and its history (a menu asks which when several are here) |
@@ -502,11 +508,11 @@ Commits only:
 | Space | Toggle the file in the custom patch (as `g h t`) |
 | `d m` | [Review this file in a merge](#reviewing-a-merge) |
 | `d w`, `d p`, `d c` | Built-in comparison with the working file, the previous commit, or a pasted commit hash |
-| `t d f` | Difftool against any working file you choose |
+| `e d f` | Difftool against any working file you choose |
 | `w g` | Include or exclude files by glob, including in comparison lists |
 | `g v f` | Restore whole files into Working, preserving the index |
 | `?`, then Discard | Remove this file's changes from the commit, with confirmation. It has no key, since it rewrites the commit; the `?` palette runs it, and says why when it can't |
-| `e`, `o` | Edit, open |
+| `e e`, `e o` | Edit, open |
 | `g h t`, `g h a` | Toggle the file (the same as Space), or all files, in the custom patch |
 | Left, Right; `t t t`, `t t c`, `t t e` | Tree navigation and view, as in Files |
 | `y n`, `y p`, `y f`, `y c`, `y d` | Copy name, path, absolute path, content at the commit, diff |
@@ -523,14 +529,13 @@ Commits only:
 | `s h`, `s m`, `s s` | Reset the checked-out branch to it (Branches) |
 | `n w` | New worktree |
 | Delete | Delete, with local, remote or both choices where they apply |
-| `t d e` | External diff tool |
+| `e d d` | External diff tool |
 | `y n` and the commit copy keys | Copy the name, or details of the commit it points at |
 | `w b` | Show only this branch or tag and its history, in Commits; a local branch with its tracking branch |
 | `w v` | Show its commit in Commits |
 
-Branches also: F2 rename; `g f` fast-forward the
-selected branches; `g t` upstream options; `n t` new tag; `g p c`, `g p o`,
-`g p v` create pull request, its options, open it; `y r` copy its URL; `g m n`
+Branches also: F2 rename; `m f` fast-forward the checked-out branch or a selection of several branches; `g t` upstream options; `n t` new tag; `e p c`, `e p o`,
+`e p v` create pull request, its options, open it; `y r` copy its URL; `g m n`
 move commits to a new branch; `g y` git-flow; `t s o` sort order. Remote
 branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 `n t` new tag.
@@ -539,24 +544,26 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 
 | Pane | Keys |
 | --- | --- |
-| Remotes | Enter branches; `f` fetch it (after the review below, if any); `n r` new remote; `n f` add a fork remote; `e` edit; Delete remove |
+| Remotes | Enter branches; `f` fetch it (after the review below, if any); `n r` new remote; `n f` add a fork remote; F2 edit; Delete remove |
 | Stash | Enter files; `v d`, `v f` changed or all files; `g s a` apply; `g s p` pop; Delete drop; F2 rename; `n w` new worktree |
-| Worktrees | Enter its commits; `s w` switch to it; `n w` new; `o` open in editor; Delete remove |
-| Submodules | Enter enters it; `n s` new; `e` edit URL; Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
-| Status | `s r` recent repositories; `s n` open a repository by path; Enter focuses the main view; `t a c` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
+| Worktrees | Enter its commits; `s w` switch to it; `n w` new; `e w` open in editor; Delete remove |
+| Submodules | Enter enters it; `n s` new; F2 edit URL; Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
+| Status | `s r` recent repositories; `s n` open a repository by path; Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
 
 ### Prefix menus
 
 | Group | Entries |
 | --- | --- |
-| `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit, `r` reverse two commits, `b` review a merge, `e` external comparisons, `m` merge tool (Files, conflicts view) |
+| `v` inspect | `d` changed files or diff, `f` all files, `b` blame, `r` resolve, `s` enter submodule |
+| `e` external applications | `e` edit, `o` open, `b` browser, `w` worktree, `a` edit config, `m` merge tool, `d` difftool (`d` current diff, `f` chosen file, `w`/`p`/`s`/`c` like built-in comparisons), `c` commit, `r` reword, `h` edit hunk, `p c`/`p o`/`p v` create, manage or open pull request |
+| `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit, `r` reverse two commits, `m` review a merge |
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
 | `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule |
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
-| `u` undo | `u` undo, `r` redo |
+| `z` undo | `z` undo, `r` redo |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
-| `g` Git | `c` combine, `l` pull, `f` fast-forward, `t` upstream, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e c`/`e n`/`e r`/`e a`/`e h` editor commit, commit without hooks, editor reword, commit attributes, edit hunk; `p c`/`p o`/`p v` pull request; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
-| `t` view and tools | `d` diff display: `e` external diff, `f` diff with a chosen file, `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `c` config, `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists |
+| `g` Git | `c` combine, `l` advanced pull, `t` upstream, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
+| `t` view and tools | `d` diff display: `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files), `g` file globs (Files and Commit files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
 ## How behaviour differs from upstream
@@ -630,7 +637,7 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   each change, `t d a` shows the whole file, and `t d w` ignores whitespace
   (line endings included, as in Git's `--ignore-all-space`), all for the
   session. `t d a` is crossed out unless the built-in view shows the file. `]`,
-  `[`, `y d`, `g h t` and `e` act on its rows as they do on Git's diff.
+  `[`, `y d`, `g h t` and `e e` act on its rows as they do on Git's diff.
 - `t d s` chooses the built-in view's layout for the session, and cycles it:
   automatic, side by side, inline, and back to automatic. The `t d` menu names
   the current one, and a toast names the new one. It is crossed out unless the
@@ -656,8 +663,8 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
   renderer that isn't the built-in view (delta, or Git's diff when delta is
   missing). `v f` keeps showing each file's contents, changed or
   not, whichever renderer is selected.
-- In the full listing, `d w`, `d c`, `g v f`, `y c`, `e`, `o` and `w p` work
-  on any file. `d p`, `t d e` and the custom-patch toggles (`g h t`,
+- In the full listing, `d w`, `d c`, `g v f`, `y c`, `e e`, `e o` and `w p` work
+  on any file. `d p`, `e d d` and the custom-patch toggles (`g h t`,
   `g h a`) need a file the commit changed: on an unchanged file they are
   crossed out with the reason, and on a folder they act only on the changed
   files under it (crossed out when there are none).
@@ -700,7 +707,7 @@ stay in place as the text scrolls sideways.
 | `w v` | Show the line's commit in Commits |
 | `y h` | Copy the line's commit hash |
 | `y d` | Copy the entire current line without its line ending |
-| `e` | Edit the working file at this line (working-file blames only) |
+| `e e` | Edit the working file at this line (working-file blames only) |
 | `t d m` | Detect moved and copied lines, checked or not; kept for the session |
 | `t d w` | Ignore whitespace, as in the diff views |
 | F5 | Draw the blame again from the repository; a working-file blame reads the file on disk again and keeps the line |
@@ -714,7 +721,7 @@ stay in place as the text scrolls sideways.
   it. The next blame starts from its own file.
 - A file that a commit renamed is blamed under the path it had in that commit:
   Enter shows the rename, and `v b` on a line that the rename
-  left at its old path goes to the old path's version before the commit. `e`
+  left at its old path goes to the old path's version before the commit. `e e`
   opens the blamed working file, whatever path the line's commit had it under.
 - `v b` on a row of a focused diff blames the file the row is in, on the side the
   row shows: the new side for added and context rows, the old side for a removed
@@ -732,7 +739,7 @@ stay in place as the text scrolls sideways.
   commit on the left. Working is always on the right. Untracked files have
   no base. If the built-in tabs are visible, `d w` and `d s` select the
   matching tab and focus the diff.
-- Only `d c` or `d e c` between two commits previews the pair. Check each
+- Only `d c` or `e d c` between two commits previews the pair. Check each
   side's short hash, author, date and subject. The selected commit starts
   on the left. Press `s` to swap, Enter to compare or Escape to revise the
   hash. Comparisons with Working open directly.
@@ -754,14 +761,14 @@ stay in place as the text scrolls sideways.
 
 ### External comparisons
 
-- Insert `e` after `d` to use Git's difftool for the same comparison
-  (`d e w`, `d e p`, `d e s` or `d e c`, depending on the pane).
+- Press `e` before `d` to use Git's difftool for the same comparison
+  (`e d w`, `e d p`, `e d s` or `e d c`, depending on the pane).
 - The tool is the one Git would use. In GUI mode (`difftool.guiDefault`:
   `true`, or `auto` with a `DISPLAY` set; `--gui` and `--no-gui` override it)
   that is `diff.guitool`, then `merge.guitool`, then `diff.tool`, then
   `merge.tool`. Otherwise it is `diff.tool`, then `merge.tool`, as Git's
   difftool falls back to it. A configured tool launches at once, with no menu.
-- With no tool configured, these comparisons and `t d e` first list the tools
+- With no tool configured, these comparisons and `e d d` first list the tools
   Git reports as available, instead of Git's "not configured" message and a
   guess. Choose one, then `Just this time` (the default) or `Save as Git's
   diff.tool in your global config, and use it`. Escape at either step launches
@@ -770,18 +777,18 @@ stay in place as the text scrolls sideways.
   guesses another. A configured name that Git does not know fails with Git's
   own error in the terminal, and nothing else runs; set the tool with `git
   config` to one of the names `git difftool --tool-help` lists.
-- `t d f` compares a historical file with any file in the worktree that you
+- `e d f` compares a historical file with any file in the worktree that you
   choose, including untracked, ignored or renamed ones. The historical version
   is a temporary read-only copy, removed when the tool exits. The difftool
   should return 0 on success; detached GUI tools must wait for their window.
 
 ### Merge tool
 
-- `d m`, in Files and in the conflicts view, opens the merge tool (`git
+- `e m`, in Files and in the conflicts view, opens the merge tool (`git
   mergetool`) on the selected conflicted files. The item Open external merge
   tool in `g h c` does the same. Delete/modify and add/add conflicts count. In
   Files, selected files without a conflict are ignored, and with no conflicted
-  file selected `d m` does nothing. In the conflicts view it acts on the file
+  file selected `e m` does nothing. In the conflicts view it acts on the file
   being resolved.
 - Git runs the tool without its per-file prompt. Git stages a file it considers
   resolved, as `git mergetool` does; a file the tool leaves unresolved stays
@@ -819,7 +826,7 @@ stay in place as the text scrolls sideways.
   checkout does. Finish or abort the operation first, so its state is kept.
 - Other new branches show the source and a tracking choice (Git's configured
   policy, none, or track the source) before they are created.
-- `u u` and `u r` read HEAD's reflog from Git when pressed, so they see what Git
+- `z u` and `z r` read HEAD's reflog from Git when pressed, so they see what Git
   commands outside lazygitk did. They undo and redo a checkout: the target is
   the branch or commit the reflog recorded. An existing local branch is
   checked out as `s c` does it, and a commit is detached as `s d` does. Undo
@@ -827,7 +834,7 @@ stay in place as the text scrolls sideways.
   Git can, nothing is stashed, and ignored files block the checkout. A target
   that is neither an existing local branch nor a commit ID is refused, and the
   message names it.
-- `u u` and `u r` also undo and redo a commit or a rebase with a hard reset to
+- `z u` and `z r` also undo and redo a commit or a rebase with a hard reset to
   HEAD's reflog target. Undo and redo ask once, naming the target. Tracked
   files must have no staged or unstaged changes; otherwise the action is
   refused, and nothing is stashed. Untracked or ignored files that the target
@@ -1022,7 +1029,7 @@ in any order. With only exclusions, all files start included.
     so `a` amends it and F2 rewords it. With a Shift range it pauses after each
     commit of the range.
 - While the rebase is paused, the commits still to be replayed are a list to
-  edit: `<` and `>` or a mouse drag move them, Delete leaves them out, `e`
+  edit: `<` and `>` or a mouse drag move them, Delete leaves them out, `g e p`
   pauses after them, and `g r p` sets them back to a plain replay. Nothing is replayed until `c c`. `g o` aborts and
   puts the branch back.
 - `g c` in a paused rebase combines commits that are still to be replayed,
@@ -1041,7 +1048,7 @@ in any order. With only exclusions, all files start included.
     combined changes; the question names it.
 - Space selects commits that are still to be replayed, too. A Shift range over
   them ends without joining the selection, unless something is selected already.
-- Outside a paused rebase, `e`, `<` and `>` change nothing and say to press `g i`
+- Outside a paused rebase, `g e p`, `<` and `>` change nothing and say to press `g i`
   first, and a mouse drag selects a range.
 - If a rebase could overwrite ignored files, a separate menu lists them before
   anything runs. This covers starting an interactive rebase, reword (in the message
@@ -1190,11 +1197,12 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   checked out. The confirmation names each remote and refspec, and says that
   Git will move those branches. Fetch is the default; Cancel and Escape fetch
   nothing. Remotes without such a refspec fetch at once.
-- **Fast-forward** (`g f`) moves each selected branch to its upstream as
+- **Batch fast-forward** (`m f` with several branches selected, or the
+  fast-forward command in `?` for one) moves each branch to its upstream as
   fetched, without fetching again and without prompts. Up-to-date branches are
   left alone; diverged ones, ones without an upstream and ones checked out in
   another worktree are listed in one alert at the end.
-- **Pull** (`g l`) fetches first, then shows exactly what came in and the
+- **Advanced pull** (`g l`) fetches first, then shows exactly what came in and the
   integration choice before changing files. When the configured default cannot
   be used, such as an unsupported `pull.rebase` or `branch.<name>.rebase` value
   or an invalid `pull.ff`, **Use Git's configured pull method** is crossed out
@@ -1289,7 +1297,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 
 | Upstream | lazygitk |
 | --- | --- |
-| `P` push, `p` pull | `p` push, `g l` pull |
+| `P` push, `p` pull | `p` push, `g l` advanced pull |
 | `R` refresh, `r` rebase | F5 refresh, `r` rebase |
 | Left/Right or Tab between panes | `h`/`l` or numbers; Tab changes tabs |
 | `n`/`N` search results | F3 / Shift+F3 |
@@ -1301,11 +1309,11 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 | Squash and fixup keys, `fixup!` commits | `g c` combine; `a` on the older commit |
 | Up and Down in the commit message box step through earlier commits' messages | Up and Down step through the cancelled drafts; see the commit message box above |
 | Copy (`C`) and paste (`V`) commits for cherry-pick | `c p` picks the selection; the selection is the copy |
-| `z` undo, Ctrl+Z redo | `u u`, `u r` |
+| `z` undo, Ctrl+Z redo | `z u`, `z r` |
 | Ctrl+J / Ctrl+K or a mouse drag moves a commit at once | `g i`, then `>` / `<` or a drag, then `c c` |
 | `e` in Commits starts a rebase; `i` starts one for the branch | `g i`, then `s` or `b` |
 | `y` copy menus with submenus | Flat `y` menu |
 | Space or Enter to switch worktree | `s w` |
 | Space to enter a submodule | Enter (in Files, also `v s`) |
-| Space / `b` / `z` in the merge view | Space / `g h b` / `u u` |
+| Space / `b` / `z` in the merge view | Space / `g h b` / `z u` |
 | `{` / `}` diff context | `t d -` / `t d +` |

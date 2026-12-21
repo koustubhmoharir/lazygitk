@@ -41,7 +41,7 @@ var ForkPaletteSections = NewIntegrationTest(NewIntegrationTestArgs{
 		// Within a section, single keys come first, then the d, s, n, c, u, y, g, t and w
 		// groups, then commands without a key path.
 		palette.
-			Content(MatchesRegexp("(?s)─── Local branches and global.*f → Fetch.*s c → Checkout.*n b → Create.*c p → Cherry-pick.*y a → Copy commit author.*g f → Fast-forward.*t d c → View diffing.*w b → Show branch.*New branch.*─── Status"))
+			Content(MatchesRegexp("(?s)─── Local branches and global.*f → Fetch.*s c → Checkout.*n b → Create.*c p → Cherry-pick.*y a → Copy commit author.*t d c → View diffing.*w b → Show branch.*New branch.*─── Status"))
 
 		// The other panes are ordered the same way. A command of Commits, which is not
 		// available from Branches, is listed under Commits.

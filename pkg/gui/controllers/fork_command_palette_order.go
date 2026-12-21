@@ -138,14 +138,14 @@ func paletteFocusedTitle(view string, tr *i18n.TranslationSet) string {
 // paletteKeyGroups are the first keys of multi-key paths that get their own
 // group, in display order. Any other first key forms a group after them,
 // sorted by key.
-var paletteKeyGroups = []string{"d", "s", "n", "c", "u", "y", "g", "t", "w"}
+var paletteKeyGroups = [...]string{"v", "d", "s", "n", "c", "z", "y", "g", "t", "w", "e"}
 
-// Group numbers: 0 for single keys, 1 to 9 for paletteKeyGroups, then other
+// Group numbers: 0 for single keys, 1 onwards for paletteKeyGroups, then other
 // first keys, then commands without a key path.
 const (
 	paletteGroupSingleKey = 0
-	paletteGroupOtherKey  = 10
-	paletteGroupNoPath    = 11
+	paletteGroupOtherKey  = len(paletteKeyGroups) + 1
+	paletteGroupNoPath    = paletteGroupOtherKey + 1
 )
 
 // paletteKeyGroup returns the group of a key path given as key labels.
@@ -156,7 +156,7 @@ func paletteKeyGroup(path []string) int {
 	case len(path) == 1:
 		return paletteGroupSingleKey
 	}
-	if i := slices.Index(paletteKeyGroups, path[0]); i >= 0 {
+	if i := slices.Index(paletteKeyGroups[:], path[0]); i >= 0 {
 		return i + 1
 	}
 	return paletteGroupOtherKey

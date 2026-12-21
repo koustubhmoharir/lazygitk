@@ -1,13 +1,11 @@
 # Current work: command discovery and branch updates
 
-- Group external launches under e and move undo and redo to z.
-- Prioritize useful contextual hints and expose applicable commands through F10 and right-click.
 - Add fetch-first u with explicit integration and retain advanced g l.
 - Verify workflows, generated bindings and documentation.
 
 ## Open follow-ups
 
-- `g p v` on a diff finds the pull request through the loaded commits' parents,
+- `e p v` on a diff finds the pull request through the loaded commits' parents,
   so under a log filter that hides the commits between the branch's head and the
   commit it says there is none.
 - A syntax-aware matcher for some languages in the built-in diff view, as

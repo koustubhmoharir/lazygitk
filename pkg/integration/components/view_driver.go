@@ -791,6 +791,13 @@ func (self *ViewDriver) Click(x, y int) *ViewDriver {
 	return self
 }
 
+func (self *ViewDriver) RightClick(x, y int) *ViewDriver {
+	left, top, _ := self.viewGeometry()
+	self.t.gui.RightClick(left+1+x, top+1+y)
+	self.t.Wait(self.t.inputDelay)
+	return self
+}
+
 func (self *ViewDriver) DoubleClick(x, y int) *ViewDriver {
 	offsetX, offsetY, _ := self.viewGeometry()
 

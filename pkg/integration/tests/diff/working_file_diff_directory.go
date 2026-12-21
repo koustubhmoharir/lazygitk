@@ -60,20 +60,20 @@ exit 0
 			Focus().
 			NavigateToLine(Contains("dir"))
 
-		t.Views().Files().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().Files().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.Views().Files().IsFocused()
 		t.FileSystem().FileContent(".git/diff-record", Equals("LEFT\n./dir/a.txt\nhead\nRIGHT\n./dir/a.txt\nworking\n"))
 
-		t.Views().Files().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().Files().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"s"})
 		t.Views().Files().IsFocused()
 		t.FileSystem().FileContent(".git/diff-record", Equals("LEFT\n./dir/a.txt\nstaged\nRIGHT\n./dir/a.txt\nworking\n"))
 
-		t.Views().Files().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().Files().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"c"})
 		t.ExpectPopup().Prompt().
 			Title(Equals("Compare commit hash (left) with working file (right)")).

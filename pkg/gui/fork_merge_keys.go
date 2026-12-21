@@ -513,7 +513,7 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 		m.selectConflict(m.session.Model.Rows[m.row].Conflict)
 	case key == "b":
 		m.block()
-	case key == "d" && m.file.Live:
+	case key == "e" && m.file.Live:
 		m.show("external")
 	case key == "x" && m.file.Work && slices.Contains(mergeview.Panes(m.opt.Layout), 3):
 		m.show("take")

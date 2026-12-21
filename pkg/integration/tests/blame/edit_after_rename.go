@@ -22,6 +22,7 @@ var EditAfterRename = NewIntegrationTest(NewIntegrationTestArgs{
 		shared.OpenBlameOfFile(t, "other.txt")
 		t.Views().Blame().NavigateToLine(Contains("│ 1 line 1")).
 			Press(config.Keybinding{"e"})
+		t.Views().Menu().Press(config.Keybinding{"e"})
 
 		t.FileSystem().FileContent("edit-command", Contains("/other.txt:1\n"))
 	},

@@ -41,20 +41,25 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("diff.commit.previous diff.history-file.previous", "d p")
 	add("diff.working-file.staged", "d s")
 	add("diff.commit.selected-commit diff.history-file.selected-commit diff.working-file.selected-commit", "d c")
-	add("diff.commit.worktree.external-tool diff.history-file.worktree.external-tool diff.working-file.head.external-tool", "d e w")
-	add("diff.commit.previous.external-tool diff.history-file.previous.external-tool", "d e p")
-	add("diff.working-file.staged.external-tool", "d e s")
-	add("diff.commit.selected-commit.external-tool diff.history-file.selected-commit.external-tool diff.working-file.selected-commit.external-tool", "d e c")
+	add("diff.commit.worktree.external-tool diff.history-file.worktree.external-tool diff.working-file.head.external-tool", "e d w")
+	add("diff.commit.previous.external-tool diff.history-file.previous.external-tool", "e d p")
+	add("diff.working-file.staged.external-tool", "e d s")
+	add("diff.commit.selected-commit.external-tool diff.history-file.selected-commit.external-tool diff.working-file.selected-commit.external-tool", "e d c")
 	add("diff.comparison.reverse", "d r")
 	add("merge.review.filter", "w s")
 	add("diff.commit.review-merge diff.history-file.review-merge", "d m")
 	add("diff.comparison.take-files", "x")
-	add("conflict.open-merge-tool-selected", "d m")
+	add("conflict.open-merge-tool-selected", "e m")
 	add("tag.push branch.push-current branch.push-selected", "p")
 	add("remote.fetch repo.fetch", "f")
 	add("branch.rename stash.rename commit.reword", "f2")
-	add("file.edit file.edit-line commit.edit remote.edit-url submodule.edit-url", "e")
-	add("file.open worktree.open-editor commit.open-browser", "o")
+	add("file.edit file.edit-line", "e e")
+	add("remote.edit-url submodule.edit-url", "f2")
+	add("commit.edit", "g e p")
+	add("file.open", "e o")
+	add("worktree.open-editor", "e w")
+	add("commit.open-browser", "e b")
+	add("app.context-menu", "<f10>")
 	add("app.refresh", "f5")
 	add("branch.delete-menu remote-branch.delete remote.delete tag.delete-menu stash.drop commit.drop submodule.delete worktree.remove-menu", "delete")
 	// Fork: x takes the other side's lines in a working file's built-in comparison (controllers/fork_working_file_edit.go).
@@ -72,10 +77,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("commit.checkout-detached", "s d")
 	add("branch.place-at-selected-commit", "n b")
 	add("file.ignore-menu", "i")
-	// Fork: in a working file's built-in comparison, u u and u r undo and redo its unsaved edits, and
+	// Fork: in a working file's built-in comparison, z u and z r undo and redo its unsaved edits, and
 	// never reach the reflog (controllers/fork_working_file_keys.go).
-	add("branch.reflog-undo conflict.undo diff.working-file.undo", "u u")
-	add("branch.reflog-redo diff.working-file.redo", "u r")
+	add("branch.reflog-undo conflict.undo diff.working-file.undo", "z u")
+	add("branch.reflog-redo diff.working-file.redo", "z r")
 	add("diff.working-file.undo", "<c-z>")
 	add("diff.working-file.redo", "<c-y>")
 	// Fork: Ctrl+S saves the side that is edited, and F6 switches the side in Staged and Working.
@@ -140,7 +145,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("submodule.create", "n s")
 	add("history-file.checkout", "g v f")
 	add("branch.pull-current branch.pull-selected", "g l")
-	add("branch.fast-forward-selected", "g f")
 	add("branch.upstream-menu branch.set-upstream-to-selection", "g t")
 	add("commit.rebase-interactive", "g i")
 	add("bisect.options-menu", "g b")
@@ -150,14 +154,14 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("commit.mark-rebase-base", "g r b")
 	add("commit.mark-pick", "g r p")
 	add("branch.move-commits-to-new", "g m n")
-	add("commit.create-with-editor", "g e c")
+	add("commit.create-with-editor", "e c")
 	add("commit.create-without-hooks", "g e n")
-	add("commit.reword-with-editor", "g e r")
+	add("commit.reword-with-editor", "e r")
 	add("commit.edit-attributes-menu", "g e a")
-	add("diff.edit-hunk", "g e h")
-	add("branch.create-pull-request", "g p c")
-	add("branch.pull-request-menu", "g p o")
-	add("branch.open-pull-request commit.open-pull-request diff.open-line-pull-request", "g p v")
+	add("diff.edit-hunk", "e h")
+	add("branch.create-pull-request", "e p c")
+	add("branch.pull-request-menu", "e p o")
+	add("branch.open-pull-request commit.open-pull-request diff.open-line-pull-request", "e p v")
 	add("stash.create", "g s s")
 	add("stash.create-menu", "g s o")
 	add("stash.pop", "g s p")
@@ -181,12 +185,12 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("remote.view-branches navigation.open-commits navigation.open-diff-files navigation.open-history-file-diff navigation.focus-diff file.enter submodule.enter", "enter")
 	add("navigation.focus-diff", "v")
 	// Fork: in Files, v chooses how to go into a conflicted file or submodule entry
-	// (fork_files_inspect_menu.go). Declared in menu order: r, s, m, d. Inapplicable
+	// (fork_files_inspect_menu.go). Declared in menu order: r, s, d. Inapplicable
 	// routes are left out, so other entries get no menu. v d also lists the commit
 	// listings' changed files, but those routes are in other views.
 	add("file.inspect.resolve", "v r")
 	add("file.inspect.submodule", "v s")
-	add("file.inspect.merge-tool", "v m")
+
 	add("file.inspect.diff", "v d")
 	// Fork: v b blames the file, or the line of a diff, in the blame view (fork_blame_open.go); in the
 	// blame view it blames the version before the line's commit.
@@ -198,8 +202,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("repo.switch-menu", "s r")
 	add("repo.open-path", "s n")
 	add("worktree.switch", "s w")
-	add("diff.commit.external diff.history-file.external diff.ref.external diff.working-file.external", "t d e")
-	add("diff.history-file.working-file", "t d f")
+	add("diff.commit.external diff.history-file.external diff.ref.external diff.working-file.external", "e d d")
+	add("diff.history-file.working-file", "e d f")
 	add("diff.options-menu", "t d c")
 	add("diff.toggle-whitespace", "t d w")
 	add("diff.renderer.next", "t d n")
@@ -237,7 +241,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("navigation.focus-command-log", "t l f")
 	add("commit.select-current-branch-history", "t l s")
 	add("branch.sort-menu remote-branch.sort-menu", "t s o")
-	add("config.edit-menu", "t a c")
+	add("config.edit-menu", "e a")
 	add("app.check-update", "t a u")
 	add("app.suspend", "t a s")
 	add("app.quit-without-cd", "t a q")
@@ -277,7 +281,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// commit.create lost its Enter route: Files commits through c (see
 	// file.commit-or-continue) and the palette keeps the command.
 	// commit.discard-file-changes has no key by design (Design.md); the palette runs it.
-	for _, id := range strings.Fields("commit.create file.refresh file.copy-menu history-file.copy-menu commit.copy-attribute-menu commit.find-fixup-target branch.create-and-checkout branch.reset-menu branch.checkout-by-name filter.options-menu branch.force-checkout file.toggle-stage-all diff.primary-selection diff.discard-selection commit.discard-file-changes") {
+	for _, id := range strings.Fields("branch.fast-forward-selected commit.create file.refresh file.copy-menu history-file.copy-menu commit.copy-attribute-menu commit.find-fixup-target branch.create-and-checkout branch.reset-menu branch.checkout-by-name filter.options-menu branch.force-checkout file.toggle-stage-all diff.primary-selection diff.discard-selection commit.discard-file-changes") {
 		if _, exists := paths[id]; !exists {
 			paths[id] = nil
 		}

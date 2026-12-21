@@ -43,7 +43,7 @@ recorded here or in the user guide.
   and explain the consequences (history rewrite, files touched, reset mode).
 - **Destructive changes always confirm.** Discarding changes asks every time,
   even when an upstream setting would skip the warning. `x` in the built-in view
-  of a working file is the exception: it makes an unsaved edit that `u u` undoes,
+  of a working file is the exception: it makes an unsaved edit that `z u` undoes,
   because nothing is written until Ctrl+S, which is the step that asks.
 
 - **An action leaves the user where they started it.** It never moves the focus
@@ -158,14 +158,19 @@ recorded here or in the user guide.
   changes anything by itself; the next key picks an item or a nested menu.
   There is no hidden chord state or timeout. Escape steps back one level.
   Menu entries appear in the keymap's declaration order. The groups are:
-  `d` diff and merge, `s` switch and reset, `n` new, `c` cherry-pick and continue, `u`
+  `v` inspect, `e` external applications, `d` diff and merge, `s` switch and reset, `n` new, `c` cherry-pick and continue, `z`
   undo/redo, `y` copy, `g` less common Git operations, `w` filters, and `t`
   view, navigation and app tools (nothing under `w` or `t` changes the
   repository). `/` stays the pane's own text filter or search.
 - **Short keys for frequent or repeated actions.** Actions used often, or
   pressed several times in a row, get single keys; occasional ones get two-
   or three-key paths. Deliberate friction is kept where it prevents surprises:
-  pull has no single key.
+  integration after a fetch always requires a separate choice.
+- **Discovery follows context.** Rank applicable hints by command, with
+  built-in inspection ahead of external tools. F10 and right-click show
+  the same item actions and prefix groups as keyboard dispatch. Keep the
+  complete palette available separately. Launching an external application
+  always takes a deliberate path under `e`.
 - **Unusual and destructive operations get no easy keys.** An operation that
   rewrites history, or that few users want often, has no single key and no
   short path; the `?` palette runs it, with its confirmation. Discarding a
@@ -174,7 +179,7 @@ recorded here or in the user guide.
   pressed by habit must never rewrite history, and a key that does nothing
   where the action would be dangerous is safer than one that prompts.
 - **History is rearranged only inside a rebase the user started.** Moving
-  commits and marking them for editing have easy keys (`<`, `>`, `e`, a mouse
+  commits and marking them for editing have easy keys (`<`, `>`, `g e p`, a mouse
   drag) because they only edit the list of a paused rebase. Outside one they
   change nothing and name the key that starts it, `g i`, whose menu says how many
   commits each choice replays. Single edits that ask first (drop, amend, hard

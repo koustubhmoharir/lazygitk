@@ -88,6 +88,7 @@ func (gui *Gui) createMenu(opts types.CreateMenuOptions) error {
 	// Fork: resolve role markers before the prompt is wrapped and measured (see fork_prompt_marks.go).
 	gui.State.Contexts.Menu.PromptForWidth = opts.PromptForWidth
 	gui.State.Contexts.Menu.SideTooltipWidth = opts.SideTooltipWidth
+	gui.State.Contexts.Menu.Anchor = opts.Anchor
 	gui.State.Contexts.Menu.SetPrompt(theme.ResolvePromptMarks(opts.Prompt))
 	gui.State.Contexts.Menu.SetAllowFilteringKeybindings(opts.AllowFilteringKeybindings)
 	gui.State.Contexts.Menu.SetKeybindingsTakePrecedence(!opts.KeepConflictingKeybindings)

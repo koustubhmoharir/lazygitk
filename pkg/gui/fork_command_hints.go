@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
@@ -9,23 +10,64 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
-// A controller's attachment order should not push the primary historical
-// comparison off the visible end of the options bar. Copy only the display
-// list, leaving dispatch order and every binding untouched.
-func prioritizeHistoricalDiffHints(bindings []*types.Binding) []*types.Binding {
-	isWorkingDiff := func(binding *types.Binding) bool {
-		id := binding.GetCommandID()
-		return id == "diff.commit.worktree" || id == "diff.history-file.worktree"
+// Hints describe the effective routes for this selection. Priority and
+// eligibility are independent of registration order and never change dispatch.
+// Unlisted commands retain the upstream DisplayOnScreen opt-in.
+var itemHints = map[string]struct {
+	rank  int
+	label string
+}{
+	"file.inspect.resolve":                       {1, "Resolve"},
+	"file.inspect.submodule":                     {1, "Enter submodule"},
+	"diff.commit.review-merge":                   {2, "Review merge"},
+	"diff.history-file.review-merge":             {2, "Review merge"},
+	"navigation.open-diff-files":                 {3, "Changed files"},
+	"navigation.open-history-file-diff":          {3, "Diff"},
+	"file.inspect.diff":                          {3, "Diff"},
+	"navigation.open-tree-files":                 {4, "All files"},
+	"blame.open":                                 {4, "Blame"},
+	"diff.commit.worktree":                       {5, "Compare Work"},
+	"diff.history-file.worktree":                 {5, "Compare Work"},
+	"file.toggle-stage":                          {6, ""},
+	"file.commit-or-continue":                    {7, ""},
+	"branch.checkout":                            {8, "Checkout"},
+	"commit.checkout-menu":                       {8, "Checkout"},
+	"branch.rebase-current-onto-selected":        {9, "Rebase"},
+	"branch.rebase-current-onto-selected-commit": {9, "Rebase"},
+	"branch.merge-selected-into-current":         {10, "Merge"},
+	"app.context-menu":                           {12, "Actions"},
+	"history-file.checkout":                      {40, ""},
+}
+
+func hintRank(binding *types.Binding) int {
+	if spec, ok := itemHints[binding.GetCommandID()]; ok {
+		return spec.rank
 	}
-	result := make([]*types.Binding, 0, len(bindings))
-	for _, primary := range []bool{true, false} {
-		for _, binding := range bindings {
-			if isWorkingDiff(binding) == primary {
-				result = append(result, binding)
-			}
+	for _, label := range binding.KeyLabels() {
+		if strings.HasPrefix(label, "e ") {
+			return 50
+		}
+		if strings.Count(label, " ") >= 2 {
+			return 40
 		}
 	}
+	if binding.ViewName != "" {
+		return 20
+	}
+	return 30
+}
+
+func prioritizeHints(bindings []*types.Binding) []*types.Binding {
+	result := slices.Clone(bindings)
+	slices.SortStableFunc(result, func(a, b *types.Binding) int { return hintRank(a) - hintRank(b) })
 	return result
+}
+
+func hintLabel(binding *types.Binding) string {
+	if s := itemHints[binding.GetCommandID()].label; s != "" {
+		return s
+	}
+	return binding.GetShortDescription()
 }
 
 func effectiveModeHint(bindings []*types.Binding, commandID, description, fallbackDescription string, paletteBindings []*types.Binding, color style.TextStyle) bindingInfo {

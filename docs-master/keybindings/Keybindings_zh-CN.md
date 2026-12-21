@@ -36,12 +36,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` q `` | 退出 |  |
 | `` t a s `` | 挂起应用程序 |  |
 | `` t d w `` | 切换是否在差异视图中显示空白字符差异 | 切换是否在差异视图中显示空白字符更改。<br><br>默认值可在配置文件中通过键 'git.ignoreWhitespaceInDiffView' 更改。 |
-| `` t a c `` | 编辑配置文件 | 使用外部编辑器打开文件 |
+| `` e a `` | 编辑配置文件 | 使用外部编辑器打开文件 |
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
 | `` w c `` | Clear the log filter |  |
-| `` u u `` | 撤销 | Reflog将用于确定运行哪个git命令来撤消最后一个git命令。这并不包括对工作树的更改，只考虑提交。 |
-| `` u r `` | 重做 | Reflog将用于确定运行哪个git命令来重做上一个git命令。这并不包括对工作树的更改，只考虑提交。 |
+| `` z u `` | 撤销 | Reflog将用于确定运行哪个git命令来撤消最后一个git命令。这并不包括对工作树的更改，只考虑提交。 |
+| `` z r `` | 重做 | Reflog将用于确定运行哪个git命令来重做上一个git命令。这并不包括对工作树的更改，只考虑提交。 |
+| `` <f10> `` | Context menu |  |
 
 ## 列表面板导航
 
@@ -79,7 +80,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w v `` | Show in Commits |  |
 | `` y h `` | 复制缩略提交哈希值到剪贴板 |  |
 | `` y d `` | Copy the selected line |  |
-| `` e `` | Edit the working file at this line |  |
+| `` e e `` | Edit the working file at this line |  |
 | `` <esc> `` | 返回文件面板 |  |
 | `` / `` | 开始搜索 |  |
 
@@ -104,18 +105,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | 检出 | 检出所选择的提交作为分离HEAD。 |
-| `` o `` | 在浏览器中打开提交 |  |
+| `` e b `` | 在浏览器中打开提交 |  |
 | `` g m n `` | 移动提交至新分支 | 创建一个新分支，并将当前分支未推送的提交移动到该分支。如果您打算开始新工作但忘记先创建新分支，这会很有用。<br><br>请注意，此操作忽略选择，新分支总是从主分支创建或堆叠在当前分支之上（您可以选择哪种方式）。 |
 | `` n w `` | 新建工作树 |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | 选择当前分支的提交 |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -140,7 +141,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 删除 | 删除选定的子模块及其相应的目录 |
 | `` g u s `` | 更新 | 更新子模块 |
 | `` n s `` | 添加新的子模块 |  |
-| `` e `` | 更新子模块 URL |  |
+| `` <f2> `` | 更新子模块 URL |  |
 | `` g u i `` | 初始化 | 初始化子模块 |
 | `` g u b `` | 查看批量子模块选项 |  |
 | `` t a g `` | 彩蛋 |  |
@@ -152,7 +153,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` n w `` | 新建工作树 |  |
 | `` s w `` | 切换 | 切换到选中的工作树 |
-| `` o `` | 在编辑器中编写 |  |
+| `` e w `` | 在编辑器中编写 |  |
 | `` <delete> `` | 删除 | 删除选定的工作树。这将删除工作树的目录以及 .git 目录中有关工作树的元数据。 |
 | `` <enter> `` | 查看提交 |  |
 | `` / `` | 通过文本过滤当前视图 |  |
@@ -170,18 +171,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | 检出 | 检出所选择的提交作为分离HEAD。 |
-| `` o `` | 在浏览器中打开提交 |  |
+| `` e b `` | 在浏览器中打开提交 |  |
 | `` g m n `` | 移动提交至新分支 | 创建一个新分支，并将当前分支未推送的提交移动到该分支。如果您打算开始新工作但忘记先创建新分支，这会很有用。<br><br>请注意，此操作忽略选择，新分支总是从主分支创建或堆叠在当前分支之上（您可以选择哪种方式）。 |
 | `` n w `` | 新建工作树 |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | 选择当前分支的提交 |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -203,10 +204,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` g b `` | 查看二分查找选项 |  |
+| `` m `` | Merge selected branch into current… | 查看将选中项合并到当前分支的选项(正常合并，压缩合并) |
 | `` <f2> `` | 改写提交 | 重写所选提交的消息。 |
-| `` g e r `` | 使用编辑器重命名提交 |  |
+| `` e r `` | 使用编辑器重命名提交 |  |
 | `` <delete> `` | 删除提交 | 删除选中的提交。这将通过变基从分支中删除该提交，如果该提交修改的内容依赖于后续的提交，则需要解决合并冲突。 |
-| `` e `` | 编辑(开始交互式变基) | 编辑提交 |
+| `` g e p `` | 编辑(开始交互式变基) | 编辑提交 |
 | `` g i `` | 开始交互式变基 | 为分支上的提交启动交互式变基。这将包括从 HEAD 提交到第一个合并提交或主分支提交的所有提交。<br>如果您想从所选提交启动交互式变基，请按 `{{.editKey}}`。 |
 | `` g r p `` | 拣选(Pick) | 标记选中的提交为 picked（变基过程中）。这意味该提交将在后续的变基中保留。 |
 | `` > `` | 下移提交 |  |
@@ -218,7 +220,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v c `` | 撤销(Revert) | 为所选提交创建还原提交，这会反向应用所选提交的更改。 |
 | `` n t `` | 标签提交 | 创建一个新标签指向所选提交。您可以在弹窗中输入标签名称和描述(可选)。 |
 | `` t l o `` | 打开日志菜单 | 查看提交日志的选项，例如更改排序顺序、隐藏 git graph、显示整个 git graph。 |
-| `` g p v `` | 在浏览器中打开拉取请求 |  |
+| `` e p v `` | 在浏览器中打开拉取请求 |  |
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
@@ -230,18 +232,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | 检出 | 检出所选择的提交作为分离HEAD。 |
-| `` o `` | 在浏览器中打开提交 |  |
+| `` e b `` | 在浏览器中打开提交 |  |
 | `` g m n `` | 移动提交至新分支 | 创建一个新分支，并将当前分支未推送的提交移动到该分支。如果您打算开始新工作但忘记先创建新分支，这会很有用。<br><br>请注意，此操作忽略选择，新分支总是从主分支创建或堆叠在当前分支之上（您可以选择哪种方式）。 |
 | `` n w `` | 新建工作树 |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | 选择当前分支的提交 |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -273,17 +275,17 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | 复制路径到剪贴板 |  |
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
-| `` t d f `` | Diff with working file… |  |
+| `` e d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
-| `` o `` | 打开文件 | 使用默认程序打开该文件 |
-| `` e `` | 编辑(Edit) | 使用外部编辑器打开文件 |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e o `` | 打开文件 | 使用默认程序打开该文件 |
+| `` e e `` | 编辑(Edit) | 使用外部编辑器打开文件 |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` <space>, g h t `` | 补丁中包含的切换文件 | 切换文件是否包含在自定义补丁中。请参阅 https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches。 |
 | `` g h a `` | 操作所有文件 | 添加或删除所有提交中的文件到自定义的补丁中。请参阅 https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches。 |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
@@ -315,9 +317,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` c `` | 提交变更 | 提交暂存文件 |
 | `` g e n `` | 提交变更而无需预先提交钩子 |  |
 | `` a `` | 修补最后一次提交 |  |
-| `` g e c `` | 使用 Git 编辑器提交变更 |  |
-| `` e `` | 编辑(Edit) | 使用外部编辑器打开文件 |
-| `` o `` | 打开文件 | 使用默认程序打开该文件 |
+| `` e c `` | 使用 Git 编辑器提交变更 |  |
+| `` e e `` | 编辑(Edit) | 使用外部编辑器打开文件 |
+| `` e o `` | 打开文件 | 使用默认程序打开该文件 |
 | `` i `` | 忽略文件 |  |
 | `` <f5> `` | 刷新 | 刷新Git状态（即在后台运行`git status`、`git branch`等命令以更新面板内容）。此操作不会执行`git fetch`。 |
 | `` g s s `` | 贮藏 | 贮藏所有变更.若要使用其他贮藏变体,请使用查看贮藏选项快捷键 |
@@ -326,7 +328,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g z u `` | 查看上游重置选项 |  |
 | `` g z w `` | 重置 | 查看工作树的重置选项（例如：清除工作树）。 |
 | `` t t t `` | 切换文件树视图 | 在平面布局和树布局之间切换文件视图。平面布局在单个列表中显示所有文件路径，树布局按目录分组文件。<br><br>可以在配置文件中使用 'gui.showFileTree' 键更改默认设置。 |
-| `` t d e `` | 使用外部差异比较工具(git difftool) |  |
+| `` e d d `` | 使用外部差异比较工具(git difftool) |  |
 | `` t t c `` | 折叠全部文件 | 折叠文件树中的全部目录 |
 | `` t t e `` | 展开全部文件 | 展开文件树中的全部目录 |
 | `` y n `` | Copy file name |  |
@@ -336,14 +338,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with HEAD |  |
 | `` d s `` | Diff with staged version |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with HEAD (external) |  |
-| `` d e s `` | Diff with staged version (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
-| `` d m `` | Open merge tool |  |
+| `` e d w `` | Diff with HEAD (external) |  |
+| `` e d s `` | Diff with staged version (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
+| `` e m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
-| `` v m `` | Open merge tool |  |
 | `` v d `` | Show diff |  |
 | `` t n d `` | Next comparison of the file |  |
 | `` <left> `` | Collapse directory or select parent |  |
@@ -377,19 +378,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s c `` | 检出 | 检出选中的项目 |
 | `` g m n `` | 移动提交至新分支 | 创建一个新分支，并将当前分支未推送的提交移动到该分支。如果您打算开始新工作但忘记先创建新分支，这会很有用。<br><br>请注意，此操作忽略选择，新分支总是从主分支创建或堆叠在当前分支之上（您可以选择哪种方式）。 |
 | `` n w `` | 新建工作树 |  |
-| `` g p c `` | 创建拉取请求 |  |
-| `` g p o `` | 创建拉取请求选项 |  |
-| `` g p v `` | 在浏览器中打开拉取请求 |  |
+| `` e p c `` | 创建拉取请求 |  |
+| `` e p o `` | 创建拉取请求选项 |  |
+| `` e p v `` | 在浏览器中打开拉取请求 |  |
 | `` y r `` | 复制拉取请求 URL 到剪贴板 |  |
 | `` <delete> `` | 删除 | 查看本地/远程分支的删除选项 |
 | `` r `` | Rebase current onto selected branch… | 将检出的分支变基到所选的分支上。 |
 | `` m `` | Merge selected branch into current… | 查看将选中项合并到当前分支的选项(正常合并，压缩合并) |
-| `` g f `` | Fast-forward selected branches | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
 | `` n t `` | 创建标签 |  |
 | `` t s o `` | 排序 |  |
 | `` <f2> `` | 重命名分支 |  |
 | `` g t `` | 查看上游选项 | 查看与分支上游相关的选项，例如设置/取消设置上游和重置为上游。 |
-| `` t d e `` | 使用外部差异比较工具(git difftool) |  |
+| `` e d d `` | 使用外部差异比较工具(git difftool) |  |
 | `` 0 `` | 聚焦主视图 |  |
 | `` <enter> `` | 查看提交 |  |
 | `` / `` | 通过文本过滤当前视图 |  |
@@ -417,7 +417,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | 新建工作树 |  |
 | `` <delete> `` | 删除 | 查看本地/远程标签的删除选项 |
 | `` p `` | 推送标签 | 推送选择的标签到远端。您将在弹窗中选择一个远端。 |
-| `` t d e `` | 使用外部差异比较工具(git difftool) |  |
+| `` e d d `` | 使用外部差异比较工具(git difftool) |  |
 | `` 0 `` | 聚焦主视图 |  |
 | `` <enter> `` | 查看提交 |  |
 | `` / `` | 通过文本过滤当前视图 |  |
@@ -430,7 +430,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
-| `` e `` | 编辑文件 | 使用外部编辑器打开文件 |
+| `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
 | `` g h s `` | 切换暂存状态 | 切换行暂存状态 |
 | `` <space> `` | 切换暂存状态 | 切换行暂存状态 |
 | `` g h u `` | Unstage selected changes |  |
@@ -442,20 +442,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` x `` | 取消变更(git reset) | 当选择未暂存的变更时，使用git reset丢弃该变更。当选择已暂存的变更时，取消暂存该变更 |
 | `` x `` | 从提交中移除行 | 从本次提交中移除所选行。此操作会在后台运行交互式变基，因此如果后续提交也修改了这些行，您可能会遇到合并冲突。 |
 | `` x `` | Unstage selected changes |  |
-| `` g e h `` | 编辑代码块 | 在外部编辑器中编辑选中的代码块 |
+| `` e h `` | 编辑代码块 | 在外部编辑器中编辑选中的代码块 |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 选择上一个区块 |  |
 | `` ], t n h `` | 选择下一个区块 |  |
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` g p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | 退出回到侧边面板 |  |
 | `` g e n `` | 提交变更而无需预先提交钩子 |  |
-| `` g e c `` | 使用 Git 编辑器提交变更 |  |
+| `` e c `` | 使用 Git 编辑器提交变更 |  |
 | `` <enter> `` | Edit the file |  |
-| `` <ctrl+z>, u u `` | Undo edit |  |
-| `` <ctrl+y>, u r `` | Redo edit |  |
+| `` <ctrl+z>, z u `` | Undo edit |  |
+| `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
@@ -471,12 +471,12 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` j, <down> `` | 选择底部块 |  |
 | `` [, t p c `` | 选择上一个冲突 |  |
 | `` ], t n c `` | 选择下一个冲突 |  |
-| `` u u `` | 撤销 | 撤消上次合并冲突解决 |
-| `` e `` | 编辑文件 | 使用外部编辑器打开文件 |
-| `` o `` | 打开文件 | 使用默认程序打开该文件 |
+| `` z u `` | 撤销 | 撤消上次合并冲突解决 |
+| `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
+| `` e o `` | 打开文件 | 使用默认程序打开该文件 |
 | `` g h c `` | 查看合并冲突选项 | 查看用于解决合并冲突的选项。 |
 | `` <esc> `` | 返回文件面板 |  |
-| `` d m `` | Open merge tool |  |
+| `` e m `` | Open merge tool |  |
 
 ## 正常
 
@@ -488,7 +488,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
-| `` e `` | 编辑文件 | 使用外部编辑器打开文件 |
+| `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
 | `` g h s `` | 切换暂存状态 | 切换行暂存状态 |
 | `` <space> `` | 切换暂存状态 | 切换行暂存状态 |
 | `` g h u `` | Unstage selected changes |  |
@@ -499,20 +499,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 取消变更(git reset) | 当选择未暂存的变更时，使用git reset丢弃该变更。当选择已暂存的变更时，取消暂存该变更 |
 | `` x `` | Unstage selected changes |  |
-| `` g e h `` | 编辑代码块 | 在外部编辑器中编辑选中的代码块 |
+| `` e h `` | 编辑代码块 | 在外部编辑器中编辑选中的代码块 |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 选择上一个区块 |  |
 | `` ], t n h `` | 选择下一个区块 |  |
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` g p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | 退出回到侧边面板 |  |
 | `` g e n `` | 提交变更而无需预先提交钩子 |  |
-| `` g e c `` | 使用 Git 编辑器提交变更 |  |
+| `` e c `` | 使用 Git 编辑器提交变更 |  |
 | `` <enter> `` | Edit the file |  |
-| `` <ctrl+z>, u u `` | Undo edit |  |
-| `` <ctrl+y>, u r `` | Redo edit |  |
+| `` <ctrl+z>, z u `` | Undo edit |  |
+| `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
@@ -523,7 +523,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
-| `` t a c `` | 编辑配置文件 | 使用外部编辑器打开文件 |
+| `` e a `` | 编辑配置文件 | 使用外部编辑器打开文件 |
 | `` t a u `` | 检查更新 |  |
 | `` s r `` | 切换到最近的仓库 |  |
 | `` t l n `` | 显示/循环所有分支日志 |  |
@@ -574,7 +574,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <enter> `` | 查看分支 |  |
 | `` n r `` | 添加新的远程仓库 |  |
 | `` <delete> `` | 删除 | 删除选中的远程。从远程跟踪远程分支的任何本地分支都不会受到影响。 |
-| `` e `` | 编辑(Edit) | 编辑远程仓库 |
+| `` <f2> `` | 编辑(Edit) | 编辑远程仓库 |
 | `` f `` | 抓取 | 抓取远程仓库 |
 | `` n f `` | 添加复刻远程仓库 | 通过替换 origin URL 中的所有者来快速添加复刻远程仓库，并可选择从新远程仓库检出分支。 |
 | `` / `` | 通过文本过滤当前视图 |  |
@@ -604,7 +604,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 删除 | 从远程删除远程分支。 |
 | `` g t `` | 设置为上游 | 设置为检出分支的上游 |
 | `` t s o `` | 排序 |  |
-| `` t d e `` | 使用外部差异比较工具(git difftool) |  |
+| `` e d d `` | 使用外部差异比较工具(git difftool) |  |
 | `` 0 `` | 聚焦主视图 |  |
 | `` <enter> `` | 查看提交 |  |
 | `` / `` | 通过文本过滤当前视图 |  |

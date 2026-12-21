@@ -36,12 +36,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` q `` | 終了 |  |
 | `` t a s `` | Suspend the application |  |
 | `` t d w `` | 空白表示の切り替え | Toggle whether or not whitespace changes are shown in the diff view.<br><br>The default can be changed in the config file with the key 'git.ignoreWhitespaceInDiffView'. |
-| `` t a c `` | 設定ファイルを編集 | 外部エディタでファイルを開きます。 |
+| `` e a `` | 設定ファイルを編集 | 外部エディタでファイルを開きます。 |
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
 | `` w c `` | Clear the log filter |  |
-| `` u u `` | 元に戻す | 最後のgitコマンドを元に戻すために実行するgitコマンドを決定するためにreflogが使用されます。これにはワーキングツリーへの変更は含まれません。コミットのみが考慮されます。 |
-| `` u r `` | やり直す | 最後のgitコマンドをやり直すために実行するgitコマンドを決定するためにreflogが使用されます。これにはワーキングツリーへの変更は含まれません。コミットのみが考慮されます。 |
+| `` z u `` | 元に戻す | 最後のgitコマンドを元に戻すために実行するgitコマンドを決定するためにreflogが使用されます。これにはワーキングツリーへの変更は含まれません。コミットのみが考慮されます。 |
+| `` z r `` | やり直す | 最後のgitコマンドをやり直すために実行するgitコマンドを決定するためにreflogが使用されます。これにはワーキングツリーへの変更は含まれません。コミットのみが考慮されます。 |
+| `` <f10> `` | Context menu |  |
 
 ## リストパネルのナビゲーション
 
@@ -79,7 +80,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w v `` | Show in Commits |  |
 | `` y h `` | Copy abbreviated commit hash to clipboard |  |
 | `` y d `` | Copy the selected line |  |
-| `` e `` | Edit the working file at this line |  |
+| `` e e `` | Edit the working file at this line |  |
 | `` <esc> `` | ファイルパネルに戻る |  |
 | `` / `` | 現在のビューをテキストで検索 |  |
 
@@ -104,10 +105,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` g b `` | bisectオプションを表示 |  |
+| `` m `` | Merge selected branch into current… | 選択した項目を現在のブランチにマージするためのオプションを表示します（通常のマージ、スカッシュマージ） |
 | `` <f2> `` | メッセージ変更 | 選択したコミットのメッセージを変更します。 |
-| `` g e r `` | エディタでメッセージ変更 |  |
+| `` e r `` | エディタでメッセージ変更 |  |
 | `` <delete> `` | 削除 | 選択したコミットを削除します。これはリベースを通じてブランチからコミットを削除します。コミットが後続のコミットが依存する変更を行っている場合、マージコンフリクトを解決する必要があるかもしれません。 |
-| `` e `` | 編集（対話型リベースを開始） | 選択したコミットを編集します。これを使用して、選択したコミットから対話型リベースを開始します。すでにリベース中の場合、これは選択したコミットを編集用にマークし、リベースを続行すると、リベースは選択したコミットで一時停止して変更を行えるようにします。 |
+| `` g e p `` | 編集（対話型リベースを開始） | 選択したコミットを編集します。これを使用して、選択したコミットから対話型リベースを開始します。すでにリベース中の場合、これは選択したコミットを編集用にマークし、リベースを続行すると、リベースは選択したコミットで一時停止して変更を行えるようにします。 |
 | `` g i `` | 対話的リベースを開始 | ブランチ上のコミットの対話的リベースを開始します。これには、HEADコミットから最初のマージコミットまたはメインブランチのコミットまでのすべてのコミットが含まれます。<br>選択したコミットから対話的リベースを開始したい場合は、代わりに `{{.editKey}}` を押してください。 |
 | `` g r p `` | ピック | 選択したコミットをピックするようにマークします（リベース中）。これは、リベースを続行すると、コミットが保持されることを意味します。 |
 | `` > `` | コミットを1つ下に移動 |  |
@@ -119,7 +121,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v c `` | リバート | 選択したコミットの変更を逆に適用する、リバートコミットを作成します。 |
 | `` n t `` | コミットにタグを付ける | 選択したコミットを指すタグを新規作成します。タグ名とオプションの説明を入力するよう促されます。 |
 | `` t l o `` | ログオプションを表示 | コミットログのオプションを表示します（例：並び順の変更、Gitグラフの非表示、Gitグラフ全体の表示）。 |
-| `` g p v `` | Open pull request in browser |  |
+| `` e p v `` | Open pull request in browser |  |
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
@@ -131,18 +133,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | チェックアウト（ブランチの切り替え） | 選択したコミットをデタッチドヘッド（特定のブランチに属さない状態）としてチェックアウトします。 |
-| `` o `` | ブラウザでコミットを開く |  |
+| `` e b `` | ブラウザでコミットを開く |  |
 | `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | 新しいワークツリー |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | 現在のブランチのコミットを選択 |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -165,17 +167,17 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | パスをクリップボードにコピー |  |
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
-| `` t d f `` | Diff with working file… |  |
+| `` e d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
-| `` o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
-| `` e `` | 編集 | 外部エディタでファイルを開きます。 |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
+| `` e e `` | 編集 | 外部エディタでファイルを開きます。 |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` <space>, g h t `` | パッチに含めるファイルを切り替え | ファイルがカスタムパッチに含まれるかどうかを切り替えます。https://github.com/jesseduffield/lazygit#rebase-magic-custom-patchesを参照してください。 |
 | `` g h a `` | すべてのファイルを切り替え | コミットのすべてのファイルをカスタムパッチに追加/削除します。https://github.com/jesseduffield/lazygit#rebase-magic-custom-patchesを参照してください。 |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
@@ -217,18 +219,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | チェックアウト（ブランチの切り替え） | 選択したコミットをデタッチドヘッド（特定のブランチに属さない状態）としてチェックアウトします。 |
-| `` o `` | ブラウザでコミットを開く |  |
+| `` e b `` | ブラウザでコミットを開く |  |
 | `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | 新しいワークツリー |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | 現在のブランチのコミットを選択 |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -253,7 +255,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 削除 | 選択したサブモジュールとそれに対応するディレクトリを削除します。 |
 | `` g u s `` | 更新 | 選択したサブモジュールを更新します。 |
 | `` n s `` | 新しいサブモジュール |  |
-| `` e `` | サブモジュールURLを更新 |  |
+| `` <f2> `` | サブモジュールURLを更新 |  |
 | `` g u i `` | 初期化 | 選択したサブモジュールを初期化してフェッチの準備をします。おそらく、続いて「更新」アクションを呼び出してサブモジュールをフェッチしたいでしょう。 |
 | `` g u b `` | 一括サブモジュールオプションを表示 |  |
 | `` t a g `` | イースターエッグ |  |
@@ -278,7 +280,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
-| `` t a c `` | 設定ファイルを編集 | 外部エディタでファイルを開きます。 |
+| `` e a `` | 設定ファイルを編集 | 外部エディタでファイルを開きます。 |
 | `` t a u `` | 更新を確認 |  |
 | `` s r `` | 最近のリポジトリをチェックアウト |  |
 | `` t l n `` | ブランチログの表示モードを順に切り替え |  |
@@ -293,7 +295,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
-| `` e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
+| `` e e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
 | `` g h s `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
 | `` <space> `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
 | `` g h u `` | Unstage selected changes |  |
@@ -305,20 +307,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` x `` | 破棄 | ステージされていない変更が選択されている場合、`git reset`を使用して変更を破棄します。ステージされた変更が選択されている場合、変更をアンステージします。 |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
-| `` g e h `` | ハンクを編集 | 選択したハンクを外部エディタで編集します。 |
+| `` e h `` | ハンクを編集 | 選択したハンクを外部エディタで編集します。 |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 前のハンクに移動 |  |
 | `` ], t n h `` | 次のハンクに移動 |  |
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` g p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | サイドパネルに戻る |  |
 | `` g e n `` | pre-commitフックなしで変更をコミット |  |
-| `` g e c `` | Gitエディタを使用して変更をコミット |  |
+| `` e c `` | Gitエディタを使用して変更をコミット |  |
 | `` <enter> `` | Edit the file |  |
-| `` <ctrl+z>, u u `` | Undo edit |  |
-| `` <ctrl+y>, u r `` | Redo edit |  |
+| `` <ctrl+z>, z u `` | Undo edit |  |
+| `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
@@ -347,7 +349,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | 新しいワークツリー |  |
 | `` <delete> `` | 削除 | ローカル/リモートタグの削除オプションを表示します。 |
 | `` p `` | タグをプッシュ | 選択したタグをリモートにプッシュします。リモートを選択するよう促されます。 |
-| `` t d e `` | 外部差分ツールを開く（git difftool） |  |
+| `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` 0 `` | メインビューにフォーカス |  |
 | `` <enter> `` | コミットを表示 |  |
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
@@ -364,9 +366,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` c `` | コミット | ステージされた変更をコミットします。 |
 | `` g e n `` | pre-commitフックなしで変更をコミット |  |
 | `` a `` | 直前のコミットを修正 |  |
-| `` g e c `` | Gitエディタを使用して変更をコミット |  |
-| `` e `` | 編集 | 外部エディタでファイルを開きます。 |
-| `` o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
+| `` e c `` | Gitエディタを使用して変更をコミット |  |
+| `` e e `` | 編集 | 外部エディタでファイルを開きます。 |
+| `` e o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
 | `` i `` | ファイルを無視または除外 |  |
 | `` <f5> `` | 更新 | Gitの状態を更新します（`git status`、`git branch`などをバックグラウンドで実行してパネルの内容を更新します）。これは`git fetch`を実行しません。 |
 | `` g s s `` | スタッシュ | すべての変更をスタッシュします。スタッシュの他のバリエーションについては、スタッシュオプションを表示するキーバインディングを使用してください。 |
@@ -375,7 +377,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g z u `` | アップストリームへのリセットオプションを表示 |  |
 | `` g z w `` | リセット | 作業ツリーのリセットオプション（例：作業ツリーの完全破棄）を表示します。 |
 | `` t t t `` | ファイルツリービューを切り替え | ファイル表示をフラット表示とツリー表示で切り替えます。フラット表示はすべてのファイルパスを一覧で表示し、ツリー表示はディレクトリごとにファイルをグループ化します。<br><br>デフォルトは設定ファイル内の 'gui.showFileTree' キーで変更できます。 |
-| `` t d e `` | 外部差分ツールを開く（git difftool） |  |
+| `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` t t c `` | すべてのファイルを折りたたむ | ファイルツリー内のすべてのディレクトリを折りたたみます |
 | `` t t e `` | すべてのファイルを展開 | ファイルツリー内のすべてのディレクトリを展開します |
 | `` y n `` | Copy file name |  |
@@ -385,14 +387,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with HEAD |  |
 | `` d s `` | Diff with staged version |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with HEAD (external) |  |
-| `` d e s `` | Diff with staged version (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
-| `` d m `` | Open merge tool |  |
+| `` e d w `` | Diff with HEAD (external) |  |
+| `` e d s `` | Diff with staged version (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
+| `` e m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
-| `` v m `` | Open merge tool |  |
 | `` v d `` | Show diff |  |
 | `` t n d `` | Next comparison of the file |  |
 | `` <left> `` | Collapse directory or select parent |  |
@@ -411,12 +412,12 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` j, <down> `` | 次のハンク |  |
 | `` [, t p c `` | 前のコンフリクト |  |
 | `` ], t n c `` | 次のコンフリクト |  |
-| `` u u `` | 元に戻す | 最後のマージコンフリクト解決を元に戻します。 |
-| `` e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
-| `` o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
+| `` z u `` | 元に戻す | 最後のマージコンフリクト解決を元に戻します。 |
+| `` e e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
+| `` e o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
 | `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` <esc> `` | ファイルパネルに戻る |  |
-| `` d m `` | Open merge tool |  |
+| `` e m `` | Open merge tool |  |
 
 ## メインパネル（通常）
 
@@ -428,7 +429,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
-| `` e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
+| `` e e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
 | `` g h s `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
 | `` <space> `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
 | `` g h u `` | Unstage selected changes |  |
@@ -439,20 +440,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 破棄 | ステージされていない変更が選択されている場合、`git reset`を使用して変更を破棄します。ステージされた変更が選択されている場合、変更をアンステージします。 |
 | `` x `` | Unstage selected changes |  |
-| `` g e h `` | ハンクを編集 | 選択したハンクを外部エディタで編集します。 |
+| `` e h `` | ハンクを編集 | 選択したハンクを外部エディタで編集します。 |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 前のハンクに移動 |  |
 | `` ], t n h `` | 次のハンクに移動 |  |
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` g p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | サイドパネルに戻る |  |
 | `` g e n `` | pre-commitフックなしで変更をコミット |  |
-| `` g e c `` | Gitエディタを使用して変更をコミット |  |
+| `` e c `` | Gitエディタを使用して変更をコミット |  |
 | `` <enter> `` | Edit the file |  |
-| `` <ctrl+z>, u u `` | Undo edit |  |
-| `` <ctrl+y>, u r `` | Redo edit |  |
+| `` <ctrl+z>, z u `` | Undo edit |  |
+| `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
@@ -479,18 +480,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | チェックアウト（ブランチの切り替え） | 選択したコミットをデタッチドヘッド（特定のブランチに属さない状態）としてチェックアウトします。 |
-| `` o `` | ブラウザでコミットを開く |  |
+| `` e b `` | ブラウザでコミットを開く |  |
 | `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | 新しいワークツリー |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | 現在のブランチのコミットを選択 |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -513,7 +514,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <enter> `` | ブランチを表示 |  |
 | `` n r `` | 新しいリモート |  |
 | `` <delete> `` | 削除 | 選択したリモートを削除します。そのリモートからのリモートブランチを追跡しているローカルブランチは影響を受けません。 |
-| `` e `` | 編集 | 選択したリモートの名前またはURLを編集します。 |
+| `` <f2> `` | 編集 | 選択したリモートの名前またはURLを編集します。 |
 | `` f `` | フェッチ | リモートリポジトリから更新をフェッチします。これにより、ローカルブランチにマージせずに新しいコミットとブランチを取得します。 |
 | `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
@@ -543,7 +544,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 削除 | リモートからリモートブランチを削除します。 |
 | `` g t `` | アップストリームとして設定 | 選択したリモートブランチをチェックアウトされたブランチのアップストリームとして設定します。 |
 | `` t s o `` | 並び順 |  |
-| `` t d e `` | 外部差分ツールを開く（git difftool） |  |
+| `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` 0 `` | メインビューにフォーカス |  |
 | `` <enter> `` | コミットを表示 |  |
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
@@ -573,19 +574,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s c `` | チェックアウト（ブランチの切り替え） | 選択した項目をチェックアウトします。 |
 | `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | 新しいワークツリー |  |
-| `` g p c `` | プルリクエストを作成 |  |
-| `` g p o `` | プルリクエスト作成オプションを表示 |  |
-| `` g p v `` | Open pull request in browser |  |
+| `` e p c `` | プルリクエストを作成 |  |
+| `` e p o `` | プルリクエスト作成オプションを表示 |  |
+| `` e p v `` | Open pull request in browser |  |
 | `` y r `` | プルリクエストURLをクリップボードにコピー |  |
 | `` <delete> `` | 削除 | ローカル/リモートブランチの削除オプションを表示します。 |
 | `` r `` | Rebase current onto selected branch… | チェックアウトしたブランチを選択したブランチ上にリベースします。 |
 | `` m `` | Merge selected branch into current… | 選択した項目を現在のブランチにマージするためのオプションを表示します（通常のマージ、スカッシュマージ） |
-| `` g f `` | Fast-forward selected branches | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
 | `` n t `` | 新しいタグを作成 |  |
 | `` t s o `` | 並び順 |  |
 | `` <f2> `` | ブランチ名を変更 |  |
 | `` g t `` | アップストリームオプションを表示 | ブランチのアップストリームに関連するオプションを表示します（例：アップストリームの設定/解除やアップストリームへのリセット）。 |
-| `` t d e `` | 外部差分ツールを開く（git difftool） |  |
+| `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` 0 `` | メインビューにフォーカス |  |
 | `` <enter> `` | コミットを表示 |  |
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
@@ -596,7 +596,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` n w `` | 新しいワークツリー |  |
 | `` s w `` | チェックアウト（切り替え） | 選択したワークツリーをチェックアウト（切り替え）します。 |
-| `` o `` | エディタで開く |  |
+| `` e w `` | エディタで開く |  |
 | `` <delete> `` | 削除 | 選択したワークツリーを削除します。これはワークツリーのディレクトリとワークツリーに関するメタデータの両方を.gitディレクトリから削除します。 |
 | `` <enter> `` | コミットを表示 |  |
 | `` / `` | 現在のビューをテキストでフィルタリング |  |

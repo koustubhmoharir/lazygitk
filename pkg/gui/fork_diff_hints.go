@@ -61,6 +61,13 @@ func (self *OptionsMapMgr) diffHints(current types.Context) bool {
 		} else {
 			mode += " · Read only"
 		}
+		bindings, _ := self.c.GetInitialKeybindingsWithCustomCommands()
+		for _, b := range bindings {
+			if b.ViewName == pane.GetViewName() && b.GetCommandID() == "blame.open" && len(b.KeyLabels()) > 0 && !b.IsDisabled() {
+				hints = append(hints, b.KeyLabels()[0]+" Blame")
+				break
+			}
+		}
 		hints = append(hints, "[ ] Changes", "\\ Layout", "~ Whole-file", "? Help")
 	default:
 		return false

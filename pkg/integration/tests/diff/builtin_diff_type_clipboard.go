@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffTypeClipboard = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Ctrl+C, Ctrl+X and Ctrl+V in the editor use the clipboard: a cut writes the clipboard, a paste inserts it as one change, and u u after Escape undoes the paste",
+	Description:  "Ctrl+C, Ctrl+X and Ctrl+V in the editor use the clipboard: a cut writes the clipboard, a paste inserts it as one change, and z u after Escape undoes the paste",
 	ExtraCmdArgs: []string{},
 	SetupConfig: func(cfg *config.AppConfig) {
 		setupBuiltinEditConfig(cfg)
@@ -45,9 +45,9 @@ var BuiltinDiffTypeClipboard = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().DiffEditor().Press(config.Keybinding{"<c-v>"})
 		t.Views().DiffEditor().Content(Contains("gammaalpha beta !"))
 
-		// u u after Escape undoes the paste.
+		// z u after Escape undoes the paste.
 		t.Views().DiffEditor().PressEscape()
-		pressEditPath(t, t.Views().Main(), "u", "u")
+		pressEditPath(t, t.Views().Main(), "z", "u")
 		t.Views().Main().Content(Contains("alpha beta !")).Content(DoesNotContain("gammaalpha"))
 	},
 })

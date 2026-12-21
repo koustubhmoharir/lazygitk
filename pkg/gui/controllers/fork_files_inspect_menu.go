@@ -5,12 +5,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
-// Fork: the Files v menu chooses how to go into the selected entry, where Enter
-// goes in by default (see fork_files_inspect.go). A conflicted file offers r
-// (resolve, as Enter does), m (merge tool, as d m does) and d (focus the diff
-// without resolving, as 0 does). A submodule entry offers s (enter, as Enter
-// does) and d. Any other entry has no applicable route, so the prefix menu does
-// nothing there. The default paths are in keymap/default_paths.go.
+// Fork: Files offers the built-in diff and blame under v. A conflicted
+// entry adds resolution, a submodule adds entry. External merge is under e.
 //
 // These routes have their own command IDs so that the menu can omit the ones
 // that do not apply. Their handlers are shared with the routes they mirror, and
@@ -31,12 +27,6 @@ func (self *FilesController) inspectMenuBindings() []*types.Binding {
 			Handler:           self.withItem(self.enterSubmoduleEntry),
 			GetDisabledReason: self.require(self.singleItemSelected(self.inspectSubmoduleDisabledReason)),
 			Description:       self.c.Tr.InspectEnterSubmodule,
-		},
-		{
-			CommandID: "file.inspect.merge-tool", Verb: "open-merge-tool",
-			Handler:           self.withItem(self.openMergeToolForEntry),
-			GetDisabledReason: self.require(self.singleItemSelected(self.inspectResolveDisabledReason)),
-			Description:       self.c.Tr.OpenMergeToolSelected,
 		},
 		{
 			CommandID: "file.inspect.diff", Verb: "focus-diff",
@@ -92,11 +82,6 @@ func (self *FilesController) enterSubmoduleEntry(node *filetree.FileNode) error 
 		return nil
 	}
 	return self.enterSubmodule(node.File)
-}
-
-// openMergeToolForEntry runs the d m handler on the entry alone.
-func (self *FilesController) openMergeToolForEntry(node *filetree.FileNode) error {
-	return self.openMergeToolForSelected([]*filetree.FileNode{node})
 }
 
 // focusDiffForEntry is the focus-only route of 0, which only shows the diff.

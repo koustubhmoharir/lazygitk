@@ -7,7 +7,7 @@ import (
 )
 
 var MergeToolSelectedFile = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "d m opens the merge tool for the selected conflicted file only, without a backup file",
+	Description:  "e m opens the merge tool for the selected conflicted file only, without a backup file",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,
@@ -30,7 +30,7 @@ var MergeToolSelectedFile = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("  UU file2"),
 			).
 			NavigateToLine(Contains("file1")).
-			Press(config.Keybinding{"d"})
+			Press(config.Keybinding{"e"})
 
 		t.GlobalPress(config.Keybinding{"m"})
 

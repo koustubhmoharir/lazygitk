@@ -36,12 +36,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` q `` | 종료 |  |
 | `` t a s `` | Suspend the application |  |
 | `` t d w `` | 공백문자를 Diff 뷰에서 표시 여부 전환 | Toggle whether or not whitespace changes are shown in the diff view.<br><br>The default can be changed in the config file with the key 'git.ignoreWhitespaceInDiffView'. |
-| `` t a c `` | 설정 파일 수정 | Open file in external editor. |
+| `` e a `` | 설정 파일 수정 | Open file in external editor. |
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
 | `` w c `` | Clear the log filter |  |
-| `` u u `` | 되돌리기 (reflog) (실험적) | The reflog will be used to determine what git command to run to undo the last git command. This does not include changes to the working tree; only commits are taken into consideration. |
-| `` u r `` | 다시 실행 (reflog) (실험적) | The reflog will be used to determine what git command to run to redo the last git command. This does not include changes to the working tree; only commits are taken into consideration. |
+| `` z u `` | 되돌리기 (reflog) (실험적) | The reflog will be used to determine what git command to run to undo the last git command. This does not include changes to the working tree; only commits are taken into consideration. |
+| `` z r `` | 다시 실행 (reflog) (실험적) | The reflog will be used to determine what git command to run to redo the last git command. This does not include changes to the working tree; only commits are taken into consideration. |
+| `` <f10> `` | Context menu |  |
 
 ## List panel navigation
 
@@ -79,7 +80,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w v `` | Show in Commits |  |
 | `` y h `` | Copy abbreviated commit hash to clipboard |  |
 | `` y d `` | Copy the selected line |  |
-| `` e `` | Edit the working file at this line |  |
+| `` e e `` | Edit the working file at this line |  |
 | `` <esc> `` | 파일 목록으로 돌아가기 |  |
 | `` / `` | 검색 시작 |  |
 
@@ -111,18 +112,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | 체크아웃 | Checkout the selected commit as a detached HEAD. |
-| `` o `` | 브라우저에서 커밋 열기 |  |
+| `` e b `` | 브라우저에서 커밋 열기 |  |
 | `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | New worktree |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -146,7 +147,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
-| `` e `` | 파일 편집 | Open file in external editor. |
+| `` e e `` | 파일 편집 | Open file in external editor. |
 | `` g h s `` | Staged 전환 | 선택한 행을 staged / unstaged |
 | `` <space> `` | Staged 전환 | 선택한 행을 staged / unstaged |
 | `` g h u `` | Unstage selected changes |  |
@@ -158,20 +159,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` x `` | 변경을 삭제 (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
-| `` g e h `` | Edit hunk | Edit selected hunk in external editor. |
+| `` e h `` | Edit hunk | Edit selected hunk in external editor. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 이전 hunk를 선택 |  |
 | `` ], t n h `` | 다음 hunk를 선택 |  |
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` g p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Commit changes without pre-commit hook |  |
-| `` g e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
+| `` e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
 | `` <enter> `` | Edit the file |  |
-| `` <ctrl+z>, u u `` | Undo edit |  |
-| `` <ctrl+y>, u r `` | Redo edit |  |
+| `` <ctrl+z>, z u `` | Undo edit |  |
+| `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
@@ -204,18 +205,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | 체크아웃 | Checkout the selected commit as a detached HEAD. |
-| `` o `` | 브라우저에서 커밋 열기 |  |
+| `` e b `` | 브라우저에서 커밋 열기 |  |
 | `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | New worktree |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -237,7 +238,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` n w `` | New worktree |  |
 | `` s w `` | Switch | Switch to the selected worktree. |
-| `` o `` | Open in editor |  |
+| `` e w `` | Open in editor |  |
 | `` <delete> `` | Remove | Remove the selected worktree. This will both delete the worktree's directory, as well as metadata about the worktree in the .git directory. |
 | `` <enter> `` | 커밋 보기 |  |
 | `` / `` | Filter the current view by text |  |
@@ -260,12 +261,12 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` j, <down> `` | 다음 hunk를 선택 |  |
 | `` [, t p c `` | 이전 충돌을 선택 |  |
 | `` ], t n c `` | 다음 충돌을 선택 |  |
-| `` u u `` | 되돌리기 | Undo last merge conflict resolution. |
-| `` e `` | 파일 편집 | Open file in external editor. |
-| `` o `` | 파일 닫기 | Open file in default application. |
+| `` z u `` | 되돌리기 | Undo last merge conflict resolution. |
+| `` e e `` | 파일 편집 | Open file in external editor. |
+| `` e o `` | 파일 닫기 | Open file in default application. |
 | `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` <esc> `` | 파일 목록으로 돌아가기 |  |
-| `` d m `` | Open merge tool |  |
+| `` e m `` | Open merge tool |  |
 
 ## 메인 패널 (Normal)
 
@@ -277,7 +278,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
-| `` e `` | 파일 편집 | Open file in external editor. |
+| `` e e `` | 파일 편집 | Open file in external editor. |
 | `` g h s `` | Staged 전환 | 선택한 행을 staged / unstaged |
 | `` <space> `` | Staged 전환 | 선택한 행을 staged / unstaged |
 | `` g h u `` | Unstage selected changes |  |
@@ -288,20 +289,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | 변경을 삭제 (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
 | `` x `` | Unstage selected changes |  |
-| `` g e h `` | Edit hunk | Edit selected hunk in external editor. |
+| `` e h `` | Edit hunk | Edit selected hunk in external editor. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 이전 hunk를 선택 |  |
 | `` ], t n h `` | 다음 hunk를 선택 |  |
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` g p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Commit changes without pre-commit hook |  |
-| `` g e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
+| `` e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
 | `` <enter> `` | Edit the file |  |
-| `` <ctrl+z>, u u `` | Undo edit |  |
-| `` <ctrl+y>, u r `` | Redo edit |  |
+| `` <ctrl+z>, z u `` | Undo edit |  |
+| `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
@@ -332,19 +333,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s c `` | 체크아웃 | Checkout selected item. |
 | `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | New worktree |  |
-| `` g p c `` | 풀 리퀘스트 생성 |  |
-| `` g p o `` | 풀 리퀘스트 생성 옵션 |  |
-| `` g p v `` | Open pull request in browser |  |
+| `` e p c `` | 풀 리퀘스트 생성 |  |
+| `` e p o `` | 풀 리퀘스트 생성 옵션 |  |
+| `` e p v `` | Open pull request in browser |  |
 | `` y r `` | 풀 리퀘스트 URL을 클립보드에 복사 |  |
 | `` <delete> `` | 삭제 | View delete options for local/remote branch. |
 | `` r `` | Rebase current onto selected branch… | Rebase the checked-out branch onto the selected branch. |
 | `` m `` | Merge selected branch into current… | View options for merging the selected item into the current branch (regular merge, squash merge) |
-| `` g f `` | Fast-forward selected branches | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
 | `` n t `` | 태그를 생성 |  |
 | `` t s o `` | Sort order |  |
 | `` <f2> `` | 브랜치 이름 변경 |  |
 | `` g t `` | View upstream options | View options relating to the branch's upstream e.g. setting/unsetting the upstream and resetting to the upstream. |
-| `` t d e `` | Open external diff tool (git difftool) |  |
+| `` e d d `` | Open external diff tool (git difftool) |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | 커밋 보기 |  |
 | `` / `` | Filter the current view by text |  |
@@ -354,7 +354,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
-| `` t a c `` | 설정 파일 수정 | Open file in external editor. |
+| `` e a `` | 설정 파일 수정 | Open file in external editor. |
 | `` t a u `` | 업데이트 확인 |  |
 | `` s r `` | 최근에 사용한 저장소로 전환 |  |
 | `` t l n `` | Show/cycle all branch logs |  |
@@ -370,7 +370,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | Remove | Remove the selected submodule and its corresponding directory. |
 | `` g u s `` | Update | 서브모듈 업데이트 |
 | `` n s `` | 새로운 서브모듈 추가 |  |
-| `` e `` | 서브모듈의 URL을 수정 |  |
+| `` <f2> `` | 서브모듈의 URL을 수정 |  |
 | `` g u i `` | Initialize | 서브모듈 초기화 |
 | `` g u b `` | View bulk submodule options |  |
 | `` t a g `` | 이스터 에그 |  |
@@ -383,7 +383,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <enter> `` | View branches |  |
 | `` n r `` | 새로운 Remote 추가 |  |
 | `` <delete> `` | Remove | Remove the selected remote. Any local branches tracking a remote branch from the remote will be unaffected. |
-| `` e `` | Edit | Remote를 수정 |
+| `` <f2> `` | Edit | Remote를 수정 |
 | `` f `` | Fetch | 원격을 업데이트 |
 | `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
 | `` / `` | Filter the current view by text |  |
@@ -413,7 +413,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 삭제 | Delete the remote branch from the remote. |
 | `` g t `` | Set as upstream | Set the selected remote branch as the upstream of the checked-out branch. |
 | `` t s o `` | Sort order |  |
-| `` t d e `` | Open external diff tool (git difftool) |  |
+| `` e d d `` | Open external diff tool (git difftool) |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | 커밋 보기 |  |
 | `` / `` | Filter the current view by text |  |
@@ -424,10 +424,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` g b `` | Bisect 옵션 보기 |  |
+| `` m `` | Merge selected branch into current… | View options for merging the selected item into the current branch (regular merge, squash merge) |
 | `` <f2> `` | 커밋메시지 변경 | Reword the selected commit's message. |
-| `` g e r `` | 에디터에서 커밋메시지 수정 |  |
+| `` e r `` | 에디터에서 커밋메시지 수정 |  |
 | `` <delete> `` | 커밋 삭제 | Drop the selected commit. This will remove the commit from the branch via a rebase. If the commit makes changes that later commits depend on, you may need to resolve merge conflicts. |
-| `` e `` | Edit (pause the rebase after this commit) | 커밋을 편집 |
+| `` g e p `` | Edit (pause the rebase after this commit) | 커밋을 편집 |
 | `` g i `` | Start interactive rebase | Choose where the rebase starts. All commits of the branch starts from the base of the branch, which is the first merge commit or main branch commit below it, and pauses before its first commit. From the selected commit pauses right after it, so that you can change it. When the rebase is paused, use the rebase options menu to continue or abort it. |
 | `` g r p `` | Pick | Pick commit (when mid-rebase) |
 | `` > `` | 커밋을 1개 아래로 이동 |  |
@@ -439,7 +440,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v c `` | Revert | Create a revert commit for the selected commit, which applies the selected commit's changes in reverse. |
 | `` n t `` | Tag commit | Create a new tag pointing at the selected commit. You'll be prompted to enter a tag name and optional description. |
 | `` t l o `` | 로그 메뉴 열기 | View options for commit log e.g. changing sort order, hiding the git graph, showing the whole git graph. |
-| `` g p v `` | Open pull request in browser |  |
+| `` e p v `` | Open pull request in browser |  |
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
@@ -451,18 +452,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | 체크아웃 | Checkout the selected commit as a detached HEAD. |
-| `` o `` | 브라우저에서 커밋 열기 |  |
+| `` e b `` | 브라우저에서 커밋 열기 |  |
 | `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | New worktree |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -485,17 +486,17 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | 파일명을 클립보드에 복사 |  |
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
-| `` t d f `` | Diff with working file… |  |
+| `` e d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
-| `` o `` | 파일 닫기 | Open file in default application. |
-| `` e `` | Edit | Open file in external editor. |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e o `` | 파일 닫기 | Open file in default application. |
+| `` e e `` | Edit | Open file in external editor. |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` <space>, g h t `` | Toggle file included in patch | Toggle whether the file is included in the custom patch. See https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` g h a `` | Toggle all files included in patch | Add/remove all commit's files to custom patch. See https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
@@ -547,7 +548,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | New worktree |  |
 | `` <delete> `` | 삭제 | View delete options for local/remote tag. |
 | `` p `` | 태그를 push | Push the selected tag to a remote. You'll be prompted to select a remote. |
-| `` t d e `` | Open external diff tool (git difftool) |  |
+| `` e d d `` | Open external diff tool (git difftool) |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | 커밋 보기 |  |
 | `` / `` | Filter the current view by text |  |
@@ -564,9 +565,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` c `` | 커밋 변경내용 | 스테이징된 변경 사항 커밋. |
 | `` g e n `` | Commit changes without pre-commit hook |  |
 | `` a `` | 마지맛 커밋 수정 |  |
-| `` g e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
-| `` e `` | Edit | Open file in external editor. |
-| `` o `` | 파일 닫기 | Open file in default application. |
+| `` e c `` | Git 편집기를 사용하여 변경 내용을 커밋합니다. |  |
+| `` e e `` | Edit | Open file in external editor. |
+| `` e o `` | 파일 닫기 | Open file in default application. |
 | `` i `` | Ignore file |  |
 | `` <f5> `` | 새로고침 | Refresh the git state (i.e. run `git status`, `git branch`, etc in background to update the contents of panels). This does not run `git fetch`. |
 | `` g s s `` | Stash | Stash all changes. For other variations of stashing, use the view stash options keybinding. |
@@ -575,7 +576,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g z u `` | View upstream reset options |  |
 | `` g z w `` | 초기화 | View reset options for working tree (e.g. nuking the working tree). |
 | `` t t t `` | 파일 트리뷰로 전환 | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
-| `` t d e `` | Open external diff tool (git difftool) |  |
+| `` e d d `` | Open external diff tool (git difftool) |  |
 | `` t t c `` | Collapse all files | Collapse all directories in the files tree |
 | `` t t e `` | Expand all files | Expand all directories in the file tree |
 | `` y n `` | Copy file name |  |
@@ -585,14 +586,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with HEAD |  |
 | `` d s `` | Diff with staged version |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with HEAD (external) |  |
-| `` d e s `` | Diff with staged version (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
-| `` d m `` | Open merge tool |  |
+| `` e d w `` | Diff with HEAD (external) |  |
+| `` e d s `` | Diff with staged version (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
+| `` e m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
-| `` v m `` | Open merge tool |  |
 | `` v d `` | Show diff |  |
 | `` t n d `` | Next comparison of the file |  |
 | `` <left> `` | Collapse directory or select parent |  |

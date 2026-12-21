@@ -26,7 +26,7 @@ var BuiltinDiffEditRefreshKeeps = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Content(DoesNotContain("- line 15")).Content(Contains("+ unstaged fifteen"))
 
 		// The edit is still undoable, which shows the history was kept.
-		pressEditPath(t, t.Views().Main(), "u", "u")
+		pressEditPath(t, t.Views().Main(), "z", "u")
 		t.Views().Main().Content(Contains("- line 15"))
 		t.FileSystem().FileContent("notes.txt", Equals(notesWith("line 5", "unstaged fifteen")))
 	},

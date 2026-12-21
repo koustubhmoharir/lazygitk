@@ -7,7 +7,7 @@ import (
 )
 
 var ExternalToolChooserOnce = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "With no diff tool configured, d e w asks for one and Just this time launches it without saving",
+	Description:  "With no diff tool configured, e d w asks for one and Just this time launches it without saving",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,
@@ -33,8 +33,8 @@ printf launched > "$git_dir/fake-tool-ran"
 			Focus().
 			NavigateToLine(Contains("sample.txt"))
 
-		t.Views().Files().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().Files().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().
 			Title(Equals("No diff tool is configured")).

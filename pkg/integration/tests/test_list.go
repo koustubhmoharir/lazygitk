@@ -897,6 +897,7 @@ var tests = []*components.IntegrationTest{
 	ui.ForkCommitSetRewrittenNotice,
 	ui.ForkCommitsMultiSelect,
 	ui.ForkCommitsMultiSelectCommands,
+	ui.ForkContextMenu,
 	ui.ForkCopyCommitKeys,
 	ui.ForkCopyFileKeys,
 	ui.ForkCopyFileRangeRefused,

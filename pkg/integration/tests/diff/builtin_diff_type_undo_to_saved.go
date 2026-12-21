@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffTypeUndoToSaved = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Undoing the edits back to the saved text clears the unsaved mark, both inside the editor with Ctrl+Z and after Escape with u u",
+	Description:  "Undoing the edits back to the saved text clears the unsaved mark, both inside the editor with Ctrl+Z and after Escape with z u",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -19,10 +19,10 @@ var BuiltinDiffTypeUndoToSaved = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().DiffEditor().Content(Contains("line five")).Content(DoesNotContain("Xline five"))
 		t.Views().DiffEditor().Subtitle(DoesNotContain("unsaved"))
 
-		// The redo and the undo are the editor's own; after Escape, u u in the diff undoes the same way.
+		// The redo and the undo are the editor's own; after Escape, z u in the diff undoes the same way.
 		t.Views().DiffEditor().Press(config.Keybinding{"X"})
 		t.Views().DiffEditor().PressEscape()
-		pressEditPath(t, t.Views().Main(), "u", "u")
+		pressEditPath(t, t.Views().Main(), "z", "u")
 		t.Views().Main().Content(Contains("line five"))
 		t.Views().Main().Subtitle(DoesNotContain("unsaved"))
 	},

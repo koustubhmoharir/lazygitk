@@ -7,7 +7,7 @@ import (
 )
 
 var MergeToolChooser = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "With no merge tool configured, d m asks for one; Just this time resolves the file and saves nothing",
+	Description:  "With no merge tool configured, e m asks for one; Just this time resolves the file and saves nothing",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,
@@ -23,7 +23,7 @@ var MergeToolChooser = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().
 			IsFocused().
 			NavigateToLine(Contains("file1")).
-			Press(config.Keybinding{"d"})
+			Press(config.Keybinding{"e"})
 
 		t.GlobalPress(config.Keybinding{"m"})
 

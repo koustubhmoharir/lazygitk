@@ -16,6 +16,7 @@ type MenuContext struct {
 	// a diagram beside the selected item using the existing tooltip view.
 	PromptForWidth   func(int) string
 	SideTooltipWidth int
+	Anchor           *types.MenuAnchor
 	c                *ContextCommon
 
 	*MenuViewModel

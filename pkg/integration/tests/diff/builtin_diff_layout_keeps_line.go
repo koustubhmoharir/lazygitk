@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffLayoutKeepsLine = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "\\ and a change of the pane's width keep the selected line of the built-in view, and keep an unsaved edit that u u still undoes",
+	Description:  "\\ and a change of the pane's width keep the selected line of the built-in view, and keep an unsaved edit that z u still undoes",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupWideBuiltinEditConfig,
@@ -42,8 +42,8 @@ var BuiltinDiffLayoutKeepsLine = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Press(config.Keybinding{"-"})
 		t.Views().Main().SelectedLine(Contains("unstaged fifteen"))
 
-		// The edit is still unsaved, and u u takes it back.
-		pressEditPath(t, t.Views().Main(), "u", "u")
+		// The edit is still unsaved, and z u takes it back.
+		pressEditPath(t, t.Views().Main(), "z", "u")
 		t.Views().Main().Content(Contains("changed five"))
 		t.FileSystem().FileContent("notes.txt", Equals(notesWith("changed five", "unstaged fifteen")))
 	},

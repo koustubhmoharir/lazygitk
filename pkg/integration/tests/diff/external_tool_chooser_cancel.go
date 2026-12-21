@@ -31,8 +31,8 @@ printf launched > "$git_dir/fake-tool-ran"
 			Focus().
 			NavigateToLine(Contains("sample.txt"))
 
-		t.Views().Files().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().Files().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().
 			Title(Equals("No diff tool is configured")).
@@ -40,8 +40,8 @@ printf launched > "$git_dir/fake-tool-ran"
 		t.Views().Files().IsFocused()
 		t.FileSystem().PathNotPresent(".git/fake-tool-ran")
 
-		t.Views().Files().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().Files().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().
 			Title(Equals("No diff tool is configured")).

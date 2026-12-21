@@ -72,20 +72,14 @@ exit 0
 			return true
 		}
 		openWorkingFileAction := func() {
-			t.Views().CommitFiles().
-				IsFocused().
-				Press(keys.Universal.OptionMenu)
-			t.ExpectPopup().Menu().
-				Title(Equals("Keybindings")).
-				Filter("Diff with working file").
-				Confirm()
+			pressEditPath(t, t.Views().CommitFiles(), "e", "d", "f")
 		}
 
 		commitHash := t.Git().GetCommitHash("HEAD")
 		t.Views().Commits().
 			Focus().
 			SelectedLine(Contains("historical"))
-		t.Views().Options().Content(Contains("Diff with working tree: d w"))
+		t.Views().Options().Content(Contains("Compare Work: d w"))
 
 		// Set sticky diff state to a different base and direction before checking
 		// that the direct actions continue to use their captured endpoints.
@@ -114,14 +108,14 @@ exit 0
 			Confirm()
 
 		t.Views().Commits().
-			Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+			Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.Views().Commits().IsFocused()
 		assertToolInputs("historical\n", "working\n")
 
 		// Two commit endpoints get the same preview before launching a tool.
-		pressEditPath(t, t.Views().Commits(), "d", "e", "c")
+		pressEditPath(t, t.Views().Commits(), "e", "d", "c")
 		t.ExpectPopup().Prompt().Title(Contains("Compare selected")).Type(t.Git().GetCommitHash("HEAD~1")[:8]).Confirm()
 		t.ExpectPopup().Menu().Title(Equals("Compare revisions"))
 		t.Views().Menu().Content(Contains("historical").Contains("before")).PressEnter()
@@ -129,14 +123,14 @@ exit 0
 		assertToolInputs("historical\n", "before\n")
 
 		// Letters are case-insensitive by design, so uppercase reaches the same action.
-		t.Views().Commits().Press(config.Keybinding{"D"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().Commits().Press(config.Keybinding{"E"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"W"})
 		t.Views().Commits().IsFocused()
 		assertToolInputs("historical\n", "working\n")
 
-		t.Views().Commits().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().Commits().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"p"})
 		t.Views().Commits().IsFocused()
 		assertToolInputs("before\n", "historical\n")
@@ -147,17 +141,17 @@ exit 0
 		t.Views().CommitFiles().
 			IsFocused().
 			NavigateToLine(Contains("sample.txt"))
-		t.Views().Options().Content(Contains("Diff with working tree: d w"))
-		t.Views().CommitFiles().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().Options().Content(Contains("Blame: v b"))
+		t.Views().CommitFiles().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.Views().CommitFiles().IsFocused()
 		assertToolInputs("historical\n", "working\n")
 
 		t.FileSystem().FileContent("sample.txt", Equals("working\n"))
 
-		t.Views().CommitFiles().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().CommitFiles().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"p"})
 		t.Views().CommitFiles().IsFocused()
 		assertToolInputs("before\n", "historical\n")
@@ -197,8 +191,8 @@ exit 0
 		assertRepoUnchanged()
 
 		t.Shell().CreateFile(".git/fail-diff-tool", "fail")
-		t.Views().CommitFiles().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().CommitFiles().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
@@ -214,8 +208,8 @@ exit 0
 			t.Fail("Removing historical diff tool failure flag: " + err.Error())
 			return
 		}
-		t.Views().CommitFiles().Press(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"e"})
+		t.Views().CommitFiles().Press(config.Keybinding{"e"})
+		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.Views().CommitFiles().IsFocused()
 		assertToolInputs("historical\n", "working\n")

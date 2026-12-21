@@ -374,6 +374,10 @@ func (gui *Gui) GetInitialKeybindings() ([]*types.Binding, []*gocui.ViewMouseBin
 		}
 
 		mouseKeybindings = append(mouseKeybindings, c.GetMouseKeybindings(opts)...)
+		// Fork: right-click selects an item without running its left-click action.
+		if list, ok := c.(types.IListContext); ok && c.GetKind() == types.SIDE_CONTEXT && forkCommandView(viewName) {
+			mouseKeybindings = append(mouseKeybindings, &gocui.ViewMouseBinding{ViewName: viewName, Key: gocui.MouseRight, Handler: func(click gocui.ViewMouseBindingOpts) error { return gui.forkItemClick(list, click) }})
+		}
 	}
 
 	bindings = append(bindings, []*types.Binding{
@@ -396,6 +400,9 @@ func (gui *Gui) GetInitialKeybindings() ([]*types.Binding, []*gocui.ViewMouseBin
 			Tag:         "navigation",
 		},
 	}...)
+
+	// Fork: context-menu discovery uses the same configurable command routes.
+	bindings = append(bindings, &types.Binding{CommandID: "app.context-menu", Verb: "show-context-menu", Description: "Context menu", Handler: gui.openForkContextMenu})
 
 	// Fork: project semantic defaults once at the source shared by dispatch,
 	// palettes and generated cheatsheets, replacing upstream's pane-key table.

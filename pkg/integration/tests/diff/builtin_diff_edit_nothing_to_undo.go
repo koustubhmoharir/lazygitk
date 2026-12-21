@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffEditNothingToUndo = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "With nothing to undo in the built-in view of a working file, u u does nothing: it is not the reflog undo, so HEAD, the branch and the reflog stay as they were",
+	Description:  "With nothing to undo in the built-in view of a working file, z u does nothing: it is not the reflog undo, so HEAD, the branch and the reflog stay as they were",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -23,7 +23,7 @@ var BuiltinDiffEditNothingToUndo = NewIntegrationTest(NewIntegrationTestArgs{
 		dumpToFile(t, "git reflog --format=%H", "reflog-before")
 
 		openBuiltinWorkingFile(t, "notes.txt")
-		pressEditPath(t, t.Views().Main(), "u", "u")
+		pressEditPath(t, t.Views().Main(), "z", "u")
 		t.ExpectToast(Contains("Nothing to undo in the Working side"))
 
 		// Nothing moved: the same commit is checked out, and the reflog has the same entries.

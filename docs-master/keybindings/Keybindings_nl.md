@@ -36,12 +36,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` q `` | Afsluiten |  |
 | `` t a s `` | Pauzeer de applicatie |  |
 | `` t d w `` | Witruimte weergeven in-/uitschakelen | Toggle whether or not whitespace changes are shown in the diff view.<br><br>The default can be changed in the config file with the key 'git.ignoreWhitespaceInDiffView'. |
-| `` t a c `` | Verander config bestand | Open bestand in externe editor. |
+| `` e a `` | Verander config bestand | Open bestand in externe editor. |
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
 | `` w c `` | Clear the log filter |  |
-| `` u u `` | Ongedaan maken (via reflog) (experimenteel) | The reflog will be used to determine what git command to run to undo the last git command. This does not include changes to the working tree; only commits are taken into consideration. |
-| `` u r `` | Redo (via reflog) (experimenteel) | Het reflog wordt gebruikt om te bepalen welk git commando moet worden gebruikt om het laatste git commando te herhalen. Wijzigingen aan de working tree worden niet meegenomen, alleen command's zijn kandidaten. |
+| `` z u `` | Ongedaan maken (via reflog) (experimenteel) | The reflog will be used to determine what git command to run to undo the last git command. This does not include changes to the working tree; only commits are taken into consideration. |
+| `` z r `` | Redo (via reflog) (experimenteel) | Het reflog wordt gebruikt om te bepalen welk git commando moet worden gebruikt om het laatste git commando te herhalen. Wijzigingen aan de working tree worden niet meegenomen, alleen command's zijn kandidaten. |
+| `` <f10> `` | Context menu |  |
 
 ## Lijstpaneel navigatie
 
@@ -81,9 +82,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` c `` | Commit veranderingen | Commit gestagede wijzigingen. |
 | `` g e n `` | Commit veranderingen zonder pre-commit hook |  |
 | `` a `` | Wijzig laatste commit |  |
-| `` g e c `` | Commit veranderingen met de git editor |  |
-| `` e `` | Edit | Open bestand in externe editor. |
-| `` o `` | Open bestand | Open bestand in standaardapplicatie. |
+| `` e c `` | Commit veranderingen met de git editor |  |
+| `` e e `` | Edit | Open bestand in externe editor. |
+| `` e o `` | Open bestand | Open bestand in standaardapplicatie. |
 | `` i `` | Ignore or exclude file |  |
 | `` <f5> `` | Verversen | Refresh the git state (i.e. run `git status`, `git branch`, etc in background to update the contents of panels). This does not run `git fetch`. |
 | `` g s s `` | Stash | Stash all changes. For other variations of stashing, use the view stash options keybinding. |
@@ -92,7 +93,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g z u `` | Bekijk upstream reset opties |  |
 | `` g z w `` | Resetten | View reset options for working tree (e.g. nuking the working tree). |
 | `` t t t `` | Toggle bestandsboom weergave | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
-| `` t d e `` | Open externe diff applicatie (git difftool) |  |
+| `` e d d `` | Open externe diff applicatie (git difftool) |  |
 | `` t t c `` | Collapse all files | Collapse all directories in the files tree |
 | `` t t e `` | Vouw alle bestanden uit | Vouw alle mappen in de bestandsstructuur uit |
 | `` y n `` | Copy file name |  |
@@ -102,14 +103,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with HEAD |  |
 | `` d s `` | Diff with staged version |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with HEAD (external) |  |
-| `` d e s `` | Diff with staged version (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
-| `` d m `` | Open merge tool |  |
+| `` e d w `` | Diff with HEAD (external) |  |
+| `` e d s `` | Diff with staged version (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
+| `` e m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
-| `` v m `` | Open merge tool |  |
 | `` v d `` | Show diff |  |
 | `` t n d `` | Next comparison of the file |  |
 | `` <left> `` | Collapse directory or select parent |  |
@@ -136,7 +136,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w v `` | Show in Commits |  |
 | `` y h `` | Copy abbreviated commit hash to clipboard |  |
 | `` y d `` | Copy the selected line |  |
-| `` e `` | Edit the working file at this line |  |
+| `` e e `` | Edit the working file at this line |  |
 | `` <esc> `` | Ga terug naar het bestanden paneel |  |
 | `` / `` | Start met zoeken |  |
 
@@ -165,19 +165,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s c `` | Uitchecken | Geselecteerd item uitchecken. |
 | `` g m n `` | Verplaats commits naar nieuwe branch | Maak een nieuwe branch en verplaats niet-gepushte commits van de huidige branch hier naar toe. Gebruik dit in het geval dat je deze commits eigenlijk op een nieuwe branch had willen maken.<br><br>Let op dat de selectie genegeerd wordt. De nieuwe branch komt ofwel bovenop de main branch, of bovenop de huidige branch (je kan kiezen). |
 | `` n w `` | New worktree |  |
-| `` g p c `` | Maak een pull-request |  |
-| `` g p o `` | Bekijk opties voor pull-aanvraag |  |
-| `` g p v `` | Open pull request in browser |  |
+| `` e p c `` | Maak een pull-request |  |
+| `` e p o `` | Bekijk opties voor pull-aanvraag |  |
+| `` e p v `` | Open pull request in browser |  |
 | `` y r `` | Kopieer de URL van het pull-verzoek naar het klembord |  |
 | `` <delete> `` | Verwijderen | View delete options for local/remote branch. |
 | `` r `` | Rebase current onto selected branch… | Rebase de uitgecheckte branch bovenop de geselecteerde branch. |
 | `` m `` | Merge selected branch into current… | View options for merging the selected item into the current branch (regular merge, squash merge) |
-| `` g f `` | Fast-forward selected branches | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
 | `` n t `` | Creëer tag |  |
 | `` t s o `` | Sort order |  |
 | `` <f2> `` | Hernoem branch |  |
 | `` g t `` | View upstream options | View options relating to the branch's upstream e.g. setting/unsetting the upstream and resetting to the upstream. |
-| `` t d e `` | Open externe diff applicatie (git difftool) |  |
+| `` e d d `` | Open externe diff applicatie (git difftool) |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | Bekijk commits |  |
 | `` / `` | Filter the current view by text |  |
@@ -198,17 +197,17 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | Kopieer de bestandsnaam naar het klembord |  |
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
-| `` t d f `` | Diff with working file… |  |
+| `` e d f `` | Diff with working file… |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
-| `` o `` | Open bestand | Open bestand in standaardapplicatie. |
-| `` e `` | Edit | Open bestand in externe editor. |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e o `` | Open bestand | Open bestand in standaardapplicatie. |
+| `` e e `` | Edit | Open bestand in externe editor. |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` <space>, g h t `` | Toggle bestand inbegrepen in patch | Toggle whether the file is included in the custom patch. See https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` g h a `` | Toggle all files | Add/remove all commit's files to custom patch. See https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
@@ -234,10 +233,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` g b `` | View bisect options |  |
+| `` m `` | Merge selected branch into current… | View options for merging the selected item into the current branch (regular merge, squash merge) |
 | `` <f2> `` | Hernoem commit | Herschrijf de commit message van de geselecteerde commit. |
-| `` g e r `` | Hernoem commit met editor |  |
+| `` e r `` | Hernoem commit met editor |  |
 | `` <delete> `` | Verwijder commit | Drop the selected commit. This will remove the commit from the branch via a rebase. If the commit makes changes that later commits depend on, you may need to resolve merge conflicts. |
-| `` e `` | Bewerken (start interactieve rebase) | Wijzig commit |
+| `` g e p `` | Bewerken (start interactieve rebase) | Wijzig commit |
 | `` g i `` | Start interactieve rebase | Choose where the rebase starts. All commits of the branch starts from the base of the branch, which is the first merge commit or main branch commit below it, and pauses before its first commit. From the selected commit pauses right after it, so that you can change it. When the rebase is paused, use the rebase options menu to continue or abort it. |
 | `` g r p `` | Pick | Kies commit (wanneer midden in rebase) |
 | `` > `` | Verplaats commit 1 naar beneden |  |
@@ -249,7 +249,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v c `` | Revert | Maak een revert commit voor de geselecteerde commit, die de wijzigingen in deze commit terugdraait. |
 | `` n t `` | Tag commit | Maak een nieuwe tag die naar de geselecteerde commit wijst. Je wordt gevraagd om een tag naam en optionele omschrijving. |
 | `` t l o `` | Log opties weergeven | View options for commit log e.g. changing sort order, hiding the git graph, showing the whole git graph. |
-| `` g p v `` | Open pull request in browser |  |
+| `` e p v `` | Open pull request in browser |  |
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
@@ -261,18 +261,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Uitchecken | Check de geselecteerde branch uit als een detached HEAD. |
-| `` o `` | Open commit in browser |  |
+| `` e b `` | Open commit in browser |  |
 | `` g m n `` | Verplaats commits naar nieuwe branch | Maak een nieuwe branch en verplaats niet-gepushte commits van de huidige branch hier naar toe. Gebruik dit in het geval dat je deze commits eigenlijk op een nieuwe branch had willen maken.<br><br>Let op dat de selectie genegeerd wordt. De nieuwe branch komt ofwel bovenop de main branch, of bovenop de huidige branch (je kan kiezen). |
 | `` n w `` | New worktree |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -321,12 +321,12 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` j, <down> `` | Selecteer onderste hunk |  |
 | `` [, t p c `` | Selecteer voorgaand conflict |  |
 | `` ], t n c `` | Selecteer volgende conflict |  |
-| `` u u `` | Ongedaan maken | Undo last merge conflict resolution. |
-| `` e `` | Verander bestand | Open bestand in externe editor. |
-| `` o `` | Open bestand | Open bestand in standaardapplicatie. |
+| `` z u `` | Ongedaan maken | Undo last merge conflict resolution. |
+| `` e e `` | Verander bestand | Open bestand in externe editor. |
+| `` e o `` | Open bestand | Open bestand in standaardapplicatie. |
 | `` g h c `` | Bekijk merge conflict opties | Bekijk opties voor het oplossen van mergeconflicten. |
 | `` <esc> `` | Ga terug naar het bestanden paneel |  |
-| `` d m `` | Open merge tool |  |
+| `` e m `` | Open merge tool |  |
 
 ## Normaal
 
@@ -338,7 +338,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Wissel tussen hunk selectie aan of uit | Wissel tussen regel-voor-regel of hunk selectie modus. |
-| `` e `` | Verander bestand | Open bestand in externe editor. |
+| `` e e `` | Verander bestand | Open bestand in externe editor. |
 | `` g h s `` | Toggle staged | Toggle lijnen staged / unstaged |
 | `` <space> `` | Toggle staged | Toggle lijnen staged / unstaged |
 | `` g h u `` | Unstage selected changes |  |
@@ -349,20 +349,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Verwijdert change (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
 | `` x `` | Unstage selected changes |  |
-| `` g e h `` | Edit hunk | Edit selected hunk in external editor. |
+| `` e h `` | Edit hunk | Edit selected hunk in external editor. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Selecteer de vorige hunk |  |
 | `` ], t n h `` | Selecteer de volgende hunk |  |
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` g p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Commit veranderingen zonder pre-commit hook |  |
-| `` g e c `` | Commit veranderingen met de git editor |  |
+| `` e c `` | Commit veranderingen met de git editor |  |
 | `` <enter> `` | Edit the file |  |
-| `` <ctrl+z>, u u `` | Undo edit |  |
-| `` <ctrl+y>, u r `` | Redo edit |  |
+| `` <ctrl+z>, z u `` | Undo edit |  |
+| `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
@@ -381,18 +381,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Uitchecken | Check de geselecteerde branch uit als een detached HEAD. |
-| `` o `` | Open commit in browser |  |
+| `` e b `` | Open commit in browser |  |
 | `` g m n `` | Verplaats commits naar nieuwe branch | Maak een nieuwe branch en verplaats niet-gepushte commits van de huidige branch hier naar toe. Gebruik dit in het geval dat je deze commits eigenlijk op een nieuwe branch had willen maken.<br><br>Let op dat de selectie genegeerd wordt. De nieuwe branch komt ofwel bovenop de main branch, of bovenop de huidige branch (je kan kiezen). |
 | `` n w `` | New worktree |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -433,7 +433,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | Verwijderen | Verwijder de remote branch van de remote. |
 | `` g t `` | Instellen als upstream | Stel in als upstream van uitgecheckte branch |
 | `` t s o `` | Sort order |  |
-| `` t d e `` | Open externe diff applicatie (git difftool) |  |
+| `` e d d `` | Open externe diff applicatie (git difftool) |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | Bekijk commits |  |
 | `` / `` | Filter the current view by text |  |
@@ -445,7 +445,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <enter> `` | Bekijk branches |  |
 | `` n r `` | Voeg een nieuwe remote toe |  |
 | `` <delete> `` | Verwijderen | Verwijder de geselecteerde remote. Locale branches die een branch tracken van de remote worden niet aangepast. |
-| `` e `` | Edit | Wijzig remote |
+| `` <f2> `` | Edit | Wijzig remote |
 | `` f `` | Fetch | Fetch remote |
 | `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
 | `` / `` | Filter the current view by text |  |
@@ -458,7 +458,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Wissel tussen hunk selectie aan of uit | Wissel tussen regel-voor-regel of hunk selectie modus. |
-| `` e `` | Verander bestand | Open bestand in externe editor. |
+| `` e e `` | Verander bestand | Open bestand in externe editor. |
 | `` g h s `` | Toggle staged | Toggle lijnen staged / unstaged |
 | `` <space> `` | Toggle staged | Toggle lijnen staged / unstaged |
 | `` g h u `` | Unstage selected changes |  |
@@ -470,20 +470,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` x `` | Verwijdert change (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
 | `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
 | `` x `` | Unstage selected changes |  |
-| `` g e h `` | Edit hunk | Edit selected hunk in external editor. |
+| `` e h `` | Edit hunk | Edit selected hunk in external editor. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Selecteer de vorige hunk |  |
 | `` ], t n h `` | Selecteer de volgende hunk |  |
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` g p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Commit veranderingen zonder pre-commit hook |  |
-| `` g e c `` | Commit veranderingen met de git editor |  |
+| `` e c `` | Commit veranderingen met de git editor |  |
 | `` <enter> `` | Edit the file |  |
-| `` <ctrl+z>, u u `` | Undo edit |  |
-| `` <ctrl+y>, u r `` | Redo edit |  |
+| `` <ctrl+z>, z u `` | Undo edit |  |
+| `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
 | `` v b `` | Blame the file |  |
@@ -508,7 +508,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
-| `` t a c `` | Verander config bestand | Open bestand in externe editor. |
+| `` e a `` | Verander config bestand | Open bestand in externe editor. |
 | `` t a u `` | Check voor updates |  |
 | `` s r `` | Wissel naar een recente repo |  |
 | `` t l n `` | Show/cycle all branch logs |  |
@@ -528,18 +528,18 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d w `` | Diff with working tree |  |
 | `` d p `` | Diff with previous commit |  |
 | `` d c `` | Diff with commit… |  |
-| `` d e w `` | Diff with working tree (external) |  |
-| `` d e p `` | Diff with previous commit (external) |  |
-| `` d e c `` | Diff with commit… (external) |  |
+| `` e d w `` | Diff with working tree (external) |  |
+| `` e d p `` | Diff with previous commit (external) |  |
+| `` e d c `` | Diff with commit… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Uitchecken | Check de geselecteerde branch uit als een detached HEAD. |
-| `` o `` | Open commit in browser |  |
+| `` e b `` | Open commit in browser |  |
 | `` g m n `` | Verplaats commits naar nieuwe branch | Maak een nieuwe branch en verplaats niet-gepushte commits van de huidige branch hier naar toe. Gebruik dit in het geval dat je deze commits eigenlijk op een nieuwe branch had willen maken.<br><br>Let op dat de selectie genegeerd wordt. De nieuwe branch komt ofwel bovenop de main branch, of bovenop de huidige branch (je kan kiezen). |
 | `` n w `` | New worktree |  |
-| `` t d e `` | Diff using current comparison mode |  |
+| `` e d d `` | Diff using current comparison mode |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -564,7 +564,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | Verwijderen | Remove the selected submodule and its corresponding directory. |
 | `` g u s `` | Update | Update selected submodule. |
 | `` n s `` | Voeg nieuwe submodule toe |  |
-| `` e `` | Update submodule URL |  |
+| `` <f2> `` | Update submodule URL |  |
 | `` g u i `` | Initialize | Initialiseer submodule |
 | `` g u b `` | Bekijk bulk submodule opties |  |
 | `` t a g `` | Easter egg |  |
@@ -593,7 +593,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | New worktree |  |
 | `` <delete> `` | Verwijderen | View delete options for local/remote tag. |
 | `` p `` | Tag pushen | Push de geselecteerde tag naar een remote. Je krijgt de optie een remote te selecteren. |
-| `` t d e `` | Open externe diff applicatie (git difftool) |  |
+| `` e d d `` | Open externe diff applicatie (git difftool) |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | Bekijk commits |  |
 | `` / `` | Filter the current view by text |  |
@@ -604,7 +604,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` n w `` | New worktree |  |
 | `` s w `` | Switch | Switch to the selected worktree. |
-| `` o `` | Openen in editor |  |
+| `` e w `` | Openen in editor |  |
 | `` <delete> `` | Verwijderen | Remove the selected worktree. This will both delete the worktree's directory, as well as metadata about the worktree in the .git directory. |
 | `` <enter> `` | Bekijk commits |  |
 | `` / `` | Filter the current view by text |  |

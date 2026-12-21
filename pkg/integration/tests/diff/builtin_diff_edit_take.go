@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffEditTake = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "In the built-in view of a working file, x takes the other side's selected line as an unsaved edit: the rows change, nothing reaches the file or the index until Ctrl+S, u u and u r undo and redo the rows, and undoing a saved edit makes the file unsaved again",
+	Description:  "In the built-in view of a working file, x takes the other side's selected line as an unsaved edit: the rows change, nothing reaches the file or the index until Ctrl+S, z u and z r undo and redo the rows, and undoing a saved edit makes the file unsaved again",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -36,10 +36,10 @@ var BuiltinDiffEditTake = NewIntegrationTest(NewIntegrationTestArgs{
 		dumpToFile(t, "git show :notes.txt", "index-notes.txt")
 		t.FileSystem().FileContent("index-notes.txt", Equals(stagedOnly))
 
-		// u u takes the edit back, and the deletion row is there again. u r brings the edit back.
-		pressEditPath(t, t.Views().Main(), "u", "u")
+		// z u takes the edit back, and the deletion row is there again. z r brings the edit back.
+		pressEditPath(t, t.Views().Main(), "z", "u")
 		t.Views().Main().Content(Contains("- line 15"))
-		pressEditPath(t, t.Views().Main(), "u", "r")
+		pressEditPath(t, t.Views().Main(), "z", "r")
 		t.Views().Main().Content(DoesNotContain("- line 15"))
 
 		// Ctrl+S writes the working side, and the index stays as it was.
@@ -50,7 +50,7 @@ var BuiltinDiffEditTake = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The saved edit can be undone, which makes the side unsaved again: saving then writes the old
 		// content back.
-		pressEditPath(t, t.Views().Main(), "u", "u")
+		pressEditPath(t, t.Views().Main(), "z", "u")
 		t.Views().Main().Content(Contains("- line 15"))
 		t.Views().Main().Press(config.Keybinding{"<c-s>"})
 		t.FileSystem().FileContent("notes.txt", Equals(savedWorking))
