@@ -59,7 +59,7 @@ func (m *mergeWorkspace) choices(menu string) []string {
 }
 
 func (m *mergeWorkspace) finalPrompt(width int) string {
-	var lines []string
+	lines := make([]string, 0, len(m.set.Versions))
 	for i, v := range m.set.Versions {
 		role := []string{"Base  ", "J     ", "K     ", "Merge "}[i]
 		identity := utils.TruncateWithEllipsis(mergeSafe(mergeVersion(v)), max(0, width-len(role)))
