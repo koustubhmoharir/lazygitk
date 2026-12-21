@@ -252,6 +252,7 @@ var ValidCustomCommandContexts = []string{
 	"normalSecondary",
 	"mergeConflicts",
 	"blame",
+	"forkMerge",
 	"diffEditor",
 	"menu",
 	"confirmation",

@@ -10,6 +10,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
+	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -25,39 +26,68 @@ func openComparison(c *ControllerCommon, left, right string, paths []string, dir
 	}
 	r := &context.Comparison{RevisionComparison: git_commands.RevisionComparison{Left: left, Right: right, Paths: paths, Single: !directory}, Origin: c.Context().CurrentSide()}
 	return loadComparison(c, r, func(files []*models.CommitFile) error {
-		c.Contexts().Files.GuardLeaving(func() {
-			if ctx.HasCommit() {
-				saved := ctx.State()
-				r.Saved = &saved
-				r.OriginY = ctx.GetView().OriginY()
+		showComparison(c, r, files)
+		return nil
+	})
+}
+
+// OpenMergeListing borrows the same historical tree and navigation state
+// as a two-revision comparison. Queue input until the tree is installed.
+func OpenMergeListing(c *ControllerCommon, set *mergegit.ReviewSet) error {
+	if c.Contexts().CommitFiles.Comparison != nil {
+		return errors.New("Leave the current comparison first")
+	}
+	r := &context.Comparison{Merge: set, Origin: c.Context().CurrentSide()}
+	git, generation := c.Git(), c.State().GetRepoGeneration()
+	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: "Comparing merge trees…"}, func(gocui.Task) error {
+		if err := set.ListFiles(); err != nil {
+			return err
+		}
+		files := mergeReviewFiles(set, 0)
+		c.OnUIThread(func() error {
+			if err := checkHistoricalRepository(c, git, generation); err != nil {
+				return err
 			}
-			r.Files = c.Model().CommitFiles
-			// When Commit files was the source it cannot also be its own parent.
-			parent := r.Origin
-			if parent == ctx {
-				parent = ctx.GetParentContext()
-			}
-			// A single file explicitly selected in Files must remain visible
-			// even if the historical list has a different filter.
-			if r.Single {
-				r.SavedGlob = ctx.Glob()
-				ctx.SetGlob(nil)
-			}
-			ctx.Comparison = r
-			ctx.Enter(context.CommitFilesEntry{Ref: r, Parent: parent, WindowName: r.Origin.GetWindowName()})
-			c.Contexts().Files.SetEditSession(nil)
-			setComparisonFiles(c, files, "")
-			// PostRefreshUpdate paints the selected file. Triggering another
-			// render on Push would race its paint hook for the same session.
-			c.Context().Push(ctx, types.OnFocusOpts{SkipMainViewUpdate: true})
-			c.PostRefreshUpdate(ctx)
-			if r.Single {
-				if err := focusMainView(c, ctx, -1); err != nil {
-					c.ErrorToast(err.Error())
-				}
-			}
+			showComparison(c, r, files)
+			return nil
 		})
 		return nil
+	})
+}
+
+func showComparison(c *ControllerCommon, r *context.Comparison, files []*models.CommitFile) {
+	ctx := c.Contexts().CommitFiles
+	c.Contexts().Files.GuardLeaving(func() {
+		if ctx.HasCommit() {
+			saved := ctx.State()
+			r.Saved = &saved
+			r.OriginY = ctx.GetView().OriginY()
+		}
+		r.Files = c.Model().CommitFiles
+		// When Commit files was the source it cannot also be its own parent.
+		parent := r.Origin
+		if parent == ctx {
+			parent = ctx.GetParentContext()
+		}
+		// A single file explicitly selected in Files must remain visible
+		// even if the historical list has a different filter.
+		if r.Single {
+			r.SavedGlob = ctx.Glob()
+			ctx.SetGlob(nil)
+		}
+		ctx.Comparison = r
+		ctx.Enter(context.CommitFilesEntry{Ref: r, Parent: parent, WindowName: r.Origin.GetWindowName()})
+		c.Contexts().Files.SetEditSession(nil)
+		setComparisonFiles(c, files, "")
+		// PostRefreshUpdate paints the selected file. Triggering another
+		// render on Push would race its paint hook for the same session.
+		c.Context().Push(ctx, types.OnFocusOpts{SkipMainViewUpdate: true})
+		c.PostRefreshUpdate(ctx)
+		if r.Single {
+			if err := focusMainView(c, ctx, -1); err != nil {
+				c.ErrorToast(err.Error())
+			}
+		}
 	})
 }
 
@@ -150,14 +180,14 @@ func reverseComparisonBinding(c *ControllerCommon) *types.Binding {
 	return &types.Binding{
 		CommandID: "diff.comparison.reverse", Verb: "reverse-comparison", Description: "Reverse comparison",
 		GetDisabledReason: func() *types.DisabledReason {
-			if r := c.Contexts().CommitFiles.Comparison; r == nil || r.Right == "" {
+			if r := c.Contexts().CommitFiles.Comparison; r == nil || r.Merge != nil || r.Right == "" {
 				return &types.DisabledReason{Inapplicable: true}
 			}
 			return nil
 		}, Handler: func() error {
 			ctx := c.Contexts().CommitFiles
 			r := ctx.Comparison
-			if r == nil || r.Right == "" {
+			if r == nil || r.Merge != nil || r.Right == "" {
 				return nil
 			}
 			next := *r
@@ -216,6 +246,20 @@ func (self *CommitFilesController) restoreSelectedFiles() error {
 
 func (self *CommitFilesController) comparisonBindings(bindings []*types.Binding) []*types.Binding {
 	for _, b := range bindings {
+		oldMerge := b.GetDisabledReason
+		switch b.CommandID {
+		case "ui.file-tree.toggle", "ui.file-tree.collapse-all", "ui.file-tree.expand-all", "navigation.open-history-file-diff", "file.filter-glob", "navigation.tree.collapse", "navigation.tree.expand":
+		default:
+			b.GetDisabledReason = func() *types.DisabledReason {
+				if r := self.context().Comparison; r != nil && r.Merge != nil {
+					return &types.DisabledReason{Inapplicable: true}
+				}
+				if oldMerge != nil {
+					return oldMerge()
+				}
+				return nil
+			}
+		}
 		switch b.CommandID {
 		case "patch.toggle-file-selection", "patch.toggle-all-file-selection", "commit.discard-file-changes":
 			old := b.GetDisabledReason
@@ -230,11 +274,11 @@ func (self *CommitFilesController) comparisonBindings(bindings []*types.Binding)
 			}
 		}
 	}
-	return append(bindings, reverseComparisonBinding(self.c), &types.Binding{
+	return append(bindings, self.mergeFilterBinding(), reverseComparisonBinding(self.c), &types.Binding{
 		CommandID: "diff.comparison.take-files", Verb: "take-files", Description: "Take whole files into Working", DisplayOnScreen: true,
 		Handler: self.restoreFiles, GetDisabledReason: func() *types.DisabledReason {
 			r := self.context().Comparison
-			if r == nil || r.Right != "" || self.context().GetSelected() == nil {
+			if r == nil || r.Merge != nil || r.Right != "" || self.context().GetSelected() == nil {
 				return &types.DisabledReason{Inapplicable: true}
 			}
 			return nil
@@ -258,6 +302,16 @@ func (self *CommitFilesController) renderComparison(r *context.Comparison) {
 	c := self.c
 	ctx := self.context()
 	node := ctx.GetSelected()
+	if r.Merge != nil {
+		path := ""
+		if node != nil && node.File != nil {
+			path = node.File.Path
+		}
+		c.IGetHelpers.(interface {
+			PreviewMerge(*mergegit.ReviewSet, string)
+		}).PreviewMerge(r.Merge, path)
+		return
+	}
 	opts := &types.ViewUpdateOpts{Title: r.Label(), Task: types.NewRenderStringTask(filetree.EmptyListMessage(ctx, "No differences"))}
 	if node != nil {
 		paths := self.pathsForDiff(node)
@@ -294,4 +348,51 @@ func (self *CommitFilesController) renderComparison(r *context.Comparison) {
 		}
 	}
 	c.RenderToMainViews(types.RefreshMainOpts{Pair: c.MainViewPairs().Normal, Main: opts})
+}
+
+func (self *CommitFilesController) mergeFilterBinding() *types.Binding {
+	return &types.Binding{
+		CommandID: "merge.review.filter", Verb: "filter", Description: "Filter merge files", OpensMenu: true,
+		GetDisabledReason: func() *types.DisabledReason {
+			if r := self.context().Comparison; r == nil || r.Merge == nil {
+				return &types.DisabledReason{Inapplicable: true}
+			}
+			return nil
+		},
+		Handler: func() error {
+			r := self.context().Comparison
+			labels := []string{"All", "Both", "Novel", "Since", "Remerge"}
+			items := make([]*types.MenuItem, 0, len(labels))
+			for i, label := range labels {
+				items = append(items, &types.MenuItem{Label: label, Widget: types.MakeMenuRadioButton(i == r.MergeFilter), OnPress: func() error {
+					r.MergeFilter = i
+					files := mergeReviewFiles(r.Merge, i)
+					setComparisonFiles(self.c, files, self.context().GetSelectedPath())
+					self.c.PostRefreshUpdate(self.context())
+					return nil
+				}})
+			}
+			return self.c.Menu(types.CreateMenuOptions{Title: "Filter merge files", InitialIndex: r.MergeFilter, Prompt: "Current: " + labels[r.MergeFilter], Items: items})
+		},
+	}
+}
+
+// RefreshMergeListing keeps the selected path and status filter after a Work save.
+func RefreshMergeListing(c *ControllerCommon, set *mergegit.ReviewSet, path string) {
+	ctx := c.Contexts().CommitFiles
+	if r := ctx.Comparison; r != nil && r.Merge == set {
+		setComparisonFiles(c, mergeReviewFiles(set, r.MergeFilter), path)
+		c.PostRefreshUpdate(ctx)
+	}
+}
+
+// mergeReviewFiles applies the independent status filter without changing the review set.
+func mergeReviewFiles(set *mergegit.ReviewSet, filter int) []*models.CommitFile {
+	var files []*models.CommitFile
+	for _, e := range set.Files {
+		if filter == 0 || filter == 1 && e.Both || filter == 2 && e.Novel || filter == 3 && e.Since || filter == 4 && e.Remerge {
+			files = append(files, &models.CommitFile{Path: e.Path, ChangeStatus: e.Status, MergeReview: true})
+		}
+	}
+	return files
 }

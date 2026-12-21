@@ -298,8 +298,11 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
 
 ### Four-version merge editor
 
-Open a text conflict in Files with Enter or `v r`. This opens the full screen
-with the first unresolved region selected and focus in Final. You can also
+Select a text conflict in Files to preview it in pane 0. Enter or `v r`
+opens that preview in Full with the first unresolved region selected and
+focus in Final. Use `0`, `v d` or a click to focus it at its current size.
+In Row, `-` brings the list back and `+` enlarges the editor. Leaving the
+editor restores your previous screen mode and file selection. You can also
 open an unmerged file after removing its markers. Delete/modify conflicts
 and submodules keep their existing resolution menus. For an external tool
 use `d m` in Files or in Row during live resolution.
@@ -353,8 +356,10 @@ setting still applies if explicitly enabled.
 
 #### Layout and comparison
 
-Press `\` for the layout picker. The picker and take menu distinguish the
-uppercase choices shown here. Choose among seven multi-pane layouts.
+The preview starts with J and K above Final (`H`). Maximizing keeps the
+layout. Press `\` for the picker, which opens on the current layout.
+The picker and take menu distinguish the uppercase choices shown here.
+Your last multi-pane choice carries over to the next file.
 
 | Key | Arrangement |
 | --- | --- |
@@ -365,7 +370,10 @@ uppercase choices shown here. Choose among seven multi-pane layouts.
 | `j`, `k` | Quadrants, Base top left and Final bottom right. The chosen input is top right |
 | `t` | J, Base and K above Final |
 
-Thin rules divide the panes. The highlighted heading identifies the focused version.
+Thin rules divide the panes. The highlighted heading identifies the focused
+version. Click to select a visible line in place. The wheel scrolls without
+changing your selection. Jumping to another conflict centers it where possible.
+Code uses the built-in diff colours and syntax highlighting.
 With Base hidden, J and K include removed Base lines inline. Drag separators
 or choose `\ r`, Tab between dividers and use the arrows to resize. Enter
 finishes resizing. `\ 0` restores the current layout's proportions. Each
@@ -388,14 +396,17 @@ Commit files. Review the hashes, branch names and subjects before choosing
 J and K are the first and second parents. Historical review requires a
 single merge base. It treats marker-looking text literally.
 
-From Commits, select a file and press Enter. The first two status characters
+From Commits, the merge file tree replaces the commit list. Selecting a
+file previews it in pane 0. Enter opens it in Full. Escape returns to the
+tree, then to the commit. Starting on one file skips the tree.
+The first two status characters
 show additions, modifications, deletions or no change relative to Base.
 The third shows whether Final equals J, K, both (`=`), Base (`B`) or none
-(`*`). Tab cycles All, Both branches changed, Novel (Final differs from
+(`*`). Use `w s` to choose All, Both (both branches changed), Novel (Final differs from
 both parents), Since (changed since the merge) and Remerge (differences
 from Git's reconstruction). These comparisons cannot prove which conflicts
-the author encountered. Use `/` for the same inclusion and exclusion globs
-as in Files. Enter applies the pattern and Escape cancels the draft.
+the author encountered. Use `w g` for the same inclusion and exclusion globs
+as in Files. The standard file tree and search commands remain available.
 
 With another Final, `r m` compares against the recorded merge and `\ 7`
 shows that pair. In the pair, `x m` can take the recorded merge into Work.

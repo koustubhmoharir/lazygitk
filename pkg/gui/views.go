@@ -42,7 +42,8 @@ func (gui *Gui) orderedViewNameMappings() []viewNameMapping {
 		{viewPtr: &gui.Views.MergeConflicts, name: "mergeConflicts"},
 		// Fork: the blame view, in the main window.
 		{viewPtr: &gui.Views.Blame, name: "blame"},
-		// Fork: the diff editor, in the main window.
+		// Fork: the merge and diff editors, in the main window.
+		{viewPtr: &gui.Views.MergeWorkspace, name: mergeViewName},
 		{viewPtr: &gui.Views.DiffEditor, name: "diffEditor"},
 		{viewPtr: &gui.Views.Secondary, name: "secondary"},
 		{viewPtr: &gui.Views.Main, name: "main"},
@@ -89,12 +90,8 @@ func (gui *Gui) createAllViews() error {
 		}
 	}
 
-	// Fork: initialize the modal merge surface once, alongside the normal panels.
-	mergeView, err := gui.prepareView(mergeViewName)
-	if err != nil && !errors.Is(err, gocui.ErrUnknownView) {
-		return err
-	}
-	mergeView.Visible = false
+	gui.Views.MergeWorkspace.Editable = true
+	gui.Views.MergeWorkspace.Wrap = false
 	gui.Views.Options.Frame = false
 
 	gui.Views.SearchPrefix.BgColor = gocui.ColorDefault

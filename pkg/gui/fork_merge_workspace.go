@@ -1,18 +1,17 @@
 package gui
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"unicode"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/rivo/uniseg"
 )
 
 const mergeViewName = "forkMerge"
@@ -23,68 +22,145 @@ type mergePreferences struct {
 }
 
 type mergeWorkspace struct {
-	returnView, merge, path string
-	set                     *mergegit.ReviewSet
-	list                    *mergeview.Review
-	file                    *mergegit.File
-	session                 *mergeview.Session
-	readers                 [4]*filediff.TextEditor
-	opt                     mergeview.RenderOptions
-	frame                   mergeview.Frame
-	row, anchor, divider    int
-	text, edit, refresh     bool
-	menu, msg, input        string
-	menuRow, menuTop        int
-	paste                   pasteBuffer
+	merge, path string
+	mode        types.ScreenMode
+	area        types.ScreenModeArea
+	viewport    mergeview.Viewport
+	title       string
+	set         *mergegit.ReviewSet
+	loading     bool
+
+	file                 *mergegit.File
+	session              *mergeview.Session
+	readers              [4]*filediff.TextEditor
+	opt                  mergeview.RenderOptions
+	frame                mergeview.Frame
+	row, anchor, divider int
+	text, edit, refresh  bool
+	menu, msg            string
+
+	paste pasteBuffer
 }
 
-// OpenMergeWorkspace keeps the calling pane on the context stack. The modal
-// surface owns input and layout until the user returns to that pane.
+// A nil review set uses unmerged index stages and the working file.
 func (gui *Gui) OpenMergeWorkspace(merge, path string) error {
-	m := &mergeWorkspace{returnView: gui.g.CurrentView().Name(), merge: merge, path: path}
-	if gui.mergePrefs.layout == 0 {
-		gui.mergePrefs = mergePreferences{'h', map[mergeview.Layout][3]int{}}
-	}
-	m.opt.Proportions = gui.mergePrefs.proportions
 	if merge == "" {
-		f, err := mergegit.Live(path)
-		if err != nil {
-			return err
-		}
-		if err = gui.startMergeFile(m, f); err != nil {
-			return err
-		}
-	} else {
-		set, err := mergegit.PrepareReview(merge, "")
-		if err != nil {
-			return err
-		}
-		m.set = set
-		m.menu = "final"
+		return gui.FocusMerge(nil, path)
 	}
-	gui.merge = m
-	if err := gui.drawMerge(); err != nil {
-		gui.merge = nil
+	set, err := mergegit.PrepareReview(merge, "")
+	if err != nil {
 		return err
 	}
+	return gui.openMergeMenu(&mergeWorkspace{merge: merge, path: path, set: set}, "final")
+}
+
+// Load the blobs and compute the alignment on the preview worker.
+// Only install the result on the UI thread if the selection still matches.
+func (m *mergeWorkspace) load() (*mergegit.File, *mergeview.Model, error) {
+	var f *mergegit.File
+	var err error
+	if m.set == nil {
+		f, err = mergegit.Live(m.path)
+	} else {
+		f, err = m.set.Load(m.path)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	model, err := mergeview.NewModel(f.Docs, f.Live, f.MarkerSize)
+	return f, model, err
+}
+
+func (gui *Gui) PreviewMerge(set *mergegit.ReviewSet, path string) {
+	if gui.State.ContextMgr.IsInStack(gui.State.Contexts.MergeWorkspace) {
+		return
+	}
+	if m := gui.merge; m != nil && m.path == path && m.set == set && (m.loading || m.file != nil && !m.file.Work) {
+		return
+	}
+	gui.moveMainContextToTop(gui.State.Contexts.MergeWorkspace)
+	gui.setMainPanes(types.MainPaneOnly)
+	m := &mergeWorkspace{set: set, path: path, loading: path != ""}
+	gui.merge = m
+	if path == "" {
+		m.msg = "Select a file"
+		return
+	}
+	// A late result must never replace a newer selection or a focused buffer.
+	gui.c.OnWorker(func(gocui.Task) error {
+		f, model, err := m.load()
+		gui.c.OnUIThread(func() error {
+			if gui.merge != m {
+				return nil
+			}
+			m.loading = false
+			if err != nil {
+				m.msg = err.Error()
+				return nil
+			}
+			gui.startMergeFile(m, f, model)
+			return nil
+		})
+		return nil
+	})
+}
+
+func (gui *Gui) FocusMerge(set *mergegit.ReviewSet, path string) error {
+	return gui.openMergeFile(set, path, true)
+}
+
+func (gui *Gui) openMergeFile(set *mergegit.ReviewSet, path string, full bool) error {
+	m := gui.merge
+	if m == nil || m.path != path || m.set != set || m.session == nil {
+		m = &mergeWorkspace{set: set, path: path}
+		f, model, err := m.load()
+		if err != nil {
+			return err
+		}
+		gui.startMergeFile(m, f, model)
+		gui.merge = m
+	}
+	gui.focusMerge(full)
 	return nil
 }
 
-func (gui *Gui) startMergeFile(m *mergeWorkspace, f *mergegit.File) error {
-	model, err := mergeview.NewModel(f.Docs, f.Live, f.MarkerSize)
-	if err != nil {
-		return err
+func (gui *Gui) FocusMergePreview() bool {
+	if gui.merge == nil {
+		return false
+	}
+	if gui.merge.path != "" {
+		if err := gui.openMergeFile(gui.merge.set, gui.merge.path, false); err != nil {
+			gui.c.ErrorToast(err.Error())
+		}
+	}
+	return true
+}
+
+func (gui *Gui) focusMerge(full bool) {
+	m := gui.merge
+	m.mode, m.area = gui.State.GetScreenMode(), gui.State.GetScreenModeArea()
+	gui.setMainPanes(types.MainPaneOnly)
+	gui.State.ContextMgr.Push(gui.State.Contexts.MergeWorkspace, types.OnFocusOpts{})
+	if full {
+		gui.State.SetScreenModeInArea(types.SCREEN_FULL, types.SCREEN_AREA_MAIN)
+	}
+}
+
+func (gui *Gui) startMergeFile(m *mergeWorkspace, f *mergegit.File, model *mergeview.Model) {
+	if gui.mergePrefs.layout == 0 {
+		gui.mergePrefs = mergePreferences{'H', map[mergeview.Layout][3]int{}}
 	}
 	d := f.Docs
 	tab := filediff.DisplayTabWidth(gui.UserConfig().Gui.TabWidth, d[0].Lines, d[1].Lines, d[2].Lines, d[3].Lines)
 	m.session = mergeview.NewSession(model, tab)
 	m.file = f
 	m.menu, m.text, m.edit = "", false, false
-	m.opt = mergeview.RenderOptions{Focus: 3, Reference: 0, Layout: gui.mergePrefs.layout, TabWidth: tab, Proportions: gui.mergePrefs.proportions, Merge: f.Merge}
+	m.opt = mergeview.RenderOptions{Viewport: &m.viewport, Focus: 3, Reference: 0, Layout: gui.mergePrefs.layout, TabWidth: tab, Proportions: gui.mergePrefs.proportions, Merge: f.Merge}
 	for i := range 3 {
 		m.readers[i] = filediff.NewTextEditor(filediff.NewBuffer(d[i]), tab)
 	}
 	m.readers[3] = m.session.Editor
+	m.setColors(fileHighlightAppearance{lightBackground: gui.terminalHasLightBackground(), trueColor: gui.g.TrueColor()})
 	m.selectRow(0, false)
 	if len(model.Conflicts) > 0 {
 		m.selectConflict(0)
@@ -96,42 +172,26 @@ func (gui *Gui) startMergeFile(m *mergeWorkspace, f *mergegit.File) error {
 			}
 		}
 	}
-	return nil
 }
 
-func (gui *Gui) exitMerge() error {
+func (gui *Gui) exitMerge() {
 	m := gui.merge
-	if m.file != nil && m.list != nil {
-		if m.file.Work && m.refresh {
-			if err := m.set.ListFiles(); err != nil {
-				m.msg = err.Error()
-			}
+	if r := gui.State.Contexts.CommitFiles.Comparison; m.refresh && m.set != nil && r != nil && r.Merge == m.set {
+		updated := *m.set
+		if err := updated.ListFiles(); err != nil {
+			gui.c.ErrorToast(err.Error())
+		} else {
+			m.set.Files = updated.Files
+			controllers.RefreshMergeListing(controllers.NewControllerCommon(gui.c, gui), m.set, m.path)
 		}
-		m.file = nil
-		m.session = nil
-		m.menu = ""
-		return nil
 	}
 	gui.merge = nil
 	gui.g.Cursor = false
-	_, err := gui.g.SetCurrentView(m.returnView)
-	if v, e := gui.g.View(mergeViewName); e == nil {
-		v.Visible = false
-		v.ReviewKey = nil
-		v.Clear()
-	}
+	gui.State.SetScreenModeInArea(m.mode, m.area)
+	gui.State.ContextMgr.Pop()
 	if m.refresh {
 		gui.c.Refresh(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES}})
 	}
-	return err
-}
-
-func (gui *Gui) openReviewFile(path string) error {
-	f, err := gui.merge.set.Load(path)
-	if err != nil {
-		return err
-	}
-	return gui.startMergeFile(gui.merge, f)
 }
 
 func mergeSafe(s string) string {
@@ -147,35 +207,20 @@ func mergeVersion(v mergegit.Version) string {
 	return strings.TrimSpace(v.Hash[:min(8, len(v.Hash))] + " " + v.Branch)
 }
 
-func mergeClip(s string, w int) string {
-	g := uniseg.NewGraphemes(mergeSafe(s))
-	var b strings.Builder
-	for g.Next() {
-		w -= g.Width()
-		if w < 0 {
-			break
-		}
-		b.WriteString(g.Str())
-	}
-	return b.String()
-}
-
 func (m *mergeWorkspace) drawFile(w, h int) string {
 	o := &m.opt
-	o.Width, o.Height = w, max(1, h-2)
+	o.Width, o.Height = w, h
 	o.ActiveRow = m.row
 	o.SelectionStart, o.SelectionEnd = m.bounds()
 	o.Caret = nil
 	o.Edit = m.edit
-	mode := "Row"
+
 	if m.text || m.edit {
 		c := m.readers[o.Focus].Caret()
 		o.Caret = &c
-		mode = "Text"
+
 	}
-	if m.edit {
-		mode = "Edit"
-	}
+
 	for i, v := range m.file.Versions {
 		o.Titles[i] = strings.TrimSpace([]string{"Base", "J", "K", "Final"}[i] + " " + mergeVersion(v))
 		if !m.session.Model.Docs[i].Exists {
@@ -217,92 +262,87 @@ func (m *mergeWorkspace) drawFile(w, h int) string {
 	if m.anchor != m.row {
 		state += fmt.Sprintf("   %d rows", o.SelectionEnd-o.SelectionStart)
 	}
-	title := fmt.Sprintf(" %s   %s   %s", mode, state, m.file.Path)
-	hint := " [ ] Changes   F6 Focus   Space Cursor   r Reference   \\ Layout   Shift+Enter Details   Esc Back"
-	if m.file.Work && slices.Contains(mergeview.Panes(o.Layout), 3) {
-		hint = " x Take   b Block   c Conflict   [ ] Next/prev   F6 Focus   r Ref   \\ Layout   Enter Edit   Ctrl+S Save   Esc Back"
-	}
-	if m.text {
-		hint = " Space Row   F6 Focus   Ctrl+C Copy   Shift+Enter Details   \\ Layout   Esc Back"
-	}
-	if m.edit {
-		hint = " Alt+J/K Take   Alt+X Choices   Alt+B Block   Alt+[ ] Navigate   Ctrl+S Save   Esc Review"
-	}
-	if m.msg != "" {
-		hint = " " + m.msg
-	}
+	m.title = mergeSafe(m.file.Path) + "   " + state
 	m.frame = mergeview.Render(model, *o)
-	return "\x1b[1m" + mergeClip(title, w) + "\x1b[0m\n" + m.frame.Text + "\n\x1b[1;36m" + mergeClip(hint, w) + "\x1b[0m"
+	return m.frame.Text
 }
 
-func (gui *Gui) drawMerge() error {
-	m := gui.merge
-	w, h := gui.g.Size()
-	if w < 3 || h < 3 {
-		return nil
+func (m *mergeWorkspace) hints() (string, []string) {
+	if m.msg != "" {
+		return mergeSafe(m.msg), nil
 	}
-	v, err := gui.g.SetView(mergeViewName, -1, -1, w, h, 0)
-	if err != nil && !errors.Is(err, gocui.ErrUnknownView) {
-		return err
+	if m.edit {
+		return "EDIT", []string{"Alt+J/K Take", "Alt+X Choices", "Alt+B Block", "Alt+[ ] Navigate", "Ctrl+S Save", "Esc Review"}
 	}
-	v.Frame = false
-	v.Wrap = false
-	v.Editable = true
-	v.Visible = true
-	// ReviewKey runs before normal bindings, including printable prefix keys.
-	v.ReviewKey = func(k gocui.Key) bool {
-		if gui.g.IsPasting {
-			if s, ok := pasteTextOf(k); ok {
-				m.paste.add(s)
-			}
-			return true
+	mode := "ROW"
+	hints := make([]string, 0, 12)
+	hints = append(hints, "Space Text")
+	if m.text {
+		mode = "TEXT"
+		hints = []string{"Space Row", "Ctrl+C Copy"}
+	} else if m.file.Work && slices.Contains(mergeview.Panes(m.opt.Layout), 3) {
+		hints = []string{"x Take", "b Block", "c Conflict", "Enter Edit", "Ctrl+S Save", "Space Text"}
+	}
+	return mode, append(hints, "[ ] Changes", "F6 Focus", "\\ Layout", "r Reference", "Shift+Enter Details", "Esc Back")
+}
+
+func (gui *Gui) drawMerge() {
+	m, v := gui.merge, gui.Views.MergeWorkspace
+	if m == nil || !v.Visible || v.InnerWidth() < 1 || v.InnerHeight() < 1 {
+		return
+	}
+	v.TitlePrefix = gui.focusMainViewJumpLabel
+	if m.session == nil {
+		v.Title = mergeSafe(m.path)
+		if m.loading {
+			v.SetContent("Loading…")
+		} else {
+			v.SetContent(mergeSafe(m.msg))
 		}
-		m.msg = ""
-		if err := gui.mergeKey(k); err != nil {
-			if gui.merge == nil {
-				gui.c.ErrorToast(err.Error())
-			} else {
-				m.msg = err.Error()
-			}
+		return
+	}
+	v.ReviewKey = gui.handleMergeKey
+	v.SetOrigin(0, 0)
+	v.SetCursor(-1, -1)
+	v.SetContent(m.drawFile(v.InnerWidth(), v.InnerHeight()))
+	v.Title = m.title
+	if gui.g.CurrentView() == v {
+		gui.g.Cursor = (m.text || m.edit) && m.frame.HasCursor
+		if gui.g.Cursor {
+			v.BarCaret = m.edit
+			v.SetCursor(m.frame.CursorX, m.frame.CursorY)
+		}
+	}
+}
+
+func (gui *Gui) handleMergeKey(k gocui.Key) bool {
+	m := gui.merge
+	if m == nil || m.session == nil {
+		return false
+	}
+	if gui.g.IsPasting {
+		if s, ok := pasteTextOf(k); ok {
+			m.paste.add(s)
 		}
 		return true
 	}
-	v.SetOrigin(0, 0)
-	v.SetCursor(-1, -1)
-	var content string
-	switch {
-	case m.menu != "":
-		content = m.drawMenu(w, h)
-	case m.file != nil:
-		content = m.drawFile(w, h)
-	case m.list != nil:
-		hint := "Enter Open   Tab Filter   / Glob   Esc Back"
-		if m.msg != "" {
-			hint = m.msg
-		}
-		content = m.list.Draw(w, h-1) + "\n" + mergeClip(hint, w)
+	m.msg = ""
+	err := gui.mergeKey(k)
+	if err == nil && m.menu != "" && m.menu != "resize" {
+		menu := m.menu
+		m.menu = ""
+		err = gui.openMergeMenu(m, menu)
 	}
-	v.SetContent(content)
-	gui.g.Cursor = m.menu == "" && m.file != nil && (m.text || m.edit) && m.frame.HasCursor
-	if gui.g.Cursor {
-		v.BarCaret = m.edit
-		v.SetCursor(m.frame.CursorX, m.frame.CursorY+1)
+	if err != nil {
+		m.msg = err.Error()
 	}
-	_, _ = gui.g.SetViewOnTop(mergeViewName)
-	_, err = gui.g.SetCurrentView(mergeViewName)
-	return err
+	return true
 }
 
 func (gui *Gui) finishMergePaste() error {
 	m := gui.merge
 	s := m.paste.take()
-	switch {
-	case m.menu == "hash":
-		m.input += strings.TrimSpace(s)
-	case m.menu != "":
-	case m.file == nil && m.list != nil:
-		m.list.Paste(s)
-	case m.edit:
+	if m.edit {
 		if err := m.session.Edit(func(e *filediff.TextEditor) bool { return e.Paste(s) }); err != nil {
 			m.msg = err.Error()
 		}
@@ -373,6 +413,7 @@ func (m *mergeWorkspace) block() {
 }
 
 func (m *mergeWorkspace) navigate(step int, scope string) {
+	m.viewport.Center()
 	model := m.session.Model
 	if len(model.Conflicts) == 0 {
 		scope = "changes"
@@ -409,11 +450,36 @@ func (m *mergeWorkspace) focusNext(reverse bool) {
 	}
 }
 
+func (gui *Gui) allowMergeMouse(view *gocui.View, key gocui.KeyName) bool {
+	m := gui.merge
+	if m == nil || gui.g.CurrentView() != gui.Views.MergeWorkspace || view == gui.Views.MergeWorkspace {
+		return true
+	}
+	if key != gocui.MouseLeft {
+		return false
+	}
+	ctx, ok := gui.helpers.View.ContextForView(view.Name())
+	if !ok || ctx.GetKind() != types.SIDE_CONTEXT {
+		return false
+	}
+	if m.session.Buffer.Modified() {
+		if err := gui.openMergeMenu(m, "leave"); err != nil {
+			gui.c.ErrorToast(err.Error())
+		}
+		return false
+	}
+	gui.exitMerge()
+	return true
+}
+
 func (gui *Gui) bindMergeMouse() {
 	for _, key := range []gocui.KeyName{gocui.MouseLeft, gocui.MouseWheelUp, gocui.MouseWheelDown} {
 		for _, mod := range []gocui.Modifier{0, gocui.ModMotion, gocui.ModShift} {
 			gui.g.SetViewClickBinding(&gocui.ViewMouseBinding{ViewName: mergeViewName, Key: key, Modifier: mod, Handler: func(ev gocui.ViewMouseBindingOpts) error {
-				if gui.merge != nil {
+				if gui.merge != nil && gui.merge.session != nil && !gui.helpers.Confirmation.IsPopupPanelFocused() {
+					if ev.Key == gocui.MouseLeft && gui.g.CurrentView() != gui.Views.MergeWorkspace {
+						gui.focusMerge(false)
+					}
 					gui.merge.msg = ""
 					if err := gui.mergeMouse(ev, mod); err != nil && gui.merge != nil {
 						gui.merge.msg = err.Error()
@@ -428,35 +494,17 @@ func (gui *Gui) bindMergeMouse() {
 func (gui *Gui) mergeMouse(ev gocui.ViewMouseBindingOpts, mod gocui.Modifier) error {
 	m := gui.merge
 	if m.menu != "" {
-		i := ev.Y - m.menuTop
-		if ev.Key == gocui.MouseLeft && i >= 0 && i < len(m.choices()) {
-			m.menuRow = i
-			return gui.mergeMenuKey(gocui.NewKeyName(gocui.KeyEnter))
-		}
 		return nil
 	}
 	if ev.Key != gocui.MouseLeft {
-		delta := 1
+		delta := 3
 		if ev.Key == gocui.MouseWheelUp {
-			delta = -1
+			delta = -3
 		}
-		if m.file == nil {
-			key := gocui.KeyArrowDown
-			if delta < 0 {
-				key = gocui.KeyArrowUp
-			}
-			return gui.mergeKey(gocui.NewKeyName(key))
-		}
-		m.selectRow(m.row+delta*3, false)
+		m.viewport.Scroll(delta)
 		return nil
 	}
-	if m.file == nil {
-		if path := m.list.Click(ev.Y); path != "" {
-			return gui.openReviewFile(path)
-		}
-		return nil
-	}
-	y, x := ev.Y-1, ev.X
+	y, x := ev.Y, ev.X
 	if y < 0 || y >= len(m.frame.Hits) || x < 0 || x >= len(m.frame.Hits[y]) {
 		return nil
 	}

@@ -32,19 +32,19 @@ func mergeTrial(t *testing.T) *Gui {
 func TestMergeWorkspaceFocusAndMouse(t *testing.T) {
 	gui := mergeTrial(t)
 	m := gui.merge
-	m.drawFile(120, 32)
+	m.drawFile(120, 30)
 	// Drag the upper horizontal divider, then select J by clicking its text.
-	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 25, Y: 8}, 0); err != nil {
+	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 25, Y: 7}, 0); err != nil {
 		t.Fatal(err)
 	}
-	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 25, Y: 10}, gocui.ModMotion); err != nil {
+	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 25, Y: 9}, gocui.ModMotion); err != nil {
 		t.Fatal(err)
 	}
 	if p := m.opt.Proportions['h']; p[0] != 30 {
 		t.Fatalf("resize %v", p)
 	}
-	m.drawFile(120, 32)
-	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 9, Y: 12}, 0); err != nil {
+	m.drawFile(120, 30)
+	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 9, Y: 11}, 0); err != nil {
 		t.Fatal(err)
 	}
 	if m.opt.Focus != 1 || m.row != 1 {
@@ -53,7 +53,10 @@ func TestMergeWorkspaceFocusAndMouse(t *testing.T) {
 	if err := gui.mergeKey(gocui.NewKeyName(gocui.KeyEnter)); err == nil || m.edit {
 		t.Fatal("edited J")
 	}
-	for _, k := range []gocui.Key{gocui.NewKeyRune('r'), gocui.NewKeyRune('k'), gocui.NewKeyName(gocui.KeyF6), gocui.NewKeyName(gocui.KeyF6), gocui.NewKeyStrMod("j", gocui.ModAlt), gocui.NewKeyName(gocui.KeyEnter), gocui.NewKeyRune('x')} {
+	if err := gui.applyMergeChoice(m, "reference", "k"); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []gocui.Key{gocui.NewKeyName(gocui.KeyF6), gocui.NewKeyName(gocui.KeyF6), gocui.NewKeyStrMod("j", gocui.ModAlt), gocui.NewKeyName(gocui.KeyEnter), gocui.NewKeyRune('x')} {
 		if err := gui.mergeKey(k); err != nil {
 			t.Fatal(err)
 		}
@@ -80,7 +83,8 @@ func TestMergeWorkspaceLayoutsKeepWork(t *testing.T) {
 		if err := gui.mergeKey(gocui.NewKeyRune('\\')); err != nil {
 			t.Fatal(err)
 		}
-		if err := gui.mergeKey(gocui.NewKeyRune(layout)); err != nil {
+		m.menu = ""
+		if err := gui.applyMergeChoice(m, "layout", string(layout)); err != nil {
 			t.Fatal(err)
 		}
 		m.drawFile(100, 35)
@@ -99,5 +103,28 @@ func TestMergeWorkspaceLayoutsKeepWork(t *testing.T) {
 	}
 	if m.menu != "leave" {
 		t.Fatal("missing unsaved changes guard")
+	}
+}
+
+func TestMergeUsesDiffPaletteAndKeepsBlankEOFEditable(t *testing.T) {
+	m := mergeTrial(t).merge
+	m.path = m.file.Path
+	m.opt.Layout = 'H'
+	m.opt.Viewport = &m.viewport
+	m.setColors(darkTrueColor)
+	rendered := m.drawFile(100, 22)
+	removed := forkDiffBackgrounds(darkTrueColor).removed
+	if !strings.Contains(rendered, strings.TrimPrefix(removed, "\x1b[")) {
+		t.Fatal("inline deletion missing diff background")
+	}
+	if err := m.take("j"); err != nil {
+		t.Fatal(err)
+	}
+	m.edit = true
+	m.session.Editor.MoveTo(filediff.Position{Line: len(m.session.Model.Docs[3].Lines)}, false)
+	m.followCursor()
+	m.drawFile(100, 22)
+	if !m.frame.HasCursor {
+		t.Fatal("missing editable EOF cursor")
 	}
 }

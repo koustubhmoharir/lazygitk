@@ -509,6 +509,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y f `` | Copy absolute path |  |
 | `` y d `` | Copy file diff |  |
 | `` y c `` | Copy file content |  |
+| `` w s `` | Filter merge files |  |
 | `` d r `` | Reverse comparison |  |
 | `` x `` | Take whole files into Working |  |
 | `` 0 `` | Focus main view |  |

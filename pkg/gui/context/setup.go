@@ -46,7 +46,10 @@ func NewContextTree(c *ContextCommon) *ContextTree {
 		),
 		// Fork: the blame view, see fork_blame_context.go.
 		Blame: NewBlameContext(c),
-		// Fork: the diff editor, see fork_diff_editor_context.go.
+		// Fork: the pane 0 merge and diff editors.
+		MergeWorkspace: NewSimpleContext(NewBaseContext(NewBaseContextOpts{
+			Kind: types.MAIN_CONTEXT, View: c.Views().MergeWorkspace, WindowName: "main", Key: MERGE_WORKSPACE_CONTEXT_KEY, Focusable: true, HasSelectableContent: true,
+		})),
 		DiffEditor:    NewDiffEditorContext(c),
 		Confirmation:  NewConfirmationContext(c),
 		Prompt:        NewPromptContext(c),

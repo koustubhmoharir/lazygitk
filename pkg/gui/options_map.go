@@ -23,6 +23,24 @@ func (gui *Gui) renderContextOptionsMap() {
 		return
 	}
 	mgr := OptionsMapMgr{c: gui.c}
+	if list := gui.State.Contexts.CommitFiles; gui.c.Context().Current() == list && list.Comparison != nil && list.Comparison.Merge != nil {
+		hints := make([]string, 0, 4)
+		for _, hint := range [][2]string{{"navigation.open-history-file-diff", "Open"}, {"merge.review.filter", "Category"}, {"file.filter-glob", "Glob"}} {
+			key := gui.c.CommandKeyLabel(hint[0], list.GetViewName())
+			if key == "<enter>" {
+				key = "Enter"
+			}
+			if key != "" {
+				hints = append(hints, key+" "+hint[1])
+			}
+		}
+		mgr.renderReviewHints("MERGE", append(hints, "Esc Back"))
+		return
+	}
+	if gui.merge != nil && gui.merge.session != nil && gui.c.Context().Current() == gui.State.Contexts.MergeWorkspace {
+		mgr.renderReviewHints(gui.merge.hints())
+		return
+	}
 	mgr.renderContextOptionsMap()
 }
 

@@ -1070,6 +1070,10 @@ func (gui *Gui) Run(startArgs appTypes.StartArgs) error {
 	})
 
 	gui.g.ShouldHandleMouseEvent = func(view *gocui.View, key gocui.KeyName) bool {
+		// Fork: a side-pane click must pass the same save guard as Escape.
+		if !gui.allowMergeMouse(view, key) {
+			return false
+		}
 		if gui.helpers.Confirmation.IsPopupPanelFocused() && gui.currentViewName() != view.Name() &&
 			!gocui.IsMouseScrollKey(key) {
 			// we ignore click events on views that aren't popup panels, when a popup

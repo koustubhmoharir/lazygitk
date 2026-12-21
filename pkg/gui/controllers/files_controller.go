@@ -12,6 +12,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
+	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
@@ -464,6 +465,15 @@ func (self *FilesController) renderSubmoduleConflict(node *filetree.FileNode) {
 // (it was resolved in an editor), in which case the caller should fall back to
 // showing the file's diff.
 func (self *FilesController) renderInlineMergeConflict(node *filetree.FileNode) bool {
+	// Fork: preview the index stages and Work in the same pane used for resolution.
+	if !self.c.UserConfig().Git.UseLegacyConflictResolver {
+		if ui, ok := self.c.IGetHelpers.(interface {
+			PreviewMerge(*mergegit.ReviewSet, string)
+		}); ok {
+			ui.PreviewMerge(nil, node.GetPath())
+			return true
+		}
+	}
 	hasConflicts, err := self.c.Helpers().MergeConflicts.SetMergeState(node.File)
 	if err != nil {
 		return true

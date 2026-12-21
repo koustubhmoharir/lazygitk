@@ -320,3 +320,16 @@ func TestCommitFilePatchStatusFullListing(t *testing.T) {
 	assert.NoError(t, patchBuilder.AddFileWhole("a/x.txt", ""))
 	assert.Equal(t, patch.PART, commitFilePatchStatus(nodeAt(full, "./a"), full, patchBuilder))
 }
+
+func TestMergeListIgnoresCustomPatchSelection(t *testing.T) {
+	files := []*models.CommitFile{{Path: "dir/file", ChangeStatus: "MMM", MergeReview: true}}
+	vm := filetree.NewCommitFileTreeViewModel(func() []*models.CommitFile { return files }, common.NewDummyCommon(), true)
+	vm.SetRef(models.NewCommit(&utils.StringPool{}, models.NewCommitOpts{Hash: "to"}))
+	vm.SetTree()
+	builder := patch.NewPatchBuilder(utils.NewDummyLog(), func(string, string, bool, string, string) (string, error) { return "", nil }, nil)
+	builder.Start("from", "to", false, false)
+	assert.NoError(t, builder.AddFileWhole("dir/file", ""))
+	for _, node := range vm.GetAllItems() {
+		assert.Equal(t, patch.UNSELECTED, commitFilePatchStatus(node.Raw(), vm, builder))
+	}
+}

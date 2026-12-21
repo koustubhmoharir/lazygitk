@@ -1162,6 +1162,9 @@ func (self *RefreshHelper) captureCommitFilesState() capturedCommitFilesState {
 }
 
 func (self *RefreshHelper) refreshCommitFilesContext(captured capturedCommitFilesState, env refreshEnv) error {
+	if captured.comparison != nil && captured.comparison.Merge != nil {
+		return nil
+	}
 	if !captured.hasCommit {
 		return nil
 	}

@@ -112,6 +112,10 @@ func (self *SwitchToFocusedMainViewController) handleFocusMainView() error {
 }
 
 func focusMainView(c *ControllerCommon, source types.Context, clickedLineIdx int) error {
+	// Fork: 0 focuses the visible merge preview without changing its size.
+	if ui, ok := c.IGetHelpers.(interface{ FocusMergePreview() bool }); ok && ui.FocusMergePreview() {
+		return nil
+	}
 	// Usually the main pane, but the content can be in the secondary one alone: a file
 	// with nothing but staged changes shows them there.
 	mainViewContext := c.Contexts().Normal

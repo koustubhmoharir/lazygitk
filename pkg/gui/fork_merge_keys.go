@@ -4,16 +4,18 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
-func (m *mergeWorkspace) choices() []string {
-	switch m.menu {
+func (m *mergeWorkspace) choices(menu string) []string {
+	switch menu {
 	case "external":
 		return []string{"m   Open external merge tool"}
 	case "final":
@@ -55,46 +57,38 @@ func (m *mergeWorkspace) choices() []string {
 	return nil
 }
 
-func (m *mergeWorkspace) drawMenu(w, h int) string {
+func (gui *Gui) openMergeMenu(m *mergeWorkspace, menu string) error {
 	var lines []string
-	switch m.menu {
-	case "final", "hash":
-		lines = append(lines, "Review merge  "+mergeVersion(m.set.Merge))
+	title := "Merge tool"
+	selected := ""
+	switch menu {
+	case "final":
+		title = "Choose Final"
 		for i, v := range m.set.Versions {
-			details := strings.Split(v.Details, "\n")
+			parts := strings.Split(v.Details, "\n")
 			subject := ""
-			if len(details) > 1 {
-				subject = details[1]
+			if len(parts) > 1 {
+				subject = parts[1]
 			}
-			lines = append(lines, []string{"Base  ", "J     ", "K     ", "Merge "}[i]+mergeVersion(v)+"   "+subject)
-		}
-		lines = append(lines, "", "Choose Final")
-		if m.menu == "hash" {
-			lines = append(lines, "Commit hash   "+m.input+"▏")
+			lines = append(lines, promptmark.Label([]string{"Base  ", "J     ", "K     ", "Merge "}[i])+promptmark.Hash(mergeSafe(mergeVersion(v)))+"  "+mergeSafe(subject))
 		}
 	case "details":
 		v := m.file.Versions[m.opt.Focus]
 		if m.opt.Layout == '7' && m.opt.Focus == 0 {
 			v = m.set.Merge
 		}
-		for _, line := range strings.Split(v.Details, "\n") {
-			line = mergeSafe(line)
-			for {
-				piece := mergeClip(line, max(2, w-2))
-				lines = append(lines, piece)
-				if len(piece) >= len(line) || piece == "" {
-					break
-				}
-				line = line[len(piece):]
-			}
-		}
 		if v.Details == "" {
-			lines = []string{"No commit for this version"}
+			v.Details = "No commit for this version"
 		}
-		lines = lines[min(m.menuRow, len(lines)-1):]
+		details := strings.Split(v.Details, "\n")
+		for i := range details {
+			details[i] = mergeSafe(details[i])
+		}
+		gui.c.Alert(mergeSafe(mergeVersion(v)), strings.Join(details, "\n"))
+		return nil
 	case "take":
 		a, b := m.bounds()
-		lines = append(lines, fmt.Sprintf("Take into Work   %d selected rows", b-a))
+		title = fmt.Sprintf("Take into Work   %d selected rows", b-a)
 		for i := range 3 {
 			if m.opt.Layout == '7' && i > 0 {
 				break
@@ -108,165 +102,97 @@ func (m *mergeWorkspace) drawMenu(w, h int) string {
 			lines = append(lines, fmt.Sprintf("%4d lines   %s", n, m.opt.Titles[i]))
 		}
 	case "leave":
-		lines = []string{"Leave " + m.file.Path + " with unsaved edits?"}
+		title = "Unsaved edits"
+		lines = []string{"Leave " + promptmark.Path(mergeSafe(m.file.Path)) + "?"}
 	case "layout":
-		lines = []string{"Choose a layout"}
+		title = "Choose a layout"
+		selected = string(m.opt.Layout)
 	case "reference":
-		lines = []string{"Compare Final against"}
-	case "resize":
-		return m.drawFile(w, h)
+		title = "Compare Final against"
+		selected = []string{"b", "j", "k", "", "m"}[m.opt.Reference]
 	}
-	choices := m.choices()
-	m.menuTop = len(lines)
-	for i, s := range choices {
-		mark := "  "
-		if i == m.menuRow {
-			mark = "› "
+	opts := types.CreateMenuOptions{Title: title, Prompt: strings.Join(lines, "\n"), HideCancel: menu == "leave"}
+
+	for i, choice := range m.choices(menu) {
+		key := choice[:1]
+		if selected == key {
+			opts.InitialIndex = i
 		}
-		lines = append(lines, mark+s)
+		opts.Items = append(opts.Items, &types.MenuItem{
+			Label:   strings.TrimSpace(choice[1:]),
+			Keys:    []gocui.Key{gocui.NewKeyRune(rune(key[0]))},
+			OnPress: func() error { return gui.applyMergeChoice(m, menu, key) },
+		})
 	}
-	start := 0
-	if len(choices) > 0 {
-		start = max(0, m.menuTop+m.menuRow-h+3)
-	}
-	m.menuTop -= start
-	var b strings.Builder
-	for i, s := range lines[start:] {
-		if i >= h-2 {
-			break
-		}
-		if i == m.menuTop+m.menuRow && len(choices) > 0 {
-			b.WriteString("\x1b[1;30;106m")
-		}
-		b.WriteString(mergeClip(" "+s, w))
-		b.WriteString("\x1b[0m\n")
-	}
-	hint := "↑↓ Select   Enter Choose   Esc Back"
-	if m.msg != "" {
-		hint = m.msg
-	}
-	b.WriteString(mergeClip(" "+hint, w))
-	return b.String()
+	return gui.c.Menu(opts)
 }
 
-func (m *mergeWorkspace) show(name string) {
-	m.menu = name
-	m.menuRow = 0
-}
+func (m *mergeWorkspace) show(name string) { m.menu = name }
 
-func (gui *Gui) mergeMenuKey(k gocui.Key) error {
+func (gui *Gui) resizeMerge(k gocui.Key) error {
 	m := gui.merge
-	key, name := k.Str(), k.KeyName()
-	if name == gocui.KeyEsc {
-		switch m.menu {
-		case "final":
-			return gui.exitMerge()
-		case "hash":
-			m.show("final")
-		default:
-			m.show("")
-		}
-		return nil
-	}
-	if m.menu == "resize" {
-		o := m.opt
-		switch name {
-		case gocui.KeyEnter:
-			m.show("")
-			return nil
-		case gocui.KeyTab:
-			switch o.Layout {
-			case 'H', 'V':
-				m.divider = 4 - m.divider
-			case 'h', 'v', 't':
-				m.divider = m.divider%3 + 1
-			case 'j', 'k':
-				m.divider = 3 - m.divider
-			}
-		default:
-			p := o.Proportions[o.Layout]
-			if p == [3]int{} {
-				p = mergeview.DefaultProportions(o.Layout)
-			}
-			var d int
-			switch name {
-			case gocui.KeyArrowLeft, gocui.KeyArrowUp:
-				d = -3
-			case gocui.KeyArrowRight, gocui.KeyArrowDown:
-				d = 3
-			default:
-				return nil
-			}
-			value := p[m.divider-1] + d
-			o.Width, o.Height = 100, 100
-			o.Proportions[o.Layout] = mergeview.Resize(o, m.divider, value, value)
-		}
-		m.msg = fmt.Sprintf("Divider %d   Tab Next   Arrows Resize   Enter Done", m.divider)
-		return nil
-	}
-	if m.menu == "hash" {
-		switch name {
-		case gocui.KeyEnter:
-			return gui.chooseFinal(strings.TrimSpace(m.input))
-		case gocui.KeyBackspace:
-			if len(m.input) > 0 {
-				_, n := utf8.DecodeLastRuneInString(m.input)
-				m.input = m.input[:len(m.input)-n]
-			}
-		default:
-			if k.Mod() == 0 {
-				m.input += key
-			}
-		}
-		return nil
-	}
-	choices := m.choices()
-	if name == gocui.KeyArrowUp || name == gocui.KeyArrowDown {
-		d := 1
-		if name == gocui.KeyArrowUp {
-			d = -1
-		}
-		m.menuRow = max(0, m.menuRow+d)
-		if len(choices) > 0 {
-			m.menuRow = min(m.menuRow, len(choices)-1)
-		}
-		return nil
-	}
-	if m.menu == "details" {
+	name := k.KeyName()
+
+	o := m.opt
+	switch name {
+	case gocui.KeyEnter, gocui.KeyEsc:
 		m.show("")
 		return nil
+	case gocui.KeyTab:
+		switch o.Layout {
+		case 'H', 'V':
+			m.divider = 4 - m.divider
+		case 'h', 'v', 't':
+			m.divider = m.divider%3 + 1
+		case 'j', 'k':
+			m.divider = 3 - m.divider
+		}
+	default:
+		p := o.Proportions[o.Layout]
+		if p == [3]int{} {
+			p = mergeview.DefaultProportions(o.Layout)
+		}
+		var d int
+		switch name {
+		case gocui.KeyArrowLeft, gocui.KeyArrowUp:
+			d = -3
+		case gocui.KeyArrowRight, gocui.KeyArrowDown:
+			d = 3
+		default:
+			return nil
+		}
+		value := p[m.divider-1] + d
+		o.Width, o.Height = 100, 100
+		o.Proportions[o.Layout] = mergeview.Resize(o, m.divider, value, value)
 	}
-	if k.Mod()&(gocui.ModCtrl|gocui.ModAlt) != 0 {
-		return nil
-	}
-	if name == gocui.KeyEnter && len(choices) > 0 {
-		key = choices[m.menuRow][:1]
-	}
-	if !slices.ContainsFunc(choices, func(s string) bool { return s[:1] == key }) {
-		return nil
-	}
-	menu := m.menu
+	m.msg = fmt.Sprintf("Divider %d   Tab Next   Arrows Resize   Enter Done", m.divider)
+	return nil
+}
+
+func (gui *Gui) applyMergeChoice(m *mergeWorkspace, menu, key string) error {
 	if menu == "final" {
 		switch key {
 		case "c":
-			m.show("hash")
-			m.input = ""
+			gui.c.Prompt(types.PromptOpts{Title: "Final commit hash", HandleClose: func() error { return gui.openMergeMenu(m, "final") }, HandleConfirm: func(value string) error {
+				value = strings.TrimSpace(value)
+				if value == "" {
+					return fmt.Errorf("enter a commit hash")
+				}
+				return gui.chooseFinal(m, value)
+			}})
 			return nil
 		case "w":
-			return gui.chooseFinal("Work")
+			return gui.chooseFinal(m, "Work")
 		default:
-			return gui.chooseFinal("")
+			return gui.chooseFinal(m, "")
 		}
 	}
-	m.show("")
 	switch menu {
 	case "external":
 		if m.session.Buffer.Modified() {
 			return fmt.Errorf("save or discard your edits before opening the external tool")
 		}
-		if err := gui.exitMerge(); err != nil {
-			return err
-		}
+		gui.exitMerge()
 		return gui.helpers.WorkingTree.OpenMergeTool([]string{m.file.Path})
 	case "leave":
 		if key == "c" {
@@ -277,7 +203,8 @@ func (gui *Gui) mergeMenuKey(k gocui.Key) error {
 				return err
 			}
 		}
-		return gui.exitMerge()
+		gui.exitMerge()
+		return nil
 	case "take":
 		return m.take(key)
 	case "reference":
@@ -301,11 +228,7 @@ func (gui *Gui) mergeMenuKey(k gocui.Key) error {
 	return nil
 }
 
-func (gui *Gui) chooseFinal(final string) error {
-	m := gui.merge
-	if m.menu == "hash" && final == "" {
-		return fmt.Errorf("enter a commit hash")
-	}
+func (gui *Gui) chooseFinal(m *mergeWorkspace, final string) error {
 	if final != "" || m.set.Versions[3].Hash != m.set.Merge.Hash {
 		set, err := mergegit.PrepareReview(m.merge, final)
 		if err != nil {
@@ -314,14 +237,9 @@ func (gui *Gui) chooseFinal(final string) error {
 		m.set = set
 	}
 	if m.path != "" {
-		return gui.openReviewFile(m.path)
+		return gui.FocusMerge(m.set, m.path)
 	}
-	if err := m.set.ListFiles(); err != nil {
-		return err
-	}
-	m.list = mergeview.NewReview(m.set)
-	m.show("")
-	return nil
+	return controllers.OpenMergeListing(controllers.NewControllerCommon(gui.c, gui), m.set)
 }
 
 func (m *mergeWorkspace) layout(l mergeview.Layout) {
@@ -344,6 +262,7 @@ func (m *mergeWorkspace) layout(l mergeview.Layout) {
 		m.opt.Focus = 3
 	}
 	m.opt.Layout = l
+	m.viewport.Center()
 	if !slices.Contains(mergeview.Panes(l), m.opt.Focus) {
 		m.opt.Focus = mergeview.Panes(l)[0]
 		m.placeCursor()
@@ -421,21 +340,8 @@ func (m *mergeWorkspace) take(key string) error {
 
 func (gui *Gui) mergeKey(k gocui.Key) error {
 	m := gui.merge
-	if m.menu != "" {
-		return gui.mergeMenuKey(k)
-	}
-	if m.file == nil {
-		path, back, err := m.list.Key(k)
-		if err != nil {
-			return err
-		}
-		if back {
-			return gui.exitMerge()
-		}
-		if path != "" {
-			return gui.openReviewFile(path)
-		}
-		return nil
+	if m.menu == "resize" {
+		return gui.resizeMerge(k)
 	}
 	name, key, mod := k.KeyName(), k.Str(), k.Mod()
 	if name == gocui.KeyEsc {
@@ -452,7 +358,8 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 		case m.session.Buffer.Modified():
 			m.show("leave")
 		default:
-			return gui.exitMerge()
+			gui.exitMerge()
+			return nil
 		}
 		return nil
 	}
@@ -581,6 +488,8 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 		m.selectRow(0, extend)
 	case name == gocui.KeyEnd:
 		m.selectRow(len(m.session.Model.Rows)-1, extend)
+	case key == "-" || key == "+" || key == "=":
+		return controllers.NewControllerCommon(gui.c, gui).CycleScreenMode(key != "-")
 	case key == "c":
 		m.selectConflict(m.session.Model.Rows[m.row].Conflict)
 	case key == "b":

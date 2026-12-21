@@ -20,8 +20,9 @@ type Views struct {
 	MergeConflicts *gocui.View
 	// Fork: the blame view, in the main window (see fork_blame_pair.go).
 	Blame *gocui.View
-	// Fork: the diff editor, in the main window (see fork_diff_editor_context.go).
-	DiffEditor *gocui.View
+	// Fork: the merge and diff editors, in the main window (see fork_diff_editor_context.go).
+	MergeWorkspace *gocui.View
+	DiffEditor     *gocui.View
 
 	Options           *gocui.View
 	Confirmation      *gocui.View

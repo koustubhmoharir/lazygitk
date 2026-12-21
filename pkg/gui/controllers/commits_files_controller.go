@@ -12,6 +12,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
+	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
@@ -597,6 +598,11 @@ func (self *CommitFilesController) enter(node *filetree.CommitFileNode) error {
 		return self.handleToggleCommitFileDirCollapsed(node)
 	}
 
+	if r := self.context().Comparison; r != nil && r.Merge != nil {
+		return self.c.IGetHelpers.(interface {
+			FocusMerge(*mergegit.ReviewSet, string) error
+		}).FocusMerge(r.Merge, node.File.Path)
+	}
 	return focusMainView(self.c, self.context(), -1)
 }
 

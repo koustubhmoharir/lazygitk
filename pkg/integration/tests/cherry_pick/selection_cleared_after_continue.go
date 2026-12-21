@@ -46,11 +46,11 @@ var SelectionClearedAfterContinue = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectedLine(Contains("file")).
 			Press(config.Keybinding{"<enter>"})
 
-		t.Views().MergeWorkspace().IsVisible().Content(Contains("Unresolved"))
+		t.Views().MergeWorkspace().IsFocused().Content(Contains("Unresolved"))
 		for _, key := range []string{"x", "k", "<c-s>", "<esc>"} {
 			t.GlobalPress(config.Keybinding{key})
 		}
-		t.Views().MergeWorkspace().IsInvisible()
+		t.Views().Files().IsFocused()
 
 		t.Views().Files().
 			Focus().

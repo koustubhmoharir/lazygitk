@@ -61,7 +61,7 @@ func commitFilePatchStatus(node *filetree.Node[models.CommitFile], tree *filetre
 	// Fork: only the files the commit changed can be in the patch, so the unchanged
 	// files of the full listing are left out; a folder with none of them is unselected.
 	files := tree.ChangedFilesUnder(node)
-	if len(files) == 0 {
+	if len(files) == 0 || files[0].MergeReview {
 		return patch.UNSELECTED
 	}
 	refName := tree.GetRef().RefName()
@@ -306,7 +306,15 @@ func getCommitFileLine(
 		if symbol == "" {
 			symbol = " "
 		}
-		output += symbolStyle.Sprint(symbol) + " "
+		if commitFile.MergeReview && status == patch.UNSELECTED {
+			for _, ch := range symbol {
+				part := string(ch)
+				output += getColorForChangeStatus(part).Sprint(part)
+			}
+			output += " "
+		} else {
+			output += symbolStyle.Sprint(symbol) + " "
+		}
 	}
 
 	name = utils.EscapeSpecialChars(name)

@@ -25,7 +25,7 @@ var MergeToolFromConflictView = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("file1")).
 			Press(config.Keybinding{"<enter>"})
 
-		t.Views().MergeWorkspace().IsVisible()
+		t.Views().MergeWorkspace().IsFocused()
 		t.GlobalPress(config.Keybinding{"d"})
 
 		t.GlobalPress(config.Keybinding{"m"})

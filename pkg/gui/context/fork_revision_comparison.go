@@ -4,20 +4,26 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
+	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
 // Comparison borrows Commit files while preserving its original navigation state.
 type Comparison struct {
 	git_commands.RevisionComparison
-	Origin    types.Context
-	Saved     *CommitFilesState
-	Files     []*models.CommitFile
-	OriginY   int
-	SavedGlob *filetree.Glob
+	Origin      types.Context
+	Saved       *CommitFilesState
+	Files       []*models.CommitFile
+	OriginY     int
+	SavedGlob   *filetree.Glob
+	Merge       *mergegit.ReviewSet
+	MergeFilter int
 }
 
 func (self *CommitFilesContext) Title() string {
+	if self.Comparison != nil && self.Comparison.Merge != nil {
+		return globTitle("Merge review", self)
+	}
 	if self.Comparison != nil {
 		return globTitle(self.Comparison.Label(), self)
 	}

@@ -216,11 +216,13 @@ const (
 )
 
 type CreateMenuOptions struct {
-	Title      string
-	Prompt     string // a message that will be displayed above the menu options
-	Items      []*MenuItem
-	HideCancel bool
-	OnCancel   func() error // called when the menu is dismissed without selecting an item
+	// Fork: open a picker on its current value.
+	InitialIndex int
+	Title        string
+	Prompt       string // a message that will be displayed above the menu options
+	Items        []*MenuItem
+	HideCancel   bool
+	OnCancel     func() error // called when the menu is dismissed without selecting an item
 	// BeforeAccept runs after disabled-item handling and before the menu is popped.
 	// Returning false consumes the press without popping or invoking its callback.
 	BeforeAccept func() bool

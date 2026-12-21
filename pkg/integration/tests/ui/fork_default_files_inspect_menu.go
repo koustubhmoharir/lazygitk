@@ -55,10 +55,11 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 			Contains("Cancel"),
 		)
 
-		// d focuses the main view, not the merge conflicts view. Escape returns to Files.
+		// d focuses the current preview without maximizing it.
 		t.Views().Menu().Press(config.Keybinding{"d"})
-		t.Views().Main().IsFocused()
-		t.Views().Main().PressEscape()
+		t.Views().MergeWorkspace().IsFocused()
+		t.Views().Files().HasScreenArea()
+		t.GlobalPress(config.Keybinding{"<esc>"})
 		t.Views().Files().IsFocused()
 
 		// b. v r resolves here, as Enter does: the merge conflicts view opens.
@@ -67,9 +68,8 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"v"})
 		t.ExpectPopup().Menu().Title(Equals("v"))
 		t.Views().Menu().Press(config.Keybinding{"r"})
-		t.Views().MergeWorkspace().IsVisible()
+		t.Views().MergeWorkspace().IsFocused()
 		t.GlobalPress(config.Keybinding{"<esc>"})
-		t.Views().MergeWorkspace().IsInvisible()
 		t.Views().Files().IsFocused()
 
 		// The merge filters Files to its conflicts. Clear the filter so that the plain

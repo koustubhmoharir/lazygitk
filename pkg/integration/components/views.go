@@ -34,8 +34,7 @@ func (self *Views) regularView(viewName string) *ViewDriver {
 	}
 }
 
-// MergeWorkspace is the full-screen fork editor. Use GlobalPress while
-// the originating pane stays on the context stack.
+// MergeWorkspace is the pane 0 merge preview and editor.
 func (self *Views) MergeWorkspace() *ViewDriver { return self.regularView("forkMerge") }
 
 func (self *Views) MergeConflicts() *ViewDriver {

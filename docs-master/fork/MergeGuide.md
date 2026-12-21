@@ -850,12 +850,26 @@ launch, described under "Merge tool" below.
   two-parent checks. `basic_commits_controller.go`, `commits_files_controller.go`,
   `fork_commit_multi_select.go` and `keymap/default_paths.go` add `d b`
   beside the existing comparisons. Recheck selection guards in all commit lists.
-- `gui.go`, `views.go` and `layout.go` give the workspace a full-screen
-  modal surface while retaining the originating context. `fork_merge_workspace.go`
-  and `fork_merge_keys.go` own its lifecycle, cursor, menus, selection and
-  input. Keep the mouse registration in `keybindings.go` after binding resets,
-  the paste routing in `fork_diff_editor.go` and the early ReviewKey handling
-  in gocui. Verify that prefix dispatch never sees typed text or paste.
+- Keep `forkMerge` in `pkg/config/user_config_validation.go` in the same
+  position as in the main context list.
+- Register `MergeWorkspace` as a main context in `context/context.go`,
+  `context/setup.go`, `types/views.go`, `views.go` and `main_panels.go`.
+  Keep focused merge buffers safe from background renders and side clicks
+  (`gui.go`). The preview uses the same view and cursor in `layout.go`.
+  `switch_to_focused_main_view_controller.go` routes focus to the preview.
+  Preserve the merge exception alongside blame in `screen_mode_actions.go`.
+- `fork_merge_workspace.go`, `fork_merge_colors.go` and `fork_merge_keys.go`
+  own selection, syntax colours, menus and input. Keep the mouse registration
+  in `keybindings.go`, paste routing in `fork_diff_editor.go`, hints in
+  `options_map.go` and early ReviewKey dispatch in gocui. Apply InitialIndex
+  from `types/common.go` inside `menu_panel.go` when the menu opens.
+- Historical merge listings reuse Commit files. Keep the comparison state
+  in `context/fork_revision_comparison.go`, the patch exclusion in
+  `context/commit_files_context.go`, and the refresh guard in
+  `helpers/refresh_helper.go`. Recheck the status field in `models/commit_file.go`
+  and `presentation/files.go`, the preview and action gates in
+  `controllers/fork_revision_comparison.go`, Enter in `commits_files_controller.go`
+  and the `w s` category filter alongside the `w g` glob.
 - `pkg/gui/mergegit` reads stages directly and verifies commit identities
   by blob. Historical review fixes both parents and the base, reads only
   the requested file on direct entry and uses Git's remerge diff for the
@@ -865,17 +879,15 @@ launch, described under "Merge tool" below.
   strip share a wrapped row origin. Keep rendering bounded to nearby rows
   and keep divider hits aligned with their line junctions.
 - `pkg/gui/mergeview` aligns the four versions, retains raw marker text and
-  conflict ranges separately, renders the layouts and manages the review
-  list. `filediff/transaction.go` keeps coalesced text undo in step with
+  conflict ranges separately, and renders the layouts. `filediff/transaction.go` keeps coalesced text undo in step with
   conflict metadata. Check rejected edits, undo across saves, custom markers,
   empty inputs and literal historical markers after changes to the editor.
 - Run the mergegit, mergeview and GUI workspace unit tests. The headless
   cases `ui/fork_default_conflicts`, `ui/fork_short_keys_conflicts`,
   `ui/fork_default_files_inspect_menu`, `ui/fork_merge_review` and
   `conflicts/merge_tool_from_conflict_view` exercise the real defaults.
-  Recheck conflict stops during cherry-pick and interactive rebase. The
-  integration workspace accessor observes the modal view while the calling
-  context remains on the stack.
+  Recheck conflict stops during cherry-pick and interactive rebase. Check focus explicitly
+  because the merge preview remains visible on return to the list.
 
 ### Blame view
 

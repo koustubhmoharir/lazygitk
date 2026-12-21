@@ -28,21 +28,21 @@ var ForkShortKeysConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
 		t.Views().Files().IsFocused().SelectedLine(Contains("UU file")).Press(config.Keybinding{"<enter>"})
-		view := t.Views().MergeWorkspace().IsVisible().Content(Contains("2 unresolved").Contains("Conflict 1"))
+		view := t.Views().MergeWorkspace().IsFocused().Title(Contains("2 unresolved").Contains("Conflict 1"))
 		press := func(keys ...string) {
 			for _, k := range keys {
 				t.GlobalPress(config.Keybinding{k})
 			}
 		}
 		press("]")
-		view.Content(Contains("Conflict 2"))
+		view.Title(Contains("Conflict 2"))
 		press("[")
-		view.Content(Contains("Conflict 1"))
+		view.Title(Contains("Conflict 1"))
 		press("<space>")
-		view.Content(Contains("Text"))
+		t.Views().Options().Content(Contains("TEXT"))
 		press("x")
-		view.Content(Contains("2 unresolved"))
+		view.Title(Contains("2 unresolved"))
 		press("<space>", "<alt+k>")
-		view.Content(Contains("1 unresolved"))
+		view.Title(Contains("1 unresolved"))
 	},
 })

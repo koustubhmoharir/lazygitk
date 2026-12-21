@@ -7,6 +7,8 @@ type CommitFile struct {
 	// For a renamed file, the path it was renamed from; empty otherwise.
 	PreviousPath string
 
+	MergeReview bool // The status contains the three merge-review version indicators.
+
 	ChangeStatus string // e.g. 'A' for added or 'M' for modified. This is based on the result from git diff --name-status
 
 	// Fork: whether the entry is a submodule (a gitlink), which is a commit rather

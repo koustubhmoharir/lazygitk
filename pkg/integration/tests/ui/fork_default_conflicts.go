@@ -28,22 +28,22 @@ var ForkDefaultConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
 		t.Views().Files().IsFocused().SelectedLine(Contains("UU file")).Press(config.Keybinding{"<enter>"})
-		view := t.Views().MergeWorkspace().IsVisible().Content(Contains("2 unresolved").Contains("Conflict 1"))
+		view := t.Views().MergeWorkspace().IsFocused().Title(Contains("2 unresolved").Contains("Conflict 1"))
 		press := func(keys ...string) {
 			for _, k := range keys {
 				t.GlobalPress(config.Keybinding{k})
 			}
 		}
 		press("x", "j")
-		view.Content(Contains("1 unresolved").Contains("Conflict 1"))
+		view.Title(Contains("1 unresolved").Contains("Conflict 1"))
 		t.FileSystem().FileContent("file", Contains("<<<<<<< HEAD"))
 		press("<c-z>")
-		view.Content(Contains("2 unresolved"))
+		view.Title(Contains("2 unresolved"))
 		press("]", "x", "J", "<c-s>")
-		view.Content(Contains("1 unresolved").Contains("Conflict 2"))
+		view.Title(Contains("1 unresolved").Contains("Conflict 2"))
 		t.FileSystem().FileContent("file", Contains("Other First Change\nOther Second Change").Contains("<<<<<<< HEAD"))
 		press("<esc>")
-		view.IsInvisible()
+		t.Views().Files().IsFocused()
 		t.Views().Files().SelectedLine(Contains("UU file"))
 	},
 })

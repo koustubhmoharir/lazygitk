@@ -138,6 +138,7 @@ func (gui *Gui) allMainContextPairs() []types.MainContextPair {
 		gui.mergingMainContextPair(),
 		gui.blamingMainContextPair(),
 		gui.diffEditingMainContextPair(),
+		types.NewMainContextPair(gui.State.Contexts.MergeWorkspace, nil),
 	}
 }
 
@@ -147,6 +148,11 @@ func (gui *Gui) refreshMainViews(opts types.RefreshMainOpts) {
 	if gui.State.ContextMgr.CurrentStatic().GetKey() == context.DIFF_EDITOR_CONTEXT_KEY && opts.Pair.Main.GetKey() != context.DIFF_EDITOR_CONTEXT_KEY {
 		return
 	}
+	// Fork: background renders cannot replace an active merge or its unsaved Work.
+	if gui.State.ContextMgr.IsInStack(gui.State.Contexts.MergeWorkspace) {
+		return
+	}
+	gui.merge = nil
 	panes := mainPanesFor(opts)
 
 	// Before the render is triggered, so that the pane the focus moves into can be

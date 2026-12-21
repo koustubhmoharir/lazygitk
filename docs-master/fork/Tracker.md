@@ -1,9 +1,4 @@
-# Current work: merge editor polish
-
-- Wire stable merge viewports and the diff palette into pane 0.
-- Use native dialogs, a Commits review tree and Files conflict previews.
-- Open pane 0 in Full with J K above Final, keeping the chosen layout selected.
-- Verify preview, focus, exit and editing in live and historical sessions.
+# Current work: none
 
 ## Open follow-ups
 

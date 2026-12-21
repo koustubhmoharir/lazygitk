@@ -93,7 +93,8 @@ func (gui *Gui) createMenu(opts types.CreateMenuOptions) error {
 	gui.State.Contexts.Menu.SetOnCancel(opts.OnCancel)
 	gui.State.Contexts.Menu.SetBeforeAccept(opts.BeforeAccept)
 	gui.State.Contexts.Menu.SetBlockUnmatchedKeys(opts.BlockUnmatchedKeys)
-	gui.State.Contexts.Menu.SetSelection(0)
+	// Fork: apply the current choice when the queued menu actually opens.
+	gui.State.Contexts.Menu.SetSelection(opts.InitialIndex)
 
 	gui.Views.MenuFilter.ClearTextArea()
 	gui.Views.MenuFilter.RenderTextArea()

@@ -69,11 +69,10 @@ var CombineTodosConflict = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The first side of the conflict is the combined commit's "three", which is the choice that
 		// lets commit-04 apply cleanly afterwards.
-		t.Views().MergeWorkspace().IsVisible().Content(Contains("Unresolved"))
+		t.Views().MergeWorkspace().IsFocused().Content(Contains("Unresolved"))
 		for _, key := range []string{"x", "j", "<c-s>", "<esc>"} {
 			t.GlobalPress(config.Keybinding{key})
 		}
-		t.Views().MergeWorkspace().IsInvisible()
 
 		t.Common().ContinueOnConflictsResolved("rebase")
 

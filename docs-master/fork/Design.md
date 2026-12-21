@@ -56,7 +56,9 @@ recorded here or in the user guide.
   Changing focus or taking a version leaves the comparison reference alone.
   Taking a complete conflict is the decision. Keep the result in place for
   further edits, with no confirmation or automatic jump. Staging and
-  continuing remain separate from the editor.
+  continuing remain separate from the editor. Preview the selected file in
+  pane 0 alongside its list. Opening it in Full keeps that layout and
+  selection. Clicking a visible line keeps it under the pointer.
 
 ## Operations act on what was selected
 
@@ -237,8 +239,8 @@ recorded here or in the user guide.
   skipping main half when the command log is already hidden). `+` in the other area starts that
   area from normal. Filters never change the screen mode either; only `+` and
   `-` do, and `w v` and `#`, whose purpose is to show a commit in Commits,
-  raise a normal side area to half. Entering Edit temporarily fills the
-  workspace and leaves the underlying screen mode intact.
+  raise a normal side area to half. Entering diff Edit or opening the merge
+  editor temporarily fills the workspace. Leaving restores the prior mode.
   Full gives one pane the entire workspace with a header in place of the
   frame, preserving the title, subtitle and clickable tabs.
 

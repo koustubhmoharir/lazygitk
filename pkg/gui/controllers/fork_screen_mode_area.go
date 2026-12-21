@@ -45,3 +45,13 @@ func (self *ScreenModeActions) skipMainHalf(mode types.ScreenMode) bool {
 	}
 	return area == types.SCREEN_AREA_MAIN
 }
+
+// CycleScreenMode lets a view that handles its own keystrokes use the
+// same screen modes as the global + and - commands.
+func (c *ControllerCommon) CycleScreenMode(forward bool) error {
+	actions := ScreenModeActions{c: c}
+	if forward {
+		return actions.Next()
+	}
+	return actions.Prev()
+}

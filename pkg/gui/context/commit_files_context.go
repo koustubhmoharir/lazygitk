@@ -40,7 +40,7 @@ var (
 func (self *CommitFilesContext) GetDiffMainViewType() types.DiffMainViewType {
 	// Fork: a file shown as its content, a folder listing or a submodule in the full
 	// listing is no diff (see fork_commit_file_content.go).
-	if self.ShowsNoDiff() {
+	if self.Comparison != nil && self.Comparison.Merge != nil || self.ShowsNoDiff() {
 		return types.DiffMainViewTypeNone
 	}
 	return types.DiffMainViewTypePatchBuilding

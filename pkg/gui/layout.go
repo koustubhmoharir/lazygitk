@@ -11,10 +11,6 @@ import (
 
 // layout is called for every screen re-render e.g. when the screen is resized
 func (gui *Gui) layout(g *gocui.Gui) error {
-	// Fork: the full-screen merge workspace owns the screen until Escape.
-	if gui.merge != nil {
-		return gui.drawMerge()
-	}
 	if !gui.ViewsSetup {
 		gui.printCommandLogHeader()
 
@@ -237,6 +233,7 @@ func (gui *Gui) layout(g *gocui.Gui) error {
 	// Fork: the diff editor draws its own lines, so it is drawn again when its view changes size (see
 	// fork_diff_editor.go).
 	gui.rerenderDiffEditorOnResize()
+	gui.drawMerge()
 
 	for _, context := range contextsToRerender {
 		context.HandleRender()

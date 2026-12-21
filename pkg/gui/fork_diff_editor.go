@@ -215,7 +215,7 @@ func (gui *Gui) connectDiffEditor() {
 	ctx.SetOnLeave(gui.diffEditor.reset)
 	ctx.SetPointer(diffEditorMouse{gui: gui})
 	gui.g.OnPasteEnd = func() error {
-		if gui.merge != nil {
+		if gui.merge != nil && gui.g.CurrentView() == gui.Views.MergeWorkspace {
 			return gui.finishMergePaste()
 		}
 		return gui.finishDiffEditorPaste()
