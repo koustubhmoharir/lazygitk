@@ -11,14 +11,9 @@ import (
 // mergeCommitTip resolves the selected commit to a local branch before opening
 // the captured branch merge flow. The flow revalidates the selected object ID.
 func (self *LocalCommitsController) mergeCommitTip() error {
-	commits, start, end := self.context().GetSelectedItems()
-	if len(commits) != 1 || start != end || commits[0] == nil {
-		return errors.New("select one commit")
-	}
-	oid := commits[0].Hash()
-	branches := branchSyncCommitTips(oid, self.c.Model().Branches)
-	if len(branches) == 0 {
-		return errors.New("selected commit is not a local branch tip")
+	oid, branches, reason := self.mergeTipSelection()
+	if reason != nil {
+		return errors.New(reason.Text)
 	}
 	open := func(branch *models.Branch) error {
 		if branch.Head {
@@ -36,15 +31,41 @@ func (self *LocalCommitsController) mergeCommitTip() error {
 	return self.c.Menu(types.CreateMenuOptions{Title: "Choose branch at selected commit", Items: items})
 }
 
-func (self *LocalCommitsController) mergeCommitTipBinding(opts types.KeybindingsOpts) *types.Binding {
-	return &types.Binding{CommandID: "branch.merge-selected-into-current", Verb: "merge", Keys: opts.GetKeys(opts.Config.Branches.MergeIntoCurrentBranch), Handler: self.mergeCommitTip, GetDisabledReason: func() *types.DisabledReason {
-		commits, start, end := self.context().GetSelectedItems()
-		if len(commits) != 1 || start != end || commits[0] == nil {
-			return &types.DisabledReason{Text: "select one commit"}
-		}
-		if len(branchSyncCommitTips(commits[0].Hash(), self.c.Model().Branches)) == 0 {
-			return &types.DisabledReason{Text: "selected commit is not a local branch tip", Inapplicable: true}
-		}
-		return nil
-	}, Description: self.c.Tr.BranchSyncMergeSelectedIntoCurrent, Tooltip: self.c.Tr.MergeBranchTooltip, OpensMenu: true}
+func (self *LocalCommitsController) mergeTipSelection() (string, []*models.Branch, *types.DisabledReason) {
+	commits, start, end := self.context().GetSelectedItems()
+	if len(commits) != 1 || start != end || commits[0] == nil {
+		return "", nil, &types.DisabledReason{Text: "select one commit"}
+	}
+	oid := commits[0].Hash()
+	branches := branchSyncCommitTips(oid, self.c.Model().Branches)
+	if len(branches) == 0 {
+		return "", nil, &types.DisabledReason{Text: "selected commit is not a local branch tip", Inapplicable: true}
+	}
+	return oid, branches, nil
 }
+
+func (self *LocalCommitsController) mergeCommitTipBinding(opts types.KeybindingsOpts) *types.Binding {
+	return &types.Binding{
+		CommandID: "branch.merge-selected-into-current", Verb: "merge",
+		Keys:    opts.GetKeys(opts.Config.Branches.MergeIntoCurrentBranch),
+		Handler: self.mergeCommitTip,
+		GetDisabledReason: func() *types.DisabledReason {
+			_, _, reason := self.mergeTipSelection()
+			return reason
+		},
+		Description: self.c.Tr.BranchSyncMergeSelectedIntoCurrent,
+		DescriptionFunc: func() string {
+			_, branches, _ := self.mergeTipSelection()
+			if len(branches) > 1 {
+				return "Choose a branch to merge…"
+			}
+			if len(branches) == 1 && branches[0].Head {
+				return mergeTrackingLabel
+			}
+			return self.c.Tr.BranchSyncMergeSelectedIntoCurrent
+		},
+		Tooltip: self.c.Tr.MergeBranchTooltip, OpensMenu: true,
+	}
+}
+
+const mergeTrackingLabel = "Merge or fast-forward from fetched tracking branch…"

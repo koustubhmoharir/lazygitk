@@ -144,6 +144,9 @@ func TestForkTrackingCommitBindingRequiresOneBranchTip(t *testing.T) {
 	controller := NewLocalCommitsController(sync.c, nil)
 	opts := types.KeybindingsOpts{GetKeys: func(config.Keybinding) []gocui.Key { return nil }}
 	binding := controller.mergeCommitTipBinding(opts)
+	if binding.GetDescription() != mergeTrackingLabel {
+		t.Fatalf("current tip action: %q", binding.GetDescription())
+	}
 	if reason := binding.GetDisabledReason(); reason != nil {
 		t.Fatalf("branch tip disabled: %+v", reason)
 	}

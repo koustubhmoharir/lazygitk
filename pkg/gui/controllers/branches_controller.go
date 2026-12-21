@@ -168,9 +168,19 @@ func (self *BranchesController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Handler:           self.withItems(self.mergeSelected),
 			GetDisabledReason: self.require(self.itemRangeSelected(self.branchesAreReal)),
 			Description:       self.c.Tr.BranchSyncMergeSelectedIntoCurrent,
-			Tooltip:           self.c.Tr.MergeBranchTooltip,
-			DisplayOnScreen:   true,
-			OpensMenu:         true,
+			DescriptionFunc: func() string {
+				branches, _, _ := self.context().GetSelectedItems()
+				if len(branches) > 1 {
+					return self.c.Tr.BranchSyncFastForwardSelected
+				}
+				if len(branches) == 1 && branches[0].Head {
+					return mergeTrackingLabel
+				}
+				return self.c.Tr.BranchSyncMergeSelectedIntoCurrent
+			},
+			Tooltip:         self.c.Tr.MergeBranchTooltip,
+			DisplayOnScreen: true,
+			OpensMenu:       true,
 		},
 		{
 			CommandID:         "branch.fast-forward-selected",
