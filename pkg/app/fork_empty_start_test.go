@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestEmptyStartOpenPath(t *testing.T) {
+func TestEmptyStartOutsideRepo(t *testing.T) {
 	root := t.TempDir()
 	t.Chdir(root)
 	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(root))
@@ -23,24 +23,25 @@ func TestEmptyStartOpenPath(t *testing.T) {
 		}
 	}
 	app.Config.GetAppState().RecentRepos = []string{filepath.Join(root, "missing"), filepath.Join(root, "bare")}
-	assert.False(t, app.hasRecentRepo())
-	assert.False(t, openRecentRepo(app))
-	for _, dir := range []string{root, filepath.Join(root, "missing"), filepath.Join(root, "bare")} {
-		assert.Error(t, app.openStartupPath(dir))
+	for _, mode := range []string{"prompt", "skip"} {
+		app.UserConfig().NotARepository = mode
+		app.startEmpty = false
+		recent, err := app.startOutsideRepo()
+		assert.NoError(t, err)
+		assert.False(t, recent)
+		assert.True(t, app.startEmpty)
 		cwd, err := os.Getwd()
 		assert.NoError(t, err)
 		assert.Equal(t, root, cwd)
 	}
-	_, err := os.Stat(filepath.Join(root, ".git"))
-	assert.True(t, os.IsNotExist(err))
 	repo := filepath.Join(root, "project")
 	app.Config.GetAppState().RecentRepos = append(app.Config.GetAppState().RecentRepos, repo)
-	assert.True(t, app.hasRecentRepo())
-	sub := filepath.Join(repo, "src")
-	if err := os.Mkdir(sub, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	assert.NoError(t, app.openStartupPath(sub))
+	app.startEmpty = false
+	app.UserConfig().NotARepository = "skip"
+	recent, err := app.startOutsideRepo()
+	assert.NoError(t, err)
+	assert.True(t, recent)
+	assert.False(t, app.startEmpty)
 	cwd, err := os.Getwd()
 	assert.NoError(t, err)
 	assert.Equal(t, repo, cwd)
@@ -51,7 +52,7 @@ func TestEmptyStartExplicitCreate(t *testing.T) {
 	t.Chdir(root)
 	app := &App{Common: common.NewDummyCommon(), Config: config.NewDummyAppConfig(), OSCommand: oscommands.NewDummyOSCommand()}
 	app.UserConfig().NotARepository = "create"
-	showRecent, err := app.startOutsideRepo(root)
+	showRecent, err := app.startOutsideRepo()
 	assert.NoError(t, err)
 	assert.False(t, showRecent)
 	ok, err := isDirectoryAGitRepository(root)

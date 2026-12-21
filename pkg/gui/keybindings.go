@@ -443,6 +443,9 @@ func (gui *Gui) initialBindingsWithCustomCommands() ([]*types.Binding, []*types.
 		return bindings, nil, nil
 	}
 
+	if gui.emptyStart {
+		return gui.emptyBindings()
+	}
 	bindings, mouseBindings := gui.GetInitialKeybindings()
 	customBindings, err := gui.CustomCommandsClient.GetCustomCommandKeybindings()
 	if err != nil {
@@ -472,6 +475,11 @@ func (gui *Gui) resetKeybindings() {
 		gui.SetMouseKeybinding(binding)
 	}
 
+	// Fork: only the modal mouse bindings apply before a repository opens.
+	if gui.emptyStart {
+		gui.g.SetKeybinding("", gocui.NewKeyStrMod("c", gocui.ModCtrl), func(*gocui.Gui, *gocui.View) error { return gocui.ErrQuit })
+		return
+	}
 	for _, values := range gui.viewTabMap() {
 		for _, value := range values {
 			viewName := value.ViewName

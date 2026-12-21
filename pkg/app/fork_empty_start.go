@@ -2,19 +2,17 @@ package app
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"os"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/direnv"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
-	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 )
 
 // startOutsideRepo keeps the prompt and recent-repository flow when there
 // is a repository to fall back to. Otherwise show the empty screen first.
-func (app *App) startOutsideRepo(cwd string) (bool, error) {
+func (app *App) startOutsideRepo() (bool, error) {
 	mode := app.UserConfig().NotARepository
 	switch mode {
 	case "create":
@@ -37,15 +35,8 @@ func (app *App) startOutsideRepo(cwd string) (bool, error) {
 	if openRecentRepo(app) {
 		return true, nil
 	}
-	for {
-		initialize, err := helpers.ChooseInitialRepo(cwd, mode == "prompt", app.openStartupPath)
-		if err != nil || !initialize {
-			return false, err
-		}
-		if init, err := app.promptInitRepo(); init || err != nil {
-			return false, err
-		}
-	}
+	app.startEmpty = true
+	return false, nil
 }
 
 func (app *App) hasRecentRepo() bool {
@@ -78,22 +69,6 @@ func (app *App) initStartupRepo(branch string) error {
 		args = append(args, "--initial-branch="+branch)
 	}
 	return app.OSCommand.Cmd.New(args).Run()
-}
-
-func (app *App) openStartupPath(path string) error {
-	info, err := os.Stat(path)
-	if err != nil || !info.IsDir() {
-		return errors.New("Choose an existing directory")
-	}
-	paths, err := git_commands.GetRepoPathsForDir(path, app.OSCommand.Cmd)
-	if err != nil {
-		app.Log.WithError(err).Warn("cannot open startup repository")
-		return errors.New("Cannot open this directory as a Git repository")
-	}
-	if paths.IsBareRepo() {
-		return errors.New(app.Tr.BareRepoNotSupported)
-	}
-	return app.enterStartupRepo(paths.WorktreePath())
 }
 
 func (app *App) enterStartupRepo(dir string) error {

@@ -1262,19 +1262,20 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 ### Repositories
 
 - When you start lazygitk outside a repository and no recent repository
-  can be opened, **No repository open** appears. Press `s n` to browse
-  from the launch directory. Type a path or use Up and Down to select a
-  directory. Tab completes it and Enter opens the working tree. An invalid
-  path stays editable. Escape returns to the empty screen and `q` quits.
-- With the default `notARepository: prompt`, `i` offers to initialize the
-  launch directory and asks for confirmation. If a recent repository is
-  available, the usual startup question still appears. `skip` leaves out
-  initialization. Explicit `create` and `quit` settings still take effect.
-
-- In Status, `s r` lists recent repositories and `s n` opens one by path.
-  The `s n` prompt starts at the current
-  repository's parent directory, lists matching subdirectories as you type,
-  and Tab completes their common prefix. `~` and relative paths work.
+  can be opened, Status has focus and says **No repository open**. The
+  main pane and hints bar list the available actions. Repository commands
+  and background refreshes become available after you open a working tree.
+- Press `s n` to open the usual repository path prompt. It starts in the
+  launch directory when the workspace is empty, and at the current
+  repository's parent otherwise. It lists matching subdirectories as you
+  type. Tab completes their common prefix and Down focuses the suggestions.
+  `~` and relative paths work. An invalid path stays editable. Escape
+  returns to Status. In a repository, `s r` lists recent repositories.
+- With the default `notARepository: prompt`, `i` in an empty workspace
+  asks whether to initialize the launch directory, then prompts for the
+  initial branch. Leave it blank for Git's default. If a recent repository
+  is available, the usual startup question still appears. `skip` leaves
+  out initialization. Explicit `create` and `quit` settings still take effect.
 - The terminal title shows the top-level folder of the repository or worktree
   you are looking at (a submodule's own folder inside it), with your home
   folder as `~`. It changes with every repository switch, and your terminal's

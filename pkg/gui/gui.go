@@ -103,6 +103,7 @@ type Gui struct {
 	// when lazygit is opened outside a git directory we want to open to the most
 	// recent repo with the recent repos popup showing
 	showRecentRepos bool
+	emptyStart      bool // Fork: show the regular workspace before the first repository opens.
 
 	Mutexes types.Mutexes
 
@@ -395,7 +396,14 @@ func (self *GuiRepoState) GetMainPanes() types.MainPanes {
 }
 
 func (gui *Gui) onSwitchToNewRepo(startArgs appTypes.StartArgs, contextKey types.ContextKey) error {
+	first := gui.emptyStart
 	err := gui.onNewRepo(startArgs, contextKey)
+	if first && err == nil {
+		// Fork: run first-repository startup once, after the switch succeeds.
+		gui.ViewsSetup = false
+		gui.startRepoRoutines()
+		return nil
+	}
 	if err == nil && gui.UserConfig().Git.AutoFetch && gui.UserConfig().Refresher.FetchInterval > 0 {
 		if time.Since(gui.State.LastBackgroundFetchTime) > gui.UserConfig().Refresher.FetchIntervalDuration() {
 			gui.BackgroundRoutineMgr.triggerImmediateFetch()
@@ -430,6 +438,7 @@ func (gui *Gui) onNewRepo(startArgs appTypes.StartArgs, contextKey types.Context
 	}
 	gui.Config.CommitRepoUserConfig(prepared)
 	gui.git = git
+	gui.emptyStart = false
 
 	// Fork: the language was checked above, so this cannot fail on it.
 	err = gui.onUserConfigLoaded()
@@ -687,7 +696,10 @@ func (gui *Gui) resetState(startArgs appTypes.StartArgs) types.Context {
 	// RefreshHelper.onUIThreadUnlessRepoChanged).
 	gui.repoGeneration.Add(1)
 
-	worktreePath := gui.git.RepoPaths.WorktreePath()
+	var worktreePath string
+	if !gui.emptyStart {
+		worktreePath = gui.git.RepoPaths.WorktreePath()
+	}
 
 	if state := gui.RepoStateMap[Repo(worktreePath)]; state != nil {
 		gui.State = state
@@ -743,14 +755,22 @@ func (gui *Gui) resetState(startArgs appTypes.StartArgs) types.Context {
 		SearchState: types.NewSearchState(),
 	}
 
-	gui.RepoStateMap[Repo(worktreePath)] = gui.State
+	if !gui.emptyStart {
+		gui.RepoStateMap[Repo(worktreePath)] = gui.State
+	}
 
 	gui.applySidePanelConfig()
 
+	if gui.emptyStart {
+		return contextTree.Status
+	}
 	return initialContext(contextTree, startArgs)
 }
 
 func (gui *Gui) loadCachedPullRequests() []*models.GithubPullRequest {
+	if gui.emptyStart {
+		return nil
+	}
 	repoPath := gui.git.RepoPaths.RepoPath()
 	cachedPRs, err := gui.Config.GetCachedGithubPullRequests(repoPath)
 	if err != nil {
@@ -912,7 +932,13 @@ func NewGui(
 				return nil
 			})
 		},
-		func() error { gui.c.Refresh(types.RefreshOptions{}); return nil },
+		func() error {
+			// Fork: a failed first open has no repository to refresh.
+			if !gui.emptyStart {
+				gui.c.Refresh(types.RefreshOptions{})
+			}
+			return nil
+		},
 		func() { gui.State.ContextMgr.Pop() },
 		func() types.Context { return gui.State.ContextMgr.Current() },
 		func(opts types.CreateMenuOptions) error {
@@ -1061,6 +1087,10 @@ func (gui *Gui) Run(startArgs appTypes.StartArgs) error {
 		gui.c.Log.Infof("Terminal color scheme changed: %s", colorScheme)
 		gui.applyTheme()
 		gui.configureViewProperties()
+		if gui.emptyStart {
+			gui.drawEmptyWorkspace()
+			return nil
+		}
 		for _, context := range gui.c.Context().AllList() {
 			context.HandleRender()
 		}
@@ -1109,15 +1139,18 @@ func (gui *Gui) Run(startArgs appTypes.StartArgs) error {
 	}
 
 	// onNewRepo must be called after g.SetManager because SetManager deletes keybindings
-	if err := gui.onNewRepo(startArgs, context.NO_CONTEXT); err != nil {
-		return err
+	// Fork: empty startup shares these views and this main loop. Wait for
+	// a successful open before starting repository workers.
+	if gui.emptyStart {
+		if err := gui.setupEmptyWorkspace(); err != nil {
+			return err
+		}
+	} else {
+		if err := gui.onNewRepo(startArgs, context.NO_CONTEXT); err != nil {
+			return err
+		}
+		gui.startRepoRoutines()
 	}
-
-	gui.waitForIntro.Add(1)
-
-	gui.BackgroundRoutineMgr.startBackgroundRoutines()
-
-	gui.Helpers().SuspendResume.InstallResumeSignalHandler()
 
 	gui.c.Log.Info("starting main loop")
 

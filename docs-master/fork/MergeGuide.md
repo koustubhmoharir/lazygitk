@@ -200,15 +200,25 @@ re-apply it if upstream changes that code.
 
 ### Startup outside a repository
 
-- `pkg/app/app.go` routes non-repository startup to `fork_empty_start.go`
-  in place of exiting when no recent repository can open. Keep the explicit
-  startup policies, the shared direnv handling and the clean exit from
-  `Run` when the chooser returns `gocui.ErrQuit`.
-- `pkg/gui/controllers/helpers/fork_empty_start.go` runs before repository
-  views and background tasks exist. It reuses the directory matching and
-  Tab completion in `fork_open_repo_path.go`. Check that cancel and reopen
-  work and that the terminal accepts input after the selected repository
-  starts the normal UI.
+- `pkg/app/app.go` and `fork_empty_start.go` call `Gui.StartEmpty` when
+  startup outside a repository finds no usable recent worktree. Keep the
+  explicit startup policies and the normal recent repository flow.
+- `pkg/gui/gui.go` and `fork_empty_workspace.go` use the regular views,
+  theme and event loop. The temporary state has no Git backend or cache
+  entry. The first successful switch starts the usual initial layout,
+  refresh and background routines once. Keep Status as the initial focus
+  in `context_config.go`. In `layout.go`, resize empty panes without calling
+  Git-backed renderers. Skip repository mode checks in `options_map.go` and
+  `controllers/helpers/mode_helper.go`.
+- `controllers.go` attaches the popup controllers first. `keybindings.go`
+  limits commands to startup actions and popup controls until a repository
+  opens. The normal directory prompt in `controllers/helpers/fork_open_repo_path.go`
+  starts at the launch directory. Keep the busy check in `repos_helper.go`
+  for an existing repository. A pending directory lookup must allow the
+  first open. In `fork_repo_switch.go` a failed first
+  open restores the directory and environment without refreshing Git.
+  Check invalid paths, cancellation, initialization and a successful first
+  open followed by another repository switch.
 
 ### Configuration
 

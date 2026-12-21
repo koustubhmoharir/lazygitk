@@ -30,8 +30,16 @@ const repoPathSuggestionLimit = 15
 var repoPathSeparators = string(filepath.Separator) + "/"
 
 // OpenRepoPathPrompt opens the "Repository path" prompt, prefilled with the
-// parent directory of the current repository.
+// current repository’s parent, or the launch directory before the first open.
 func (self *ReposHelper) OpenRepoPathPrompt() error {
+	if self.c.Git() == nil {
+		cwd, err := os.Getwd()
+		if err != nil {
+			return err
+		}
+		self.openRepoPathPrompt(cwd, strings.TrimSuffix(cwd, string(filepath.Separator))+string(filepath.Separator))
+		return nil
+	}
 	repoRoot := self.c.Git().RepoPaths.WorktreePath()
 	self.openRepoPathPrompt(repoRoot, repoPathDefaultInput(repoRoot))
 	return nil
@@ -42,9 +50,9 @@ func (self *ReposHelper) openRepoPathPrompt(repoRoot string, initialContent stri
 	self.c.Prompt(types.PromptOpts{
 		Title:               self.c.Tr.RepoPathPrompt,
 		InitialContent:      initialContent,
-		FindSuggestionsFunc: repoPathSuggestionsFunc(repoRoot),
+		FindSuggestionsFunc: repoPathSuggestionsFunc(repoRoot, initialContent),
 		HandleConfirm:       func(input string) error { return self.confirmRepoPath(repoRoot, input) },
-		HandleTab:           func() (bool, error) { return self.completeRepoPathInput(repoRoot) },
+		HandleTab:           func() (bool, error) { return self.completeRepoPathInput(repoRoot, initialContent) },
 	})
 }
 
@@ -107,10 +115,13 @@ func repoPathTabIsCurrent(tab repoPathTab, latestSeq uint64, promptOpen bool, cu
 // is always handled here: when the completion arrives and finds nothing to
 // complete, focus moves to the suggestions, as a Tab that cannot complete
 // always did.
-func (self *ReposHelper) completeRepoPathInput(repoRoot string) (bool, error) {
+func (self *ReposHelper) completeRepoPathInput(repoRoot, initialContent string) (bool, error) {
 	self.repoPathSeq++
 	tab := repoPathTab{seq: self.repoPathSeq, input: self.c.GetPromptInput()}
-	input := normalizeRepoPathInput(tab.input, repoRoot)
+	input := tab.input
+	if input == "" {
+		input = initialContent
+	}
 	home := userHomeDir()
 	self.c.OnWorker(func(_ gocui.Task) error {
 		completed, ok := completeRepoPathText(input, repoRoot, home)
@@ -239,9 +250,14 @@ func isRepoPathDir(dir string, entry fs.DirEntry) bool {
 
 // repoPathSuggestionsFunc returns the suggestion function for the prompt. It
 // reads the directory again for each input.
-func repoPathSuggestionsFunc(repoRoot string) func(string) []*types.Suggestion {
+func repoPathSuggestionsFunc(repoRoot, initialContent string) func(string) []*types.Suggestion {
 	home := userHomeDir()
 	return func(input string) []*types.Suggestion {
+		// The prompt asks for suggestions with an empty string on creation,
+		// including when it reopens after a rejected path.
+		if input == "" {
+			input = initialContent
+		}
 		return repoPathSuggestions(input, repoRoot, home)
 	}
 }

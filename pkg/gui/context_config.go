@@ -14,6 +14,9 @@ func (gui *Gui) contextTree() *context.ContextTree {
 }
 
 func (gui *Gui) defaultSideContext() types.Context {
+	if gui.emptyStart {
+		return gui.State.Contexts.Status
+	}
 	if gui.State.Modes.Filtering.Active() {
 		return gui.State.Contexts.LocalCommits
 	}

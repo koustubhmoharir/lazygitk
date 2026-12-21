@@ -48,6 +48,10 @@ type ModeStatus struct {
 }
 
 func (self *ModeHelper) Statuses() []ModeStatus {
+	// Fork: no repository modes exist on the initial empty screen.
+	if self.c.Git() == nil {
+		return nil
+	}
 	return []ModeStatus{
 		{
 			IsActive: self.c.Modes().Diffing.Active,

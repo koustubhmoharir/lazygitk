@@ -149,6 +149,17 @@ func (gui *Gui) resetHelpersAndControllers() {
 	menuListController := listControllerFactory.Create(gui.State.Contexts.Menu)
 	suggestionsListController := listControllerFactory.Create(gui.State.Contexts.Suggestions)
 
+	// Fork: share the popup controllers before the first repository opens.
+	// Attach the suggestions list first so Up on its first row returns to the prompt.
+	contexts := gui.State.Contexts
+	controllers.AttachControllers(contexts.Menu, controllers.NewMenuController(common, menuListController), menuListController)
+	controllers.AttachControllers(contexts.Confirmation, controllers.NewConfirmationController(common))
+	controllers.AttachControllers(contexts.Prompt, controllers.NewPromptController(common))
+	controllers.AttachControllers(contexts.Suggestions, suggestionsListController, controllers.NewSuggestionsController(common, suggestionsListController))
+	if gui.emptyStart {
+		return
+	}
+
 	syncController := controllers.NewSyncController(
 		common,
 	)
@@ -167,7 +178,6 @@ func (gui *Gui) resetHelpersAndControllers() {
 
 	remoteBranchesController := controllers.NewRemoteBranchesController(common)
 
-	menuController := controllers.NewMenuController(common, menuListController)
 	localCommitsController := controllers.NewLocalCommitsController(common, syncController.HandlePull)
 	tagsController := controllers.NewTagsController(common)
 	filesController := controllers.NewFilesController(
@@ -198,9 +208,6 @@ func (gui *Gui) resetHelpersAndControllers() {
 	subCommitsController := controllers.NewSubCommitsController(common)
 	statusController := controllers.NewStatusController(common)
 	commandLogController := controllers.NewCommandLogController(common)
-	confirmationController := controllers.NewConfirmationController(common)
-	promptController := controllers.NewPromptController(common)
-	suggestionsController := controllers.NewSuggestionsController(common, suggestionsListController)
 	jumpToSideWindowController := controllers.NewJumpToSideWindowController(common, gui.handleNextTab)
 
 	sideWindowControllerFactory := controllers.NewSideWindowControllerFactory(common)
@@ -375,11 +382,6 @@ func (gui *Gui) resetHelpersAndControllers() {
 		stashController,
 	)
 
-	controllers.AttachControllers(gui.State.Contexts.Menu,
-		menuController,
-		menuListController,
-	)
-
 	controllers.AttachControllers(gui.State.Contexts.CommitMessage,
 		commitMessageController,
 	)
@@ -406,23 +408,6 @@ func (gui *Gui) resetHelpersAndControllers() {
 
 	controllers.AttachControllers(gui.State.Contexts.CommandLog,
 		commandLogController,
-	)
-
-	controllers.AttachControllers(gui.State.Contexts.Confirmation,
-		confirmationController,
-	)
-
-	controllers.AttachControllers(gui.State.Contexts.Prompt,
-		promptController,
-	)
-
-	// Fork: unlike the menu, the list controller is attached before the
-	// suggestions controller, so the suggestions controller's bindings take
-	// precedence. It delegates Up to the list, except that Up on the first
-	// suggestion returns to the prompt.
-	controllers.AttachControllers(gui.State.Contexts.Suggestions,
-		suggestionsListController,
-		suggestionsController,
 	)
 
 	controllers.AttachControllers(gui.State.Contexts.Search,

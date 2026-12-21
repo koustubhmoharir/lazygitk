@@ -234,7 +234,7 @@ func TestRepoPathTabCompletionRunsOnWorkerAndIsDroppedWhenInputChanges(t *testin
 	}}}
 	h := &ReposHelper{c: &HelperCommon{IGuiCommon: ui, IGetContexts: repoPathTabContexts{tree}}}
 
-	handled, err := h.completeRepoPathInput(root)
+	handled, err := h.completeRepoPathInput(root, repoPathDefaultInput(root))
 	assert.NoError(t, err)
 	assert.True(t, handled)
 	// Tab only queues the directory work; nothing has been applied yet.
@@ -250,4 +250,12 @@ func TestRepoPathTabCompletionRunsOnWorkerAndIsDroppedWhenInputChanges(t *testin
 	ui.input = root + sep + "project-"
 	assert.NoError(t, ui.uiQueue[0]())
 	assert.Empty(t, ui.views.Prompt.TextArea.GetContent())
+}
+
+func TestRepoPathStartupSuggestions(t *testing.T) {
+	root := makeRepoPathTree(t, "launch/project", "other")
+	cwd := filepath.Join(root, "launch")
+	suggestions := repoPathSuggestionsFunc(cwd, cwd+string(filepath.Separator))
+	assert.Equal(t, []string{"project/"}, suggestionLabels(suggestions("")))
+	assert.Equal(t, []string{"other/"}, suggestionLabels(suggestions("../ot")))
 }

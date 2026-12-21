@@ -20,7 +20,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/constants"
 	"github.com/jesseduffield/lazygit/pkg/env"
-	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui"
 	"github.com/jesseduffield/lazygit/pkg/i18n"
 	integrationTypes "github.com/jesseduffield/lazygit/pkg/integration/types"
@@ -32,10 +31,11 @@ import (
 // bootstrapping and running the application.
 type App struct {
 	*common.Common
-	closers   []io.Closer
-	Config    config.AppConfigurer
-	OSCommand *oscommands.OSCommand
-	Gui       *gui.Gui
+	closers    []io.Closer
+	Config     config.AppConfigurer
+	OSCommand  *oscommands.OSCommand
+	Gui        *gui.Gui
+	startEmpty bool
 }
 
 func Run(
@@ -44,11 +44,6 @@ func Run(
 	startArgs appTypes.StartArgs,
 ) {
 	app, err := NewApp(config, startArgs.IntegrationTest, common)
-	// Fork: quitting the empty startup screen is a normal exit before Gui.Run.
-	if errors.Is(err, gocui.ErrQuit) {
-		return
-	}
-
 	if err == nil {
 		err = app.Run(startArgs)
 	}
@@ -141,6 +136,9 @@ func NewApp(config config.AppConfigurer, test integrationTypes.IntegrationTest, 
 	if err != nil {
 		return app, err
 	}
+	if app.startEmpty {
+		app.Gui.StartEmpty()
+	}
 	return app, nil
 }
 
@@ -175,7 +173,8 @@ func openRecentRepo(app *App) bool {
 	for _, repoDir := range app.Config.GetAppState().RecentRepos {
 		if isRepo, _ := isDirectoryAGitRepository(repoDir); isRepo {
 			// Fork: skip stale entries and share startup direnv handling with s n.
-			if err := app.openStartupPath(repoDir); err == nil {
+			paths, err := git_commands.GetRepoPathsForDir(repoDir, app.OSCommand.Cmd)
+			if err == nil && !paths.IsBareRepo() && app.enterStartupRepo(paths.WorktreePath()) == nil {
 				return true
 			}
 		}
@@ -204,7 +203,7 @@ func (app *App) setupRepo(
 		}
 
 		// Fork: replace the no-recent-repository exit with an empty workspace.
-		return app.startOutsideRepo(cwd)
+		return app.startOutsideRepo()
 	}
 
 	// Run this afterward so that the previous repo creation steps can run without this interfering

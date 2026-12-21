@@ -130,7 +130,8 @@ func (gui *Gui) layout(g *gocui.Gui) error {
 				mustRerender = true
 			}
 		}
-		if mustRerender {
+		// Fork: size empty panes normally without invoking Git-backed list renderers.
+		if mustRerender && !gui.emptyStart {
 			contextsToRerender = append(contextsToRerender, context)
 		}
 

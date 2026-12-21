@@ -1,0 +1,53 @@
+package gui
+
+import (
+	"testing"
+
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
+	"github.com/jesseduffield/lazygit/pkg/common"
+	"github.com/jesseduffield/lazygit/pkg/config"
+	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/stretchr/testify/assert"
+)
+
+func TestEmptyWorkspace(t *testing.T) {
+	cfg := config.NewDummyAppConfig()
+	cmn := common.NewDummyCommonWithUserConfigAndAppState(cfg.GetUserConfig(), cfg.GetAppState())
+	gui, err := NewGui(cmn, cfg, &git_commands.GitVersion{Major: 2, Minor: 51}, nil, false, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gui.StartEmpty()
+	gui.g, err = gocui.NewGui(gocui.NewGuiOpts{OutputMode: gocui.OutputTrue, Headless: true, Width: 120, Height: 36})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer gui.g.Close()
+	if err := gui.createAllViews(); err != nil {
+		t.Fatal(err)
+	}
+	if err := gui.setupEmptyWorkspace(); err != nil {
+		t.Fatal(err)
+	}
+	assert.NoError(t, gui.layout(gui.g))
+	assert.Nil(t, gui.git)
+	assert.Empty(t, gui.RepoStateMap)
+	assert.Empty(t, cfg.GetAppState().RecentRepos)
+	assert.Same(t, gui.State.Contexts.Status, gui.State.ContextMgr.Current())
+	assert.Contains(t, gui.Views.Status.Buffer(), "No repository open")
+	assert.Contains(t, gui.Views.Main.Buffer(), "Open repository")
+	assert.Contains(t, gui.Views.Options.Buffer(), "s n")
+	for _, v := range []*gocui.View{gui.Views.Files, gui.Views.Branches, gui.Views.Commits, gui.Views.Stash} {
+		assert.True(t, v.Visible, v.Name())
+		assert.Empty(t, v.Buffer(), v.Name())
+	}
+	bindings, custom, _ := gui.initialBindingsWithCustomCommands()
+	assert.Empty(t, custom)
+	var commands []string
+	for _, b := range bindings {
+		if b.ViewName == "" || b.ViewName == "status" {
+			commands = append(commands, b.CommandID)
+		}
+	}
+	assert.ElementsMatch(t, []string{"repo.open-path", "repo.initialize", "app.quit"}, commands)
+}

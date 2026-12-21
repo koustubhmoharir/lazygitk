@@ -38,6 +38,11 @@ func repoSwitchPaneViewNames(contexts []types.Context) []string {
 // set up, and the main loop cannot draw during that time. Keys pressed meanwhile
 // queue as usual.
 func (self *ReposHelper) showRepoSwitchLoading() {
+	// No stale content to cover on the first open. Leave the empty panes
+	// intact so an invalid path can return directly to the prompt.
+	if self.c.Git() == nil {
+		return
+	}
 	gui := self.c.GocuiGui()
 	var views []*gocui.View
 	for _, name := range repoSwitchPaneViewNames(self.c.Contexts().Flatten()) {
@@ -68,6 +73,9 @@ func (self *ReposHelper) restoreCurrentRepo(originalDir string, originalEnv []st
 		self.c.Log.WithError(err).Error("could not return to the current repository's directory")
 	}
 	restoreProcessEnv(originalEnv)
+	if self.c.Git() == nil {
+		return
+	}
 
 	for _, ctx := range repoSwitchPaneContexts(self.c.Contexts().Flatten()) {
 		ctx.HandleRender()

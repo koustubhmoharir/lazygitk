@@ -372,7 +372,10 @@ func (self *ReposHelper) afterLeavingWorkingFile(switchTo func() error) error {
 // stack) check this up front, so they don't do that work only to have the
 // switch refused; the switch itself (switchTo) is then unguarded.
 func (self *ReposHelper) switchRefusedBecauseBusy() bool {
-	if self.c.GocuiGui().Busy() {
+	// Fork: before the first open, directory suggestions can still be running
+	// when Enter arrives. They use captured absolute paths and there is no
+	// repository operation to interrupt.
+	if self.c.GocuiGui().Busy() && self.c.Git() != nil {
 		self.c.ErrorToast(self.c.Tr.CantSwitchWhileOperationInProgress)
 		return true
 	}

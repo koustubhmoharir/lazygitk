@@ -121,7 +121,7 @@ func (self *OptionsMapMgr) renderContextOptionsMap() {
 		}
 	}
 
-	if self.c.Git().Patch.PatchBuilder.Active() {
+	if git := self.c.Git(); git != nil && git.Patch.PatchBuilder.Active() {
 		optionsMap = appendModeHint(optionsMap, effectiveModeHint(displayBindings, "patch.options-menu", self.c.Tr.ViewPatchOptions, self.c.Tr.ViewPatchOptions, modeHintBindings, style.FgYellow))
 	}
 
