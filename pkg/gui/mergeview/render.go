@@ -14,6 +14,9 @@ import (
 type Layout rune
 
 type RenderOptions struct {
+	Viewport                                *Viewport
+	Style                                   func(name string) string
+	Syntax                                  func(pane, line, byteOffset int) string
 	Width, Height                           int
 	Layout                                  Layout
 	Focus                                   int
@@ -26,6 +29,13 @@ type RenderOptions struct {
 	TabWidth                                int
 	Merge                                   *filediff.Document
 	mergeReference                          *Model
+}
+
+func semantic(o RenderOptions, name, fallback string) string {
+	if o.Style != nil {
+		return o.Style(name)
+	}
+	return fallback
 }
 
 type Hit struct {
@@ -58,7 +68,7 @@ type glyph struct {
 }
 type fragment []glyph
 
-func wrap(text string, width, tab int, style string, spans []filediff.Span) []fragment {
+func wrap(text string, width, tab int, style, emphasis string, spans []filediff.Span) []fragment {
 	out := []fragment{nil}
 	x := 0
 	g := uniseg.NewGraphemes(text)
@@ -89,7 +99,7 @@ func wrap(text string, width, tab int, style string, spans []filediff.Span) []fr
 		ink := style
 		for _, span := range spans {
 			if a < span.End && b > span.Start {
-				ink = "1;30;103"
+				ink = emphasis
 				break
 			}
 		}
@@ -118,7 +128,7 @@ func (m *Model) fragments(o RenderOptions, r rect, row, width int) []fragment {
 		if row == m.Conflicts[rr.Conflict].Start {
 			msg = fmt.Sprintf("◆ Unresolved %d   x Take", rr.Conflict+1)
 		}
-		return wrap(msg, width, o.TabWidth, "1;33", nil)
+		return wrap(msg, width, o.TabWidth, semantic(o, "unresolved", "1;33"), "", nil)
 	}
 	l, ok := m.line(rr, r.p)
 	ref := 0
@@ -134,24 +144,26 @@ func (m *Model) fragments(o RenderOptions, r rect, row, width int) []fragment {
 	}
 	old, has := m.line(rr, ref)
 	changed := ok != has || l != old
-	ink := ""
+	ink := semantic(o, "text", "")
+	emphasis := semantic(o, "changed-span", "1;30;103")
 	var spans []filediff.Span
 	if o.Layout < 'A' || r.p != 0 {
 		if changed {
-			ink = "32"
+			ink = semantic(o, "added", "32")
 			if r.p == 0 || o.Layout == '4' && r.p == 1 {
-				ink = "31"
+				ink = semantic(o, "removed", "31")
+				emphasis = semantic(o, "removed-span", "1;30;103")
 			}
 			if has && ok {
 				_, spans = filediff.ChangedSpans(old.Text, l.Text)
 			}
 		}
 	} else if rr.Changed {
-		ink = "33"
+		ink = semantic(o, "changed", "33")
 	}
 	var out []fragment
 	if (o.Layout == 'H' || o.Layout == 'V') && (r.p == 1 || r.p == 2) && has && changed {
-		removed := wrap("− "+old.Text, width, o.TabWidth, "31;9", nil)
+		removed := wrap("− "+old.Text, width, o.TabWidth, semantic(o, "inline-removed", "31;9"), "", nil)
 		for _, part := range removed {
 			for i := range part {
 				part[i].col = -2
@@ -163,9 +175,23 @@ func (m *Model) fragments(o RenderOptions, r rect, row, width int) []fragment {
 		if len(out) > 0 {
 			return out
 		}
-		return wrap("·", width, o.TabWidth, "2", nil)
+		return wrap("·", width, o.TabWidth, semantic(o, "missing", "2"), "", nil)
 	}
-	parts := wrap(l.Text, width, o.TabWidth, ink, spans)
+	parts := wrap(l.Text, width, o.TabWidth, ink, emphasis, spans)
+	if o.Syntax != nil {
+		for _, part := range parts {
+			for j := range part {
+				g := &part[j]
+				if syntax := o.Syntax(r.p, rr.Line[r.p], g.col); syntax != "" {
+					if g.style == "" {
+						g.style = syntax
+					} else {
+						g.style += ";" + syntax
+					}
+				}
+			}
+		}
+	}
 	if o.Caret != nil && o.Focus == r.p && o.Caret.Cursor.Line == rr.Line[r.p] && o.Caret.Cursor.Offset == len(l.Text) {
 		n := 0
 		for _, g := range parts[len(parts)-1] {
@@ -245,20 +271,31 @@ func Render(m *Model, o RenderOptions) Frame {
 		}
 	}
 	rects := rectangles(o)
+	bandOrigins := map[band]origin{}
+	viewport := o.Viewport
+	if viewport == nil {
+		viewport = &Viewport{}
+	}
 	for _, r := range rects {
-
 		title := o.Titles[r.p]
 		if title == "" {
 			title = []string{"Base", "J", "K", "Final"}[r.p]
 		}
-		style := "1;37;44"
+		style := semantic(o, "header", "1;37;44")
 		if r.p == o.Focus {
-			style = "1;30;106"
+			style = semantic(o, "header-focus", "1;30;106")
 		}
 		pos := 0
-		for _, g := range wrap(" "+title+" "+strings.Repeat(" ", r.w), r.w, 1, style, nil)[0] {
+		rule := semantic(o, "separator", "2")
+		for _, g := range wrap("─ "+title+" ", r.w, 1, style, "", nil)[0] {
+			if pos == 0 {
+				g.style = rule
+			}
 			put(r.x+pos, r.y, g, Hit{r.p, -1, -1, 0})
 			pos += g.width
+		}
+		for ; pos < r.w; pos++ {
+			put(r.x+pos, r.y, glyph{"─", rule, 0, 1}, Hit{r.p, -1, -1, 0})
 		}
 		if r.h < 2 {
 			continue
@@ -292,21 +329,28 @@ func Render(m *Model, o RenderOptions) Frame {
 			cache[i] = own
 			return own
 		}
-		first := max(0, min(o.ActiveRow, len(m.Rows)-1))
-		used := 0
-		for first > 0 && used+len(parts(first-1)) <= (r.h-1)/2 {
-			first--
-			used += len(parts(first))
-		}
-		yy := r.y + 1
-		// Keep the text cursor visible even within a long wrapped line.
-		if o.Caret != nil && r.p == o.Focus && o.ActiveRow >= 0 && o.ActiveRow < len(m.Rows) {
-			for j, frag := range parts(o.ActiveRow) {
-				if len(frag) > 0 && frag[0].col >= 0 && frag[0].col <= o.Caret.Cursor.Offset {
-					yy = min(yy, r.y+r.h-1-used-j)
+		b := band{r.y, r.h - 1}
+		top, found := bandOrigins[b]
+		if !found {
+			caretOffset := -1
+			if o.Caret != nil && o.ActiveRow >= 0 && o.ActiveRow < len(m.Rows) {
+				for _, focused := range rects {
+					if focused.p != o.Focus || focused.y != r.y || focused.h != r.h {
+						continue
+					}
+					width := max(1, focused.w-min(7, max(2, focused.w/3)))
+					for j, frag := range m.fragments(o, focused, o.ActiveRow, width) {
+						if len(frag) > 0 && frag[0].col >= 0 && frag[0].col <= o.Caret.Cursor.Offset {
+							caretOffset = j
+						}
+					}
 				}
 			}
+			top = viewport.position(o, b, len(m.Rows)-1, caretOffset, parts)
+			bandOrigins[b] = top
 		}
+		first := top.row
+		yy := r.y + 1 - top.offset
 		for i := first; i < len(m.Rows) && yy < r.y+r.h; i++ {
 			row := m.Rows[i]
 			line := row.Line[r.p]
@@ -336,14 +380,14 @@ func Render(m *Model, o RenderOptions) Frame {
 					}
 					number = false
 				}
-				gs := "2"
+				gs := semantic(o, "gutter", "2")
 				if row.Conflict >= 0 {
-					gs = "33"
+					gs = semantic(o, "gutter-conflict", "33")
 				}
 				if i == o.ActiveRow || i >= o.SelectionStart && i < o.SelectionEnd {
-					gs = "1;30;106"
+					gs = semantic(o, "gutter-active", "1;30;106")
 					if r.p == o.Focus {
-						gs = "1;30;103"
+						gs = semantic(o, "gutter-focus", "1;30;103")
 					}
 				}
 				gutterText := fmt.Sprintf("%*s ", max(1, gutter-1), label)
@@ -352,7 +396,8 @@ func Render(m *Model, o RenderOptions) Frame {
 						break
 					}
 					if x == 0 && r.x > 0 {
-						ch = '│'
+						put(r.x, yy, glyph{"│", rule, 0, 1}, Hit{r.p, i, -1, 0})
+						continue
 					}
 					put(r.x+x, yy, glyph{string(ch), gs, 0, 1}, Hit{r.p, i, -1, 0})
 				}
@@ -371,7 +416,7 @@ func Render(m *Model, o RenderOptions) Frame {
 					if !removed && r.p == o.Focus && o.Caret != nil {
 						a, b, sel := o.Caret.Range()
 						if sel && (line > a.Line || line == a.Line && g.col >= a.Offset) && (line < b.Line || line == b.Line && g.col < b.Offset) {
-							g.style = "7"
+							g.style = semantic(o, "selection", "7")
 						}
 						if line == o.Caret.Cursor.Line && g.col == o.Caret.Cursor.Offset && !frame.HasCursor {
 							frame.CursorX, frame.CursorY, frame.HasCursor = x, yy, true
@@ -387,6 +432,54 @@ func Render(m *Model, o RenderOptions) Frame {
 			}
 		}
 	}
+	// Extend dividers through empty rows.
+	for _, r := range rects {
+		if r.x == 0 {
+			continue
+		}
+		for y := r.y + 1; y < r.y+r.h; y++ {
+			if hits[y][r.x].Pane < 0 {
+				put(r.x, y, glyph{"│", semantic(o, "separator", "2"), 0, 1}, Hit{r.p, -1, -1, 0})
+			}
+		}
+	}
+	// Join only the edges the horizontal rule touches. In a vertical
+	// layout it ends at the full-height pane on either side of the stack.
+	for _, r := range rects {
+		if r.y == 0 {
+			continue
+		}
+		for _, edge := range rects {
+			x, y := edge.x, r.y
+			if x == 0 || x < r.x || x > r.x+r.w || y < edge.y || y > edge.y+edge.h {
+				continue
+			}
+			up, down, left, right := false, false, false, false
+			for _, other := range rects {
+				if other.x == x {
+					up = up || other.y < y && y <= other.y+other.h
+					down = down || other.y <= y && y < other.y+other.h
+				}
+				if other.y == y {
+					left = left || other.x < x && x <= other.x+other.w
+					right = right || other.x <= x && x < other.x+other.w
+				}
+			}
+			joint := "┼"
+			switch {
+			case !left:
+				joint = "├"
+			case !right:
+				joint = "┤"
+			case !up:
+				joint = "┬"
+			case !down:
+				joint = "┴"
+			}
+			put(x, y, glyph{joint, semantic(o, "separator", "2"), 0, 1}, hits[y][x])
+		}
+	}
+	viewport.remember(o, bandOrigins)
 	var out strings.Builder
 	for y, row := range cells {
 		if y > 0 {

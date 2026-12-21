@@ -84,3 +84,110 @@ func TestRenderCursorAndGraphemes(t *testing.T) {
 		t.Fatal("no EOF cursor")
 	}
 }
+
+func TestViewportScrollClickAndCenter(t *testing.T) {
+	var text strings.Builder
+	for i := 0; i < 30; i++ {
+		text.WriteString("abcdefghijklmnop\n")
+	}
+	m, err := NewModel(modelDocs(text.String(), text.String(), text.String(), text.String()), false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := &Viewport{}
+	o := RenderOptions{Width: 24, Height: 7, Layout: '4', Viewport: v}
+	first := func(f Frame) int {
+		for _, row := range f.Hits {
+			for _, h := range row {
+				if h.Pane == 1 && h.Row >= 0 {
+					return h.Row
+				}
+			}
+		}
+		return -1
+	}
+	f := Render(m, o)
+	v.Scroll(5)
+	f = Render(m, o)
+	scrolled := first(f)
+	if scrolled <= first(Render(m, RenderOptions{Width: 24, Height: 7, Layout: '4'})) {
+		t.Fatal("wheel did not scroll")
+	}
+	if got := first(Render(m, o)); got != scrolled {
+		t.Fatalf("wheel position lost: %d != %d", got, scrolled)
+	}
+	o.ActiveRow = scrolled
+	if got := first(Render(m, o)); got != scrolled {
+		t.Fatalf("click moved viewport: %d != %d", got, scrolled)
+	}
+	o.ActiveRow = 20
+	f = Render(m, o)
+	visible := false
+	for _, row := range f.Hits {
+		for _, hit := range row {
+			if hit.Row == 20 {
+				visible = true
+			}
+		}
+	}
+	if !visible {
+		t.Fatal("jump did not reveal row")
+	}
+	v.Center()
+	f = Render(m, o)
+	if first(f) >= 20 {
+		t.Fatal("center did not show context")
+	}
+}
+
+func TestViewportFocusedSecondPaneCaretAndWheel(t *testing.T) {
+	text := strings.Repeat("abcdefghij", 12)
+	m, err := NewModel(modelDocs("short", "short", text, "short"), false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	caret := &filediff.Caret{Cursor: filediff.Position{Offset: len(text) - 1}}
+	v := &Viewport{}
+	o := RenderOptions{Width: 24, Height: 6, Layout: '4', Focus: 2, Caret: caret, Viewport: v}
+	f := Render(m, o)
+	if !f.HasCursor {
+		t.Fatal("caret in wrapped second pane is not visible")
+	}
+	v.Scroll(-3)
+	f = Render(m, o)
+	if f.HasCursor {
+		t.Fatal("wheel did not scroll away from caret")
+	}
+	f = Render(m, o)
+	if f.HasCursor {
+		t.Fatal("stationary caret undid wheel scrolling")
+	}
+	caret.Cursor.Offset--
+	f = Render(m, o)
+	if !f.HasCursor {
+		t.Fatal("moving caret did not reveal it")
+	}
+}
+
+func TestViewportJumpMeasuresOnlyNearbyRows(t *testing.T) {
+	text := strings.Repeat("a\n", 2000)
+	m, err := NewModel(modelDocs(text, text, text, text), false, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := RenderOptions{Layout: 'H', Width: 80, Height: 16, ActiveRow: 1800, Viewport: &Viewport{}, Syntax: func(_, line, _ int) string {
+		if line < 1784 || line > 1816 {
+			t.Fatalf("measured distant line %d", line)
+		}
+		return ""
+	}}
+	f := Render(m, o)
+	if !strings.Contains(f.Text, "┴") {
+		t.Fatal("missing horizontal junction")
+	}
+	o.Layout = 'v'
+	f = Render(m, o)
+	if !strings.Contains(f.Text, "├") || !strings.Contains(f.Text, "┤") {
+		t.Fatal("missing vertical junctions")
+	}
+}

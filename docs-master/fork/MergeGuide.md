@@ -861,6 +861,9 @@ launch, described under "Merge tool" below.
   the requested file on direct entry and uses Git's remerge diff for the
   reconstructed filter. Save checks Work and index contents before replacing
   the regular file. The editor makes no staging or continuation calls.
+- In `mergeview/render.go` and `viewport.go`, panes in the same horizontal
+  strip share a wrapped row origin. Keep rendering bounded to nearby rows
+  and keep divider hits aligned with their line junctions.
 - `pkg/gui/mergeview` aligns the four versions, retains raw marker text and
   conflict ranges separately, renders the layouts and manages the review
   list. `filediff/transaction.go` keeps coalesced text undo in step with

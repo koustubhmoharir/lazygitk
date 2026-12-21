@@ -365,6 +365,7 @@ uppercase choices shown here. Choose among seven multi-pane layouts.
 | `j`, `k` | Quadrants, Base top left and Final bottom right. The chosen input is top right |
 | `t` | J, Base and K above Final |
 
+Thin rules divide the panes. The highlighted heading identifies the focused version.
 With Base hidden, J and K include removed Base lines inline. Drag separators
 or choose `\ r`, Tab between dividers and use the arrows to resize. Enter
 finishes resizing. `\ 0` restores the current layout's proportions. Each
