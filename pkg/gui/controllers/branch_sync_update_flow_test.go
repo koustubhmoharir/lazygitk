@@ -258,7 +258,7 @@ func TestBranchSyncUpdateShortUpstreamInputRetainsTrackingSuggestion(t *testing.
 	}
 }
 
-func TestBranchSyncUpdateDefaultsUnknownSourceRefAndRejectsRemoteURL(t *testing.T) {
+func TestBranchSyncUpdateDefaultsUnknownSourceRefAndOffersLocalRemote(t *testing.T) {
 	f := newBranchSyncPushFixture(t)
 	if err := f.sync.updateBranchSource(branchSyncSource{name: "topic", selected: true}); err != nil {
 		t.Fatal(err)
@@ -275,8 +275,9 @@ func TestBranchSyncUpdateDefaultsUnknownSourceRefAndRejectsRemoteURL(t *testing.
 	if err := menuItem(t, f.ui.menus[0], "branch.update-selected.remote").OnPress(); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.ui.prompts[0].HandleConfirm("https://user:secret@example.invalid/repo"); err == nil || strings.Contains(err.Error(), "secret") {
-		t.Fatalf("URL rejection error leaked input or was absent: %v", err)
+	picker := f.ui.menus[1]
+	if len(picker.Items) == 0 || picker.Items[len(picker.Items)-1].Label != "Local repository (.)" {
+		t.Fatal("local repository missing from remote picker")
 	}
 }
 

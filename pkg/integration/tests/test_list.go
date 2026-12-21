@@ -107,7 +107,7 @@ var tests = []*components.IntegrationTest{
 	branch.NewBranchFromRemoteTrackingSameName,
 	branch.NewBranchWithPrefix,
 	branch.NewBranchWithPrefixUsingRunCommand,
-	branch.OpenPullRequestInvalidTargetRemoteName,
+	branch.OpenPullRequestCancelTargetRemote,
 	branch.OpenPullRequestNoUpstream,
 	branch.OpenPullRequestSelectRemoteAndTargetBranch,
 	branch.OpenWithCliArg,

@@ -264,34 +264,28 @@ func (self *TagsController) confirmRemoteDelete(
 		title = self.c.Tr.SelectRemoteTagsUpstream
 	}
 
-	self.c.Prompt(types.PromptOpts{
-		Title:               title,
-		InitialContent:      "origin",
-		FindSuggestionsFunc: self.c.Helpers().Suggestions.GetRemoteSuggestionsFunc(),
-		HandleConfirm: func(upstream string) error {
-			confirmPrompt := utils.ResolvePlaceholderString(
-				confirmPromptTemplate,
-				map[string]string{
-					"tagName":  tags[0].Name,
-					"upstream": upstream,
-				},
-			)
+	// The fork uses configured remotes in place of the upstream free-text prompt.
+	return forkRemotePicker(self.c, title, "origin", false, nil, func(upstream string) error {
+		confirmPrompt := utils.ResolvePlaceholderString(
+			confirmPromptTemplate,
+			map[string]string{
+				"tagName":  tags[0].Name,
+				"upstream": upstream,
+			},
+		)
 
-			self.c.Confirm(types.ConfirmOpts{
-				Title:  self.deleteTagsTitle(tags),
-				Prompt: confirmPrompt,
-				HandleConfirm: func() error {
-					return helpers.WithInlineStatusOnItems(self.c.HelperCommon, tags, types.ItemOperationDeleting, context.TAGS_CONTEXT_KEY, func(task gocui.Task) error {
-						return deleteTags(task, upstream)
-					})
-				},
-			})
+		self.c.Confirm(types.ConfirmOpts{
+			Title:  self.deleteTagsTitle(tags),
+			Prompt: confirmPrompt,
+			HandleConfirm: func() error {
+				return helpers.WithInlineStatusOnItems(self.c.HelperCommon, tags, types.ItemOperationDeleting, context.TAGS_CONTEXT_KEY, func(task gocui.Task) error {
+					return deleteTags(task, upstream)
+				})
+			},
+		})
 
-			return nil
-		},
+		return nil
 	})
-
-	return nil
 }
 
 func (self *TagsController) delete(tags []*models.Tag) error {
@@ -359,19 +353,13 @@ func (self *TagsController) push(tags []*models.Tag) error {
 		title = self.c.Tr.PushTagsTitle
 	}
 
-	self.c.Prompt(types.PromptOpts{
-		Title:               title,
-		InitialContent:      "origin",
-		FindSuggestionsFunc: self.c.Helpers().Suggestions.GetRemoteSuggestionsFunc(),
-		HandleConfirm: func(response string) error {
-			return helpers.WithInlineStatusOnItems(self.c.HelperCommon, tags, types.ItemOperationPushing, context.TAGS_CONTEXT_KEY, func(task gocui.Task) error {
-				self.c.LogAction(self.c.Tr.Actions.PushTag)
-				return self.c.Git().Tag.Push(task, response, tagNames(tags))
-			})
-		},
+	// The fork uses configured remotes in place of the upstream free-text prompt.
+	return forkRemotePicker(self.c, title, "origin", false, nil, func(response string) error {
+		return helpers.WithInlineStatusOnItems(self.c.HelperCommon, tags, types.ItemOperationPushing, context.TAGS_CONTEXT_KEY, func(task gocui.Task) error {
+			self.c.LogAction(self.c.Tr.Actions.PushTag)
+			return self.c.Git().Tag.Push(task, response, tagNames(tags))
+		})
 	})
-
-	return nil
 }
 
 func (self *TagsController) createResetMenu(tag *models.Tag) error {

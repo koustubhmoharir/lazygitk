@@ -109,20 +109,16 @@ func (flow *branchSyncUpdateFlow) promptRemote() error {
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}
-	flow.target.c.Prompt(types.PromptOpts{Title: flow.target.c.Tr.BranchSyncRemotePrompt, InitialContent: flow.options.Remote, PreserveWhitespace: true, AllowEditSuggestion: true, HandleClose: flow.backToMenu, HandleConfirm: func(value string) error {
+	return forkRemotePicker(flow.target.c, flow.target.c.Tr.BranchSyncChooseRemote, flow.options.Remote, true, flow.backToMenu, func(value string) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
-		}
-		if looksLikeBranchSyncRemoteURL(value) {
-			return errors.New("enter a configured remote name, not a URL")
 		}
 		if value != flow.options.Remote {
 			flow.options.TrackingRef = ""
 		}
 		flow.options.Remote = value
 		return flow.menu()
-	}})
-	return nil
+	})
 }
 
 func (flow *branchSyncUpdateFlow) promptUpstream() error {

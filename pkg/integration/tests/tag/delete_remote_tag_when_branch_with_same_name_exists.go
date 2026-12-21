@@ -31,12 +31,9 @@ var DeleteRemoteTagWhenBranchWithSameNameExists = NewIntegrationTest(NewIntegrat
 			Select(Contains("Delete remote tag")).
 			Confirm()
 
-		t.ExpectPopup().Prompt().
+		t.ExpectPopup().Menu().
 			Title(Equals("Remote from which to remove tag 'xyz':")).
-			InitialText(Equals("origin")).
-			SuggestionLines(
-				Contains("origin"),
-			).
+			Select(Contains("origin")).
 			Confirm()
 
 		t.ExpectPopup().

@@ -531,17 +531,11 @@ func (self *BranchesController) createPullRequestMenu(selectedBranch *models.Bra
 						return self.promptForTargetBranchNameAndCreatePullRequest(branch, toRemote)
 					}
 
-					self.c.Prompt(types.PromptOpts{
-						Title:               self.c.Tr.SelectTargetRemote,
-						FindSuggestionsFunc: self.c.Helpers().Suggestions.GetRemoteSuggestionsFunc(),
-						HandleConfirm: func(toRemote string) error {
-							self.c.Log.Debugf("PR will target remote '%s'", toRemote)
-
-							return self.promptForTargetBranchNameAndCreatePullRequest(branch, toRemote)
-						},
+					// The fork uses configured remotes in place of the upstream free-text prompt.
+					return forkRemotePicker(self.c, self.c.Tr.SelectTargetRemote, "origin", false, nil, func(toRemote string) error {
+						self.c.Log.Debugf("PR will target remote '%s'", toRemote)
+						return self.promptForTargetBranchNameAndCreatePullRequest(branch, toRemote)
 					})
-
-					return nil
 				},
 			},
 		}

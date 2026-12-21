@@ -46,12 +46,10 @@ var OpenPullRequestSelectRemoteAndTargetBranch = NewIntegrationTest(NewIntegrati
 
 		// Verify that we're prompted to enter the remote
 		t.ExpectPopup().
-			Prompt().
+			Menu().
 			Title(Equals("Select target remote")).
-			SuggestionLines(
-				Equals("origin"),
-				Equals("upstream")).
-			ConfirmSuggestion(Equals("upstream"))
+			Select(Contains("upstream")).
+			Confirm()
 
 		// Verify that we're prompted to enter the target branch and that only those branches
 		// present in the selected remote are listed as suggestions (i.e. 'branch-2' is not there).

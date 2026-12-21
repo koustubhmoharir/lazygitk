@@ -333,17 +333,8 @@ func TestBranchSyncPushMissingRemoteCancelAndOrdinaryEditAfterForceCancel(t *tes
 	branchSyncPushGit(t, f.root, "remote", "remove", "origin")
 	f.open(t, branchSyncSource{name: "topic", selected: true})
 	menu := f.ui.menus[0]
-	if err := menuItem(t, menu, "branch.push-selected.execute").OnPress(); err != nil {
-		t.Fatal(err)
-	}
-	if len(f.ui.prompts) != 1 {
-		t.Fatal("missing remote did not prompt")
-	}
-	if err := f.ui.prompts[0].HandleClose(); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := exec.Command("git", "-C", f.remote, "show-ref", "--verify", "--quiet", "refs/heads/topic").Output(); err == nil {
-		t.Fatal("cancelled remote prompt changed remote")
+	if err := menuItem(t, menu, "branch.push-selected.execute").OnPress(); err == nil {
+		t.Fatal("missing remote did not report an error")
 	}
 	// Refresh the captured menu context after remote configuration changed.
 	f = newBranchSyncPushFixture(t)
@@ -367,7 +358,7 @@ func TestBranchSyncPushMissingRemoteCancelAndOrdinaryEditAfterForceCancel(t *tes
 	if err := menuItem(t, initial, "branch.push-selected.remote").OnPress(); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.ui.prompts[len(f.ui.prompts)-1].HandleConfirm("origin"); err != nil {
+	if err := f.ui.menus[len(f.ui.menus)-1].Items[0].OnPress(); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.ui.runWorker(t); err != nil {
@@ -376,17 +367,10 @@ func TestBranchSyncPushMissingRemoteCancelAndOrdinaryEditAfterForceCancel(t *tes
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	// An ordinary push goes straight to execution, so it must not show a
-	// confirmation or a force menu.
-	if len(f.ui.confirms) != 0 {
-		t.Fatalf("ordinary remote edit asked for a confirmation: %+v", f.ui.confirms)
+	if len(f.ui.confirms) != 0 || len(f.ui.menus) != menusBeforeEdit+2 {
+		t.Fatal("choosing a remote should return to the ordinary push menu")
 	}
-	if len(f.ui.menus) != menusBeforeEdit {
-		t.Fatal("ordinary remote edit reopened a menu, such as a force menu")
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
+	menuItem(t, f.ui.menus[len(f.ui.menus)-1], "branch.push-selected.execute")
 }
 
 func TestBranchSyncPushRemoteURLNeverAppearsAsRemoteName(t *testing.T) {
@@ -400,13 +384,20 @@ func TestBranchSyncPushRemoteURLNeverAppearsAsRemoteName(t *testing.T) {
 	if err := menuItem(t, f.ui.menus[0], "branch.push-selected.execute").OnPress(); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.ui.prompts) != 1 {
-		t.Fatal("URL-shaped pushRemote did not require a named remote")
+	picker := f.ui.menus[1]
+	if len(picker.Items) != 1 || picker.Items[0].Label != "origin" {
+		t.Fatalf("unexpected remote choices: %+v", picker.Items)
 	}
-	if f.ui.prompts[0].InitialContent != "" || !strings.Contains(f.ui.prompts[0].Title, "configured remote name") {
-		t.Fatalf("unsafe URL was suggested as a remote name: %+v", f.ui.prompts[0])
+	if err := picker.Items[0].OnPress(); err != nil {
+		t.Fatal(err)
 	}
-	if err := f.ui.prompts[0].HandleConfirm("origin"); err != nil {
+	if err := f.ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := menuItem(t, f.ui.menus[2], "branch.push-selected.execute").OnPress(); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.ui.runWorker(t); err != nil {
@@ -985,8 +976,6 @@ func TestBranchSyncPushPromptEscapeReturnsToMenu(t *testing.T) {
 		item         string
 		prompt       string
 	}{
-		{name: "choose remote", item: "branch.push-selected.remote", prompt: "Remote name"},
-		{name: "push without remote", removeRemote: true, item: "branch.push-selected.execute", prompt: "Remote name"},
 		{name: "destination", item: "branch.push-selected.destination", prompt: "Destination branch name or refs/heads/..."},
 		{name: "lease", item: "branch.push-selected.force-with-lease", prompt: "Full locally available lease reference"},
 	} {
@@ -1102,14 +1091,14 @@ func TestBranchSyncPushDefaultsToSoleRemote(t *testing.T) {
 			if err := menuItem(t, f.ui.menus[0], "branch.push-selected.execute").OnPress(); err != nil {
 				t.Fatal(err)
 			}
-			if got := len(f.ui.prompts) > 0; got != tc.wantPrompt {
+			if got := len(f.ui.menus) > 1; got != tc.wantPrompt {
 				t.Fatalf("remote prompt opened = %t, want %t", got, tc.wantPrompt)
 			}
 			if !tc.wantPrompt {
 				return
 			}
-			if got := f.ui.prompts[0].InitialContent; got != "" {
-				t.Fatalf("prompt was prefilled with %q, want empty", got)
+			if len(f.ui.menus[1].Items) == 0 {
+				t.Fatal("remote picker is empty")
 			}
 		})
 	}
@@ -1156,8 +1145,8 @@ func TestBranchSyncPushSoleRemotePrefillsChooseRemote(t *testing.T) {
 	if err := menuItem(t, f.ui.menus[0], "branch.push-selected.remote").OnPress(); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.ui.prompts) != 1 || f.ui.prompts[0].InitialContent != "origin" {
-		t.Fatalf("Choose remote did not open a prompt prefilled with origin: %+v", f.ui.prompts)
+	if len(f.ui.menus) != 2 || f.ui.menus[1].Items[f.ui.menus[1].InitialIndex].Label != "origin" {
+		t.Fatal("Choose remote did not select origin")
 	}
 }
 
@@ -1206,5 +1195,30 @@ func TestBranchSyncPushForceLeaseReviewNamesUnmatchedTracking(t *testing.T) {
 				t.Fatalf("unmatched tracking note present = %t, want %t: %s", got, tc.wantNotes, prompt)
 			}
 		})
+	}
+}
+
+func TestBranchSyncPushRemotePickerCancel(t *testing.T) {
+	f := newBranchSyncPushFixture(t)
+	f.open(t, branchSyncSource{name: "topic", selected: true})
+	initial := f.ui.menus[0]
+	if err := menuItem(t, initial, "branch.push-selected.remote").OnPress(); err != nil {
+		t.Fatal(err)
+	}
+	picker := f.ui.menus[1]
+	if picker.Items[picker.InitialIndex].Label != "origin" {
+		t.Fatal("current remote was not selected")
+	}
+	if err := picker.OnCancel(); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.ui.menus) != 3 || f.ui.menus[2].Prompt != initial.Prompt {
+		t.Fatal("cancel did not restore push menu")
 	}
 }

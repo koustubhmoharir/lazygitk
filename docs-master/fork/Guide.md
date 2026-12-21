@@ -1169,6 +1169,12 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 
 ### Sync
 
+- **Choose remote** lists configured remotes and highlights the current choice.
+  Selecting one returns to the push or advanced pull menu for review. Escape
+  keeps the previous choice. Advanced pull also offers the local repository
+  (`.`). Tag push, remote tag deletion and pull request target selection use
+  the same list, starting on `origin` when available.
+
 - **Push** pushes the selected local branch (or the checked-out one outside
   Branches) directly from the push menu, which shows the commit, remote,
   destination, and its options as checkboxes. A separate review appears only for replacing

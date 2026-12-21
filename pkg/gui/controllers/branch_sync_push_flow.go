@@ -148,19 +148,18 @@ func (flow *branchSyncPushFlow) promptRemote(forceContinuation bool) error {
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}
-	title := flow.target.c.Tr.BranchSyncRemotePrompt
-	if looksLikeBranchSyncRemoteURL(flow.info.PushRemote) {
-		title = flow.target.c.Tr.BranchSyncNamedRemoteRequired
-	}
-	flow.target.c.Prompt(types.PromptOpts{Title: title, InitialContent: flow.opts.Remote, PreserveWhitespace: true, AllowEditSuggestion: true, HandleClose: flow.backToMenu, HandleConfirm: func(remote string) error {
+	return forkRemotePicker(flow.target.c, flow.target.c.Tr.BranchSyncChooseRemote, flow.opts.Remote, false, flow.backToMenu, func(remote string) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
 		flow.opts.Remote = remote
 		flow.opts.LeaseRef = ""
-		return flow.prepare(forceContinuation)
-	}})
-	return nil
+		if forceContinuation {
+			return flow.prepare(true)
+		}
+		// Choosing a remote changes the destination shown for review. Only Push submits it.
+		return flow.menu()
+	})
 }
 
 func (flow *branchSyncPushFlow) promptDestination() error {

@@ -35,7 +35,10 @@ var MenuDigitKeys = NewIntegrationTest(NewIntegrationTestArgs{
 		t.GlobalPress(config.Keybinding{"4"})
 		t.ExpectPopup().Menu().
 			Title(Equals("Push selected branch")).
-			Content(Contains("4 → [ ] Set upstream for selected local branch")).
+			Content(Contains("4 → [ ] Set upstream for selected local branch"))
+		t.GlobalPress(config.Keybinding{"2"})
+		t.ExpectPopup().Menu().Title(Equals("Choose remote…")).Select(Contains("origin")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Content(Contains("origin")).
 			Cancel()
 	},
 })

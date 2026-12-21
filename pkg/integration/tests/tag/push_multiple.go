@@ -36,9 +36,9 @@ var PushMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.RangeSelectDown).
 			Press(keys.Branches.PushTag).
 			Tap(func() {
-				t.ExpectPopup().Prompt().
+				t.ExpectPopup().Menu().
 					Title(Equals("Remote to push the selected tags to:")).
-					InitialText(Equals("origin")).
+					Select(Contains("origin")).
 					Confirm()
 			}).
 			Lines(

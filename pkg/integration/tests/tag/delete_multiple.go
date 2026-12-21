@@ -50,9 +50,9 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 					Select(Contains("Delete remote tags")).
 					Confirm()
 
-				t.ExpectPopup().Prompt().
+				t.ExpectPopup().Menu().
 					Title(Equals("Remote from which to remove the selected tags:")).
-					InitialText(Equals("origin")).
+					Select(Contains("origin")).
 					Confirm()
 
 				t.ExpectPopup().
@@ -89,9 +89,9 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 					Select(Contains("Delete local and remote tags")).
 					Confirm()
 
-				t.ExpectPopup().Prompt().
+				t.ExpectPopup().Menu().
 					Title(Equals("Remote from which to remove the selected tags:")).
-					InitialText(Equals("origin")).
+					Select(Contains("origin")).
 					Confirm()
 
 				t.ExpectPopup().

@@ -5,8 +5,8 @@ import (
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 )
 
-var OpenPullRequestInvalidTargetRemoteName = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Open up a pull request, specifying a non-existing target remote",
+var OpenPullRequestCancelTargetRemote = NewIntegrationTest(NewIntegrationTestArgs{
+	Description:  "Cancel selection of a pull request target remote",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -38,17 +38,10 @@ var OpenPullRequestInvalidTargetRemoteName = NewIntegrationTest(NewIntegrationTe
 			Select(Contains("Select branch")).
 			Confirm()
 
-		// Verify that we're prompted to enter the remote and enter the name of a non-existing one.
-		t.ExpectPopup().
-			Prompt().
+		// The picker offers configured remotes and can be cancelled.
+		t.ExpectPopup().Menu().
 			Title(Equals("Select target remote")).
-			Type("non-existing-remote").
-			Confirm()
-
-		// Verify that this leads to an error being shown (instead of progressing to branch selection).
-		t.ExpectPopup().Alert().
-			Title(Equals("Error")).
-			Content(Contains("A remote named 'non-existing-remote' does not exist")).
-			Confirm()
+			Content(Contains("origin").Contains("upstream")).
+			Cancel()
 	},
 })

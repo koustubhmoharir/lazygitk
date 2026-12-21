@@ -740,6 +740,10 @@ re-apply it if upstream changes that code.
   `openCopyMenu` stays here as the seam.
   `copyDiffToClipboard` calls `ShowLiteralFileDiffCmdObj` (literal pathspecs)
   rather than upstream's `ShowFileDiffCmdObj`.
+- `controllers/fork_remote_picker.go` replaces remote name prompts in branch
+  push and advanced pull, plus the pull request target in `branches_controller.go`
+  and tag push and deletion in `tags_controller.go`. Preserve the return to
+  the push menu before execution and the remote deletion confirmation.
 - `controllers/sync_controller.go` (replacement): push and pull act on the
   captured focused branch through the branch-sync flows. In Commits that is
   the branch at the selected commit, with a menu when several are there
