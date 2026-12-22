@@ -206,6 +206,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` g b `` | 查看二分查找选项 |  |
 | `` m `` | Merge selected branch into current… | 查看将选中项合并到当前分支的选项(正常合并，压缩合并) |
+| `` b f `` | Fast-forward selected branches to upstreams (without fetch) | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
 | `` <f2> `` | 改写提交 | 重写所选提交的消息。 |
 | `` e r `` | 使用编辑器重命名提交 |  |
 | `` <delete> `` | 删除提交 | 删除选中的提交。这将通过变基从分支中删除该提交，如果该提交修改的内容依赖于后续的提交，则需要解决合并冲突。 |
@@ -386,10 +387,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 删除 | 查看本地/远程分支的删除选项 |
 | `` r `` | Rebase current onto selected branch… | 将检出的分支变基到所选的分支上。 |
 | `` m `` | Merge selected branch into current… | 查看将选中项合并到当前分支的选项(正常合并，压缩合并) |
+| `` b f `` | Fast-forward selected branches to upstreams (without fetch) | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
 | `` n t `` | 创建标签 |  |
 | `` t s o `` | 排序 |  |
 | `` <f2> `` | 重命名分支 |  |
-| `` g t `` | 查看上游选项 | 查看与分支上游相关的选项，例如设置/取消设置上游和重置为上游。 |
+| `` b t `` | 查看上游选项 | 查看与分支上游相关的选项，例如设置/取消设置上游和重置为上游。 |
 | `` e d d `` | 使用外部差异比较工具(git difftool) |  |
 | `` 0 `` | 聚焦主视图 |  |
 | `` <enter> `` | 查看提交 |  |
@@ -603,7 +605,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` m `` | 合并到当前检出的分支 | 查看将选中项合并到当前分支的选项(正常合并，压缩合并) |
 | `` r `` | Rebase current onto selected branch… | 将检出的分支变基到所选的分支上。 |
 | `` <delete> `` | 删除 | 从远程删除远程分支。 |
-| `` g t `` | 设置为上游 | 设置为检出分支的上游 |
+| `` b t `` | 设置为上游 | 设置为检出分支的上游 |
 | `` t s o `` | 排序 |  |
 | `` e d d `` | 使用外部差异比较工具(git difftool) |  |
 | `` 0 `` | 聚焦主视图 |  |

@@ -159,7 +159,7 @@ recorded here or in the user guide.
   There is no hidden chord state or timeout. Escape steps back one level.
   Menu entries appear in the keymap's declaration order. The groups are:
   `v` inspect, `e` external applications, `d` diff and merge, `s` switch and reset, `n` new, `c` cherry-pick and continue, `z`
-  undo/redo, `y` copy, `g` less common Git operations, `w` filters, and `t`
+  undo/redo, `y` copy, `b` branch management, `g` less common Git operations, `w` filters, and `t`
   view, navigation and app tools (nothing under `w` or `t` changes the
   repository). `/` stays the pane's own text filter or search.
 - **Short keys for frequent or repeated actions.** Actions used often, or
@@ -167,7 +167,10 @@ recorded here or in the user guide.
   or three-key paths. Deliberate friction is kept where it prevents surprises:
   `u` may fetch, but must wait for a fresh, explicit integration choice.
   Discard keystrokes buffered while preparing that decision. Keep advanced
-  pull under `g l` and separate fetched-only integration under `m`.
+  pull under `g l`. Without fetching, `b f` advances the selected branches
+  to their own upstreams and `m` integrates into the checkout. Selecting
+  several branches never changes the destination of a merge. In diff and
+  merge editing, bare `b` keeps its block selection role.
 - **Discovery follows context.** Rank applicable hints by command, with
   built-in inspection ahead of external tools. F10 and right-click show
   the same item actions and prefix groups as keyboard dispatch. Keep the

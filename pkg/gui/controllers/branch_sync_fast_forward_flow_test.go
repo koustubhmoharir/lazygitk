@@ -468,3 +468,23 @@ func TestBranchSyncFastForwardGenerationChangeBlocksUI(t *testing.T) {
 		t.Fatal("stale multi-member worker prompted, refreshed, or reported")
 	}
 }
+
+func TestFastForwardRejectsStaleCommitTip(t *testing.T) {
+	f, _, _ := newBranchSyncFastForwardFixture(t)
+	branchSyncFastForwardLocalUpstream(t, f, "main")
+	before := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main")
+	target := newBranchSyncTarget(f.sync.c, branchSyncSource{name: "main", selected: true})
+	if err := fastForwardCapturedTarget(target, []string{"main"}, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runWorker(t); !errors.Is(err, git_commands.ErrBranchSyncChanged) {
+		t.Fatalf("worker error = %v", err)
+	}
+	if f.ui.state.GetItemOperation(syncOperationItem(f.git, "main")) != types.ItemOperationNone {
+		t.Fatal("stale branch remained busy")
+	}
+
+	if after := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main"); after != before {
+		t.Fatalf("branch moved: %s -> %s", before, after)
+	}
+}

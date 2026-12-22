@@ -3,6 +3,7 @@ package sync
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var FastForwardMixedSelection = NewIntegrationTest(NewIntegrationTestArgs{
@@ -10,6 +11,7 @@ var FastForwardMixedSelection = NewIntegrationTest(NewIntegrationTestArgs{
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
+		shared.UseDefaultKeymap(config)
 		config.GetUserConfig().Git.LocalBranchSortOrder = "alphabetical"
 	},
 	SetupRepo: func(shell *Shell) {
@@ -60,10 +62,9 @@ var FastForwardMixedSelection = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("f-up-to-date ✓"),
 			).
 			NavigateToLine(Contains("f-behind")).
-			Press(keys.Universal.ToggleRangeSelect).
-			SelectNextItem().
-			SelectNextItem().
-			SelectNextItem().
+			Press(config.Keybinding{"<shift+down>"}).
+			Press(config.Keybinding{"<shift+down>"}).
+			Press(config.Keybinding{"<shift+down>"}).
 			Lines(
 				Contains("master"),
 				Contains("f-behind ↓1").IsSelected(),
@@ -71,7 +72,9 @@ var FastForwardMixedSelection = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("f-no-upstream").IsSelected(),
 				Contains("f-up-to-date ✓").IsSelected(),
 			).
-			Press(keys.Branches.FastForward)
+			Press(config.Keybinding{"m"}). // A merge needs one source.
+			IsFocused().Press(config.Keybinding{"b"})
+		t.GlobalPress(config.Keybinding{"f"})
 
 		t.ExpectPopup().Alert().Title(Equals("Not fast-forwarded")).
 			Content(Contains("f-diverged: ").Contains("has diverged").

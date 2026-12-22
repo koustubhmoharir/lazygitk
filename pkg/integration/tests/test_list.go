@@ -796,6 +796,7 @@ var tests = []*components.IntegrationTest{
 	sync.FastForwardCheckedOutIgnoredFileInTheWay,
 	sync.FastForwardCheckedOutUntrackedFileInTheWay,
 	sync.FastForwardCheckedOutWithUntrackedFile,
+	sync.FastForwardCommitTip,
 	sync.FastForwardDoesNotFetch,
 	sync.FastForwardMixedSelection,
 	sync.FastForwardRewrittenBranch,

@@ -165,14 +165,11 @@ func (self *BranchesController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			CommandID:         "branch.merge-selected-into-current",
 			Verb:              "merge",
 			Keys:              opts.GetKeys(opts.Config.Branches.MergeIntoCurrentBranch),
-			Handler:           self.withItems(self.mergeSelected),
-			GetDisabledReason: self.require(self.itemRangeSelected(self.branchesAreReal)),
+			Handler:           self.withItem(self.mergeSelected),
+			GetDisabledReason: self.require(self.singleItemSelected(self.branchIsReal)),
 			Description:       self.c.Tr.BranchSyncMergeSelectedIntoCurrent,
 			DescriptionFunc: func() string {
 				branches, _, _ := self.context().GetSelectedItems()
-				if len(branches) > 1 {
-					return self.c.Tr.BranchSyncFastForwardSelected
-				}
 				if len(branches) == 1 && branches[0].Head {
 					return mergeTrackingLabel
 				}
@@ -436,18 +433,11 @@ func (self *BranchesController) delete(branches []*models.Branch) error {
 	return helpers.DeleteSelectedLocalBranches(self.c.HelperCommon, refs)
 }
 
-func (self *BranchesController) mergeSelected(branches []*models.Branch) error {
-	if len(branches) == 1 {
-		if branches[0].Head {
-			return helpers.MergeFetchedTracking(self.c.HelperCommon, branches[0].FullRefName())
-		}
-		return self.c.Helpers().MergeAndRebase.MergeRefIntoCheckedOutBranch(branches[0].FullRefName())
+func (self *BranchesController) mergeSelected(branch *models.Branch) error {
+	if branch.Head {
+		return helpers.MergeFetchedTracking(self.c.HelperCommon, branch.FullRefName())
 	}
-	names := lo.Map(branches, func(branch *models.Branch, _ int) string { return branch.Name })
-	return self.c.Menu(types.CreateMenuOptions{Title: self.c.Tr.Merge, Items: []*types.MenuItem{{
-		CommandID: "branch.merge.fast-forward-selected", Verb: "fast-forward", Label: self.c.Tr.BranchSyncFastForwardSelected,
-		Keys: menuKey('f'), OnPress: func() error { return self.fastForwardCapturedBranches(names) },
-	}}})
+	return self.c.Helpers().MergeAndRebase.MergeRefIntoCheckedOutBranch(branch.FullRefName())
 }
 
 func (self *BranchesController) rebase(branch *models.Branch) error {

@@ -70,6 +70,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("commit.amend-head commit.amend-selected", "a")
 	add("branch.rebase-current-onto-selected branch.rebase-current-onto-selected-commit", "r")
 	add("branch.merge-selected-into-current", "m")
+	add("branch.fast-forward-selected", "b f")
 	add("branch.reset.hard", "s h")
 	add("branch.reset.mixed", "s m")
 	add("branch.reset.soft", "s s")
@@ -146,7 +147,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("history-file.checkout", "g v f")
 	add("branch.pull-current branch.pull-selected", "g l")
 	add("branch.update-current branch.update-selected", "u")
-	add("branch.upstream-menu branch.set-upstream-to-selection", "g t")
+	add("branch.upstream-menu branch.set-upstream-to-selection", "b t")
 	add("commit.rebase-interactive", "g i")
 	add("bisect.options-menu", "g b")
 	add("commit.revert", "g v c")
@@ -282,7 +283,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// commit.create lost its Enter route: Files commits through c (see
 	// file.commit-or-continue) and the palette keeps the command.
 	// commit.discard-file-changes has no key by design (Design.md); the palette runs it.
-	for _, id := range strings.Fields("branch.fast-forward-selected commit.create file.refresh file.copy-menu history-file.copy-menu commit.copy-attribute-menu commit.find-fixup-target branch.create-and-checkout branch.reset-menu branch.checkout-by-name filter.options-menu branch.force-checkout file.toggle-stage-all diff.primary-selection diff.discard-selection commit.discard-file-changes") {
+	for _, id := range strings.Fields("commit.create file.refresh file.copy-menu history-file.copy-menu commit.copy-attribute-menu commit.find-fixup-target branch.create-and-checkout branch.reset-menu branch.checkout-by-name filter.options-menu branch.force-checkout file.toggle-stage-all diff.primary-selection diff.discard-selection commit.discard-file-changes") {
 		if _, exists := paths[id]; !exists {
 			paths[id] = nil
 		}

@@ -19,8 +19,9 @@ import (
 // ignored-file approval for the checked-out branch. Every other branch that
 // cannot move is recorded and listed in one alert at the end.
 type fastForwardRun struct {
-	target  *branchSyncTarget
-	skipped []fastForwardSkip
+	target      *branchSyncTarget
+	skipped     []fastForwardSkip
+	expectedOID string
 }
 
 type fastForwardSkip struct{ name, reason string }
@@ -31,8 +32,12 @@ func (self *BranchesController) fastForwardCapturedBranches(names []string) erro
 	if len(names) == 0 {
 		return errors.New(self.c.Tr.BranchSyncSelectOneLocalBranch)
 	}
-	names = slices.Clone(names)
 	target := newBranchSyncTarget(self.c, branchSyncSource{name: names[0], selected: true})
+	return fastForwardCapturedTarget(target, names, "")
+}
+
+func fastForwardCapturedTarget(target *branchSyncTarget, names []string, expectedOID string) error {
+	names = slices.Clone(names)
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
@@ -44,8 +49,8 @@ func (self *BranchesController) fastForwardCapturedBranches(names []string) erro
 	if err != nil {
 		return err
 	}
-	run := &fastForwardRun{target: target}
-	err = self.c.WithWaitingStatus(self.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	run := &fastForwardRun{target: target, expectedOID: expectedOID}
+	err = target.c.WithWaitingStatus(target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
 		return run.execute(names, release)
 	})
 	if err != nil {
@@ -109,6 +114,10 @@ func (run *fastForwardRun) execute(names []string, release func()) error {
 		if err != nil {
 			run.skip(name, err.Error())
 			continue
+		}
+		if run.expectedOID != "" && state.Info.OID != run.expectedOID {
+			release()
+			return git_commands.ErrBranchSyncChanged
 		}
 		switch state.State {
 		case git_commands.UpstreamFastForwardUpToDate:

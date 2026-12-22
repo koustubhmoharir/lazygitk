@@ -41,9 +41,15 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   candidates for rebase, and `selected_commit_rebase_actions.go` routes the
   current tip to captured rebase. Check the selected OID before acting.
 - Preserve the captured merge risk reviews and the strict `--ff-only` check
-  in `branch_action_merge_plan.go`. The batch choice calls the existing
-  fast-forward flow. Neither path fetches. Run the tracking merge tests and
-  the branch merge scenarios when updating these controllers.
+  in `branch_action_merge_plan.go`. Keep `m` single-source even when the
+  Branches pane supports range selection.
+- Keep the Branch group in `fork_context_menu.go` and both upstream commands
+  on `b t`. Route `b f` in Branches and Commits through
+  `branch_sync_fast_forward_flow.go` without fetching. Preserve the explicit
+  selection guard in `fork_commit_multi_select.go` and verify the selected
+  commit against the chosen branch during worker inspection. Run the tracking
+  merge and fast-forward tests, the branch merge and set-upstream scenarios,
+  and the sync scenarios for single, mixed and shared-tip selections.
 
 ## File list globs
 

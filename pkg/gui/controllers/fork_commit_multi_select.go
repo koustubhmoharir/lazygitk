@@ -55,6 +55,7 @@ func forkSelectionHashes(source ContainsCommits) []string {
 var commitSelectionScoped = map[string]bool{
 	// LocalCommitsController
 	"branch.merge-selected-into-current": true,
+	"branch.fast-forward-selected":       true,
 	"commit.reword":                      true,
 	"commit.reword-with-editor":          true,
 	"commit.drop":                        true,

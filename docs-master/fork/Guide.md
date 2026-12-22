@@ -500,6 +500,7 @@ Commits only:
 | `g r p`, `g r b` | Mark as pick; mark as rebase base |
 | `g e a` | Commit attribute options (author, co-author) |
 | `g v c` | Revert |
+| `b f` | Fast-forward the local branch at this tip to its upstream. Choose one if several share the tip |
 | `g m n` | Move unpushed commits to a new branch |
 | `g b` | Bisect options |
 | `e p v` | Open the pull request |
@@ -542,10 +543,10 @@ Commits only:
 | `w b` | Show only this branch or tag and its history, in Commits; a local branch with its tracking branch |
 | `w v` | Show its commit in Commits |
 
-Branches also: F2 rename; `m f` fast-forward the checked-out branch or a selection of several branches; `g t` upstream options; `n t` new tag; `e p c`, `e p o`,
+Branches also: F2 rename; `b f` fast-forward the selected branches to their upstreams; `b t` upstream options; `n t` new tag; `e p c`, `e p o`,
 `e p v` create pull request, its options, open it; `y r` copy its URL; `g m n`
 move commits to a new branch; `g y` git-flow; `t s o` sort order. Remote
-branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
+branches: `b t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 `n t` new tag.
 
 ### Other panes
@@ -570,7 +571,8 @@ branches: `g t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
 | `z` undo | `z` undo, `r` redo |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
-| `g` Git | `c` combine, `l` advanced pull, `t` upstream, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
+| `b` branch | `f` fast-forward to upstream, `t` upstream options (Remote branches: set as upstream) |
+| `g` Git | `c` combine, `l` advanced pull, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
 | `t` view and tools | `d` diff display: `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files), `g` file globs (Files and Commit files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
@@ -1009,8 +1011,9 @@ in any order. With only exclusions, all files start included.
   Use `r s` at the same tip to rebase onto the tracking branch instead.
 - On a different branch or its tip, `m` takes that branch **into the current
   branch**. If several local branches share a commit, choose one first.
-  With several branches selected in Branches, `m f` fast-forwards each
-  against its own fetched upstream.
+  For example, with `main` checked out and `feature` selected, `m f` advances
+  `main` to `feature`. To advance `feature` to `origin/feature`, use `b f`.
+  With several branches selected, `m` is unavailable.
 
 - `r` rebases the checked-out branch onto the selected commit or branch;
   `m` merges the selected branch into it. The menu names the current branch,
@@ -1237,11 +1240,13 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   rebase, `m` for merge or `o` for other methods. If the branch is current or
   ahead, Update stops there. A branch that is not checked out can only
   fast-forward here.
-- **Batch fast-forward** (`m f` with several branches selected, or the
-  fast-forward command in `?` for one) moves each branch to its upstream as
-  fetched, without fetching again and without prompts. Up-to-date branches are
-  left alone; diverged ones, ones without an upstream and ones checked out in
-  another worktree are listed in one alert at the end.
+- **Fast-forward to upstream** (`b f`) moves each selected local branch to
+  its configured upstream as it exists locally, without fetching or switching
+  branches. In Commits, select a local branch tip and choose the branch if
+  several share it. Branches that are ahead or up to date stay put. The
+  checked-out branch moves last and asks before overwriting ignored files.
+  One alert lists any branches skipped because of divergence, a missing
+  upstream or tracking ref, another worktree or a Git error.
 - **Advanced pull** (`g l`) fetches first, then shows exactly what came in and the
   integration choice before changing files. When the configured default cannot
   be used, such as an unsupported `pull.rebase` or `branch.<name>.rebase` value

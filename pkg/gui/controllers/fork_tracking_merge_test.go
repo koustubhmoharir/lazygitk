@@ -163,3 +163,21 @@ func TestForkTrackingCommitBindingRequiresOneBranchTip(t *testing.T) {
 		t.Fatal("range enabled")
 	}
 }
+
+func TestMergeCommitTipFastForwardBindingRequiresOneTip(t *testing.T) {
+	tip := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	plain := "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	sync := branchSyncBindingFixture(branchSyncBindingContext(guicontext.LOCAL_COMMITS_CONTEXT_KEY), []*models.Branch{{Name: "main", CommitHash: tip}}, nil)
+	commits := []*models.Commit{historicalTestCommit(tip), historicalTestCommit(plain)}
+	opts := types.KeybindingsOpts{GetKeys: func(config.Keybinding) []gocui.Key { return nil }}
+	for _, tc := range []struct {
+		start, end int
+		disabled   bool
+	}{{0, 0, false}, {1, 1, true}, {0, 1, true}} {
+		setBranchSyncCommits(sync, commits, tc.start, tc.end)
+		binding := NewLocalCommitsController(sync.c, nil).fastForwardCommitTipBinding(opts)
+		if got := binding.GetDisabledReason() != nil; got != tc.disabled {
+			t.Fatalf("selection %d..%d: disabled = %v", tc.start, tc.end, got)
+		}
+	}
+}

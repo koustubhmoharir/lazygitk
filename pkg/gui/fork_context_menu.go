@@ -64,7 +64,7 @@ var forkGroupNames = map[string]string{
 	"v": "Inspect", "d": "Compare and review", "s": "Switch and reset",
 	"n": "Create", "c": "Commit and cherry-pick", "z": "Undo and redo",
 	"y": "Copy", "g": "Other Git operations", "w": "Filter", "t": "View and tools",
-	"e": "External applications",
+	"e": "External applications", "b": "Branch",
 }
 
 func forkContextGroupDescription(tree *keymap.CommandTree) string {

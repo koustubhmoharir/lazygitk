@@ -231,6 +231,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` g b `` | 查看二分選項 |  |
 | `` m `` | Merge selected branch into current… | 檢視將選中項合併到目前分支的選項(正常合併，壓縮合並) |
+| `` b f `` | Fast-forward selected branches to upstreams (without fetch) | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
 | `` <f2> `` | 改寫提交 | 改寫選中的提交訊息 |
 | `` e r `` | 使用編輯器改寫提交 |  |
 | `` <delete> `` | 刪除提交 | 刪除選中的提交。這將透過變基從分支中刪除該提交，如果該提交修改的內容依賴於後續的提交，則需要解決合併衝突。 |
@@ -417,10 +418,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 刪除 | 檢視本地/遠端分支的刪除選項。 |
 | `` r `` | Rebase current onto selected branch… | 將檢出的分支變基到所選的分支上。 |
 | `` m `` | Merge selected branch into current… | 檢視將選中項合併到目前分支的選項(正常合併，壓縮合並) |
+| `` b f `` | Fast-forward selected branches to upstreams (without fetch) | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
 | `` n t `` | 建立標籤 |  |
 | `` t s o `` | 排序規則 |  |
 | `` <f2> `` | 重新命名分支 |  |
-| `` g t `` | 檢視遠端設定 | 檢視有關遠端分支的設定（例如重設至遠端） |
+| `` b t `` | 檢視遠端設定 | 檢視有關遠端分支的設定（例如重設至遠端） |
 | `` e d d `` | 開啟外部差異工具 (git difftool) |  |
 | `` 0 `` | 聚焦主檢視 |  |
 | `` <enter> `` | 檢視提交 |  |
@@ -603,7 +605,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` m `` | 合併到當前檢出的分支 | 檢視將選中項合併到目前分支的選項(正常合併，壓縮合並) |
 | `` r `` | Rebase current onto selected branch… | 將檢出的分支變基到所選的分支上。 |
 | `` <delete> `` | 刪除 | 從遠端刪除遠端分支。 |
-| `` g t `` | 設置為遠端 | 將此分支設為當前分支之遠端 |
+| `` b t `` | 設置為遠端 | 將此分支設為當前分支之遠端 |
 | `` t s o `` | 排序規則 |  |
 | `` e d d `` | 開啟外部差異工具 (git difftool) |  |
 | `` 0 `` | 聚焦主檢視 |  |

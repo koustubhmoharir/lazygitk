@@ -834,7 +834,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncStackUpdateCurrentLabel:     promptmark.Branch("%s") + ": integrate " + promptmark.Hash("%s") + " into " + promptmark.Hash("%s"),
 		BranchSyncStackUpdateNoopLabel:        promptmark.Branch("%s") + ": keep " + promptmark.Hash("%s") + " (already contains " + promptmark.Hash("%s") + ")",
 		BranchSyncStackUpdateChoice:           "Review updates for this branch and branches stacked below…",
-		BranchSyncFastForwardSelected:         "Fast-forward selected branches",
+		BranchSyncFastForwardSelected:         "Fast-forward selected branches to upstreams (without fetch)",
 		BranchSyncFastForwardTooltip:          "Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end.",
 		BranchSyncFastForwardSkippedTitle:     "Not fast-forwarded",
 		BranchSyncFastForwardNoUpstream:       "no upstream",
