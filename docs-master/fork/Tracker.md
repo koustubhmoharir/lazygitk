@@ -1,4 +1,8 @@
-# Current work: none
+# Current work: Branch menu
+
+- Restore `b f` for selected local branches against configured upstreams without fetching. Keep `m` for integration into the checkout only. Move tracking options and remote upstream selection to `b t`. Verify single and batch targets, tracking keys and merge direction.
+- Offer `b f` on local tips in Commits. Choose among shared tips and reject changed tips or explicit multi-selections. Verify real key dispatch, chooser and stale targets.
+- Keep `g m n` and editor block selection unchanged.
 
 ## Open follow-ups
 
