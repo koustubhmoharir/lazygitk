@@ -1,6 +1,4 @@
-# Current work: Softer hint buttons
-
-- Match the approved dark and light Termex palettes, using the existing terminal appearance detection and regular text weight. Verify rendered colours, layout and click behaviour. Update the fork guides.
+# Current work: none
 
 ## Open follow-ups
 

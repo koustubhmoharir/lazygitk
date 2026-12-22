@@ -42,11 +42,11 @@ func TestModeHintUsesEffectiveCommandOrPalettePath(t *testing.T) {
 
 func TestHintFittingKeepsDistinctActions(t *testing.T) {
 	infos := []bindingInfo{{key: "<enter>", aliases: []string{"v d"}, description: "Diff"}, {key: "a", description: "Overly long action name for this screen"}, {key: "v b", description: "Blame"}}
-	got := utils.Decolorise(layoutHints("", infos, 30, nil).text)
+	got := utils.Decolorise(darkHintPalette.layoutHints("", infos, 30, nil).text)
 	if got != "Enter, v d Diff  v b Blame  …" {
 		t.Fatal(got)
 	}
-	if got := utils.Decolorise(layoutHints("", infos[:1], 30, nil).text); got != "Enter, v d Diff" {
+	if got := utils.Decolorise(darkHintPalette.layoutHints("", infos[:1], 30, nil).text); got != "Enter, v d Diff" {
 		t.Fatal(got)
 	}
 }

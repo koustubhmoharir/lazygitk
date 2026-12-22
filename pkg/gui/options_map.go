@@ -10,8 +10,9 @@ import (
 )
 
 type OptionsMapMgr struct {
-	c   *helpers.HelperCommon
-	bar *hintBar
+	c       *helpers.HelperCommon
+	bar     *hintBar
+	palette hintPalette
 }
 
 func (gui *Gui) renderContextOptionsMap() {
@@ -19,7 +20,10 @@ func (gui *Gui) renderContextOptionsMap() {
 	if gui.integrationTest != nil && gui.integrationTest.IsDemo() {
 		return
 	}
-	mgr := OptionsMapMgr{c: gui.c, bar: &gui.hints}
+	mgr := OptionsMapMgr{c: gui.c, bar: &gui.hints, palette: darkHintPalette}
+	if gui.terminalHasLightBackground() {
+		mgr.palette = lightHintPalette
+	}
 	if list := gui.State.Contexts.CommitFiles; gui.c.Context().Current() == list && list.Comparison != nil && list.Comparison.Merge != nil {
 		hints := make([]bindingInfo, 0, 4)
 		for _, hint := range [][2]string{{"navigation.open-history-file-diff", "Open"}, {"merge.review.filter", "Category"}, {"file.filter-glob", "Glob"}} {
@@ -120,7 +124,7 @@ func (self *OptionsMapMgr) renderReviewHints(mode string, hints []bindingInfo) {
 
 func (self *OptionsMapMgr) renderHints(mode string, hints []bindingInfo, more *bindingInfo) {
 	view := self.c.Views().Options
-	line := layoutHints(mode, hints, view.InnerWidth(), more)
+	line := self.palette.layoutHints(mode, hints, view.InnerWidth(), more)
 	self.bar.spans = line.spans
 	self.bar.context = self.c.Context().Current()
 	self.c.SetViewContent(view, line.text)

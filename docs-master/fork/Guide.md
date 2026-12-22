@@ -33,8 +33,9 @@ in the [design principles](Design.md). The generated per-pane reference is
     Its label tells you what will happen, such as **Exit subview**, **Clear
     selection** or **Clear file glob**.
 
-  The bottom bar shows shortcuts in gold and action names in white on
-  slate buttons. Click either part to run the whole command. For example,
+  The bottom bar uses muted gold keys and pale labels on dark slate
+  buttons. On light terminals it uses amber keys and dark labels on pale
+  buttons. Click either part to run the whole command. For example,
   clicking **v f All files** opens the selected commit’s files in one step.
   The bar keeps focus and selection in the pane you’re using. The command
   itself can open another view or ask for confirmation as usual.

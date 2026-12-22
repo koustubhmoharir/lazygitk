@@ -14,7 +14,9 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   before fitting whole hints. Keep the ordinary, popup, diff, blame and
   merge providers on the shared `fork_hint_layout.go` renderer. It replaces
   upstream’s description-first footer and records button bounds in display
-  columns as it draws them.
+  columns as it draws them. Select the hint palette on each draw using
+  `terminalHasLightBackground` so `gui.colorScheme` and terminal changes
+  apply to buttons and the clickable overflow marker together.
 - `keybindings.go` registers `fork_hint_mouse.go` on every reset, including
   search. The options view must pass the popup and merge mouse guards in
   `gui.go` and the outside-click check in `fork_context_menu.go` without

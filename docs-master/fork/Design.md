@@ -178,7 +178,9 @@ recorded here or in the user guide.
   always takes a deliberate path under `e`.
 - **Hints are buttons.** Follow Termex’s key-first layout. Colour the key
   separately and give the entire action one background and one click target.
-  Separate distinct actions, even opposite directions. Fit whole actions
+  Use regular text and a subtle button background that follows the terminal’s
+  light or dark appearance. Keep the text contrast stronger than the button
+  boundary. Separate distinct actions, even opposite directions. Fit whole actions
   before aliases. Keep mode text, messages and gaps outside the targets.
   Activate on release in the original context with the same guards as the
   keyboard. The bar never takes focus.

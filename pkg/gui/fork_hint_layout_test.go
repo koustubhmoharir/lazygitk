@@ -11,7 +11,7 @@ import (
 func TestHintLayoutColumnsAndOverflow(t *testing.T) {
 	infos := []bindingInfo{{key: "<c-s>", description: "保存"}, {key: "x", description: "Long action"}}
 	more := bindingInfo{key: "?"}
-	line := layoutHints("", infos, 14, &more)
+	line := darkHintPalette.layoutHints("", infos, 14, &more)
 	if got := utils.Decolorise(line.text); got != "Ctrl+S 保存  …" {
 		t.Fatalf("text: %q", got)
 	}
@@ -43,26 +43,33 @@ func TestHintAliasesAndNarrowOverflow(t *testing.T) {
 		width int
 		want  string
 	}{{1, "…"}, {13, "a One  c Two"}, {16, "a, b One  c Two"}} {
-		line := layoutHints("", infos, tc.width, nil)
+		line := darkHintPalette.layoutHints("", infos, tc.width, nil)
 		if got := utils.Decolorise(line.text); got != tc.want {
 			t.Errorf("width %d: %q", tc.width, got)
 		}
 	}
-	line := layoutHints("Review mode", nil, 5, nil)
+	line := darkHintPalette.layoutHints("Review mode", nil, 5, nil)
 	if got := utils.Decolorise(line.text); got == "" || utils.StringWidth(got) > 5 {
 		t.Errorf("clipped mode: %q", got)
 	}
 }
 
 func TestHintButtonRGB(t *testing.T) {
-	bg := color.Rgb(0x4c, 0x56, 0x6a)
 	for _, tc := range []struct {
-		got any
-		fg  color.RGBColor
-	}{{hintKeyStyle.Style, color.Rgb(0xeb, 0xcb, 0x8b)}, {hintLabelStyle.Style, color.Rgb(0xec, 0xef, 0xf4)}} {
-		want := color.NewRGBStyle(tc.fg, bg).SetOpts(color.Opts{})
-		if !reflect.DeepEqual(tc.got, want) {
-			t.Errorf("style: %#v, want %#v", tc.got, want)
+		palette        hintPalette
+		bg, key, label color.RGBColor
+	}{
+		{darkHintPalette, color.Rgb(0x34, 0x3c, 0x49), color.Rgb(0xe0, 0xbe, 0x7e), color.Rgb(0xd8, 0xde, 0xe9)},
+		{lightHintPalette, color.Rgb(0xde, 0xe4, 0xed), color.Rgb(0x80, 0x50, 0x0b), color.Rgb(0x37, 0x41, 0x51)},
+	} {
+		for _, pair := range []struct {
+			got any
+			fg  color.RGBColor
+		}{{tc.palette.key.Style, tc.key}, {tc.palette.label.Style, tc.label}} {
+			want := color.NewRGBStyle(pair.fg, tc.bg).SetOpts(color.Opts{})
+			if !reflect.DeepEqual(pair.got, want) {
+				t.Errorf("style: %#v, want %#v", pair.got, want)
+			}
 		}
 	}
 }

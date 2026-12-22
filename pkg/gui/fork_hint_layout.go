@@ -21,10 +21,21 @@ type (
 	}
 )
 
+type hintPalette struct {
+	key, label style.TextStyle
+}
+
+func newHintPalette(bg, key, label color.RGBColor) hintPalette {
+	background := style.NewRGBColor(bg)
+	return hintPalette{
+		key:   style.New().SetFg(style.NewRGBColor(key)).SetBg(background),
+		label: style.New().SetFg(style.NewRGBColor(label)).SetBg(background),
+	}
+}
+
 var (
-	hintBackground = style.NewRGBColor(color.Rgb(0x4C, 0x56, 0x6A))
-	hintKeyStyle   = style.New().SetFg(style.NewRGBColor(color.Rgb(0xEB, 0xCB, 0x8B))).SetBg(hintBackground)
-	hintLabelStyle = style.New().SetFg(style.NewRGBColor(color.Rgb(0xEC, 0xEF, 0xF4))).SetBg(hintBackground)
+	darkHintPalette  = newHintPalette(color.Rgb(0x34, 0x3c, 0x49), color.Rgb(0xe0, 0xbe, 0x7e), color.Rgb(0xd8, 0xde, 0xe9))
+	lightHintPalette = newHintPalette(color.Rgb(0xde, 0xe4, 0xed), color.Rgb(0x80, 0x50, 0x0b), color.Rgb(0x37, 0x41, 0x51))
 )
 
 // Use the configuration parser for modifier aliases and punctuation. The
@@ -72,7 +83,7 @@ const hintGap = "  "
 // Fit whole actions before spending any remaining columns on aliases.
 // Review bars have a mode and a fixed sequence. Ordinary bars can skip a
 // long action to show shorter ones, reserving the last column for overflow.
-func layoutHints(mode string, infos []bindingInfo, width int, more *bindingInfo) hintLine {
+func (palette hintPalette) layoutHints(mode string, infos []bindingInfo, width int, more *bindingInfo) hintLine {
 	if width <= 0 {
 		return hintLine{}
 	}
@@ -141,15 +152,15 @@ func layoutHints(mode string, infos []bindingInfo, width int, more *bindingInfo)
 	}
 	for _, b := range buttons {
 		gap()
-		out.WriteString(hintKeyStyle.Sprint(b.key))
-		out.WriteString(hintLabelStyle.Sprint(" " + b.info.description))
+		out.WriteString(palette.key.Sprint(b.key))
+		out.WriteString(palette.label.Sprint(" " + b.info.description))
 		spans = append(spans, hintSpan{col, col + b.width, b.info})
 		col += b.width
 	}
 	if omitted {
 		gap()
 		if more != nil {
-			out.WriteString(hintLabelStyle.Sprint("…"))
+			out.WriteString(palette.label.Sprint("…"))
 			spans = append(spans, hintSpan{col, col + 1, *more})
 		} else {
 			out.WriteString("…")
