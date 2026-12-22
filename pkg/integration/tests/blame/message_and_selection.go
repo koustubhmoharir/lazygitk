@@ -26,7 +26,7 @@ var MessageAndSelection = NewIntegrationTest(NewIntegrationTestArgs{
 		shared.OpenBlameOfFile(t, "words.txt")
 		view := t.Views().Blame().Subtitle(Contains("subject"))
 		t.Views().Options().Content(Contains("Shift+Enter Message")).Content(Contains("w v Commits"))
-		view.Press(config.Keybinding{"<shift+enter>"})
+		t.ClickHint("Shift+Enter Message")
 		t.ExpectPopup().Alert().Title(Contains("commit message")).Content(Contains("subject").Contains("message body")).Cancel()
 		view.IsFocused().SelectedLine(Contains("alpha"))
 		view.Press(config.Keybinding{"<home>"})
