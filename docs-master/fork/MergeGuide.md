@@ -11,7 +11,18 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
 - Keep `keymap/default_paths.go`, the generated cheatsheets and prefix
   menus together. External launches use `e`, undo and redo use `z`.
   `options_map.go` ranks eligible commands through `fork_command_hints.go`
-  before fitting whole hints. Check the separate diff and blame bars too.
+  before fitting whole hints. Keep the ordinary, popup, diff, blame and
+  merge providers on the shared `fork_hint_layout.go` renderer. It replaces
+  upstream’s description-first footer and records button bounds in display
+  columns as it draws them.
+- `keybindings.go` registers `fork_hint_mouse.go` on every reset, including
+  search. The options view must pass the popup and merge mouse guards in
+  `gui.go` and the outside-click check in `fork_context_menu.go` without
+  taking focus. Preserve gocui mouse capture through release. Single keys
+  use `gocui/fork_hint_key.go` for normal editor and review dispatch. Resolve
+  complete paths against the current bindings and call the guarded handler
+  once. Check `ui/fork_hint_buttons`, `diff/builtin_diff_review_modes`,
+  `blame/message_and_selection` and `ui/fork_merge_review` after changes.
 - `keybindings.go` routes F10 and secondary clicks to `fork_context_menu.go`.
   It uses the effective command tree and `fork_prefix_menu.go` to preserve
   ownership, disabled reasons and selection. Carry menu anchors through

@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
-	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -86,11 +85,11 @@ func TestForkDisplayAliasDedupAndEffectivePaletteFallback(t *testing.T) {
 		t.Fatalf("inactive variant should be hidden and aliases coalesced: %+v", merged)
 	}
 	palette := &types.Binding{CommandID: "app.command-palette", CommandPaths: [][]gocui.Key{{key('?')}}}
-	hint := effectiveModeHint(nil, "mode.action", "Action", "Open palette", []*types.Binding{palette}, style.FgGreen)
+	hint := effectiveModeHint(nil, "mode.action", "Action", "Open palette", []*types.Binding{palette})
 	if hint.key != "?" || hint.description != "Open palette" {
 		t.Fatalf("expected effective palette path fallback: %+v", hint)
 	}
-	hint = effectiveModeHint(nil, "mode.action", "Action", "Open palette", nil, style.FgGreen)
+	hint = effectiveModeHint(nil, "mode.action", "Action", "Open palette", nil)
 	if hint.key != "" || appendModeHint(nil, hint) != nil {
 		t.Fatal("unbound action and palette should not produce an empty-key hint")
 	}

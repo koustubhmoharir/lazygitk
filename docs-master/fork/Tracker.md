@@ -1,7 +1,4 @@
-# Current work: Clickable hints
-
-- Run the displayed action on release over the same target without stealing focus, replaying a prefix, or bypassing modal guards. Preserve disabled checks, selection, editor handling and confirmations.
-- Share the renderer across ordinary panes, popups, diff, blame and merge. Split paired shortcuts. Keep status text inert. Verify layout, shortcuts and real mouse gestures and update the guides.
+# Current work: none
 
 ## Open follow-ups
 

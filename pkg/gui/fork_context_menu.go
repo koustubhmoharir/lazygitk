@@ -188,6 +188,10 @@ func (gui *Gui) dismissOutsideContextMenu(x, y int) bool {
 	if gui.State == nil || gui.State.ContextMgr.Current() != gui.State.Contexts.Menu || !gui.State.Contexts.Menu.ActivateOnClick {
 		return false
 	}
+	// The footer belongs to this menu while it has focus.
+	if v, err := gui.g.VisibleViewByPosition(x, y); err == nil && v == gui.Views.Options {
+		return false
+	}
 	left, top, right, bottom := gui.Views.Menu.Dimensions()
 	if x >= left && x <= right && y >= top && y <= bottom {
 		return false

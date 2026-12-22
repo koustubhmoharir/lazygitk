@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 )
@@ -72,12 +71,12 @@ func hintLabel(binding *types.Binding) string {
 	return binding.GetShortDescription()
 }
 
-func effectiveModeHint(bindings []*types.Binding, commandID, description, fallbackDescription string, paletteBindings []*types.Binding, color style.TextStyle) bindingInfo {
+func effectiveModeHint(bindings []*types.Binding, commandID, description, fallbackDescription string, paletteBindings []*types.Binding) bindingInfo {
 	for _, binding := range bindings {
 		if binding.GetCommandID() == commandID && (binding.CommandActive == nil || binding.CommandActive()) {
 			labels := binding.KeyLabels()
 			if len(labels) > 0 {
-				return bindingInfo{key: strings.Join(labels, ", "), description: description, style: color}
+				return commandHint(binding, description)
 			}
 		}
 	}
@@ -85,11 +84,11 @@ func effectiveModeHint(bindings []*types.Binding, commandID, description, fallba
 		if binding.GetCommandID() == "app.command-palette" && (binding.CommandActive == nil || binding.CommandActive()) {
 			labels := binding.KeyLabels()
 			if len(labels) > 0 {
-				return bindingInfo{key: strings.Join(labels, ", "), description: fallbackDescription, style: color}
+				return commandHint(binding, fallbackDescription)
 			}
 		}
 	}
-	return bindingInfo{description: description, style: color}
+	return bindingInfo{}
 }
 
 // forkFileCommitOrContinueRouted reports whether the bindings of the focused view

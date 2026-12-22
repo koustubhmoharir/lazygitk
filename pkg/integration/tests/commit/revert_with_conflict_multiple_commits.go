@@ -56,7 +56,7 @@ var RevertWithConflictMultipleCommits = NewIntegrationTest(NewIntegrationTestArg
 				Contains("CI ○ add empty file"),
 			)
 
-		t.Views().Options().Content(Contains("View revert options: m"))
+		t.Views().Options().Content(Contains("m View revert options"))
 		t.Views().Information().Content(Contains("Reverting (Reset)"))
 
 		t.Views().Files().IsFocused().

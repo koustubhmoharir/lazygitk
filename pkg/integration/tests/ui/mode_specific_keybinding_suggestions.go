@@ -18,10 +18,10 @@ var ModeSpecificKeybindingSuggestions = NewIntegrationTest(NewIntegrationTestArg
 		shell.Checkout("base-branch")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		rebaseSuggestion := "View rebase options: m"
-		bisectSuggestion := "View bisect options: b"
-		customPatchSuggestion := "View custom patch options: <ctrl+p>"
-		mergeSuggestion := "View merge options: m"
+		rebaseSuggestion := "m View rebase options"
+		bisectSuggestion := "b View bisect options"
+		customPatchSuggestion := "Ctrl+P View custom patch options"
+		mergeSuggestion := "m View merge options"
 
 		t.Views().Commits().
 			Focus().

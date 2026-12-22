@@ -33,9 +33,18 @@ in the [design principles](Design.md). The generated per-pane reference is
     Its label tells you what will happen, such as **Exit subview**, **Clear
     selection** or **Clear file glob**.
 
-  The hints bar prioritizes frequent actions that apply here. For example,
-  `v f` browses all files at a commit and `v b` blames a file. The bar
-  skips hints that do not fit. Use F10 for the rest of the item actions.
+  The bottom bar shows shortcuts in gold and action names in white on
+  slate buttons. Click either part to run the whole command. For example,
+  clicking **v f All files** opens the selected commit’s files in one step.
+  The bar keeps focus and selection in the pane you’re using. The command
+  itself can open another view or ask for confirmation as usual.
+
+  Release on the same button to activate it. Drag away to cancel. Gaps,
+  mode indicators and messages do nothing. In a popup the buttons belong
+  to that popup. Previous and Next have separate buttons in review views.
+  The bar fits frequent actions first and adds alternate shortcuts when
+  space permits. A button marked **…** opens the same item menu as F10.
+  A plain **…** indicates more commands in a view without an item menu.
 - **`?` lists every command** in the app with its full key path, including
   commands that have no key. The focused pane's and the global commands come
   first, then each other pane's in its own section, then the focused pane's

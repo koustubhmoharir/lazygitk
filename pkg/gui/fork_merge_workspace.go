@@ -280,23 +280,47 @@ func (m *mergeWorkspace) drawFile(w, h int) string {
 	return m.frame.Text
 }
 
-func (m *mergeWorkspace) hints() (string, []string) {
+func (m *mergeWorkspace) hints() (string, []bindingInfo) {
 	if m.msg != "" {
 		return presentation.MergeSafe(m.msg), nil
 	}
 	if m.edit {
-		return "EDIT", []string{"Alt+J/K Take", "Alt+X Choices", "Alt+B Block", "Alt+[ ] Navigate", "Ctrl+S Save", "Esc Review"}
+		return "EDIT", []bindingInfo{
+			reviewHint("<a-j>", "Take J"),
+			reviewHint("<a-k>", "Take K"),
+			reviewHint("<a-x>", "Choices"),
+			reviewHint("<a-b>", "Block"),
+			reviewHint("<a-[>", "Previous"),
+			reviewHint("<a-]>", "Next"),
+			reviewHint("<c-s>", "Save"),
+			reviewHint("<esc>", "Review"),
+		}
 	}
 	mode := "ROW"
-	hints := make([]string, 0, 12)
-	hints = append(hints, "Space Text")
+	hints := make([]bindingInfo, 0, 12)
+	hints = append(hints, reviewHint("<space>", "Text"))
 	if m.text {
 		mode = "TEXT"
-		hints = []string{"Space Row", "Ctrl+C Copy"}
+		hints = []bindingInfo{reviewHint("<space>", "Row"), reviewHint("<c-c>", "Copy")}
 	} else if m.file.Work && slices.Contains(mergeview.Panes(m.opt.Layout), 3) {
-		hints = []string{"x Take", "b Block", "c Conflict", "Enter Edit", "Ctrl+S Save", "Space Text"}
+		hints = []bindingInfo{
+			reviewHint("x", "Take"),
+			reviewHint("b", "Block"),
+			reviewHint("c", "Conflict"),
+			reviewHint("<enter>", "Edit"),
+			reviewHint("<c-s>", "Save"),
+			reviewHint("<space>", "Text"),
+		}
 	}
-	return mode, append(hints, "[ ] Changes", "F6 Focus", "\\ Layout", "r Reference", "Shift+Enter Details", "Esc Back")
+	return mode, append(hints,
+		reviewHint("[", "Previous"),
+		reviewHint("]", "Next"),
+		reviewHint("<f6>", "Focus"),
+		reviewHint("\\", "Layout"),
+		reviewHint("r", "Reference"),
+		reviewHint("<shift+enter>", "Details"),
+		reviewHint("<esc>", "Back"),
+	)
 }
 
 func (gui *Gui) drawMerge() {

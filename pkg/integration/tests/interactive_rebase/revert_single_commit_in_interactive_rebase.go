@@ -68,7 +68,7 @@ var RevertSingleCommitInInteractiveRebase = NewIntegrationTest(NewIntegrationTes
 				t.ExpectToast(Equals("Disabled: This action is not allowed while cherry-picking or reverting"))
 			})
 
-		t.Views().Options().Content(Contains("View revert options: m"))
+		t.Views().Options().Content(Contains("m View revert options"))
 		t.Views().Information().Content(Contains("Reverting (Reset)"))
 
 		t.Views().Files().Focus().
@@ -98,7 +98,7 @@ var RevertSingleCommitInInteractiveRebase = NewIntegrationTest(NewIntegrationTes
 				Contains("CI ○ add empty file"),
 			)
 
-		t.Views().Options().Content(Contains("View rebase options: m"))
+		t.Views().Options().Content(Contains("m View rebase options"))
 		t.Views().Information().Content(Contains("Rebasing (Reset)"))
 
 		t.Common().ContinueRebase()

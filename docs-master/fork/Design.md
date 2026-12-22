@@ -176,6 +176,12 @@ recorded here or in the user guide.
   the same item actions and prefix groups as keyboard dispatch. Keep the
   complete palette available separately. Launching an external application
   always takes a deliberate path under `e`.
+- **Hints are buttons.** Follow Termex’s key-first layout. Colour the key
+  separately and give the entire action one background and one click target.
+  Separate distinct actions, even opposite directions. Fit whole actions
+  before aliases. Keep mode text, messages and gaps outside the targets.
+  Activate on release in the original context with the same guards as the
+  keyboard. The bar never takes focus.
 - **Unusual and destructive operations get no easy keys.** An operation that
   rewrites history, or that few users want often, has no single key and no
   short path; the `?` palette runs it, with its confirmation. Discarding a

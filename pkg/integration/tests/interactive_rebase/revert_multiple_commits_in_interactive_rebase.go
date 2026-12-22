@@ -67,7 +67,7 @@ var RevertMultipleCommitsInInteractiveRebase = NewIntegrationTest(NewIntegration
 				Contains("CI ○ add empty file"),
 			)
 
-		t.Views().Options().Content(Contains("View revert options: m"))
+		t.Views().Options().Content(Contains("m View revert options"))
 		t.Views().Information().Content(Contains("Reverting (Reset)"))
 
 		t.Views().Files().IsFocused().
@@ -99,7 +99,7 @@ var RevertMultipleCommitsInInteractiveRebase = NewIntegrationTest(NewIntegration
 				Contains("CI ○ add empty file"),
 			)
 
-		t.Views().Options().Content(Contains("View rebase options: m"))
+		t.Views().Options().Content(Contains("m View rebase options"))
 		t.Views().Information().Content(Contains("Rebasing (Reset)"))
 
 		t.Common().ContinueRebase()

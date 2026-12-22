@@ -129,6 +129,7 @@ type Gui struct {
 	// Fork: the bindings of the last keybinding reset, read by the options bar
 	// and the palette (see fork_binding_cache.go).
 	forkBindingCache forkBindingCache
+	hints            hintBar
 
 	// Fork: per-user command usage counts (see fork_command_usage.go). The store
 	// is nil if its path cannot be resolved; recording is then skipped. Uses are
@@ -1102,6 +1103,11 @@ func (gui *Gui) Run(startArgs appTypes.StartArgs) error {
 	// Fork: an outside press dismisses an item menu before any underlying action.
 	gui.g.ConsumeMousePress = gui.dismissOutsideContextMenu
 	gui.g.ShouldHandleMouseEvent = func(view *gocui.View, key gocui.KeyName) bool {
+		// Fork: the footer acts in the focused context, including a popup.
+		// It never switches panes or takes focus from the merge editor.
+		if view == gui.Views.Options {
+			return key == gocui.MouseLeft || key == gocui.MouseRelease
+		}
 		// Fork: a side-pane click must pass the same save guard as Escape.
 		if !gui.allowMergeMouse(view, key) {
 			return false

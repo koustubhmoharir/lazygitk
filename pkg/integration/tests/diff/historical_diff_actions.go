@@ -79,7 +79,7 @@ exit 0
 		t.Views().Commits().
 			Focus().
 			SelectedLine(Contains("historical"))
-		t.Views().Options().Content(Contains("Compare Work: d w"))
+		t.Views().Options().Content(Contains("d w Compare Work"))
 
 		// Set sticky diff state to a different base and direction before checking
 		// that the direct actions continue to use their captured endpoints.
@@ -141,7 +141,7 @@ exit 0
 		t.Views().CommitFiles().
 			IsFocused().
 			NavigateToLine(Contains("sample.txt"))
-		t.Views().Options().Content(Contains("Blame: v b"))
+		t.Views().Options().Content(Contains("v b Blame"))
 		t.Views().CommitFiles().Press(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})

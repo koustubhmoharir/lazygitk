@@ -475,6 +475,9 @@ func (gui *Gui) resetKeybindings() {
 		gui.SetMouseKeybinding(binding)
 	}
 
+	// Fork: hints also belong to search and modal contexts with private bindings.
+	gui.bindHintMouse()
+
 	// Fork: only the modal mouse bindings apply before a repository opens.
 	if gui.emptyStart {
 		gui.g.SetKeybinding("", gocui.NewKeyStrMod("c", gocui.ModCtrl), func(*gocui.Gui, *gocui.View) error { return gocui.ErrQuit })
