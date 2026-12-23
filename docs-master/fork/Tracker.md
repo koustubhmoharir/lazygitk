@@ -1,27 +1,4 @@
-# Current work: keep fast-forwards in the app and drop needless return prompts
-
-## Agreed behaviour
-
-- `u f` and `m f` on the checked-out branch run Git inside the app, as `b f`
-  does. The same applies wherever a reviewed pull resolves to fast-forward
-  only. Revalidation and the ignored-file approval stay. A refusal by Git is
-  shown in an alert.
-- Other merges and rebases started from the `u`, `m`, `r` and advanced pull
-  menus still get the terminal, since an editor, hook or signing may need it.
-  They return without "press enter" on success and when they stop on conflicts,
-  which the app presents itself. Any other failure waits for Enter so that
-  Git's output can be read.
-- Custom commands and external tools keep following
-  `promptToReturnFromSubprocess`.
-- The status says "Fast-forwarding" for `b f` and while `u f` or `m f` moves
-  the branch.
-
-## Tasks
-
-- Return from successful or conflicted merge and rebase terminals without a
-  prompt.
-- Check the finished build in a real terminal: integration tests suppress the
-  return prompt, so they cannot cover it.
+# Current work: none
 
 ## Open follow-ups
 

@@ -1039,7 +1039,9 @@ in any order. With only exclusions, all files start included.
   mode. What still asks: ignored files that the action would overwrite, which
   are listed for review, and staged changes for a squash-and-commit merge. A
   squash-and-commit merge also asks for its message and then confirms it.
-  A fast-forward runs inside the app.
+  A fast-forward runs inside the app. Other merges and rebases return by
+  themselves on success or when they stop on conflicts, which the app then
+  shows. Any other failure waits for Enter, so Git's output can be read.
 - Rebases need no staged or unstaged tracked changes. Untracked files are fine
   and Git refuses real collisions. Nothing offers or performs autostash, even
   if Git's configuration enables it, and other branches' refs are not updated.
@@ -1251,7 +1253,9 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   rebase, `m` for merge or `o` for other methods. If the branch is current or
   ahead, Update stops there. A branch that is not checked out can only
   fast-forward here. A fast-forward runs inside the app, with no prompt to
-  return.
+  return. Other merges and rebases return by themselves on success or when they
+  stop on conflicts, which the app then shows. Any other failure waits for
+  Enter, so Git's output can be read.
 - **Fast-forward to upstream** (`b f`) moves each selected local branch to
   its configured upstream as it exists locally, without fetching or switching
   branches. In Commits, select a local branch tip and choose the branch if

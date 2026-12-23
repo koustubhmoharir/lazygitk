@@ -43,6 +43,9 @@ type CmdObj struct {
 
 	// Exit codes accepted by SubprocessError for this command only.
 	subprocessSuccessExitCodes []int
+
+	// Set by ReturnWithoutPrompt; see PromptsToReturn.
+	subprocessReturn *subprocessReturnPolicy
 }
 
 type CredentialStrategy int

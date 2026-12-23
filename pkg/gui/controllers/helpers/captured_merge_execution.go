@@ -58,7 +58,7 @@ func (review *capturedMergeReview) runMergeTerminal(plan git_commands.BranchActi
 		repository.c.Refresh(capturedRebaseRefreshOptions(false))
 		return err
 	}
-	_, result := repository.c.RunSubprocess(cmd)
+	_, result := repository.c.RunSubprocess(repository.git.Rebase.ReturnToAppOnConflict(cmd))
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}
@@ -95,7 +95,7 @@ func (review *capturedMergeReview) runCommitTerminal(plan git_commands.BranchAct
 		repository.c.Refresh(capturedRebaseRefreshOptions(false))
 		return err
 	}
-	_, result := repository.c.RunSubprocess(cmd)
+	_, result := repository.c.RunSubprocess(repository.git.Rebase.ReturnToAppOnConflict(cmd))
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}

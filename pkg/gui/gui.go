@@ -1280,7 +1280,8 @@ func (gui *Gui) runSubprocess(cmdObj *oscommands.CmdObj) error {
 	subprocess.Stderr = io.Discard
 	subprocess.Stdin = nil
 
-	if gui.integrationTest == nil && (gui.Config.GetUserConfig().PromptToReturnFromSubprocess || err != nil) {
+	// Fork: a command may mark itself to return without the prompt; see PromptsToReturn.
+	if gui.integrationTest == nil && cmdObj.PromptsToReturn(gui.Config.GetUserConfig().PromptToReturnFromSubprocess, err) {
 		fmt.Fprintf(os.Stdout, "\n%s", style.FgGreen.Sprint(gui.Tr.PressEnterToReturn))
 
 		// scan to buffer to prevent run unintentional operations when TUI resumes.

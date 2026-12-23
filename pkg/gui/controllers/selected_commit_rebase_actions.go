@@ -187,7 +187,7 @@ func (flow *selectedCommitRebaseFlow) runTerminal(cmd *oscommands.CmdObj) error 
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
-	_, result := flow.c.RunSubprocess(cmd)
+	_, result := flow.c.RunSubprocess(flow.git.Rebase.ReturnToAppOnConflict(cmd))
 	helper := flow.c.Helpers().MergeAndRebase
 	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.SelectedRebaseApplying}, func(gocui.Task) error {
 		return helper.CheckRebaseSubprocessResult(result, selectedRebaseRefreshOptions(result == nil))

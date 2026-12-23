@@ -50,7 +50,7 @@ func (review *capturedRebaseReview) runTerminal(plan git_commands.BranchActionRe
 		c.Refresh(capturedRebaseRefreshOptions(false))
 		return err
 	}
-	_, result := c.RunSubprocess(cmd)
+	_, result := c.RunSubprocess(repository.git.Rebase.ReturnToAppOnConflict(cmd))
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}

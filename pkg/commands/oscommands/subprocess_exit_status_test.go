@@ -107,3 +107,47 @@ func TestSubprocessError(t *testing.T) {
 		}
 	})
 }
+
+func TestPromptsToReturn(t *testing.T) {
+	handled := func() bool { return true }
+	unhandled := func() bool { return false }
+	failure := errors.New("failed")
+	for _, tc := range []struct {
+		name       string
+		cmd        *CmdObj
+		configured bool
+		err        error
+		want       bool
+	}{
+		{name: "unmarked success follows configured true", cmd: &CmdObj{}, configured: true, want: true},
+		{name: "unmarked success follows configured false", cmd: &CmdObj{}, want: false},
+		{name: "unmarked failure always prompts", cmd: &CmdObj{}, err: failure, want: true},
+		{name: "marked success returns at once even when configured", cmd: (&CmdObj{}).ReturnWithoutPrompt(handled), configured: true, want: false},
+		{name: "marked success returns at once when not configured", cmd: (&CmdObj{}).ReturnWithoutPrompt(unhandled), want: false},
+		{name: "marked handled failure returns", cmd: (&CmdObj{}).ReturnWithoutPrompt(handled), err: failure, want: false},
+		{name: "marked unhandled failure prompts", cmd: (&CmdObj{}).ReturnWithoutPrompt(unhandled), err: failure, want: true},
+		{name: "marked failure without a handler prompts", cmd: (&CmdObj{}).ReturnWithoutPrompt(nil), err: failure, want: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.cmd.PromptsToReturn(tc.configured, tc.err); got != tc.want {
+				t.Fatalf("PromptsToReturn(%v, %v) = %v, want %v", tc.configured, tc.err, got, tc.want)
+			}
+		})
+	}
+
+	t.Run("handler is not called on success", func(t *testing.T) {
+		calls := 0
+		cmd := (&CmdObj{}).ReturnWithoutPrompt(func() bool { calls++; return true })
+		cmd.PromptsToReturn(true, nil)
+		if calls != 0 {
+			t.Fatalf("handledFailure called %d times on success", calls)
+		}
+	})
+
+	t.Run("clone keeps the return policy", func(t *testing.T) {
+		cmd := NewDummyOSCommand().Cmd.New([]string{"git", "status"}).ReturnWithoutPrompt(handled).Clone()
+		if cmd.PromptsToReturn(true, failure) {
+			t.Fatal("cloned command lost its handled-failure policy")
+		}
+	})
+}

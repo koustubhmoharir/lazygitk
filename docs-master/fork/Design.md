@@ -121,7 +121,10 @@ recorded here or in the user guide.
   files, a review lists them and the user approves that risk explicitly; the
   approval is selected, since the user already chose the operation.
 - **The terminal is handed over only when Git may need it.** A fast-forward
-  needs neither a terminal nor a prompt, so it runs in the app.
+  needs neither a terminal nor a prompt, so it runs in the app. A merge or
+  rebase returns by itself on success or on the conflicts the app presents.
+  It waits for Enter only after other failures, when Git's output is worth
+  reading.
 
 ## Keys
 

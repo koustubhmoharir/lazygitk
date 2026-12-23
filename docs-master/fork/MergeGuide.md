@@ -419,7 +419,20 @@ re-apply it if upstream changes that code.
   automatic fetch's remote choice. `FetchBackgroundCmdObj` still follows
   `git.fetchAll`. Re-apply the removal if upstream changes the fetch path.
 - `git_cmd_obj_runner.go` and `oscommands/cmd_obj.go`: `DisableLockRetries`
-  and subprocess success exit codes.
+  and subprocess success exit codes. `CmdObj` also has the `subprocessReturn`
+  field, set by `ReturnWithoutPrompt` and read by `PromptsToReturn`
+  (`oscommands/fork_subprocess_return.go`, new). `Clone` copies it with the
+  rest of the struct.
+- `pkg/gui/gui.go` `runSubprocess` (changed): the return prompt is shown
+  when `cmdObj.PromptsToReturn(PromptToReturnFromSubprocess, err)` says so, not
+  when `PromptToReturnFromSubprocess || err != nil`. The integration test check
+  still comes first. Upstream changes to this condition must keep the marked
+  behaviour. Custom commands and tools keep the configured rule.
+- `git_commands/fork_integration_return.go` (new): `RebaseCommands.ReturnToAppOnConflict`
+  marks a merge or rebase terminal command. It is applied in
+  `branch_sync_integration_exec.go`, `helpers/captured_merge_execution.go`
+  (`runMergeTerminal` and `runCommitTerminal`), `helpers/captured_rebase_execution.go`
+  and `selected_commit_rebase_actions.go`. Keep the marks when those call sites change.
 - `oscommands/os.go` (replacement): `CopyToClipboard` runs
   `os.copyToClipboardCmd` when set and otherwise the writer injected with
   `SetClipboardWriter` (OSC 52, `pkg/gui/fork_clipboard.go`, wired right after

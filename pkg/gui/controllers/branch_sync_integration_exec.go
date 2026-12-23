@@ -154,7 +154,9 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 				}
 				return finishUI(err)
 			}
-			_, runErr = target.c.RunSubprocess(cmd)
+			// A merge or rebase that ends in conflicts is presented by the app, so
+			// it returns without the prompt.
+			_, runErr = target.c.RunSubprocess(target.git.Rebase.ReturnToAppOnConflict(cmd))
 			nativeErr = runErr
 			dispatchErr := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: waitingStatus}, func(gocui.Task) error {
 				return completeExecution()
