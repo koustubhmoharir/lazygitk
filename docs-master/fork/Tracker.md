@@ -1,4 +1,22 @@
-# Current work: none
+# Current work: ignore keys briefly after a group key with nothing to offer
+
+## Agreed behaviour
+
+- When the first key of a group has nothing applicable in the focused pane,
+  command keys are ignored for 0.5 seconds. Each ignored key restarts the
+  0.5 seconds, so the rest of a mistyped path cannot run another command.
+- Ignored: letters, digits, symbols, Space, Enter, Tab, Delete and function
+  keys. Escape works and ends the window. Arrow and page keys, Ctrl keys and
+  the mouse work as usual.
+- A change of focus, including a popup, ends the window. Text fields and the
+  diff editor are never affected.
+- Groups with something to offer still open their menu, with no time limit.
+  Single keys that do nothing do not start the window.
+
+## Tasks
+
+- Add the window with tests, update the documents, and check `b f` in Files in
+  a real terminal.
 
 ## Open follow-ups
 
