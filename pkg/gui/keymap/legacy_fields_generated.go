@@ -67,6 +67,7 @@ var legacyFields = map[string][]string{
 	"commit.create-without-hooks":                {"Files.CommitChangesWithoutHook"},
 	"commit.discard-file-changes":                {"Universal.Remove"},
 	"commit.drop":                                {"Universal.Remove"},
+	"commit.edit":                                {"Universal.Edit"},
 	"commit.edit-attributes-menu":                {"Commits.ResetCommitAuthor"},
 	"commit.find-fixup-target":                   {"Files.FindBaseCommitForFixup"},
 	"commit.log-menu":                            {"Commits.OpenLogMenu"},

@@ -491,8 +491,6 @@ func (self *LocalCommitsController) handleCommitDragAutoscroll(viewIndex int) bo
 }
 
 func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
-	editCommitKey := opts.Config.Universal.Edit
-
 	bindings := []*types.Binding{
 		self.mergeCommitTipBinding(opts),
 		self.fastForwardCommitTipBinding(opts),
@@ -546,7 +544,7 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 		// log filter does not mislead them and they run with it on. Move up and move down read the
 		// rows of the list, so they stay guarded, as do g i and g b, which need the whole log.
 		{
-			Keys:      opts.GetKeys(editCommitKey),
+			Keys:      opts.GetKeys(opts.Config.Universal.Edit),
 			CommandID: "commit.edit",
 			Verb:      "edit",
 			Handler:   self.withItemsRange(self.edit),
