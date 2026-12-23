@@ -1,4 +1,23 @@
-# Current work: none
+# Current work: pause in the terminal only for errors, and explain b f in Commits
+
+## Agreed behaviour
+
+- Commands lazygitk starts for its own work return without "press enter" on
+  success: continue and skip, signing, commit and reword editors, tags,
+  combine, git-flow and the text editor. A failure still waits for Enter.
+- A continue or skip that stops on conflicts returns at once and shows the
+  conflict menu.
+- Difftools, merge tools and custom commands keep following
+  `promptToReturnFromSubprocess`, since their output may be the result.
+- In Commits, `b` on a commit that is not a local branch tip opens its menu
+  with fast-forward crossed out and the reason. It no longer disappears, which
+  let the following `f` run Fetch.
+
+## Tasks
+
+- Return without a prompt from the remaining terminal commands.
+- Keep `b f` visible and crossed out in Commits, then check both changes in a
+  real terminal.
 
 ## Open follow-ups
 
