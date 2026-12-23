@@ -18,7 +18,6 @@
 
 ## Tasks
 
-- Run fast-forward-only integrations and merges in the app, with the new status.
 - Return from successful or conflicted merge and rebase terminals without a
   prompt.
 - Check the finished build in a real terminal: integration tests suppress the

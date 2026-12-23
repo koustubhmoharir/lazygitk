@@ -63,6 +63,11 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   commit against the chosen branch during worker inspection. Run the tracking
   merge and fast-forward tests, the branch merge and set-upstream scenarios,
   and the sync scenarios for single, mixed and shared-tip selections.
+- A fast-forward-only integration or merge runs in the app. `branch_sync_integration_exec.go`
+  (`runReviewedIntegrationReporting`) and `helpers/captured_merge_execution.go`
+  (`execute`) run the validated command with `cmd.Run()` on the worker and do
+  not call `RunSubprocess`. Their other methods still use the terminal. Keep
+  that split when merging upstream, since a fast-forward needs no terminal.
 
 ## File list globs
 

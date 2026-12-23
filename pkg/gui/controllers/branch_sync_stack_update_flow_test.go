@@ -92,6 +92,13 @@ func stackUpdateFixture(t *testing.T, names []string, includeCurrent bool) (*bra
 
 func collectStackUpdate(t *testing.T, f *branchSyncPushFixture, ui *branchSyncCurrentPullUI, batch *branchStackUpdateFlow, approved ...func()) {
 	t.Helper()
+	collectStackUpdateCurrentVia(t, f, ui, batch, "branch.pull-current.ff-only", approved...)
+}
+
+// collectStackUpdateCurrentVia collects the batch, choosing integrationID for
+// the current member's integration.
+func collectStackUpdateCurrentVia(t *testing.T, f *branchSyncPushFixture, ui *branchSyncCurrentPullUI, batch *branchStackUpdateFlow, integrationID string, approved ...func()) {
+	t.Helper()
 	if err := batch.reviewNext(); err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +127,7 @@ func collectStackUpdate(t *testing.T, f *branchSyncPushFixture, ui *branchSyncCu
 			t.Fatal(err)
 		}
 		if batch.members[len(batch.plans)].Name == "main" {
-			stackUpdateChooseCurrentFFOnly(t, f)
+			stackUpdateChooseCurrent(t, f, integrationID)
 		}
 		if len(f.ui.confirms) == 0 {
 			t.Fatal("local update did not create ordinary review")
@@ -144,15 +151,16 @@ func collectStackUpdate(t *testing.T, f *branchSyncPushFixture, ui *branchSyncCu
 }
 
 // The current member reaches the integration choices after its local update
-// review. Selecting fast-forward only keeps these batch tests on that route.
-func stackUpdateChooseCurrentFFOnly(t *testing.T, f *branchSyncPushFixture) {
+// review. Most batch tests choose fast-forward only, which runs in process.
+// Tests of the terminal route pass a method that needs the terminal.
+func stackUpdateChooseCurrent(t *testing.T, f *branchSyncPushFixture, integrationID string) {
 	t.Helper()
 	stackUpdateDrain(t, f)
 	menu := f.ui.menus[len(f.ui.menus)-1]
 	if menu.Title != f.sync.c.Tr.BranchSyncIntegrationMenu {
 		t.Fatalf("current review did not offer integration choices: title=%q", menu.Title)
 	}
-	if err := menuItem(t, menu, "branch.pull-current.ff-only").OnPress(); err != nil {
+	if err := menuItem(t, menu, integrationID).OnPress(); err != nil {
 		t.Fatal(err)
 	}
 	stackUpdateDrain(t, f)
@@ -250,7 +258,8 @@ func TestBranchSyncStackUpdateSelectedOffBranchBatchReviewAndExecution(t *testin
 
 func TestBranchSyncStackUpdateCurrentBranchRunsAfterOffBranchRefPhase(t *testing.T) {
 	f, ui, batch := stackUpdateFixture(t, []string{"lower"}, true)
-	collectStackUpdate(t, f, ui, batch)
+	// A merge keeps the current branch on the terminal route, which this test checks.
+	collectStackUpdateCurrentVia(t, f, ui, batch, "branch.pull-current.merge")
 	if batch.plans[0].current == nil || batch.plans[1].forward == nil {
 		t.Fatalf("review order not current then off: %+v", batch.plans)
 	}

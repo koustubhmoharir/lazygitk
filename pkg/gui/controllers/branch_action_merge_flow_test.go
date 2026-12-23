@@ -134,6 +134,54 @@ func TestBranchActionMergeFlowMergesOnlyCurrentAndUsesNativeArgs(t *testing.T) {
 	}
 }
 
+// A fast-forward-only merge runs on the worker: no terminal, and the branch
+// moves to the source.
+func TestBranchActionMergeFlowFastForwardOnlyRunsInProcess(t *testing.T) {
+	f, ui := branchActionMergeFixture(t)
+	source := branchActionMergeGit(t, f.root, "rev-parse", "refs/heads/topic")
+	menu := branchActionMergeStart(t, f, ui)
+	branchActionMergeChoose(t, ui, menu, "branch.merge.ff")
+	if err := ui.runBlockingWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if ui.subprocessCalls != 0 {
+		t.Fatalf("fast-forward-only merge launched %d terminal subprocess(es)", ui.subprocessCalls)
+	}
+	if got := branchActionMergeGit(t, f.root, "rev-parse", "HEAD"); got != source {
+		t.Fatalf("fast-forward-only merge left HEAD at %s, want %s", got, source)
+	}
+}
+
+// A configured merge of diverged history still goes through the terminal, once.
+func TestBranchActionMergeFlowConfiguredMergeUsesOneTerminal(t *testing.T) {
+	f, ui := branchActionMergeFixture(t)
+	if err := os.WriteFile(filepath.Join(f.root, "current-only"), []byte("current commit\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	branchActionMergeGit(t, f.root, "add", "current-only")
+	branchActionMergeGit(t, f.root, "commit", "-qm", "current only")
+	menu := branchActionMergeStart(t, f, ui)
+	branchActionMergeChoose(t, ui, menu, "branch.merge.regular")
+	if err := ui.runBlockingWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runBlockingWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if ui.subprocessCalls != 1 {
+		t.Fatalf("configured merge launched %d terminal subprocess(es), want 1", ui.subprocessCalls)
+	}
+}
+
 func TestBranchActionMergeFlowRejectsChangedSourceBeforeNativeCommand(t *testing.T) {
 	f, ui := branchActionMergeFixture(t)
 	menu := branchActionMergeStart(t, f, ui)

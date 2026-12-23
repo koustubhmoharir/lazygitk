@@ -23,6 +23,7 @@ type branchSyncIntegrationExecUI struct {
 	dispatchCalls   int
 	dispatchFailAt  int
 	runs            *integrationExecRunRecorder
+	statuses        []string
 }
 
 // integrationExecRunRecorder records the git subcommands that run through the
@@ -83,8 +84,9 @@ func gitSubcommandOf(argv []string) string {
 	return ""
 }
 
-func (ui *branchSyncIntegrationExecUI) WithWaitingStatusBlockingInput(_ types.WaitingStatusOpts, fn func(gocui.Task) error) error {
+func (ui *branchSyncIntegrationExecUI) WithWaitingStatusBlockingInput(opts types.WaitingStatusOpts, fn func(gocui.Task) error) error {
 	ui.dispatchCalls++
+	ui.statuses = append(ui.statuses, opts.Message)
 	if ui.dispatchCalls == ui.dispatchFailAt {
 		return errors.New("worker dispatch failure")
 	}
@@ -129,6 +131,19 @@ func integrationExecPlan(t *testing.T, fixture *branchSyncPushFixture, method gi
 	return plan
 }
 
+// integrationExecTerminalPlan returns a merge plan that cannot fast-forward,
+// because the checked-out branch first gets its own commit. Only a plan like
+// this reaches the terminal route.
+func integrationExecTerminalPlan(t *testing.T, f *branchSyncPushFixture) git_commands.CurrentPullIntegrationPlan {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(f.root, "main-only"), []byte("change"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	branchSyncPushGit(t, f.root, "add", "main-only")
+	branchSyncPushGit(t, f.root, "commit", "-qm", "main extra")
+	return integrationExecPlan(t, f, git_commands.PullIntegrationMerge)
+}
+
 func integrationExecFixture(t *testing.T) (*branchSyncPushFixture, *branchSyncTarget, *branchSyncIntegrationExecUI) {
 	t.Helper()
 	runs := &integrationExecRunRecorder{phases: map[string][]string{}}
@@ -142,9 +157,75 @@ func integrationExecFixture(t *testing.T) (*branchSyncPushFixture, *branchSyncTa
 	return f, target, ui
 }
 
-func TestBranchSyncIntegrationExecHandoffAndFastForward(t *testing.T) {
+// A fast-forward-only plan needs no terminal: Git runs on the worker, the
+// status says fast-forwarding, and the branch moves with no subprocess.
+func TestBranchSyncIntegrationExecFastForwardRunsInProcess(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
 	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	afterCalls := 0
+	if err := target.runReviewedIntegration(plan, nil, func(err error) error {
+		afterCalls++
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runBlockingWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if len(ui.ui) != 0 || ui.subprocessCalls != 0 {
+		t.Fatalf("fast-forward used the terminal route: ui callbacks=%d subprocesses=%d", len(ui.ui), ui.subprocessCalls)
+	}
+	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main"); got != plan.TargetOID() {
+		t.Fatalf("fast-forward tip = %s, want %s", got, plan.TargetOID())
+	}
+	if afterCalls != 1 {
+		t.Fatalf("afterExecution calls = %d, want 1", afterCalls)
+	}
+	if f.ui.state.GetItemOperation(syncOperationItem(f.git, "main")) != types.ItemOperationNone {
+		t.Fatal("fast-forward left branch busy")
+	}
+	if len(ui.statuses) != 1 || ui.statuses[0] != f.sync.c.Tr.FastForwarding {
+		t.Fatalf("fast-forward status = %q, want %q", ui.statuses, f.sync.c.Tr.FastForwarding)
+	}
+}
+
+// Git refusing the fast-forward is returned as the error. The branch does not
+// move, and the busy marker is cleared.
+func TestBranchSyncIntegrationExecFastForwardRefusedByGit(t *testing.T) {
+	f, target, ui := integrationExecFixture(t)
+	// topic adds a file; an untracked file of the same name then blocks the merge.
+	branchSyncPushGit(t, f.root, "checkout", "-q", "topic")
+	if err := os.WriteFile(filepath.Join(f.root, "incoming"), []byte("topic\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	branchSyncPushGit(t, f.root, "add", "incoming")
+	branchSyncPushGit(t, f.root, "commit", "-qm", "incoming")
+	branchSyncPushGit(t, f.root, "checkout", "-q", "main")
+	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	originalTip := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main")
+	if err := os.WriteFile(filepath.Join(f.root, "incoming"), []byte("untracked\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runBlockingWorker(t); err == nil {
+		t.Fatal("Git refusal was not returned")
+	}
+	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main"); got != originalTip {
+		t.Fatalf("refused fast-forward moved the branch to %s", got)
+	}
+	if ui.subprocessCalls != 0 {
+		t.Fatal("refused fast-forward launched a subprocess")
+	}
+	if f.ui.state.GetItemOperation(syncOperationItem(f.git, "main")) != types.ItemOperationNone {
+		t.Fatal("refused fast-forward left branch busy")
+	}
+}
+
+func TestBranchSyncIntegrationExecHandoffAndMerge(t *testing.T) {
+	f, target, ui := integrationExecFixture(t)
+	plan := integrationExecTerminalPlan(t, f)
 	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -173,8 +254,8 @@ func TestBranchSyncIntegrationExecHandoffAndFastForward(t *testing.T) {
 	if f.ui.state.GetItemOperation(item) != types.ItemOperationNone {
 		t.Fatal("busy flag remained after terminal completion")
 	}
-	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main"); got != plan.TargetOID() {
-		t.Fatalf("fast-forward tip = %s, want %s", got, plan.TargetOID())
+	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main^2"); got != plan.TargetOID() {
+		t.Fatalf("merge second parent = %s, want %s", got, plan.TargetOID())
 	}
 }
 
@@ -195,7 +276,7 @@ func TestBranchSyncIntegrationExecRejectsPlanForDifferentBranch(t *testing.T) {
 
 func TestBranchSyncIntegrationExecAfterExecutionRunsOnWorker(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
-	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	plan := integrationExecTerminalPlan(t, f)
 	called := false
 	if err := target.runReviewedIntegration(plan, nil, func(actual error) error {
 		called = true
@@ -265,7 +346,7 @@ func TestBranchSyncIntegrationExecReviewCallbackIsQueued(t *testing.T) {
 
 func TestBranchSyncIntegrationExecRepositorySwitchRefusal(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
-	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	plan := integrationExecTerminalPlan(t, f)
 	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -289,7 +370,7 @@ func TestBranchSyncIntegrationExecRepositorySwitchRefusal(t *testing.T) {
 
 func TestBranchSyncIntegrationExecGenerationChangeRefusal(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
-	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	plan := integrationExecTerminalPlan(t, f)
 	originalTip := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main")
 	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
 		t.Fatal(err)
@@ -314,7 +395,7 @@ func TestBranchSyncIntegrationExecGenerationChangeRefusal(t *testing.T) {
 
 func TestBranchSyncIntegrationExecHeadChangeBeforeTerminalRefusesLaunch(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
-	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	plan := integrationExecTerminalPlan(t, f)
 	reviewCalled := false
 	if err := target.runReviewedIntegration(plan, func(err error) error {
 		reviewCalled = errors.Is(err, git_commands.ErrBranchSyncChanged)
@@ -339,7 +420,7 @@ func TestBranchSyncIntegrationExecHeadChangeBeforeTerminalRefusesLaunch(t *testi
 
 func TestBranchSyncIntegrationExecRepositorySwitchAfterTerminal(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
-	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	plan := integrationExecTerminalPlan(t, f)
 	called := false
 	if err := target.runReviewedIntegration(plan, nil, func(err error) error {
 		called = true
@@ -372,7 +453,7 @@ func TestBranchSyncIntegrationExecRepositorySwitchAfterTerminal(t *testing.T) {
 
 func TestBranchSyncIntegrationExecNativeFailureCleanup(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
-	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	plan := integrationExecTerminalPlan(t, f)
 	ui.subprocessErr = errors.New("terminal failure")
 	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
 		t.Fatal(err)
@@ -393,7 +474,7 @@ func TestBranchSyncIntegrationExecNativeFailureCleanup(t *testing.T) {
 
 func TestBranchSyncIntegrationExecPostTerminalDispatchFailureCleanup(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
-	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	plan := integrationExecTerminalPlan(t, f)
 	nativeErr := errors.New("terminal native failure")
 	ui.subprocessErr = nativeErr
 	ui.dispatchFailAt = 2
@@ -419,7 +500,7 @@ func TestBranchSyncIntegrationExecPostTerminalDispatchFailureCleanup(t *testing.
 // reviewed command. Any other git work there would block the UI thread.
 func TestBranchSyncIntegrationExecUIPhaseRunsOnlyHandoffCheck(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
-	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	plan := integrationExecTerminalPlan(t, f)
 	ui.runs.phases = map[string][]string{}
 	ui.runs.phase = "queue"
 	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {

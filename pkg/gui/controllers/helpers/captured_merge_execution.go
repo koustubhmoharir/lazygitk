@@ -17,11 +17,16 @@ func (review *capturedMergeReview) execute(plan git_commands.BranchActionMergePl
 	repository := review.flow.repository
 	c := repository.c
 	c.LogAction(c.Tr.Actions.Merge)
-	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.MergingStatus}, func(gocui.Task) error {
+	status := c.Tr.MergingStatus
+	if plan.Mode() == git_commands.BranchActionMergeAllowFF {
+		status = c.Tr.FastForwarding
+	}
+	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: status}, func(gocui.Task) error {
 		if err := repository.checkRepository(); err != nil {
 			return err
 		}
-		if _, err := repository.git.Branch.BranchActionMergeCommand(plan); err != nil {
+		cmd, err := repository.git.Branch.BranchActionMergeCommand(plan)
+		if err != nil {
 			c.OnUIThread(func() error {
 				if err := repository.checkRepository(); err != nil {
 					return err
@@ -30,6 +35,13 @@ func (review *capturedMergeReview) execute(plan git_commands.BranchActionMergePl
 				return nil
 			})
 			return err
+		}
+		if plan.Mode() == git_commands.BranchActionMergeAllowFF {
+			// A fast-forward-only merge needs no terminal, so Git runs on this worker.
+			if err := repository.checkRepository(); err != nil {
+				return err
+			}
+			return review.finish(cmd.Run())
 		}
 		c.OnUIThread(func() error { return review.runMergeTerminal(plan) })
 		return nil

@@ -21,9 +21,14 @@ func (target *branchSyncTarget) runReviewedIntegration(
 	return target.runReviewedIntegrationReporting(plan, onReviewRequired, afterExecution, nil)
 }
 
-// reportFailure adds workflow progress to errors at asynchronous boundaries.
-// It must be idempotent: synchronous worker dispatch can surface an already
-// reported error through the outer dispatch result as well.
+// runReviewedIntegrationReporting executes a reviewed integration on a worker.
+// A fast-forward-only plan runs Git in process on that worker, because it needs
+// no terminal. Every other method hands the reviewed command to the UI terminal
+// and completes it on a worker afterwards. Both routes share completeExecution.
+// ErrBranchSyncChanged and ErrPullIgnoredApprovalRequired go back to the UI for
+// review. reportFailure adds workflow progress to errors at asynchronous
+// boundaries. It must be idempotent: synchronous worker dispatch can surface an
+// already reported error through the outer dispatch result as well.
 func (target *branchSyncTarget) runReviewedIntegrationReporting(
 	plan git_commands.CurrentPullIntegrationPlan,
 	onReviewRequired func(error) error,
@@ -46,6 +51,11 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 	ordinary := &models.Branch{Name: target.source.name}
 	if target.c.State().GetItemOperation(item) != types.ItemOperationNone || target.c.State().GetItemOperation(ordinary) != types.ItemOperationNone {
 		return report(errors.New(target.c.Tr.CantPullOrPushSameBranchTwice))
+	}
+	fastForward := plan.Method() == git_commands.PullIntegrationFastForwardOnly
+	waitingStatus := fmt.Sprintf(target.c.Tr.BranchSyncIntegrationStatus, plan.Name())
+	if fastForward {
+		waitingStatus = target.c.Tr.FastForwarding
 	}
 	target.c.State().SetItemOperation(item, types.ItemOperationPulling)
 	active := true
@@ -86,11 +96,26 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 		}
 		return report(onReviewRequired(reviewErr))
 	}
-	err := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: fmt.Sprintf(target.c.Tr.BranchSyncIntegrationStatus, plan.Name())}, func(task gocui.Task) error {
+	// The native outcome and the running error are shared by both routes.
+	// completeExecution runs on a worker, after the native command has ended.
+	var nativeErr, runErr error
+	completeExecution := func() error {
+		if err := target.checkRepository(); err != nil {
+			return finishWorker(errors.Join(nativeErr, err))
+		}
+		if afterExecution != nil {
+			runErr = afterExecution(runErr)
+		}
+		if err := target.checkRepository(); err != nil {
+			return finishWorker(errors.Join(nativeErr, runErr, err))
+		}
+		return finishWorker(runErr)
+	}
+	err := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: waitingStatus}, func(task gocui.Task) error {
 		if err := target.checkRepository(); err != nil {
 			return finishWorker(err)
 		}
-		_, err := target.git.Sync.CurrentPullIntegrationCommand(plan)
+		cmd, err := target.git.Sync.CurrentPullIntegrationCommand(plan)
 		if err != nil {
 			if errors.Is(err, git_commands.ErrBranchSyncChanged) || errors.Is(err, git_commands.ErrPullIgnoredApprovalRequired) {
 				if onReviewRequired == nil {
@@ -103,6 +128,16 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 				return nil
 			}
 			return finishWorker(err)
+		}
+		if fastForward {
+			// The worker has just validated the plan. Git runs here, with no
+			// terminal handoff and no UI-thread gap for the state to change.
+			if err := target.checkRepository(); err != nil {
+				return finishWorker(err)
+			}
+			nativeErr = cmd.Run()
+			runErr = nativeErr
+			return completeExecution()
 		}
 		target.c.OnUIThread(func() error {
 			if err := target.checkRepository(); err != nil {
@@ -119,19 +154,10 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 				}
 				return finishUI(err)
 			}
-			_, runErr := target.c.RunSubprocess(cmd)
-			nativeErr := runErr
-			dispatchErr := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: fmt.Sprintf(target.c.Tr.BranchSyncIntegrationStatus, plan.Name())}, func(gocui.Task) error {
-				if err := target.checkRepository(); err != nil {
-					return finishWorker(errors.Join(nativeErr, err))
-				}
-				if afterExecution != nil {
-					runErr = afterExecution(runErr)
-				}
-				if err := target.checkRepository(); err != nil {
-					return finishWorker(errors.Join(nativeErr, runErr, err))
-				}
-				return finishWorker(runErr)
+			_, runErr = target.c.RunSubprocess(cmd)
+			nativeErr = runErr
+			dispatchErr := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: waitingStatus}, func(gocui.Task) error {
+				return completeExecution()
 			})
 			if dispatchErr != nil {
 				return finishUI(errors.Join(runErr, dispatchErr))

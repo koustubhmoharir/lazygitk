@@ -50,7 +50,7 @@ func fastForwardCapturedTarget(target *branchSyncTarget, names []string, expecte
 		return err
 	}
 	run := &fastForwardRun{target: target, expectedOID: expectedOID}
-	err = target.c.WithWaitingStatus(target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	err = target.c.WithWaitingStatus(target.c.Tr.FastForwarding, func(gocui.Task) error {
 		return run.execute(names, release)
 	})
 	if err != nil {
@@ -249,7 +249,7 @@ func (run *fastForwardRun) approveCurrent(plan git_commands.CurrentPullIntegrati
 		run.skip(name, err.Error())
 		return run.finishUI()
 	}
-	err = target.c.WithWaitingStatus(target.c.Tr.BranchSyncIntegrationStatus, func(gocui.Task) error {
+	err = target.c.WithWaitingStatus(target.c.Tr.FastForwarding, func(gocui.Task) error {
 		if err := run.executeCurrent(plan.WithIgnoredFilesApproved()); err != nil {
 			release()
 			return err
