@@ -1,4 +1,23 @@
-# Current work: none
+# Current work: Tab changes panes, h and l change tabs
+
+## Agreed behaviour
+
+- In the side panes, Tab and Shift+Tab go to the next and previous pane, and
+  `l` and `h` to the next and previous tab.
+- Ctrl+PageDown and Ctrl+PageUp, or `t ]` and `t [`, go to the next and
+  previous tab in the side panes, and to the next and previous comparison in
+  the built-in diff of a working file.
+- In pane 0, Tab does nothing, and `h` and `l` keep scrolling or moving the
+  cursor. In the merge view Tab no longer changes the highlighting reference;
+  it still moves between dividers while resizing.
+- In a diff's Text mode and in blame, Ctrl+PageUp and Ctrl+PageDown no longer
+  page. The diff editor, the commit message and prompts are unchanged.
+- `t n d` and F6 are unchanged. Snake keeps `h` and `l` and gains Left and Right.
+
+## Tasks
+
+- Change the keys with tests, update the documents and generated key lists, and
+  check the Ctrl+PageUp and Ctrl+PageDown key codes in a simulated terminal.
 
 ## Open follow-ups
 
