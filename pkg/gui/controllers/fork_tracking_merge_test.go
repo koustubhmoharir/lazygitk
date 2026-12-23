@@ -181,3 +181,22 @@ func TestMergeCommitTipFastForwardBindingRequiresOneTip(t *testing.T) {
 		}
 	}
 }
+
+func TestFastForwardNonTipReasonIsNotInapplicable(t *testing.T) {
+	tip := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	plain := "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	sync := branchSyncBindingFixture(branchSyncBindingContext(guicontext.LOCAL_COMMITS_CONTEXT_KEY), []*models.Branch{{Name: "main", CommitHash: tip}}, nil)
+	commits := []*models.Commit{historicalTestCommit(tip), historicalTestCommit(plain)}
+	setBranchSyncCommits(sync, commits, 1, 1)
+	opts := types.KeybindingsOpts{GetKeys: func(config.Keybinding) []gocui.Key { return nil }}
+	controller := NewLocalCommitsController(sync.c, nil)
+
+	ff := controller.fastForwardCommitTipBinding(opts).GetDisabledReason()
+	if ff == nil || ff.Inapplicable || ff.Text != "selected commit is not a local branch tip" {
+		t.Fatalf("fast-forward reason: %+v", ff)
+	}
+	merge := controller.mergeCommitTipBinding(opts).GetDisabledReason()
+	if merge == nil || !merge.Inapplicable {
+		t.Fatalf("merge reason: %+v", merge)
+	}
+}

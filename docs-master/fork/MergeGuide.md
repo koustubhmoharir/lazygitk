@@ -68,6 +68,11 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   (`execute`) run the validated command with `cmd.Run()` on the worker and do
   not call `RunSubprocess`. Their other methods still use the terminal. Keep
   that split when merging upstream, since a fast-forward needs no terminal.
+- `fork_tracking_commit.go` (`fastForwardCommitTipBinding`): on a commit that is
+  no local branch tip, the reason is copied without `Inapplicable`, so `b` stays
+  open and shows why. Keep it that way: an Inapplicable reason hides the group,
+  and the following `f` then runs the global Fetch. The `m` binding keeps
+  `Inapplicable`.
 
 ## File list globs
 

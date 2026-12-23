@@ -510,7 +510,7 @@ Commits only:
 | `g r p`, `g r b` | Mark as pick; mark as rebase base |
 | `g e a` | Commit attribute options (author, co-author) |
 | `g v c` | Revert |
-| `b f` | Fast-forward the local branch at this tip to its upstream. Choose one if several share the tip |
+| `b f` | Fast-forward the local branch at this tip to its upstream. Choose one if several share the tip. On a commit without a local branch, the `b` menu shows why it is unavailable |
 | `g m n` | Move unpushed commits to a new branch |
 | `g b` | Bisect options |
 | `e p v` | Open the pull request |
@@ -1259,7 +1259,8 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 - **Fast-forward to upstream** (`b f`) moves each selected local branch to
   its configured upstream as it exists locally, without fetching or switching
   branches. In Commits, select a local branch tip and choose the branch if
-  several share it. Branches that are ahead or up to date stay put. The
+  several share it. On a commit without a local branch, the `b` menu shows why
+  it is unavailable. Branches that are ahead or up to date stay put. The
   checked-out branch moves last and asks before overwriting ignored files.
   One alert lists any branches skipped because of divergence, a missing
   upstream or tracking ref, another worktree or a Git error.

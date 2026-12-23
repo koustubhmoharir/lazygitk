@@ -423,6 +423,24 @@ func TestForkPrefixHidesContinuationsWithOnlyInapplicableActions(t *testing.T) {
 	}
 }
 
+func TestForkPrefixGroupWithOnlyDisabledApplicableLeafOpens(t *testing.T) {
+	h := &forkPrefixMenuHarness{valid: true}
+	flow := h.flow()
+	disabled := forkPrefixDisabled("selected commit is not a local branch tip", "")
+	tree := &keymap.CommandTree{Children: []keymap.CommandEdge{
+		{Key: gocui.NewKeyRune('f'), Tree: &keymap.CommandTree{Bindings: []*types.Binding{disabled}}},
+	}}
+	if err := flow.run(tree, []gocui.Key{gocui.NewKeyRune('b')}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if assert.Len(t, h.menus, 1) && assert.Len(t, h.menus[0].Items, 1) {
+		item := h.menus[0].Items[0]
+		assert.Equal(t, []gocui.Key{gocui.NewKeyRune('f')}, item.Keys)
+		assert.NotNil(t, item.DisabledReason)
+	}
+	assert.Empty(t, h.invoked)
+}
+
 func TestForkPrefixWithNoApplicableActionOpensNoMenu(t *testing.T) {
 	h := &forkPrefixMenuHarness{valid: true}
 	flow := h.flow()

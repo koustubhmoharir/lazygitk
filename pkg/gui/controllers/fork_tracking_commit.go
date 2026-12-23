@@ -98,7 +98,14 @@ func (self *LocalCommitsController) fastForwardCommitTipBinding(opts types.Keybi
 		Handler: self.fastForwardCommitTip,
 		GetDisabledReason: func() *types.DisabledReason {
 			_, _, reason := self.branchTipSelection()
-			return reason
+			if reason == nil {
+				return nil
+			}
+			// Not Inapplicable: that would hide the whole b group, so b would do nothing and
+			// the following f would run the global Fetch. Keep the group open and show why.
+			shown := *reason
+			shown.Inapplicable = false
+			return &shown
 		},
 		Description: self.c.Tr.BranchSyncFastForwardSelected,
 		Tooltip:     self.c.Tr.BranchSyncFastForwardTooltip,
