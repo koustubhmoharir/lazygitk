@@ -62,8 +62,8 @@ var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectToast(Equals("Selected diff lines copied to clipboard"))
 		t.FileSystem().FileContent("clipboard", Equals("unstaged fifteen\n"))
 
-		// e opens the working file at the line of the selected row.
-		t.Views().Main().Press(keys.Universal.Edit)
+		// e e opens the working file at the line of the selected row.
+		pressPath(t.Views().Main(), "e", "e")
 		t.FileSystem().FileContent("edit-command", Contains("notes.txt:15\n"))
 
 		// Space switches to Text and back to Row without changing the diff.
@@ -74,11 +74,13 @@ var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// Staging and editing a hunk are out of reach, and the reason says what this view does instead.
 		// A crossed-out item keeps its menu open, and each Escape steps back one menu.
-		for _, path := range [][]string{{"g", "e", "h"}, {"g", "h", "s"}} {
+		for _, path := range [][]string{{"e", "h"}, {"g", "h", "s"}} {
 			pressPath(t.Views().Main(), path...)
 			t.ExpectToast(Contains("This view changes a side with"))
-			t.Views().Menu().PressEscape()
-			t.Views().Menu().PressEscape()
+			// Each open menu takes one Escape, so a path of n keys opens n-1 menus.
+			for i := 0; i < len(path)-1; i++ {
+				t.Views().Menu().PressEscape()
+			}
 			t.Views().Main().IsFocused()
 		}
 		// None of them touched the index or the file.

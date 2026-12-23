@@ -18,7 +18,7 @@ var ForkIgnoredKeyConfig = NewIntegrationTest(NewIntegrationTestArgs{
 		loaded.Keybinding.Universal.Quit = appconfig.Keybinding{"<f12>"}
 		loaded.CustomCommands = []appconfig.CustomCommand{
 			{
-				Key:         appconfig.Keybinding{"Z"},
+				Key:         appconfig.Keybinding{"<f9>"},
 				Context:     "files",
 				Command:     "touch myfile",
 				Description: "Fork ignored key custom command",
@@ -47,7 +47,7 @@ var ForkIgnoredKeyConfig = NewIntegrationTest(NewIntegrationTestArgs{
 		files.IsFocused()
 
 		// Its ignored key does not run the command.
-		files.Press(appconfig.Keybinding{"Z"}).IsFocused()
+		files.Press(appconfig.Keybinding{"<f9>"}).IsFocused()
 		files.Press(keys.Universal.OptionMenu)
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Cancel()
 		t.Views().Menu().IsInvisible()

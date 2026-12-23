@@ -6,7 +6,7 @@ import (
 )
 
 var ForkPushNewBranchTwoRemotes = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "With two remotes and no push remote, Push this branch still opens the remote prompt, and the typed remote receives the branch",
+	Description: "With two remotes and no push remote, Push this branch opens the remote menu, and the chosen remote receives the branch",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -39,11 +39,17 @@ var ForkPushNewBranchTwoRemotes = NewIntegrationTest(NewIntegrationTestArgs{
 			Select(Contains("Push this branch")).
 			Confirm()
 
-		// Ambiguous: with two remotes, the prompt opens and nothing is preselected.
-		t.ExpectPopup().Prompt().
-			Title(Equals("Remote name")).
-			InitialText(Equals("")).
-			Type("upstream").
+		// Ambiguous: with two remotes, the menu opens and lists both.
+		t.ExpectPopup().Menu().
+			Title(Equals("Choose remote…")).
+			Content(Contains("origin")).
+			Content(Contains("upstream")).
+			Select(Contains("upstream")).
+			Confirm()
+		t.ExpectPopup().Menu().
+			Title(Equals("Push selected branch")).
+			Content(Contains("Remote: upstream")).
+			Select(Contains("Push this branch")).
 			Confirm()
 
 		t.Shell().RunShellCommand("git --git-dir=../upstream rev-parse --verify refs/heads/feature > .git/assert-fork-push-two-remotes")

@@ -37,7 +37,10 @@ var PushAndAutoSetUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Select(Contains("Set upstream for selected local branch")).Confirm()
 		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
 			Select(MatchesRegexp("Choose remote")).Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Remote name")).InitialText(Equals("origin")).Confirm()
+		// Choosing the remote returns to the push menu without pushing.
+		t.ExpectPopup().Menu().Title(Equals("Choose remote…")).Select(Contains("origin")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
+			Select(Contains("Push this branch")).Confirm()
 		// Push completion refreshes the remote branch history; wait for that
 		// visible result before checking the bare remote and saved config.
 		t.Views().Remotes().Focus().Lines(Contains("origin")).PressEnter()

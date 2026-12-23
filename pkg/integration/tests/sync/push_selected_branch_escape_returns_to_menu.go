@@ -6,7 +6,7 @@ import (
 )
 
 var PushSelectedBranchEscapeReturnsToMenu = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Escape on the remote prompt returns to the push menu, and cancelling that menu leaves the remote unchanged",
+	Description:  "Escape on the remote menu returns to the push menu, and cancelling that menu leaves the remote unchanged",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -24,7 +24,7 @@ var PushSelectedBranchEscapeReturnsToMenu = NewIntegrationTest(NewIntegrationTes
 			Title(Equals("Push selected branch")).
 			Select(MatchesRegexp("Choose remote")).
 			Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Remote name")).Cancel()
+		t.ExpectPopup().Menu().Title(Equals("Choose remote…")).Cancel()
 
 		// Escape steps back to the push menu rather than cancelling the flow.
 		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Cancel()

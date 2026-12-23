@@ -2,11 +2,6 @@
 
 ## Open follow-ups
 
-- 20 headless scenarios fail, and already failed at `64076b952`: seven
-  `sync/push_*` and `sync/fork_push_*` ones, eight in `interactive_rebase`,
-  `demo/interactive_rebase`, two `diff/builtin_diff_*_actions`,
-  `config/fork_ignored_key_config` and `ui/fork_prefix_overrides`. Find out for
-  each whether the scenario or the application is wrong.
 - `e p v` on a diff finds the pull request through the loaded commits' parents,
   so under a log filter that hides the commits between the branch's head and the
   commit it says there is none.

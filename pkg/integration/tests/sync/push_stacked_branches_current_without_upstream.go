@@ -35,8 +35,11 @@ var PushStackedBranchesCurrentWithoutUpstream = NewIntegrationTest(NewIntegratio
 		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
 			Select(Contains("Set upstream for selected local branch")).Confirm()
 		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Select(MatchesRegexp("Choose remote")).Confirm()
+		// Choosing the remote returns to the push menu without pushing.
+		t.ExpectPopup().Menu().Title(Equals("Choose remote…")).Select(Contains("origin")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push selected branch"))
 		t.Shell().RunShellCommand("! git --git-dir=../origin show-ref --verify --quiet refs/heads/branch4 && test \"$(git --git-dir=../origin rev-parse refs/heads/branch1)\" = \"" + remoteBranch1OID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/branch2)\" = \"" + remoteBranch2OID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/branch3)\" = \"" + remoteBranch3OID + "\"")
-		t.ExpectPopup().Prompt().Title(Equals("Remote name")).InitialText(Equals("origin")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Select(Contains("Push this branch")).Confirm()
 
 		// There is deliberately no saved upstream, so status cannot acquire a
 		// tracking checkmark. Wait for the newly pushed destination's history.

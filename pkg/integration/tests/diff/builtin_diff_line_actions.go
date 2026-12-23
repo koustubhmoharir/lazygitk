@@ -108,8 +108,8 @@ var BuiltinDiffLineActions = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			SelectedLine(Contains("changed five"))
 
-		// e opens the file at the selected added line's line in the working tree.
-		t.Views().Main().Press(keys.Universal.Edit)
+		// e e opens the file at the selected added line's line in the working tree.
+		pressPath(t.Views().Main(), "e", "e")
 		t.FileSystem().FileContent("edit-command", Contains("notes.txt:5\n"))
 
 		// t d w hides a change that is only whitespace. spaces.txt changes only the indentation of beta.

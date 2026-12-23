@@ -41,9 +41,9 @@ var ForkPrefixOverrides = NewIntegrationTest(NewIntegrationTestArgs{
 		// Physical arrows and Enter navigate the prefix list to the g e group.
 		files.Press(config.Keybinding{"g"})
 		t.ExpectPopup().Menu().Title(Equals("g"))
-		t.Views().Menu().NavigateToLine(Contains("Commit changes using git editor")).
+		t.Views().Menu().NavigateToLine(Contains("Commit changes without pre-commit hook")).
 			Press(config.Keybinding{"<down>"}).Press(config.Keybinding{"<up>"}).
-			SelectedLine(Contains("Commit changes using git editor")).Press(config.Keybinding{"<enter>"})
+			SelectedLine(Contains("Commit changes without pre-commit hook")).Press(config.Keybinding{"<enter>"})
 		t.ExpectPopup().Menu().Title(Equals("g e"))
 		t.Views().Menu().Press(config.Keybinding{"<esc>"})
 		t.ExpectPopup().Menu().Title(Equals("g"))

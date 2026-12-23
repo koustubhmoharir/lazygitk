@@ -51,7 +51,11 @@ var CombineTodosRefusals = NewIntegrationTest(NewIntegrationTestArgs{
 		// Set commit-04 to edit. Combining it with commit-03 is refused before any question,
 		// and the todo list stays as it is.
 		commits.NavigateToLine(Contains("pick").Contains("commit-04")).
-			Press(keys.Universal.Edit)
+			Press(config.Keybinding{"g"})
+		t.ExpectPopup().Menu().Title(Equals("g"))
+		t.Views().Menu().Press(config.Keybinding{"e"})
+		t.ExpectPopup().Menu().Title(Equals("g e"))
+		t.Views().Menu().Press(config.Keybinding{"p"})
 		commits.TopLines(
 			Contains("─── Pending rebase todos"),
 			Contains("pick").Contains("commit-05"),

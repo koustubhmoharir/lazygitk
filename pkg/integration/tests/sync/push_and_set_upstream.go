@@ -31,7 +31,10 @@ var PushAndSetUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 		// push saves the upstream without toggling it.
 		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
 			Select(MatchesRegexp("Choose remote")).Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Remote name")).InitialText(Equals("origin")).Confirm()
+		// Choosing the remote returns to the push menu without pushing.
+		t.ExpectPopup().Menu().Title(Equals("Choose remote…")).Select(Contains("origin")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
+			Select(Contains("Push this branch")).Confirm()
 
 		t.Views().Status().EventuallyContent(Contains("✓ repo → master"))
 		t.Shell().RunShellCommand("git --git-dir=../origin rev-parse --verify refs/heads/master > .git/assert-push-upstream-remote")
