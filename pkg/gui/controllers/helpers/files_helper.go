@@ -54,7 +54,7 @@ func (self *FilesHelper) EditFileAtLineAndWait(filename string, lineNumber int) 
 	// came back. A refresh in between reads the state from before that, and
 	// then races the caller's own refresh to publish it.
 	_, err = self.c.RunSubprocess(
-		self.c.OS().Cmd.NewShell(cmdStr, self.c.UserConfig().OS.ShellFunctionsFile))
+		self.c.OS().Cmd.NewShell(cmdStr, self.c.UserConfig().OS.ShellFunctionsFile).ReturnWithoutPrompt(nil))
 	return err
 }
 
@@ -71,7 +71,7 @@ func (self *FilesHelper) OpenDirInEditor(path string) error {
 func (self *FilesHelper) callEditor(cmdStr string, suspend bool) error {
 	if suspend {
 		return self.c.RunSubprocessAndRefresh(
-			self.c.OS().Cmd.NewShell(cmdStr, self.c.UserConfig().OS.ShellFunctionsFile),
+			self.c.OS().Cmd.NewShell(cmdStr, self.c.UserConfig().OS.ShellFunctionsFile).ReturnWithoutPrompt(nil),
 		)
 	}
 

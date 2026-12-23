@@ -177,7 +177,7 @@ func (flow *capturedTagCreateFlow) runTerminal(plan git_commands.BranchActionTag
 	if err != nil {
 		return flow.finish(err)
 	}
-	_, result := repository.c.RunSubprocess(cmd)
+	_, result := repository.c.RunSubprocess(cmd.ReturnWithoutPrompt(nil))
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}

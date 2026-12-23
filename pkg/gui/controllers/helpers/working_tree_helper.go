@@ -230,7 +230,7 @@ func (self *WorkingTreeHelper) switchFromCommitMessagePanelToEditor(filepath str
 
 	self.c.LogAction(self.c.Tr.Actions.Commit)
 	return self.c.RunSubprocessAndRefresh(
-		self.c.Git().Commit.CommitInEditorWithMessageFileCmdObj(filepath, forceSkipHooks),
+		self.c.Git().Commit.CommitInEditorWithMessageFileCmdObj(filepath, forceSkipHooks).ReturnWithoutPrompt(nil),
 	)
 }
 
@@ -244,7 +244,7 @@ func (self *WorkingTreeHelper) HandleCommitEditorPress() error {
 
 		self.c.LogAction(self.c.Tr.Actions.Commit)
 		return self.c.RunSubprocessAndRefresh(
-			self.c.Git().Commit.CommitEditorCmdObj(),
+			self.c.Git().Commit.CommitEditorCmdObj().ReturnWithoutPrompt(nil),
 		)
 	})
 }

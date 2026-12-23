@@ -274,7 +274,7 @@ func (flow *forkCombineFlow) runTerminal(cmd *oscommands.CmdObj, cleanup func())
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
-	_, result := flow.c.RunSubprocess(cmd)
+	_, result := flow.c.RunSubprocess(flow.git.Rebase.ReturnToAppOnConflict(cmd))
 	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.CombineApplying}, func(gocui.Task) error {
 		return flow.c.Helpers().MergeAndRebase.CheckRebaseSubprocessResult(result, selectedRebaseRefreshOptions(result == nil))
 	})

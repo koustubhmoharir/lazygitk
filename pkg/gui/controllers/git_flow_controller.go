@@ -62,7 +62,7 @@ func (self *GitFlowController) handleCreateGitFlowMenu(branch *models.Branch) er
 				HandleConfirm: func(name string) error {
 					self.c.LogAction(self.c.Tr.Actions.GitFlowStart)
 					return self.c.RunSubprocessAndRefresh(
-						self.c.Git().Flow.StartCmdObj(branchType, name),
+						self.c.Git().Flow.StartCmdObj(branchType, name).ReturnWithoutPrompt(nil),
 					)
 				},
 			})
@@ -124,5 +124,5 @@ func (self *GitFlowController) gitFlowFinishBranch(branchName string) error {
 	}
 
 	self.c.LogAction(self.c.Tr.Actions.GitFlowFinish)
-	return self.c.RunSubprocessAndRefresh(cmdObj)
+	return self.c.RunSubprocessAndRefresh(cmdObj.ReturnWithoutPrompt(nil))
 }

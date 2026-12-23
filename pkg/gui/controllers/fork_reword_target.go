@@ -89,7 +89,7 @@ func (target *rewordTarget) switchToEditor(filepath string) error {
 	if target.targets.TargetsHead() {
 		reportSuccess()
 		return target.lc.c.RunSubprocessAndRefresh(
-			target.git.Commit.RewordLastCommitInEditorWithMessageFileCmdObj(filepath))
+			target.git.Commit.RewordLastCommitInEditorWithMessageFileCmdObj(filepath).ReturnWithoutPrompt(nil))
 	}
 
 	// Fork: the rebase start is reviewed for ignored files, and the editor and the continue
@@ -107,7 +107,7 @@ func (target *rewordTarget) switchToEditor(filepath string) error {
 		target.lc.c.OnUIThread(func() error {
 			// now the selected commit should be our head so we'll amend it with the new message
 			err := target.lc.c.RunSubprocessAndRefresh(
-				target.git.Commit.RewordLastCommitInEditorWithMessageFileCmdObj(filepath))
+				target.git.Commit.RewordLastCommitInEditorWithMessageFileCmdObj(filepath).ReturnWithoutPrompt(nil))
 			if err != nil {
 				return err
 			}

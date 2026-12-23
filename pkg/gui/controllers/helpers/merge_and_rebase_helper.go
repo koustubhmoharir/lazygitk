@@ -155,19 +155,29 @@ func (self *MergeAndRebaseHelper) genericMergeCommandImpl(command string, showWa
 	// the upstream merge/exec-only subprocess rule would hide that interaction.
 	needsSubprocess := (effectiveStatus == models.WORKING_TREE_STATE_MERGING && command != REBASE_OPTION_ABORT && self.c.UserConfig().Git.Merging.ManualCommit) ||
 		// but we'll also use a subprocess if we have exec todos; those are likely to be lengthy build
-		// tasks whose output the user will want to see in the terminal
+		// tasks whose output the user will want to see live in the terminal. The app returns when
+		// they succeed, and a failure waits for Enter.
 		(effectiveStatus == models.WORKING_TREE_STATE_REBASING && command != REBASE_OPTION_ABORT &&
 			(self.c.Git().Config.NeedsGpgSubprocessForCommit() || self.hasExecTodos()))
 
 	if needsSubprocess {
 		// TODO: see if we should be calling more of the code from self.Git.Rebase.GenericMergeOrRebaseAction
-		success, err := self.c.RunSubprocess(self.c.Git().Rebase.GenericMergeOrRebaseActionCmdObj(commandType, command))
+		// Fork: the app returns on success and on conflicts; see ReturnToAppOnConflict.
+		success, err := self.c.RunSubprocess(self.c.Git().Rebase.ReturnToAppOnConflict(
+			self.c.Git().Rebase.GenericMergeOrRebaseActionCmdObj(commandType, command)))
 		self.refreshAfterMergeOrRebase(types.RefreshOptions{
 			CommitSelection: commitSelectionAfterMerge(success && selectHeadCommitOnSuccess),
 		}, calledFromWorker)
 		self.RecordWhetherMergeOrRebaseStartedInLazygit()
 		// Fork: see settleOperationFinished (fork_operation_settle.go).
 		self.settleOperationFinished(command, err)
+		// Fork: a failed run that left unmerged files gets the conflict menu, as the
+		// non-subprocess path does. A failed conflict query keeps the error.
+		if err != nil {
+			if unmerged, queryErr := self.c.Git().Rebase.HasUnmergedFiles(); queryErr == nil && unmerged {
+				return self.PromptForConflictHandling()
+			}
+		}
 		return err
 	}
 

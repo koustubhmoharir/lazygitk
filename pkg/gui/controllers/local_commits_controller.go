@@ -827,7 +827,7 @@ func (self *LocalCommitsController) doRewordEditor(target *historyTarget) error 
 		if err := target.verify(); err != nil {
 			return target.refuse(err)
 		}
-		return self.c.RunSubprocessAndRefresh(self.c.Git().Commit.RewordLastCommitInEditorCmdObj())
+		return self.c.RunSubprocessAndRefresh(self.c.Git().Commit.RewordLastCommitInEditorCmdObj().ReturnWithoutPrompt(nil))
 	}
 
 	// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
@@ -844,7 +844,7 @@ func (self *LocalCommitsController) doRewordEditor(target *historyTarget) error 
 			return err
 		}
 		// Fork: the editor is a subprocess, which runs on the UI thread.
-		self.c.OnUIThread(func() error { return self.c.RunSubprocessAndRefresh(subProcess) })
+		self.c.OnUIThread(func() error { return self.c.RunSubprocessAndRefresh(subProcess.ReturnWithoutPrompt(nil)) })
 		return nil
 	})
 }

@@ -124,7 +124,9 @@ recorded here or in the user guide.
   needs neither a terminal nor a prompt, so it runs in the app. A merge or
   rebase returns by itself on success or on the conflicts the app presents.
   It waits for Enter only after other failures, when Git's output is worth
-  reading.
+  reading. The same holds for lazygitk's own commands, such as commits,
+  editors, tags, combine and git-flow. Difftools, merge tools and custom
+  commands keep `promptToReturnFromSubprocess`, since their output may be the result.
 
 ## Keys
 

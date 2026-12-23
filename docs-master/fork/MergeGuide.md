@@ -436,8 +436,18 @@ re-apply it if upstream changes that code.
 - `git_commands/fork_integration_return.go` (new): `RebaseCommands.ReturnToAppOnConflict`
   marks a merge or rebase terminal command. It is applied in
   `branch_sync_integration_exec.go`, `helpers/captured_merge_execution.go`
-  (`runMergeTerminal` and `runCommitTerminal`), `helpers/captured_rebase_execution.go`
-  and `selected_commit_rebase_actions.go`. Keep the marks when those call sites change.
+  (`runMergeTerminal` and `runCommitTerminal`), `helpers/captured_rebase_execution.go`,
+  `selected_commit_rebase_actions.go`, `fork_combine.go` (`runTerminal`) and the
+  subprocess branch of `helpers/merge_and_rebase_helper.go` (`genericMergeCommandImpl`).
+  In that branch, a failed continue or skip that left unmerged files opens the
+  conflict menu (`PromptForConflictHandling`) instead of returning the error.
+  Keep the marks when those call sites change.
+- `ReturnWithoutPrompt(nil)` (changed calls): lazygitk's own terminal commands
+  return on success in `helpers/gpg_helper.go`, `helpers/working_tree_helper.go`,
+  `helpers/files_helper.go`, `helpers/captured_tag_create.go`,
+  `git_flow_controller.go`, `fork_reword_target.go` and
+  `local_commits_controller.go` (`doRewordEditor`). Mark new ones that upstream
+  adds, but not difftools, merge tools or custom commands.
 - `oscommands/os.go` (replacement): `CopyToClipboard` runs
   `os.copyToClipboardCmd` when set and otherwise the writer injected with
   `SetClipboardWriter` (OSC 52, `pkg/gui/fork_clipboard.go`, wired right after

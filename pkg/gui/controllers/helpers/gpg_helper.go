@@ -60,7 +60,7 @@ func (self *GpgHelper) withGpgHandling(
 ) error {
 	useSubprocess := self.c.Git().Config.NeedsGpgSubprocess(configKey)
 	if useSubprocess {
-		success, err := self.c.RunSubprocess(cmdObj)
+		success, err := self.c.RunSubprocess(cmdObj.ReturnWithoutPrompt(nil))
 		if success && onSuccess != nil {
 			if err := onSuccess(); err != nil {
 				return err
