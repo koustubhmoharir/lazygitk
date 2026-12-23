@@ -59,6 +59,9 @@ var ForkFlatCheckoutMenus = NewIntegrationTest(NewIntegrationTestArgs{
 		files.Press(config.Keybinding{"s"})
 		t.Views().Menu().IsInvisible()
 		files.IsFocused()
+		// The empty group ignores typed keys for a moment, including the pane
+		// digits. Escape ends that window, so the next pane can be focused at once.
+		files.PressEscape()
 
 		// 3. Branches has no repository entries either. Pressing b in its s menu
 		// does nothing, so the menu stays open until it is cancelled.

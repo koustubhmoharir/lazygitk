@@ -107,6 +107,27 @@ func TestForkCommandDispatch(t *testing.T) {
 		add("global.e-fallback", "", gocui.NewKeyRune('e'), nil)
 		// Global single keys must reach popups natively, but never a fork view.
 		add("global.popup-key", "", gocui.NewKeyRune('g'), nil)
+		// The group h has an action when keys are registered, and nothing to offer
+		// once F6 is pressed. The ignore window must use the state at the key press.
+		groupEmpty := false
+		bindings = append(bindings, &types.Binding{
+			CommandID: "files.group-action", ViewName: "files", DefaultCommand: true,
+			CommandPaths: [][]gocui.Key{{gocui.NewKeyRune('h'), gocui.NewKeyRune('f')}},
+			GetDisabledReason: func() *types.DisabledReason {
+				if groupEmpty {
+					return &types.DisabledReason{Text: "nothing selected", Inapplicable: true}
+				}
+				return nil
+			},
+			Handler: func() error { actions = append(actions, "files.group-action"); return nil },
+		})
+		heavy.SetKeybinding("", gocui.NewKeyName(gocui.KeyF6), func(*gocui.Gui, *gocui.View) error {
+			groupEmpty = true
+			return nil
+		})
+		heavy.IgnoreKey = func(key gocui.Key) bool {
+			return gui.keyIgnore.ignores(key, gui.State.ContextMgr.Current(), heavy.CurrentView().Editable)
+		}
 		custom := []*types.Binding{
 			{CommandID: "custom.ctrl", Keys: []gocui.Key{gocui.NewKeyStrMod("k", gocui.ModCtrl)}, Handler: func() error { actions = append(actions, "custom.ctrl"); return nil }},
 			{CommandID: "custom.global-letter", Keys: []gocui.Key{gocui.NewKeyRune('z')}, Handler: func() error { actions = append(actions, "custom.global-letter"); return nil }},
@@ -159,6 +180,13 @@ func TestForkCommandDispatch(t *testing.T) {
 			{key: tcell.KeyRune, ch: 'g'},
 			{key: tcell.KeyF7},
 			{key: tcell.KeyRune, ch: 'g'},
+			// The empty group h swallows l. Escape ends the window, so the next l runs.
+			{key: tcell.KeyF9},
+			{key: tcell.KeyF6},
+			{key: tcell.KeyRune, ch: 'h'},
+			{key: tcell.KeyRune, ch: 'l'},
+			{key: tcell.KeyEscape},
+			{key: tcell.KeyRune, ch: 'l'},
 			{key: tcell.KeyF12},
 		}
 		enqueued := make(chan struct{})
@@ -186,6 +214,7 @@ func TestForkCommandDispatch(t *testing.T) {
 		want := []string{
 			"files.uppercase", "files.uppercase", "custom.global-letter", "files.mode-active",
 			"custom.ctrl", "branches.only", "files.local", "global.e-fallback", "global.popup-key",
+			"files.local",
 		}
 		if len(result.actions) != len(want) {
 			t.Fatalf("actions = %v, want %v", result.actions, want)

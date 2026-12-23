@@ -53,6 +53,36 @@ func TestCommandKeybindings(t *testing.T) {
 	})
 }
 
+// TestIgnoreKeyRunsBeforeBindings: IgnoreKey is asked before the keybindings. Returning true consumes
+// the key, and false lets the binding run. It is not asked while a paste is in progress.
+func TestIgnoreKeyRunsBeforeBindings(t *testing.T) {
+	for _, ignore := range []bool{true, false} {
+		g := newTestGui(t)
+		_, _ = g.SetView("main", 0, 0, 20, 10, 0)
+		_, _ = g.SetCurrentView("main")
+		called := 0
+		g.SetKeybinding("main", NewKeyRune('x'), func(*Gui, *View) error { called++; return nil })
+		asked := 0
+		g.IgnoreKey = func(Key) bool { asked++; return ignore }
+		assert.NoError(t, g.onKey(&GocuiEvent{Type: eventKey, Key: NewKeyRune('x')}))
+		assert.Equal(t, 1, asked)
+		wantCalled := 1
+		if ignore {
+			wantCalled = 0
+		}
+		assert.Equal(t, wantCalled, called, "ignore=%v", ignore)
+	}
+
+	g := newTestGui(t)
+	_, _ = g.SetView("main", 0, 0, 20, 10, 0)
+	_, _ = g.SetCurrentView("main")
+	asked := 0
+	g.IgnoreKey = func(Key) bool { asked++; return true }
+	g.IsPasting = true
+	assert.NoError(t, g.onKey(&GocuiEvent{Type: eventKey, Key: NewKeyRune('x')}))
+	assert.Zero(t, asked, "IgnoreKey is not consulted while pasting")
+}
+
 func TestEditableViewSuppressesCommandLettersAcrossScopes(t *testing.T) {
 	for _, test := range []struct {
 		name          string

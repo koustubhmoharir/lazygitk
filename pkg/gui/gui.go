@@ -160,6 +160,9 @@ type Gui struct {
 	// Active captured command menu, owned and invalidated on the UI thread.
 	forkPrefix *forkPrefixFlow
 
+	// Fork: keys ignored briefly after a group key with nothing to offer (fork_key_ignore.go).
+	keyIgnore forkKeyIgnore
+
 	// Bumped every time we switch to a different repository (in resetState).
 	// Used to drop refresh results that were computed for a repo we've since
 	// navigated away from. See RefreshHelper.onUIThreadUnlessRepoChanged.
@@ -1102,6 +1105,11 @@ func (gui *Gui) Run(startArgs appTypes.StartArgs) error {
 
 	// Fork: an outside press dismisses an item menu before any underlying action.
 	gui.g.ConsumeMousePress = gui.dismissOutsideContextMenu
+	// Fork: the ignore window (fork_key_ignore.go) is judged against the current context and view.
+	gui.g.IgnoreKey = func(key gocui.Key) bool {
+		view := gui.g.CurrentView()
+		return gui.keyIgnore.ignores(key, gui.State.ContextMgr.Current(), view != nil && view.Editable)
+	}
 	gui.g.ShouldHandleMouseEvent = func(view *gocui.View, key gocui.KeyName) bool {
 		// Fork: the footer acts in the focused context, including a popup.
 		// It never switches panes or takes focus from the merge editor.

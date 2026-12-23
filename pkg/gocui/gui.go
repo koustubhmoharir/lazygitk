@@ -213,6 +213,10 @@ type Gui struct {
 
 	ShouldHandleMouseEvent func(view *View, key KeyName) bool
 
+	// Fork: IgnoreKey, if set, is asked about each key before the keybindings
+	// run (not while pasting). Returning true consumes the key.
+	IgnoreKey func(Key) bool
+
 	// Fork: allow a modal to consume an outside press before hit testing,
 	// including clicks on gaps, hyperlinks and popup-aware bindings.
 	ConsumeMousePress func(x, y int) bool
@@ -1807,6 +1811,10 @@ func (g *Gui) onKey(ev *GocuiEvent) error {
 			ev.Key = NewKeyName(KeyEnter)
 		}
 
+		// Fork: IgnoreKey runs before execKeybindings, so it also precedes ReviewKey and search keys.
+		if !g.IsPasting && g.IgnoreKey != nil && g.IgnoreKey(ev.Key) {
+			return nil
+		}
 		err := g.execKeybindings(g.currentView, ev)
 		if err != nil {
 			return err

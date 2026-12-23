@@ -17,7 +17,10 @@ in the [design principles](Design.md). The generated per-pane reference is
 - **One meaning everywhere.** A key does the same thing in every pane, on
   whatever is selected there. Where it has nothing to act on, it does nothing:
   a menu leaves out entries that do not apply to the focused pane, and a first
-  key with nothing applicable opens no menu.
+  key with nothing applicable opens no menu. For half a second after such a
+  key, typed keys are ignored, so the rest of a mistyped path cannot run another
+  command; Escape, arrows, Ctrl and Alt keys and the mouse still work, and a
+  change of focus ends the wait.
 - **Terminal returns.** Commands lazygitk starts for its own work, such as
   commits, editors, tags, combine, git-flow, and merges or rebases, return by
   themselves on success. A failure waits for Enter, so its output can be read.

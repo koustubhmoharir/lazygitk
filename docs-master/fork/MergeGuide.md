@@ -576,6 +576,16 @@ re-apply it if upstream changes that code.
 - `pkg/gocui/keybinding.go` and `gui.go`: command bindings match through
   `NormalizeCommandKey` (case-insensitive letters) and are skipped while an
   editable view has focus.
+- `pkg/gocui/gui.go` (field and `onKey`): `IgnoreKey` is asked about each key
+  after the paste conversion and before `execKeybindings`, so it precedes
+  `ReviewKey` and search keys. It is not asked while pasting. `pkg/gui/gui.go`
+  sets it, with the `keyIgnore` field.
+- `pkg/gui/fork_key_ignore.go` (new): the window that ignores typed keys for
+  half a second after a group key with nothing applicable in the focused
+  pane. `fork_command_dispatch.go` starts it from the root key's keyboard
+  binding only (`forkEmptyGroupInPane`). It needs the root to be a group in
+  some pane, and the focused pane's tree to have nothing applicable. Menus and
+  plain single keys do not start it. `startForkCommand` has no other caller.
 - `pkg/gui/context/menu_context.go` (replacement): prefix menus, labels from
   `Binding.KeyLabels()`, physical navigation keys, and `CommandActive`. The
   setters `SetBeforeAccept` and `SetBlockUnmatchedKeys` are in

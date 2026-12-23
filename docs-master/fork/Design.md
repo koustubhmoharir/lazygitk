@@ -136,7 +136,9 @@ recorded here or in the user guide.
 - **One meaning per key path.** A key or path means the same verb in every
   pane; only the selected object differs. Unrelated operations never share a
   path. Where a pane has nothing for that verb, the key does nothing: no
-  fallback to another binding, no error toast.
+  fallback to another binding, no error toast. After such an empty group key,
+  typed keys are ignored for half a second (see Prefix groups), so a mistyped
+  path cannot run a global command.
 - **Typed keys are text in an editor.** While the diff editor has the focus,
   every letter, digit, symbol and space is typed into the text. No prefix or
   command starts from them, so `q`, `x`, `v`, `?`, `+` and space are text, and
@@ -163,7 +165,9 @@ recorded here or in the user guide.
   its global filter menu.
 - **Prefix groups.** The first key of a path opens a visible menu and never
   changes anything by itself; the next key picks an item or a nested menu.
-  There is no hidden chord state or timeout. Escape steps back one level.
+  A menu never times out. The one timed state is the short window after a
+  group key with nothing to offer: it ignores typed keys and never runs
+  anything. Escape steps back one level.
   Menu entries appear in the keymap's declaration order. The groups are:
   `v` inspect, `e` external applications, `d` diff and merge, `s` switch and reset, `n` new, `c` cherry-pick and continue, `z`
   undo/redo, `y` copy, `b` branch management, `g` less common Git operations, `w` filters, and `t`

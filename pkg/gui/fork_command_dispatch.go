@@ -58,7 +58,8 @@ func (gui *Gui) registerForkCommands(core, custom []*types.Binding) {
 				}
 			}
 			gui.g.SetCommandKeybinding(view, root.Key, func(*gocui.Gui, *gocui.View) error {
-				return gui.startForkCommand(node, root.Key)
+				// What applies depends on the selection, so decide at each press.
+				return gui.startForkCommand(node, root.Key, forkEmptyGroupInPane(root.Tree, node))
 			})
 		}
 	}
@@ -85,8 +86,20 @@ func (gui *Gui) setNativeGlobalKeys(binding *types.Binding) {
 	}
 }
 
-func (gui *Gui) startForkCommand(node *keymap.CommandTree, key gocui.Key) error {
+// forkEmptyGroupInPane reports whether a root key is a group in some pane but
+// has nothing applicable in this one. Its key then opens the ignore window
+// (fork_key_ignore.go). A plain single key, or a group that opens a menu here,
+// does not.
+func forkEmptyGroupInPane(anyPane, pane *keymap.CommandTree) bool {
+	return len(anyPane.Children) > 0 && !forkTreeHasApplicable(pane)
+}
+
+// startForkCommand is reached only from the root key's keyboard binding.
+func (gui *Gui) startForkCommand(node *keymap.CommandTree, key gocui.Key, ignoreWindow bool) error {
 	origin := gui.captureForkCommandOrigin()
+	if ignoreWindow {
+		gui.keyIgnore.start(gui.State.ContextMgr.Current())
+	}
 	flow := &forkPrefixFlow{
 		valid:       func() bool { return origin.valid(gui) },
 		currentMenu: func() bool { return gui.State.ContextMgr.Current() == gui.State.Contexts.Menu },
