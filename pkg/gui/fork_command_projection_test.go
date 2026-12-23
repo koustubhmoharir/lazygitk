@@ -3,6 +3,8 @@ package gui
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
@@ -26,7 +28,7 @@ func TestForkDefaultPathsDoNotOfferUnrelatedSameKeyActions(t *testing.T) {
 			continue
 		}
 		check := func(key gocui.Key) {
-			if !forkMouseKey(key) && key.Mod()&gocui.ModCtrl != 0 && !keymap.IsEditorControl(binding.CommandID) {
+			if !forkMouseKey(key) && key.Mod()&gocui.ModCtrl != 0 && !keymap.AllowsCtrlDefault(binding.CommandID) {
 				t.Errorf("%s in %s retains a core Ctrl default: %v", binding.CommandID, binding.ViewName, key)
 			}
 		}
@@ -504,4 +506,61 @@ func TestForkCommandSelectionSpaceRenderer(t *testing.T) {
 	assert.False(t, forkSelectionSpaceAllowed(forkTestDiffShower(true)))
 	assert.True(t, forkSelectionSpaceAllowed(forkTestDiffShower(false)))
 	assert.True(t, forkSelectionSpaceAllowed(struct{}{}))
+}
+
+// forkDefaultBinding returns the binding of a command in a view, as the default keymap projects it.
+func forkDefaultBinding(t *testing.T, bindings []*types.Binding, id, view string) *types.Binding {
+	t.Helper()
+	for _, binding := range bindings {
+		if binding.CommandID == id && binding.ViewName == view {
+			return binding
+		}
+	}
+	t.Fatalf("no %s binding in %q", id, view)
+	return nil
+}
+
+func TestForkTabAndPaneDefaultRoutes(t *testing.T) {
+	gui := newForkKeymapTestGui(t)
+	bindings, _ := gui.GetInitialKeybindings()
+
+	// Tab and Shift+Tab move between side panes, and h and l between the tabs of the focused pane.
+	assert.Equal(t, []string{"<backtab>"}, forkDefaultBinding(t, bindings, "navigation.panel.previous", "files").KeyLabels())
+	assert.Equal(t, []string{"<tab>"}, forkDefaultBinding(t, bindings, "navigation.panel.next", "files").KeyLabels())
+	assert.Equal(t, []string{"h"}, forkDefaultBinding(t, bindings, "navigation.panel.previous-tab", "files").KeyLabels())
+	assert.Equal(t, []string{"l"}, forkDefaultBinding(t, bindings, "navigation.panel.next-tab", "localBranches").KeyLabels())
+
+	// The global tab commands keep Ctrl+PageUp and Ctrl+PageDown, and t [ and t ] for terminals that keep those.
+	assert.Equal(t, []string{"<ctrl+pgdown>", "t ]"}, forkDefaultBinding(t, bindings, "navigation.tab.next", "").KeyLabels())
+	assert.Equal(t, []string{"<ctrl+pgup>", "t ["}, forkDefaultBinding(t, bindings, "navigation.tab.previous", "").KeyLabels())
+}
+
+func TestForkTabKeysAreNotMainViewPaneKeys(t *testing.T) {
+	gui := newForkKeymapTestGui(t)
+	bindings, _ := gui.GetInitialKeybindings()
+
+	// In the main view, h, l, Tab and Shift+Tab reach no pane or tab command: they keep their diff and
+	// editor meanings there (Design.md).
+	tabOrPane := func(id string) bool {
+		return strings.HasPrefix(id, "navigation.panel.") || strings.HasPrefix(id, "navigation.tab.")
+	}
+	for _, binding := range bindings {
+		if binding.ViewName != "main" && binding.ViewName != "" {
+			continue
+		}
+		for _, label := range []string{"h", "l", "<tab>", "<backtab>"} {
+			if slices.Contains(binding.KeyLabels(), label) {
+				assert.False(t, tabOrPane(binding.CommandID), "%s in %q takes %s", binding.CommandID, binding.ViewName, label)
+			}
+		}
+	}
+}
+
+func TestForkSnakeKeysAreHAndLWithArrows(t *testing.T) {
+	gui := newForkKeymapTestGui(t)
+	bindings, _ := gui.GetInitialKeybindings()
+
+	// Snake steers with h and l, and their arrows, whatever the pane keys are.
+	assert.Equal(t, []string{"h", "<left>"}, forkDefaultBinding(t, bindings, "game.snake.left", "snake").KeyLabels())
+	assert.Equal(t, []string{"l", "<right>"}, forkDefaultBinding(t, bindings, "game.snake.right", "snake").KeyLabels())
 }

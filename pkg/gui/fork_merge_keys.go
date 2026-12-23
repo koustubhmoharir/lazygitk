@@ -443,18 +443,7 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 				m.placeCursor()
 			}
 			return nil
-		case gocui.KeyTab, gocui.KeyBacktab:
-			delta := 1
-			if name == gocui.KeyBacktab || mod&gocui.ModShift != 0 {
-				delta = -1
-			}
-			refs := []int{0, 1, 2}
-			if m.file.Merge != nil {
-				refs = append(refs, 4)
-			}
-			m.opt.Reference = refs[(slices.Index(refs, m.opt.Reference)+delta+len(refs))%len(refs)]
-			return nil
-		default: // Row and Text have their own motion keys below.
+		default: // Row and Text have their own motion keys below. Tab keeps the reference (r chooses it).
 		}
 		if mod == 0 {
 			switch key {
@@ -523,6 +512,11 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 
 func (gui *Gui) mergeTextKey(k gocui.Key) error {
 	m := gui.merge
+	// Fork: Ctrl+PageUp and Ctrl+PageDown are the tab keys, so they do nothing while only reading
+	// (fork_working_file_tabs.go). Editing keeps its paging.
+	if !m.edit && k.Mod()&gocui.ModCtrl != 0 && (k.KeyName() == gocui.KeyPgup || k.KeyName() == gocui.KeyPgdn) {
+		return nil
+	}
 	e := m.readers[m.opt.Focus]
 	action, _ := classifyEditKey(k)
 	if !m.edit && k.Mod() == 0 {

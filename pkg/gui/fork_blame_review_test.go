@@ -63,3 +63,10 @@ func TestBlameReviewScrollAndRestore(t *testing.T) {
 	r.FollowLine()
 	assert.Equal(t, 60, r.editor.Caret().Cursor.Offset)
 }
+
+func TestBlameReviewCtrlPageKeysAreNotHandled(t *testing.T) {
+	// Blame shares the review's keys, so Ctrl+PageUp and Ctrl+PageDown reach the global tab command.
+	r := &blameReview{gui: &Gui{}}
+	assert.False(t, r.key(gocui.NewKey(gocui.KeyPgup, "", gocui.ModCtrl)))
+	assert.False(t, r.key(gocui.NewKey(gocui.KeyPgdn, "", gocui.ModCtrl)))
+}

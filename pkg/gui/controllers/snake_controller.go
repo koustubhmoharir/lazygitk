@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/snake"
 )
@@ -36,13 +37,14 @@ func (self *SnakeController) GetKeybindings(opts types.KeybindingsOpts) []*types
 			Verb:      "play-up",
 		},
 		{
-			Keys:      opts.GetKeys(opts.Config.Universal.PrevBlock),
+			// Fork: h and Left steer, whatever the pane keys are: they are not Universal.PrevBlock.
+			Keys:      opts.GetKeys(config.Keybinding{"h", "<left>"}),
 			Handler:   self.SetDirection(snake.Left),
 			CommandID: "game.snake.left",
 			Verb:      "play-left",
 		},
 		{
-			Keys:      opts.GetKeys(opts.Config.Universal.NextBlock),
+			Keys:      opts.GetKeys(config.Keybinding{"l", "<right>"}),
 			Handler:   self.SetDirection(snake.Right),
 			CommandID: "game.snake.right",
 			Verb:      "play-right",

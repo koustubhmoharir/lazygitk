@@ -22,8 +22,8 @@ var BuiltinDiffEditLeaveTwoSides = NewIntegrationTest(NewIntegrationTestArgs{
 		stagedOnly := notesWith("staged five", "line 15")
 
 		openBuiltinWorkingFile(t, "notes.txt")
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 
 		// Staged gets the working line after its own line 15, so the Staged side is unsaved.
 		t.Views().Main().Press(config.Keybinding{"<f6>"})

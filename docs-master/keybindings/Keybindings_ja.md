@@ -68,8 +68,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` >, <end> `` | 末尾にスクロール |  |
 | `` <alt+left> `` | 左にスクロール |  |
 | `` <alt+right> `` | 右にスクロール |  |
-| `` <tab> `` | 次のタブ |  |
-| `` <backtab> `` | 前のタブ |  |
+| `` <ctrl+pgdown>, t ] `` | 次のタブ |  |
+| `` <ctrl+pgup>, t [ `` | 前のタブ |  |
 
 ## Blame
 
@@ -465,9 +465,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` / `` | 現在のビューをテキストでフィルタリング |  |
 | `` <enter> `` | 実行 |  |
 | `` <esc> `` | 閉じる/キャンセル |  |
-| `` / `` | 現在のビューをテキストでフィルタリング |  |
 
 ## リフログ
 

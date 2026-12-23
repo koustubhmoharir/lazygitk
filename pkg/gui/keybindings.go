@@ -389,6 +389,8 @@ func (gui *Gui) GetInitialKeybindings() ([]*types.Binding, []*gocui.ViewMouseBin
 			Handler:     opts.Guards.NoPopupPanel(gui.handleNextTab),
 			Description: gui.c.Tr.NextTab,
 			Tag:         "navigation",
+			// Fork: inapplicable where there is no tab, so t ] is not listed there (fork_working_file_tabs.go).
+			GetDisabledReason: gui.forkTabStepDisabledReason,
 		},
 		{
 			ViewName:    "",
@@ -398,6 +400,8 @@ func (gui *Gui) GetInitialKeybindings() ([]*types.Binding, []*gocui.ViewMouseBin
 			Handler:     opts.Guards.NoPopupPanel(gui.handlePrevTab),
 			Description: gui.c.Tr.PrevTab,
 			Tag:         "navigation",
+			// Fork: inapplicable where there is no tab, so t [ is not listed there (fork_working_file_tabs.go).
+			GetDisabledReason: gui.forkTabStepDisabledReason,
 		},
 	}...)
 

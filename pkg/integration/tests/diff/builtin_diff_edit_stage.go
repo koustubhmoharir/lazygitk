@@ -22,8 +22,8 @@ var BuiltinDiffEditStage = NewIntegrationTest(NewIntegrationTestArgs{
 		stagedOnly := notesWith("staged five", "line 15")
 
 		openBuiltinWorkingFile(t, "notes.txt")
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 		t.Views().Main().SelectedTab(Equals("Stgd vs Work"))
 
 		// The working file is the side edited first. F6 makes the index the one edited.

@@ -68,8 +68,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` >, <end> `` | Ir para o final |  |
 | `` <alt+left> `` | Rolar à esquerda |  |
 | `` <alt+right> `` | Scroll para a direita |  |
-| `` <tab> `` | Próxima aba |  |
-| `` <backtab> `` | Aba anterior |  |
+| `` <ctrl+pgdown>, t ] `` | Próxima aba |  |
+| `` <ctrl+pgup>, t [ `` | Aba anterior |  |
 
 ## Arquivos
 
@@ -351,9 +351,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` / `` | Filtrar a visualização atual por texto |  |
 | `` <enter> `` | Executar |  |
 | `` <esc> `` | Fechar/Cancelar |  |
-| `` / `` | Filtrar a visualização atual por texto |  |
 
 ## Painel Principal (Normal)
 

@@ -68,8 +68,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` >, <end> `` | Прокрутить вниз |  |
 | `` <alt+left> `` | Прокрутить влево |  |
 | `` <alt+right> `` | Прокрутить вправо |  |
-| `` <tab> `` | Следующая вкладка |  |
-| `` <backtab> `` | Предыдущая вкладка |  |
+| `` <ctrl+pgdown>, t ] `` | Следующая вкладка |  |
+| `` <ctrl+pgup>, t [ `` | Предыдущая вкладка |  |
 
 ## Blame
 
@@ -355,9 +355,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` / `` | Filter the current view by text |  |
 | `` <enter> `` | Выполнить |  |
 | `` <esc> `` | Закрыть/отменить |  |
-| `` / `` | Filter the current view by text |  |
 
 ## Панель Подтверждения
 

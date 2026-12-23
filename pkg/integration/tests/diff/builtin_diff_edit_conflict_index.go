@@ -18,7 +18,7 @@ var BuiltinDiffEditConflictIndex = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		openBuiltinWorkingFile(t, "notes.txt")
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 		t.Views().Main().NavigateToLine(Contains("- line 5"))
 		t.Views().Main().Press(config.Keybinding{"<shift+down>"})
 		t.Views().Main().Press(config.Keybinding{"x"})

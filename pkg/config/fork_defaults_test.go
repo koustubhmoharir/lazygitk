@@ -94,3 +94,23 @@ func TestRetiredCommandPaletteOrderKeyIsIgnored(t *testing.T) {
 	}
 	assert.True(t, loaded.Gui.ShowIcons)
 }
+
+func TestForkTabAndBlockDefaultKeys(t *testing.T) {
+	universal := GetDefaultConfig().Keybinding.Universal
+	assert.Equal(t, Keybinding{"<backtab>"}, universal.PrevBlock)
+	assert.Equal(t, Keybinding{"<tab>"}, universal.NextBlock)
+	// The first key of each is the one the integration harness presses (keys.Universal.NextTab[0]).
+	assert.Equal(t, Keybinding{"h", "<c-pgup>"}, universal.PrevTab)
+	assert.Equal(t, Keybinding{"l", "<c-pgdown>"}, universal.NextTab)
+
+	// Every default label parses to a key, and that key survives its own label.
+	for _, labels := range []Keybinding{universal.PrevBlock, universal.NextBlock, universal.PrevTab, universal.NextTab} {
+		for _, label := range labels {
+			key, ok := KeyFromLabel(label)
+			assert.True(t, ok, label)
+			again, ok := KeyFromLabel(LabelForKey(key))
+			assert.True(t, ok, label)
+			assert.True(t, again.Equals(key), "%s does not round-trip", label)
+		}
+	}
+}

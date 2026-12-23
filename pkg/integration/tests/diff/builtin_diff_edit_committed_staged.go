@@ -24,8 +24,8 @@ var BuiltinDiffEditCommittedStaged = NewIntegrationTest(NewIntegrationTestArgs{
 		savedWorking := notesWith("staged five", "unstaged fifteen")
 		openBuiltinWorkingFile(t, "notes.txt")
 
-		// Tab moves from Committed ↔ Working to Committed ↔ Staged.
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
+		// Ctrl+PageDown moves from Committed ↔ Working to Committed ↔ Staged.
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 		t.Views().Main().NavigateToLine(Contains("- line 5"))
 		t.Views().Main().Press(config.Keybinding{"<shift+down>"})
 		t.Views().Main().SelectedLines(Contains("- line 5"), Contains("+ staged five"))

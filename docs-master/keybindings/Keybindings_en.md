@@ -68,8 +68,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` >, <end> `` | Scroll to bottom |  |
 | `` <alt+left> `` | Scroll left |  |
 | `` <alt+right> `` | Scroll right |  |
-| `` <tab> `` | Next tab |  |
-| `` <backtab> `` | Previous tab |  |
+| `` <ctrl+pgdown>, t ] `` | Next tab |  |
+| `` <ctrl+pgup>, t [ `` | Previous tab |  |
 
 ## Blame
 
@@ -367,9 +367,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` / `` | Filter the current view by text |  |
 | `` <enter> `` | Execute |  |
 | `` <esc> `` | Close/Cancel |  |
-| `` / `` | Filter the current view by text |  |
 
 ## Reflog
 

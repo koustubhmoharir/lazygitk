@@ -9,6 +9,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestReviewNumberRanges(t *testing.T) {
@@ -127,4 +128,16 @@ func TestReviewSwitchSideSplit(t *testing.T) {
 	if r.Side != filediff.SideOld || r.wantX != 3 || r.Column != 3 || r.pending != nil || r.lastY != -1 || r.view.SelectedLineIdx() != 0 {
 		t.Errorf("unexpected state after switch: %+v", r)
 	}
+}
+
+func TestReviewKeyCtrlPageKeysHaveNoOperation(t *testing.T) {
+	// Ctrl+PageUp and Ctrl+PageDown are the tab keys, so the review does nothing with them.
+	assert.Equal(t, editNone, reviewKey(gocui.NewKey(gocui.KeyPgup, "", gocui.ModCtrl)).op)
+	assert.Equal(t, editNone, reviewKey(gocui.NewKey(gocui.KeyPgdn, "", gocui.ModCtrl)).op)
+	assert.Equal(t, editKey{op: editPageUp}, reviewKey(gocui.NewKey(gocui.KeyPgup, "", gocui.ModNone)))
+	assert.Equal(t, editKey{op: editPageDown, extend: true}, reviewKey(gocui.NewKey(gocui.KeyPgdn, "", gocui.ModShift)))
+	// A key with no operation is not handled, so it reaches the global command.
+	moved, handled := (&Gui{}).moveReadOnly(nil, editKey{})
+	assert.False(t, moved)
+	assert.False(t, handled)
 }

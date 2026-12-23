@@ -110,10 +110,11 @@ the workspace temporarily. Escape restores the layout you came from.
 | Keys | Action |
 | --- | --- |
 | `j` `k`, Down Up | Next, previous item or line |
-| `h`, `l` | Previous, next pane |
+| `h`, `l` | Previous, next tab of a side pane |
 | `1`–`5` | Status, Files, Branches, Commits, Stash pane |
 | `0` | Focus the main view (from Status, Files, Branches, Remote branches, Tags, Commits, Reflog, Sub-commits, Commit files, Stash) |
-| Tab, Shift+Tab | Next, previous tab of a pane |
+| Tab, Shift+Tab | Next, previous side pane |
+| Ctrl+PageDown, Ctrl+PageUp, `t ]`, `t [` | Next, previous tab of a side pane, or comparison of a working file in the main view. Use `t ]` and `t [` where the terminal keeps Ctrl+PageUp and Ctrl+PageDown |
 | Home, End | First, last item |
 | PageUp, PageDown | Previous, next page |
 | Alt+Up, Alt+Down | Scroll the main view without moving the selection |
@@ -174,7 +175,7 @@ of a stash entry:
 | `e c`, `g e n` | Commit with the Git editor; without hooks |
 | `e p v` | Open the pull request at this line |
 | `t n d` | Switch between the staged and unstaged diff; in the built-in view of a working file, the next comparison |
-| Tab, Shift+Tab | Next, previous comparison, in the built-in view of a working file; in the diff editor they indent and unindent |
+| Ctrl+PageDown, Ctrl+PageUp, `t ]`, `t [` | Next, previous comparison, in the built-in view of a working file |
 | `x` | In the built-in view of a working file, take the other side's lines (see below) |
 | `z u`, `z r` | In the built-in view of a working file, undo, redo the unsaved edits of the side being edited |
 | Ctrl+S | In the built-in view of a working file, save the side being edited |
@@ -204,7 +205,8 @@ side receives edits.
   choice carries across files. Use `h` and `l` or arrows to move, Shift to
   select, Ctrl+A to select all and Ctrl+C to copy the original text. Double-click
   a word to select it. Here `b` selects the active side of a block. The text is
-  read-only and `x` cannot take changes. Pane numbers still work.
+  read-only and `x` cannot take changes. Pane numbers still work. Ctrl+PageUp
+  and Ctrl+PageDown do not page here; they move between comparisons where there are some.
 - **Edit** shows a thin bar. Enter starts editing at the text cursor or on the
   selected row. A read-only side refuses Enter. Use F6 to return to the
   editable side. Escape returns to the previous review mode.
@@ -222,7 +224,7 @@ read-only.
 In the built-in view, a working file is shown as one comparison at a time, named
 by the tabs in the title: Committed ↔ Working (every change since the last
 commit), Committed ↔ Staged (what a commit would contain) and Staged ↔ Working
-(what is not staged). Tab, Shift+Tab, `t n d` or a click switch them, and the
+(what is not staged). Ctrl+PageDown, Ctrl+PageUp, `t ]`, `t [`, `t n d` or a click switch them, and the
 choice stays from file to file. The title shows the file path and abbreviates
 each comparison, for example `a3f21c89 vs Work`. The eight digits identify
 the commit (`Empty` before the first commit). `Stgd` means staged and `Work`
@@ -417,10 +419,9 @@ The picker also offers `1` Base vs J, `2` Base vs K, `3` Base vs Final,
 `4` J vs K, `5` J vs Final and `6` K vs Final. Escape restores the most
 recent multi-pane layout. A pair without Work is read-only.
 
-Use `r b`, `r j` or `r k` to choose Final's highlighting reference, or Tab
-and Shift+Tab to move between references in review. Focusing an input and
-taking its changes leave the reference alone. A pair compares its two
-visible versions.
+Use `r b`, `r j` or `r k` to choose Final's highlighting reference. Tab,
+Shift+Tab, focusing an input and taking its changes leave it alone. A pair
+compares its two visible versions.
 
 #### Reviewing a merge
 
@@ -591,7 +592,7 @@ branches: `b t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
 | `b` branch | `f` fast-forward to upstream, `t` upstream options (Remote branches: set as upstream) |
 | `g` Git | `c` combine, `l` advanced pull, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
-| `t` view and tools | `d` diff display: `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists |
+| `t` view and tools | `d` diff display: `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists; `[` and `]` previous, next tab or comparison |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files), `g` file globs (Files and Commit files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
 ## How behaviour differs from upstream
@@ -723,7 +724,7 @@ stay in place as the text scrolls sideways.
 | Arrows or `h j k l` | Move through the source, keeping the column across short lines |
 | Home, End | First nonblank character (Home again goes to the start), end of line |
 | Ctrl+Left, Ctrl+Right | Move by word |
-| Page Up, Page Down, Ctrl+Home, Ctrl+End | Move by page or to the start or end of the file |
+| Page Up, Page Down, Ctrl+Home, Ctrl+End | Move by page or to the start or end of the file. Ctrl+Page Up and Ctrl+Page Down do nothing |
 | Shift with movement keys, `J`, `K` | Extend the selection |
 | Click, double-click, Shift+click, drag | Place the cursor, select a word, or extend the selection. Clicking attribution selects the line |
 | Ctrl+A, Ctrl+C | Select all source text, copy selected text without attribution or line numbers |
@@ -1380,7 +1381,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 | --- | --- |
 | `P` push, `p` pull | `p` push, `u` update, `g l` advanced pull |
 | `R` refresh, `r` rebase | F5 refresh, `r` rebase |
-| Left/Right or Tab between panes | `h`/`l` or numbers; Tab changes tabs |
+| Left/Right or Tab between panes | Tab, Shift+Tab between panes; `h`/`l` between tabs |
 | `n`/`N` search results | F3 / Shift+F3 |
 | `d` delete, `R` rename, `r` reword | Delete, F2, F2 |
 | `d` discards a file's changes from a commit, or the lines of a commit's diff | `?`, then Discard for a file (it has no key); for lines, `g h t` and the custom patch's menu. `x` does nothing in a commit's diff |

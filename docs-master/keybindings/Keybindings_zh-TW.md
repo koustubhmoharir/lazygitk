@@ -68,8 +68,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` >, <end> `` | 捲動到底部 |  |
 | `` <alt+left> `` | 向左捲動 |  |
 | `` <alt+right> `` | 向右捲動 |  |
-| `` <tab> `` | 下一個索引標籤 |  |
-| `` <backtab> `` | 上一個索引標籤 |  |
+| `` <ctrl+pgdown>, t ] `` | 下一個索引標籤 |  |
+| `` <ctrl+pgup>, t [ `` | 上一個索引標籤 |  |
 
 ## Blame
 
@@ -154,9 +154,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` / `` | 搜尋 |  |
 | `` <enter> `` | 執行 |  |
 | `` <esc> `` | 關閉/取消 |  |
-| `` / `` | 搜尋 |  |
 
 ## 子提交
 

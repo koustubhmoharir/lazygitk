@@ -20,7 +20,7 @@ func notesWith(line5 string, line15 string) string {
 }
 
 var BuiltinDiffWorkingFile = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The built-in view shows a working file as Committed and Working, Committed and Staged, or Staged and Working, switched by Tab, Shift+Tab, a click and t n d; a comparison without changes says so; staged changes that the working file has undone are noted",
+	Description:  "The built-in view shows a working file as Committed and Working, Committed and Staged, or Staged and Working, switched by Ctrl+PageDown, Ctrl+PageUp, t ] and t [, a click and t n d; a comparison without changes says so; staged changes that the working file has undone are noted",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
@@ -80,33 +80,33 @@ var BuiltinDiffWorkingFile = NewIntegrationTest(NewIntegrationTestArgs{
 			Content(Contains("staged five")).
 			Content(Contains("unstaged fifteen"))
 
-		// Tab moves to Committed and Staged, which has the staged change only, and to Staged
+		// Ctrl+PageDown moves to Committed and Staged, which has the staged change only, and to Staged
 		// and Working, which has the unstaged change only.
 		t.Views().Files().PressEnter()
 		t.Views().Main().
 			IsFocused().
-			Press(config.Keybinding{"<tab>"})
+			Press(config.Keybinding{"<c-pgdown>"})
 		t.Views().Main().
 			SelectedTab(Equals(committedStaged)).
 			Content(Contains("staged five")).
 			Content(DoesNotContain("unstaged fifteen"))
 		t.Views().Main().
-			Press(config.Keybinding{"<tab>"})
+			Press(config.Keybinding{"<c-pgdown>"})
 		t.Views().Main().
 			SelectedTab(Equals(stagedWorking)).
 			Content(Contains("unstaged fifteen")).
 			Content(DoesNotContain("staged five"))
 
-		// Shift+Tab goes back, and wraps round from the first comparison to the last.
+		// Ctrl+PageUp goes back, and wraps round from the first comparison to the last.
 		t.Views().Main().
-			Press(config.Keybinding{"<backtab>"})
+			Press(config.Keybinding{"<c-pgup>"})
 		t.Views().Main().SelectedTab(Equals(committedStaged))
 		t.Views().Main().
-			Press(config.Keybinding{"<backtab>"}).
-			Press(config.Keybinding{"<backtab>"})
+			Press(config.Keybinding{"<c-pgup>"}).
+			Press(config.Keybinding{"<c-pgup>"})
 		t.Views().Main().SelectedTab(Equals(stagedWorking))
 		t.Views().Main().
-			Press(config.Keybinding{"<tab>"})
+			Press(config.Keybinding{"<c-pgdown>"})
 		t.Views().Main().SelectedTab(Equals(committedWorking))
 
 		// A click on the second tab shows Committed and Staged. The tabs are on the top border,

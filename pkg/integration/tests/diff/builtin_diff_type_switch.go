@@ -20,9 +20,9 @@ var BuiltinDiffTypeSwitch = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		savedWorking := notesWith("staged five", "unstaged fifteen")
 		openBuiltinWorkingFile(t, "notes.txt")
-		// Tab moves from Committed and Working, through Committed and Staged, to Staged and Working.
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
+		// Ctrl+PageDown moves from Committed and Working, through Committed and Staged, to Staged and Working.
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 		t.Views().Main().Content(Contains("unstaged fifteen"))
 
 		t.Views().Main().NavigateToLine(Contains("unstaged fifteen"))

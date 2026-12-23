@@ -86,8 +86,8 @@ var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
 		// None of them touched the index or the file.
 		t.Views().Files().ContainsLines(Contains("MM notes.txt"))
 
-		// Tab moves to Committed and Staged, where y d copies the staged change.
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
+		// Ctrl+PageDown moves to Committed and Staged, where y d copies the staged change.
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 		t.Views().Main().
 			NavigateToLine(Contains("staged five"))
 		pressPath(t.Views().Main(), "y", "d")
@@ -96,7 +96,7 @@ var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// A refresh after the file changes on disk keeps the selected line, as the rows above it
 		// have not changed.
-		t.Views().Main().Press(config.Keybinding{"<backtab>"})
+		t.Views().Main().Press(config.Keybinding{"<c-pgup>"})
 		t.Views().Main().
 			NavigateToLine(Contains("unstaged fifteen"))
 		t.Shell().UpdateFile("notes.txt", strings.Replace(

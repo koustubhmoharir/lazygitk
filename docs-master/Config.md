@@ -738,8 +738,8 @@ keybinding:
     toggleRangeSelect: null
     rangeSelectDown: <shift+down>
     rangeSelectUp: <shift+up>
-    prevBlock: h
-    nextBlock: l
+    prevBlock: <backtab>
+    nextBlock: <tab>
     jumpToBlock:
       - "1"
       - "2"
@@ -789,8 +789,8 @@ keybinding:
     pullFiles: p
     refresh: R
     createPatchOptionsMenu: <ctrl+p>
-    nextTab: <tab>
-    prevTab: <backtab>
+    nextTab: [l, <c-pgdown>]
+    prevTab: [h, <c-pgup>]
     nextScreenMode: +
     prevScreenMode: _
     cycleDiffRenderers: '|'

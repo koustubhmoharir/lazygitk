@@ -68,8 +68,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` >, <end> `` | 맨 아래로 스크롤  |  |
 | `` <alt+left> `` | 우 스크롤 |  |
 | `` <alt+right> `` | 좌 스크롤 |  |
-| `` <tab> `` | 이전 탭 |  |
-| `` <backtab> `` | 다음 탭 |  |
+| `` <ctrl+pgdown>, t ] `` | 이전 탭 |  |
+| `` <ctrl+pgup>, t [ `` | 다음 탭 |  |
 
 ## Blame
 
@@ -248,9 +248,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` / `` | Filter the current view by text |  |
 | `` <enter> `` | 실행 |  |
 | `` <esc> `` | 닫기/취소 |  |
-| `` / `` | Filter the current view by text |  |
 
 ## 메인 패널 (Merging)
 

@@ -7,9 +7,9 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
-// Fork: the keys that move between a working file's comparisons in the built-in view. Tab and
-// Shift+Tab do it in the focused main view (see gui.stepWorkingFileComparisonByTab); t n d does it there
-// and in Files. Elsewhere they keep their meaning.
+// Fork: the keys that move between a working file's comparisons in the built-in view. Ctrl+PageDown,
+// Ctrl+PageUp, t ] and t [ do it in the focused main view (see gui.stepWorkingFileComparison); t n d does
+// it there and in Files. Elsewhere they keep their meaning.
 
 // workingFileComparisonBindings is Files' t n d, which shows the next comparison of the selected file
 // in the built-in view.

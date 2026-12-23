@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffEditLeaveTab = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Tab changes the comparison of a working file with unsaved edits, and asks once: Cancel keeps the comparison and the edit, and Save writes the side and shows the next comparison",
+	Description:  "Ctrl+PageDown changes the comparison of a working file with unsaved edits, and asks once: Cancel keeps the comparison and the edit, and Save writes the side and shows the next comparison",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -23,8 +23,8 @@ var BuiltinDiffEditLeaveTab = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Press(config.Keybinding{"x"})
 		t.Views().Main().Content(DoesNotContain("- line 15"))
 
-		// Tab asks once. Cancel keeps Committed ↔ Working, with the edit on screen.
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
+		// Ctrl+PageDown asks once. Cancel keeps Committed ↔ Working, with the edit on screen.
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 		t.ExpectPopup().Menu().
 			Title(Contains("Unsaved changes to Working")).
 			Select(Contains("Cancel, and keep editing")).
@@ -33,9 +33,9 @@ var BuiltinDiffEditLeaveTab = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Content(DoesNotContain("- line 15")).Content(Contains("unstaged fifteen"))
 		t.FileSystem().FileContent("notes.txt", Equals(notesWith("staged five", "unstaged fifteen")))
 
-		// Tab again: Save writes the working side, and the next comparison, Committed ↔ Staged, shows
+		// Ctrl+PageDown again: Save writes the working side, and the next comparison, Committed ↔ Staged, shows
 		// the staged version, which has no unstaged line.
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 		t.ExpectPopup().Menu().
 			Title(Contains("Unsaved changes to Working")).
 			Select(Contains("1 → Save")).

@@ -981,6 +981,7 @@ var tests = []*components.IntegrationTest{
 	ui.ForkShowInCommitsUnreachableMoveExisting,
 	ui.ForkShowInCommitsUnreachableNameEscape,
 	ui.ForkSubCommitsReflogMultiSelect,
+	ui.ForkTabAndPaneKeys,
 	ui.ForkTerminalTitle,
 	ui.ForkTreeNavigationClearsRange,
 	ui.ForkUpdate,

@@ -403,6 +403,11 @@ func (r *diffReview) key(key gocui.Key) bool {
 }
 
 func reviewKey(key gocui.Key) editKey {
+	// Fork: Ctrl+PageUp and Ctrl+PageDown are the tab keys (fork_working_file_tabs.go), so they have no
+	// operation here and reach the global tab command. The diff editor keeps paging with them.
+	if key.Mod()&gocui.ModCtrl != 0 && (key.KeyName() == gocui.KeyPgup || key.KeyName() == gocui.KeyPgdn) {
+		return editKey{}
+	}
 	op, _ := classifyEditKey(key)
 	if key.Mod()&(gocui.ModAlt|gocui.ModCtrl) == 0 {
 		switch strings.ToLower(key.Str()) {

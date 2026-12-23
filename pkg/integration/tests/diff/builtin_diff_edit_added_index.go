@@ -19,8 +19,8 @@ var BuiltinDiffEditAddedIndex = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		openBuiltinWorkingFile(t, "new.txt")
 
-		// Tab moves from Committed ↔ Working to Committed ↔ Staged, where the file has no committed side.
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
+		// Ctrl+PageDown moves from Committed ↔ Working to Committed ↔ Staged, where the file has no committed side.
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 		t.Views().Main().NavigateToLine(Contains("+ fresh"))
 		t.Views().Main().Press(config.Keybinding{"x"})
 		t.Views().Main().Subtitle(Contains("saving takes the file out of the index"))

@@ -68,8 +68,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` >, <end> `` | Przewiń do dołu |  |
 | `` <alt+left> `` | Przewiń w lewo |  |
 | `` <alt+right> `` | Przewiń w prawo |  |
-| `` <tab> `` | Następna zakładka |  |
-| `` <backtab> `` | Poprzednia zakładka |  |
+| `` <ctrl+pgdown>, t ] `` | Następna zakładka |  |
+| `` <ctrl+pgup>, t [ `` | Poprzednia zakładka |  |
 
 ## Blame
 
@@ -298,9 +298,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` / `` | Filtruj bieżący widok po tekście |  |
 | `` <enter> `` | Wykonaj |  |
 | `` <esc> `` | Zamknij/Anuluj |  |
-| `` / `` | Filtruj bieżący widok po tekście |  |
 
 ## Panel główny (normalny)
 

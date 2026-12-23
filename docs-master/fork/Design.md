@@ -156,7 +156,8 @@ recorded here or in the user guide.
   Shifted punctuation is its own key, so `<` and `>` move commits while `,`
   and `.` do nothing.
 - **No Ctrl for core actions.** The only Ctrl keys are editor controls inside
-  modal text fields, and the controls of the diff editor: Ctrl+S saves the side
+  modal text fields, the tab keys Ctrl+PageUp and Ctrl+PageDown (`t [` and
+  `t ]` do the same), and the controls of the diff editor: Ctrl+S saves the side
   it edits, and its typing keys (Ctrl+Z and Ctrl+Y for undo and redo, Ctrl+A,
   Ctrl+C, Ctrl+X, Ctrl+V and the word keys). Review uses these same controls
   for copying in Text, undo and redo in Row, and saving the editable side.

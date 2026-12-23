@@ -19,8 +19,8 @@ var BuiltinDiffEditLeaveRefusedSave = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		openBuiltinWorkingFile(t, "notes.txt")
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
-		t.Views().Main().Press(config.Keybinding{"<tab>"})
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
+		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 
 		// Staged gets the working line after its own line 15, so Staged is unsaved; then Working takes
 		// the staged line back, so both sides are unsaved and agree.

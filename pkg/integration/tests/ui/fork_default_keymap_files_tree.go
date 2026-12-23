@@ -47,10 +47,11 @@ var ForkDefaultKeymapFilesTree = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().CommitMessage().Press(config.Keybinding{"<ctrl+right>"})
 		panel.Type(" done").Content(Equals("keyboard new commit done")).Confirm()
 		files.IsFocused().IsEmpty()
-		files.Press(config.Keybinding{"L"})
-		t.Views().Branches().IsFocused().Press(config.Keybinding{"<tab>"})
-		t.Views().Remotes().IsFocused().Press(config.Keybinding{"<backtab>"})
-		t.Views().Branches().IsFocused().Press(config.Keybinding{"H"})
+		// Tab moves between panes, and l and h between the tabs of a pane.
+		files.Press(config.Keybinding{"<tab>"})
+		t.Views().Branches().IsFocused().Press(config.Keybinding{"l"})
+		t.Views().Remotes().IsFocused().Press(config.Keybinding{"h"})
+		t.Views().Branches().IsFocused().Press(config.Keybinding{"<backtab>"})
 		files.IsFocused().Press(config.Keybinding{"<f5>"}).IsFocused()
 		t.Views().Confirmation().IsInvisible()
 	},

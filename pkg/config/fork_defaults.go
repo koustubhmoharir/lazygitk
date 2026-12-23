@@ -17,14 +17,16 @@ func applyForkDefaults(config *UserConfig) *UserConfig {
 	// Search result navigation must not consume normal pane command letters.
 	config.Keybinding.Universal.NextMatch = Keybinding{"<f3>"}
 	config.Keybinding.Universal.PrevMatch = Keybinding{"<shift+f3>"}
-	config.Keybinding.Universal.PrevBlock = Keybinding{"h"}
-	config.Keybinding.Universal.NextBlock = Keybinding{"l"}
+	// Tab and Shift+Tab move between the side panes; h and l move between their tabs (Guide.md).
+	config.Keybinding.Universal.PrevBlock = Keybinding{"<backtab>"}
+	config.Keybinding.Universal.NextBlock = Keybinding{"<tab>"}
 	config.Keybinding.Universal.PrevBlockAlt = nil
 	config.Keybinding.Universal.NextBlockAlt = nil
 	config.Keybinding.Universal.PrevBlockAlt2 = nil
 	config.Keybinding.Universal.NextBlockAlt2 = nil
-	config.Keybinding.Universal.PrevTab = Keybinding{"<backtab>"}
-	config.Keybinding.Universal.NextTab = Keybinding{"<tab>"}
+	// The first key of each is the one the integration harness presses (keys.Universal.NextTab[0]).
+	config.Keybinding.Universal.PrevTab = Keybinding{"h", "<c-pgup>"}
+	config.Keybinding.Universal.NextTab = Keybinding{"l", "<c-pgdown>"}
 	// Legacy single-key comparison fields remain available for explicit config
 	// compatibility. Normal defaults are compiled from semantic command paths.
 	config.Keybinding.Universal.DiffWithWorkingTree = Keybinding{"w", "W"}

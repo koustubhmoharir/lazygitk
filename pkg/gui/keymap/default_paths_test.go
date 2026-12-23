@@ -86,7 +86,7 @@ func TestDefaultPathsShapeAndCanonicalization(t *testing.T) {
 				t.Errorf("%s has %d-key path", id, len(path))
 			}
 			for _, key := range path {
-				if key.Mod()&gocui.ModCtrl != 0 && !IsEditorControl(id) {
+				if key.Mod()&gocui.ModCtrl != 0 && !AllowsCtrlDefault(id) {
 					t.Errorf("%s has Ctrl path key %v", id, key)
 				}
 				if normalized := gocui.NormalizeCommandKey(key); !normalized.Equals(key) {

@@ -7,9 +7,9 @@ import (
 )
 
 // Fork: the built-in view's comparisons of a working file are the tabs of the main view, which
-// Tab, Shift+Tab (in the focused main view) and a click on a tab move between. The comparison
-// is the Files context's, kept for the session. Only a render of such a comparison has tabs; any
-// other content of the main view has none, so its Tab and Shift+Tab keep their meaning there.
+// Ctrl+PageDown and Ctrl+PageUp (or t ] and t [) in the focused main view and a click on a tab move
+// between. The comparison is the Files context's, kept for the session. Only a render of such a
+// comparison has tabs; any other content of the main view has none, so those keys do nothing there.
 
 // setTabsOfTask gives the view the tabs of the task it renders, and none for any other task.
 func setTabsOfTask(view *gocui.View, task types.UpdateTask) {
@@ -25,10 +25,10 @@ func setTabsOfTask(view *gocui.View, task types.UpdateTask) {
 	view.TabIndex = fileDiff.TabIndex
 }
 
-// stepWorkingFileComparisonByTab moves the focused main view's comparison of a working file to the
+// stepWorkingFileComparison moves the focused main view's comparison of a working file to the
 // next one, or to the previous one, and reports whether it did. Nothing else is focused then, and
 // the view has tabs only while it shows such a comparison.
-func (gui *Gui) stepWorkingFileComparisonByTab(next bool) bool {
+func (gui *Gui) stepWorkingFileComparison(next bool) bool {
 	if getTabbedView(gui) != gui.Views.Main || len(gui.Views.Main.Tabs) == 0 {
 		return false
 	}
@@ -38,6 +38,33 @@ func (gui *Gui) stepWorkingFileComparisonByTab(next bool) bool {
 		gui.State.Contexts.Files.PreviousComparison()
 	}
 	return true
+}
+
+// forkTabStepDisabledReason makes the tab keys inapplicable where the focused view has no tabs, so
+// that t [ and t ] are not offered there (Design.md: a key is listed only where it does something).
+func (gui *Gui) forkTabStepDisabledReason() *types.DisabledReason {
+	if gui.forkFocusedViewHasTabs() {
+		return nil
+	}
+	return &types.DisabledReason{Text: gui.c.Tr.NoApplicableCommandsInThisContext, Inapplicable: true}
+}
+
+// forkFocusedViewHasTabs reports whether the tab keys have a tab to go to in the focused view: a
+// working file's comparisons in the main view, or the tabs of a side pane's window.
+func (gui *Gui) forkFocusedViewHasTabs() bool {
+	view := getTabbedView(gui)
+	if view == nil {
+		return false
+	}
+	if view.Name() == gui.Views.Main.Name() {
+		return len(view.Tabs) > 0
+	}
+	for _, context := range gui.State.Contexts.Flatten() {
+		if context.GetViewName() == view.Name() {
+			return len(gui.viewTabMap()[context.GetWindowName()]) > 0
+		}
+	}
+	return false
 }
 
 // setWorkingFileTabClickBinding makes a click on a comparison's tab show that comparison.

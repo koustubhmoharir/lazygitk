@@ -39,7 +39,7 @@ var BuiltinDiffWorkingFileAutocrlf = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().PressEnter()
 		t.Views().Main().
 			IsFocused().
-			Press(config.Keybinding{"<tab>"}).
+			Press(config.Keybinding{"<c-pgdown>"}).
 			SelectedTab(Equals(t.Git().GetCommitHash("HEAD")[:8] + " vs Stgd")).
 			ContainsLines(rows...)
 	},

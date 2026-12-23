@@ -428,14 +428,15 @@ func forkNavigationPaths(id string) [][]gocui.Key {
 		labels = "<shift+up> K"
 	case "selection.list.extend-down", "selection.diff.extend-down":
 		labels = "<shift+down> J"
+	// Fork: Tab and Shift+Tab move between side panes, and h and l between their tabs (side_window_controller.go).
 	case "navigation.panel.previous":
-		labels = "h"
-	case "navigation.panel.next":
-		labels = "l"
-	case "navigation.tab.previous":
 		labels = "<backtab>"
-	case "navigation.tab.next":
+	case "navigation.panel.next":
 		labels = "<tab>"
+	case "navigation.panel.previous-tab":
+		labels = "h"
+	case "navigation.panel.next-tab":
+		labels = "l"
 	case "navigation.scroll.left":
 		labels = "<alt+left>"
 	case "navigation.scroll.right":

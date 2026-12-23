@@ -68,8 +68,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` >, <end> `` | 滚动到底部 |  |
 | `` <alt+left> `` | 向左滚动 |  |
 | `` <alt+right> `` | 向右滚动 |  |
-| `` <tab> `` | 下一个标签 |  |
-| `` <backtab> `` | 上一个标签 |  |
+| `` <ctrl+pgdown>, t ] `` | 下一个标签 |  |
+| `` <ctrl+pgup>, t [ `` | 上一个标签 |  |
 
 ## Blame
 
@@ -545,9 +545,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` / `` | 通过文本过滤当前视图 |  |
 | `` <enter> `` | 执行 |  |
 | `` <esc> `` | 关闭 |  |
-| `` / `` | 通过文本过滤当前视图 |  |
 
 ## 贮藏
 

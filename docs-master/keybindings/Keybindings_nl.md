@@ -68,8 +68,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` >, <end> `` | Scroll naar beneden |  |
 | `` <alt+left> `` | Scroll naar links |  |
 | `` <alt+right> `` | Scroll naar rechts |  |
-| `` <tab> `` | Volgende tabblad |  |
-| `` <backtab> `` | Vorige tabblad |  |
+| `` <ctrl+pgdown>, t ] `` | Volgende tabblad |  |
+| `` <ctrl+pgup>, t [ `` | Vorige tabblad |  |
 
 ## Bestanden
 
@@ -310,9 +310,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
+| `` / `` | Filter the current view by text |  |
 | `` <enter> `` | Uitvoeren |  |
 | `` <esc> `` | Sluiten |  |
-| `` / `` | Filter the current view by text |  |
 
 ## Mergen
 

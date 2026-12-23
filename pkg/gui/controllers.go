@@ -210,7 +210,7 @@ func (gui *Gui) resetHelpersAndControllers() {
 	commandLogController := controllers.NewCommandLogController(common)
 	jumpToSideWindowController := controllers.NewJumpToSideWindowController(common, gui.handleNextTab)
 
-	sideWindowControllerFactory := controllers.NewSideWindowControllerFactory(common)
+	sideWindowControllerFactory := controllers.NewSideWindowControllerFactory(common, gui.handlePrevTab, gui.handleNextTab)
 
 	filterControllerFactory := controllers.NewFilterControllerFactory(common)
 	for _, context := range gui.c.Context().AllFilterable() {

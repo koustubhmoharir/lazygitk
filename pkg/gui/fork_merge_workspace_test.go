@@ -148,3 +148,62 @@ func TestMergeFinalPromptFitsSubject(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeTabKeepsReferenceAndResizeMovesDivider(t *testing.T) {
+	gui := mergeTrial(t)
+	m := gui.merge
+	m.drawFile(120, 30)
+	reference := m.opt.Reference
+	for _, k := range []gocui.Key{gocui.NewKeyName(gocui.KeyTab), gocui.NewKeyName(gocui.KeyBacktab)} {
+		if err := gui.mergeKey(k); err != nil {
+			t.Fatal(err)
+		}
+		if m.opt.Reference != reference {
+			t.Fatalf("Tab changed the reference from %d to %d", reference, m.opt.Reference)
+		}
+	}
+	// Reading in Text, Tab changes neither the reference nor the file.
+	m.text = true
+	before := m.session.Buffer.UndoDepth()
+	if err := gui.mergeKey(gocui.NewKeyName(gocui.KeyTab)); err != nil {
+		t.Fatal(err)
+	}
+	if m.opt.Reference != reference || m.session.Buffer.UndoDepth() != before {
+		t.Fatal("Tab changed the reference or the text while reading")
+	}
+	m.text = false
+	// r chooses the reference, and Tab still moves between the dividers while resizing.
+	m.show("resize")
+	m.divider = 1
+	if err := gui.mergeKey(gocui.NewKeyName(gocui.KeyTab)); err != nil {
+		t.Fatal(err)
+	}
+	if m.divider != 2 {
+		t.Fatalf("Tab in resize selected divider %d, want 2", m.divider)
+	}
+}
+
+func TestMergeCtrlPageKeysDoNothingWhileReading(t *testing.T) {
+	gui := mergeTrial(t)
+	m := gui.merge
+	m.drawFile(120, 30)
+	m.text = true
+	editor := m.readers[m.opt.Focus]
+	start := editor.Caret().Cursor
+	for _, name := range []gocui.KeyName{gocui.KeyPgup, gocui.KeyPgdn} {
+		if err := gui.mergeKey(gocui.NewKey(name, "", gocui.ModCtrl)); err != nil {
+			t.Fatal(err)
+		}
+		if editor.Caret().Cursor != start || m.edit {
+			t.Fatalf("Ctrl+%v moved the reading cursor or began an edit", name)
+		}
+	}
+	// Editing keeps paging with them.
+	m.edit = true
+	if err := gui.mergeKey(gocui.NewKey(gocui.KeyPgdn, "", gocui.ModCtrl)); err != nil {
+		t.Fatal(err)
+	}
+	if editor.Caret().Cursor == start {
+		t.Fatal("Ctrl+PageDown did not page while editing")
+	}
+}

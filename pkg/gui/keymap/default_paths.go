@@ -109,6 +109,12 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("navigation.diff.previous-hunk navigation.conflict.previous", "[")
 	add("navigation.diff.next-file", "}")
 	add("navigation.diff.previous-file", "{")
+	// Fork: Ctrl+PageDown and Ctrl+PageUp, or t ] and t [ for terminals that keep those keys, move between tabs
+	// (keybindings.go). They do nothing where there is no tab to go to.
+	add("navigation.tab.next", "<c-pgdown>")
+	add("navigation.tab.previous", "<c-pgup>")
+	add("navigation.tab.next", "t ]")
+	add("navigation.tab.previous", "t [")
 	// Only the shifted characters move commits; , and . stay unbound.
 	add("commit.move-up", "<")
 	add("commit.move-down", ">")
@@ -301,10 +307,22 @@ var editorControls = map[string]bool{
 	"diff.editor.save":       true,
 }
 
+// ctrlTabCommands are the tab commands. Ctrl+PageUp and Ctrl+PageDown are their keys beside t [ and t ].
+var ctrlTabCommands = map[string]bool{
+	"navigation.tab.next":     true,
+	"navigation.tab.previous": true,
+}
+
 // IsEditorControl reports whether a command is a control of an editor, which the no-Ctrl rule for
 // core actions does not cover.
 func IsEditorControl(commandID string) bool {
 	return editorControls[commandID]
+}
+
+// AllowsCtrlDefault reports whether a command's default keys may include a Ctrl key: an editor control,
+// or a tab command (Design.md, no Ctrl for core actions).
+func AllowsCtrlDefault(commandID string) bool {
+	return IsEditorControl(commandID) || ctrlTabCommands[commandID]
 }
 
 // DefaultPaths returns cloned default normal-command paths for a known ID.

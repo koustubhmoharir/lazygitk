@@ -523,6 +523,18 @@ re-apply it if upstream changes that code.
   review checks in `main_view_controller.go`. Check read-only Enter, Text
   copy and disabled take, and block selection after merging. `options_map.go`
   delegates the focused hints to `fork_diff_hints.go`.
+- Tab and the tab keys: `fork_command_projection.go` `forkNavigationPaths` gives
+  `navigation.panel.*` Tab and Shift+Tab and `navigation.panel.*-tab` h and l.
+  `controllers/side_window_controller.go` binds the `-tab` pair with handlers
+  passed in by `controllers.go`, so h and l do nothing in the main view. Ctrl+PageUp,
+  Ctrl+PageDown, `t [` and `t ]` are `navigation.tab.*` in `keymap/default_paths.go`.
+  Snake's h and l are set in `controllers/snake_controller.go`, since the snake view
+  is not projected, and `forkNavigationPaths` has no game.snake entry.
+- `fork_diff_review_move.go` `reviewKey` gives Ctrl+PageUp and Ctrl+PageDown no
+  operation, for the review's Text mode and for blame, so they reach the global tab
+  command. The diff editor still pages with them (`classifyEditKey`).
+  `fork_merge_keys.go` does the same in `mergeTextKey` while not editing. Tab does
+  nothing in review and moves between dividers in `resizeMerge`.
 - `fork_command_projection.go` (the read-only diff and the Space route):
   `forkSpaceRouteSplit` separates Space on each variant of the primary
   selection. Built-in comparisons use `diff.toggle-text` there. Keep `g h t`
@@ -1616,9 +1628,10 @@ unreachable` marker that names its replacement. Do not reconnect them.
   the choice is in `WorkingTreeContext` (`context/fork_working_file.go`).
 - The comparisons are the main view's tabs: `gui/main_panels.go` sets and clears
   them with each render (`setTabsOfTask`), `gui/view_helpers.go` `handleNextTab`
-  and `handlePrevTab` step them, `gui/keybindings.go` binds the click, and
-  `main_view_controller.go` `togglePanel` steps them for `t n d`
-  (`fork_working_file_tabs.go`, `fork_working_file_keys.go`).
+  and `handlePrevTab` step them for Ctrl+PageDown and Ctrl+PageUp, `gui/keybindings.go`
+  binds the click and those keys (`t ]`, `t [` too, disabled where there is no
+  tab, `forkTabStepDisabledReason`), and `main_view_controller.go` `togglePanel`
+  steps them for `t n d` (`fork_working_file_tabs.go`, `fork_working_file_keys.go`).
 - `controllers/working_tree_diff_actions.go`: upstream tells the staged side from
   the pane, which is wrong for a comparison. `PlainDiff` therefore asks for the
   comparison shown. Over it, `x` takes the other side's lines

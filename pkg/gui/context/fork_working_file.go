@@ -17,7 +17,7 @@ func (self *WorkingTreeContext) Comparison() git_commands.WorkingFileComparison 
 }
 
 // NextComparison shows the next comparison of the selected file in the built-in view, and renders
-// it. It is what Tab does in the main view, and t n d in Files. Unsaved edits are asked about first.
+// it. It is what Ctrl+PageDown does in the main view, and t n d in Files. Unsaved edits are asked about first.
 func (self *WorkingTreeContext) NextComparison() {
 	self.GuardLeaving(func() {
 		self.comparison = self.comparison.Next()
@@ -26,7 +26,7 @@ func (self *WorkingTreeContext) NextComparison() {
 }
 
 // PreviousComparison shows the comparison before the current one, and renders it. It is what
-// Shift+Tab does in the main view. Unsaved edits are asked about first.
+// Ctrl+PageUp does in the main view. Unsaved edits are asked about first.
 func (self *WorkingTreeContext) PreviousComparison() {
 	self.GuardLeaving(func() {
 		self.comparison = self.comparison.Previous()

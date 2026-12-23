@@ -3079,7 +3079,7 @@
               "type": "array"
             }
           ],
-          "default": "h"
+          "default": "\u003cbacktab\u003e"
         },
         "nextBlock": {
           "oneOf": [
@@ -3093,7 +3093,7 @@
               "type": "array"
             }
           ],
-          "default": "l"
+          "default": "\u003ctab\u003e"
         },
         "prevBlock-alt": {
           "oneOf": [
@@ -3684,7 +3684,10 @@
               "type": "array"
             }
           ],
-          "default": "\u003ctab\u003e"
+          "default": [
+            "l",
+            "\u003cc-pgdown\u003e"
+          ]
         },
         "prevTab": {
           "oneOf": [
@@ -3698,7 +3701,10 @@
               "type": "array"
             }
           ],
-          "default": "\u003cbacktab\u003e"
+          "default": [
+            "h",
+            "\u003cc-pgup\u003e"
+          ]
         },
         "nextScreenMode": {
           "oneOf": [
