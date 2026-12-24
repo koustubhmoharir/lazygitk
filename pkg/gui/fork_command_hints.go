@@ -16,6 +16,8 @@ var itemHints = map[string]struct {
 	rank  int
 	label string
 }{
+	// Offered only while commits are selected, and first, as the way out of that state.
+	"selection.commit.clear":                     {0, ""},
 	"file.inspect.resolve":                       {1, "Resolve"},
 	"file.inspect.submodule":                     {1, "Enter submodule"},
 	"diff.commit.review-merge":                   {2, "Review merge"},

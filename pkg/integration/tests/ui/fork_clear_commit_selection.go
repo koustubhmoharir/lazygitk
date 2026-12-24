@@ -50,7 +50,8 @@ var ForkClearCommitSelection = NewIntegrationTest(NewIntegrationTestArgs{
 
 		commits := t.Views().Commits().Focus()
 
-		// With nothing selected, the t menu does not offer the command.
+		// With nothing selected, neither the hints bar nor the t menu offers the command.
+		t.Views().Options().Content(DoesNotContain("Clear selection"))
 		commits.Press(config.Keybinding{"t"})
 		t.ExpectPopup().Menu().Title(Equals("t"))
 		t.Views().Menu().Content(DoesNotContain("Clear selection")).Press(esc)
@@ -60,6 +61,7 @@ var ForkClearCommitSelection = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.NavigateToLine(Contains("foxtrot")).Press(space)
 		commits.NavigateToLine(Contains("charlie")).Press(space)
 		commits.ExplicitSelection(Contains("foxtrot"), Contains("charlie"))
+		t.Views().Options().Content(Contains("t c Clear selection"))
 
 		// A path filter hides foxtrot, which stays selected and counted. The cursor is
 		// moved to delta, so that it is not on a selected commit.
@@ -78,6 +80,7 @@ var ForkClearCommitSelection = NewIntegrationTest(NewIntegrationTestArgs{
 		clearSelection(commits)
 		commits.ExplicitSelection()
 		commits.Subtitle(Equals(""))
+		t.Views().Options().Content(DoesNotContain("Clear selection"))
 		commits.IsFocused()
 		commits.SelectedLineIdx(1)
 		commits.SelectedLines(Contains("delta"))
@@ -101,10 +104,10 @@ var ForkClearCommitSelection = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.ExplicitSelection()
 		commits.SelectedLines(Contains("alpha"))
 
-		// The same for a run with no set.
+		// The same for a run with no set, by clicking the hint.
 		commits.Press(shiftDown)
 		commits.ExplicitSelection(Contains("alpha"), Contains("base"))
-		clearSelection(commits)
+		t.ClickHint("Clear selection")
 		commits.ExplicitSelection()
 		commits.SelectedLines(Contains("base"))
 

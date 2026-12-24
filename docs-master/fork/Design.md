@@ -185,7 +185,8 @@ recorded here or in the user guide.
   several branches never changes the destination of a merge. In diff and
   merge editing, bare `b` keeps its block selection role.
 - **Discovery follows context.** Rank applicable hints by command, with
-  built-in inspection ahead of external tools. F10 and right-click show
+  built-in inspection ahead of external tools. While commits are selected,
+  clearing the selection comes first. F10 and right-click show
   the same item actions and prefix groups as keyboard dispatch. Keep the
   complete palette available separately. Launching an external application
   always takes a deliberate path under `e`.

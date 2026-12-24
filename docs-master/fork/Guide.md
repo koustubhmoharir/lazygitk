@@ -1002,8 +1002,8 @@ in any order. With only exclusions, all files start included.
   commits then.
 - `t c` clears the whole selection, including hidden commits, and cancels a
   Shift run without adding it. The cursor and any log filter stay. Escape also
-  clears the selection, but removes a log filter first. With nothing selected,
-  `t c` does nothing.
+  clears the selection, but removes a log filter first. The hints bar shows
+  `t c` first while there is a selection. With nothing selected, it does nothing.
 - The selection is kept by commit, so it survives refreshes and filters. A
   selected commit that a filter or the commit limit hides stays selected. The
   Commits subtitle counts the whole selection, as `N selected`, and adds
