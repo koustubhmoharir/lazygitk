@@ -278,12 +278,21 @@ re-apply it if upstream changes that code.
 - `pkg/config/theme_config.go`: `ThemeForBackground` merges
   `forkThemePalette` between `gui.theme` and upstream's `themeDefaults`.
 - `pkg/gui/gui.go` `applyTheme`: calls `theme.UpdateBasicColors`
-  (`pkg/theme/fork_basic_colors.go`), which replaces `style.FgBlue` with the
-  palette's Blue. Upstream code that hard-codes `style.FgBlue` gets it too;
-  `style.ColorMap` keeps the terminal's blue for config values.
+  (`pkg/theme/fork_basic_colors.go`), which replaces `style.FgRed`,
+  `FgYellow`, `FgGreen`, `FgBlue`, `FgMagenta` and `FgCyan` with the palette's
+  colours. Upstream code that hard-codes them gets these too; `style.ColorMap`
+  keeps the terminal's colours for config values. A package-level value that
+  copies one of these styles at start-up doesn't follow: `UpdateBasicColors`
+  assigns `theme.DiffTerminalColor`, and `presentation/branches.go` has
+  `dimYellow` as a function instead of upstream's variable. Check new upstream
+  package-level variables for such copies. `gocui.ColorRed` and the other
+  `gocui` basic colours are not replaced.
 - Active tab title (replacement): `gocui/gui.go` `drawTitle` and
   `gocui/fork_diff_header.go` `drawDiffHeader` use `Gui.SelTabFgColor` where
-  upstream uses `View.SelFgColor`. `pkg/gui/gui.go` `applyTheme` sets it from
+  upstream uses `View.SelFgColor`, and use it also for the title of a view
+  without tabs, unless `View.IsPopup` is set. `pkg/gui/views.go`
+  `createAllViews` sets that flag on the views of popups and menus; set it on a
+  new upstream popup view too. `pkg/gui/gui.go` `applyTheme` sets it from
   `theme.ActiveTabTitleColor` (`pkg/theme/fork_tab_color.go`). It is separate
   from `SelFgColor` so that searching doesn't change it.
 - `pkg/config/diff_renderer_config_manager.go`: every read of
@@ -1527,9 +1536,11 @@ unreachable` marker that names its replacement. Do not reconnect them.
   `context/fork_commit_multi_select.go` `syncCommitSet` sets it in multi-select
   mode, when line blocks mark the selection, and `fork_context_menu.go` then
   asks `View.HasLineBlock` whether a right-clicked row is selected. `View.draw`
-  calls `lineBlockAttr` (`fork_marked_lines.go`) for each content cell, before
-  `setCharacter`, to draw the blocks in reverse video; upstream changes to that
-  loop or to `setCharacter`'s colors must keep the attribute.
+  calls `inLineBlock` (`fork_marked_lines.go`) for each content cell and passes
+  the answer to `setCharacter`, where a block cell takes `lineBlockColors`
+  instead of the highlight's colors, before the search match, hover and line
+  flash apply. Upstream changes to that loop or to `setCharacter` must keep
+  this order.
   `SelectSearchResult` skips the sideways scroll for views with
   `KeepOriginXOnSearch`, which `context/setup.go` `NewContextTree` sets on
   every list context's view (`fork_list_search_scroll.go`).

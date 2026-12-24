@@ -26,7 +26,9 @@ type branchColorPattern struct {
 
 var branchColorPatterns []branchColorPattern
 
-var dimYellow = style.FgYellow.SetDim()
+// Fork: a function rather than a value, so that it follows the palette that
+// theme.UpdateBasicColors gives style.FgYellow.
+func dimYellow() style.TextStyle { return style.FgYellow.SetDim() }
 
 func GetBranchListDisplayStrings(
 	branches []*models.Branch,
@@ -229,7 +231,7 @@ func BranchStatus(
 			// has no commits of its own, and fast-forwarding it resolves the
 			// divergence. Dim it to set it apart from a branch whose
 			// divergence needs a decision.
-			divergenceStyle := lo.Ternary(branch.UpstreamRewritten.Load(), dimYellow, style.FgYellow)
+			divergenceStyle := lo.Ternary(branch.UpstreamRewritten.Load(), dimYellow(), style.FgYellow)
 			result = divergenceStyle.Sprintf("↓%s↑%s", branch.BehindForPull, branch.AheadForPull)
 		} else if branch.IsBehindForPull() {
 			result = style.FgYellow.Sprintf("↓%s", branch.BehindForPull)

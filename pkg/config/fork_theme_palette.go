@@ -13,30 +13,30 @@ import "github.com/samber/lo"
 func forkThemePalette(lightBackground bool) ThemeConfig {
 	if lightBackground {
 		return ThemeConfig{
-			ActiveBorderColor:         []string{"#7287fd", "bold"},     // Lavender
-			InactiveBorderColor:       []string{"#6c6f85"},             // Subtext0
-			OptionsTextColor:          []string{ForkPaletteBlue(true)}, // Blue
-			SelectedLineBgColor:       []string{"#ccd0da"},             // Surface0
-			CherryPickedCommitBgColor: []string{"#bcc0cc"},             // Surface1
-			CherryPickedCommitFgColor: []string{"#40a02b"},             // Green
-			MarkedBaseCommitBgColor:   []string{"#bcc0cc"},             // Surface1
-			MarkedBaseCommitFgColor:   []string{"#fe640b"},             // Peach
-			UnstagedChangesColor:      []string{"#d20f39"},             // Red
-			DefaultFgColor:            []string{"#4c4f69"},             // Text
+			ActiveBorderColor:         []string{ForkCatppuccinGreen(true), "bold"}, // Green
+			InactiveBorderColor:       []string{"#6c6f85"},                         // Subtext0
+			OptionsTextColor:          []string{ForkPaletteBlue(true)},             // Blue
+			SelectedLineBgColor:       []string{"#ccd0da"},                         // Surface0
+			CherryPickedCommitBgColor: []string{"#bcc0cc"},                         // Surface1
+			CherryPickedCommitFgColor: []string{"#40a02b"},                         // Green
+			MarkedBaseCommitBgColor:   []string{"#bcc0cc"},                         // Surface1
+			MarkedBaseCommitFgColor:   []string{"#fe640b"},                         // Peach
+			UnstagedChangesColor:      []string{"#d20f39"},                         // Red
+			DefaultFgColor:            []string{"#4c4f69"},                         // Text
 		}
 	}
 
 	return ThemeConfig{
-		ActiveBorderColor:         []string{"#b4befe", "bold"},      // Lavender
-		InactiveBorderColor:       []string{"#a6adc8"},              // Subtext0
-		OptionsTextColor:          []string{ForkPaletteBlue(false)}, // Blue
-		SelectedLineBgColor:       []string{"#313244"},              // Surface0
-		CherryPickedCommitBgColor: []string{"#45475a"},              // Surface1
-		CherryPickedCommitFgColor: []string{"#a6e3a1"},              // Green
-		MarkedBaseCommitBgColor:   []string{"#45475a"},              // Surface1
-		MarkedBaseCommitFgColor:   []string{"#fab387"},              // Peach
-		UnstagedChangesColor:      []string{"#f38ba8"},              // Red
-		DefaultFgColor:            []string{"#cdd6f4"},              // Text
+		ActiveBorderColor:         []string{ForkCatppuccinGreen(false), "bold"}, // Green
+		InactiveBorderColor:       []string{"#a6adc8"},                          // Subtext0
+		OptionsTextColor:          []string{ForkPaletteBlue(false)},             // Blue
+		SelectedLineBgColor:       []string{"#313244"},                          // Surface0
+		CherryPickedCommitBgColor: []string{"#45475a"},                          // Surface1
+		CherryPickedCommitFgColor: []string{"#a6e3a1"},                          // Green
+		MarkedBaseCommitBgColor:   []string{"#45475a"},                          // Surface1
+		MarkedBaseCommitFgColor:   []string{"#fab387"},                          // Peach
+		UnstagedChangesColor:      []string{"#f38ba8"},                          // Red
+		DefaultFgColor:            []string{"#cdd6f4"},                          // Text
 	}
 }
 
@@ -48,11 +48,43 @@ func ForkPaletteBlue(lightBackground bool) string {
 	return lo.Ternary(lightBackground, "#1e66f5", "#89b4fa")
 }
 
-// ForkPaletteYellow returns a yellow that stands apart from the palette's Lavender: Latte's
-// Yellow on a light background and Nord's on a dark one. The fork draws the active tab's title
-// with it.
+// ForkPaletteYellow returns the yellow of pane titles, which stands apart from the green of the
+// focused frame: Latte's Yellow on a light background and Nord's on a dark one. The fork draws
+// the active tab's title, and the title of a pane without tabs, with it. The yellow of text is
+// ForkCatppuccinYellow.
 func ForkPaletteYellow(lightBackground bool) string {
 	return lo.Ternary(lightBackground, "#df8e1d", "#EBCB8B")
+}
+
+// The ForkCatppuccin colours, with ForkPaletteBlue, are those that the fork gives the text
+// that upstream colours with the terminal's basic colours (see
+// pkg/theme/fork_basic_colors.go): Mocha's on a dark background and Latte's on a light one.
+
+// ForkCatppuccinRed returns the palette's Red.
+func ForkCatppuccinRed(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#d20f39", "#f38ba8")
+}
+
+// ForkCatppuccinYellow returns the palette's Yellow. Titles have a different one, see
+// ForkPaletteYellow.
+func ForkCatppuccinYellow(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#df8e1d", "#f9e2af")
+}
+
+// ForkCatppuccinGreen returns the palette's Green, which is also the colour of the focused
+// frame.
+func ForkCatppuccinGreen(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#40a02b", "#a6e3a1")
+}
+
+// ForkCatppuccinMagenta returns the palette's Mauve, which stands for magenta.
+func ForkCatppuccinMagenta(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#8839ef", "#cba6f7")
+}
+
+// ForkCatppuccinCyan returns the palette's Teal, which stands for cyan.
+func ForkCatppuccinCyan(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#179299", "#94e2d5")
 }
 
 // ForkPaletteSubtext returns the palette's Subtext0, a subdued text colour: Mocha's on a

@@ -40,6 +40,9 @@ func TestActiveTabTitleColor(t *testing.T) {
 	other.TabIndex = 1
 	titled, _ := g.SetView("titled", 0, 12, 79, 17, 0)
 	titled.Title = "Stash"
+	popup, _ := g.SetView("popup", 0, 18, 79, 23, 0)
+	popup.Title = "Menu"
+	popup.IsPopup = true
 	_, err := g.SetCurrentView("current")
 	assert.NoError(t, err)
 	assert.NoError(t, g.flush())
@@ -48,7 +51,76 @@ func TestActiveTabTitleColor(t *testing.T) {
 	assertTitleCell(t, current, "Worktrees", false, false)
 	assertTitleCell(t, other, "Remotes", true, false)
 	assertTitleCell(t, other, "Local", false, false)
+	assertTitleCell(t, titled, "Stash", true, false)
+	assertTitleCell(t, popup, "Menu", false, false)
+}
+
+func TestTitleColorOfAPaneWithoutTabs(t *testing.T) {
+	g := newTestGui(t)
+	g.SelTabFgColor = ColorYellow | AttrBold
+	titled, _ := g.SetView("titled", 0, 0, 79, 5, 0)
+	titled.Title = "Stash"
+	titled.TitlePrefix = "[5]"
+	single, _ := g.SetView("single", 0, 6, 79, 11, 0)
+	single.Tabs = []string{"Status"}
+	full, _ := g.SetView("full", 0, 12, 79, 17, 0)
+	full.Title = "Command log"
+	full.FullHeader = true
+	popup, _ := g.SetView("popup", 0, 18, 79, 23, 0)
+	popup.Title = "Confirm"
+	popup.IsPopup = true
+
+	for _, v := range []*View{titled, single, full} {
+		_, err := g.SetCurrentView(v.Name())
+		assert.NoError(t, err)
+		assert.NoError(t, g.flush())
+
+		assertTitleCell(t, titled, "Stash", true, v == titled)
+		assertTitleCell(t, single, "Status", true, v == single)
+		assertTitleCell(t, full, "Command log", true, v == full)
+		// The jump label keeps the frame's color.
+		assertTitleCell(t, titled, "[5]", false, false)
+	}
+
+	_, err := g.SetCurrentView("popup")
+	assert.NoError(t, err)
+	assert.NoError(t, g.flush())
+	assertTitleCell(t, popup, "Confirm", false, false)
+
+	_, err = g.SetCurrentView("titled")
+	assert.NoError(t, err)
+	g.focused.Store(false)
+	assert.NoError(t, g.flush())
 	assertTitleCell(t, titled, "Stash", false, false)
+	assertTitleCell(t, single, "Status", false, false)
+}
+
+func TestTitleColorInDiffHeaderWithoutTabs(t *testing.T) {
+	g := newTestGui(t)
+	g.SelTabFgColor = ColorYellow | AttrBold
+	v, _ := g.SetView("diff", 0, 0, 79, 5, 0)
+	v.HeaderPath = "dir/file.go"
+	v.Title = "HEAD against Working"
+	other, _ := g.SetView("other", 0, 6, 79, 11, 0)
+	other.HeaderPath = "dir/other.go"
+	other.Title = "Comparison"
+	popup, _ := g.SetView("popup", 0, 12, 79, 17, 0)
+	popup.HeaderPath = "dir/popup.go"
+	popup.Title = "Popup title"
+	popup.IsPopup = true
+	_, err := g.SetCurrentView("diff")
+	assert.NoError(t, err)
+	assert.NoError(t, g.flush())
+
+	assertTitleCell(t, v, "HEAD against Working", true, true)
+	assertTitleCell(t, v, "dir/file.go", false, false)
+	assertTitleCell(t, other, "Comparison", true, false)
+	assertTitleCell(t, other, "dir/other.go", false, false)
+	assertTitleCell(t, popup, "Popup title", false, false)
+
+	g.focused.Store(false)
+	assert.NoError(t, g.flush())
+	assertTitleCell(t, v, "HEAD against Working", false, false)
 }
 
 func TestActiveTabTitleColorInDiffHeader(t *testing.T) {

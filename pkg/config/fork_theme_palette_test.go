@@ -8,7 +8,7 @@ import (
 )
 
 var forkMochaFields = map[string][]string{
-	"ActiveBorderColor":         {"#b4befe", "bold"},
+	"ActiveBorderColor":         {"#a6e3a1", "bold"},
 	"InactiveBorderColor":       {"#a6adc8"},
 	"OptionsTextColor":          {"#89b4fa"},
 	"SelectedLineBgColor":       {"#313244"},
@@ -21,7 +21,7 @@ var forkMochaFields = map[string][]string{
 }
 
 var forkLatteFields = map[string][]string{
-	"ActiveBorderColor":         {"#7287fd", "bold"},
+	"ActiveBorderColor":         {"#40a02b", "bold"},
 	"InactiveBorderColor":       {"#6c6f85"},
 	"OptionsTextColor":          {"#1e66f5"},
 	"SelectedLineBgColor":       {"#ccd0da"},

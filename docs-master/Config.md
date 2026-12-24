@@ -1125,7 +1125,7 @@ enable its RGB/truecolor feature).
 
 | Field | Mocha (dark) | Latte (light) |
 | --- | --- | --- |
-| `activeBorderColor` | `#b4befe`, bold | `#7287fd`, bold |
+| `activeBorderColor` | `#a6e3a1`, bold | `#40a02b`, bold |
 | `inactiveBorderColor` | `#a6adc8` | `#6c6f85` |
 | `optionsTextColor` | `#89b4fa` | `#1e66f5` |
 | `selectedLineBgColor` | `#313244` | `#ccd0da` |

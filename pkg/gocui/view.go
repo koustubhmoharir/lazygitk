@@ -204,7 +204,7 @@ type View struct {
 	HighlightCursorOnly bool
 
 	// Fork: lineBlocks, indexed by line of the content, says which lines have the columns
-	// lineBlockColumns drawn in reverse video. Set together, via SetLineBlocks
+	// lineBlockColumns drawn as a block. Set together, via SetLineBlocks
 	// (fork_marked_lines.go).
 	lineBlocks       []bool
 	lineBlockColumns ColumnRange
@@ -264,6 +264,11 @@ type View struct {
 	TabIndex int
 	// HeaderPath enables the built-in diff header layout.
 	HeaderPath string
+
+	// Fork: IsPopup marks the views of popups and menus. Their titles keep the frame's
+	// color, where the title of another pane without tabs takes Gui.SelTabFgColor. Set
+	// once, when the view is created.
+	IsPopup bool
 
 	// TitleColor allow to configure the color of title and subtitle for the view.
 	TitleColor Attribute
@@ -1010,7 +1015,9 @@ func (v *View) InclusionGutterWidthWhenShown() int {
 // setCharacter sets a character (grapheme cluster) at the given point relative to the view. It applies
 // the specified colors, taking into account if the cell must be highlighted. Also, it checks if the
 // position is valid. width is the number of columns the character takes up.
-func (v *View) setCharacter(x, y int, ch string, width int, fgColor, bgColor Attribute, isWindowFocused bool) {
+//
+// Fork: inLineBlock says that the cell is part of a line block (see SetLineBlocks).
+func (v *View) setCharacter(x, y int, ch string, width int, fgColor, bgColor Attribute, isWindowFocused bool, inLineBlock bool) {
 	maxX, maxY := v.Size()
 	if x < 0 || x >= maxX || y < 0 || y >= maxY {
 		return
@@ -1020,6 +1027,10 @@ func (v *View) setCharacter(x, y int, ch string, width int, fgColor, bgColor Att
 		fgColor = v.FgColor
 		bgColor = v.BgColor
 		ch = v.Mask
+	} else if inLineBlock {
+		// Fork: a block has colors of its own, which the highlight's background and text
+		// color don't alter. A search match below still wins.
+		fgColor, bgColor = lineBlockColors(fgColor, bgColor, v.outMode)
 	} else if v.Highlight && v.ReviewLine != nil {
 		ch, fgColor, bgColor = v.reviewLine.paint(x-v.inclusionGutterWidth(), ch, fgColor, bgColor, v.reviewLine.current && isWindowFocused, v.reviewLine.selected)
 	} else if v.Highlight {
@@ -1955,11 +1966,11 @@ func (v *View) draw(isWindowFocused bool) {
 		// content begins after it. The blanks go through setCharacter like everything
 		// else, so that a selection reaching the left edge covers the gutter too.
 		for gx := range gutterWidth {
-			v.setCharacter(gx, y, " ", 1, v.FgColor, v.BgColor, isWindowFocused)
+			v.setCharacter(gx, y, " ", 1, v.FgColor, v.BgColor, isWindowFocused, false)
 		}
 		if gutterWidth > 0 && vline.linesY < len(v.inclusionGutterMarks) && v.inclusionGutterMarks[vline.linesY] {
 			v.setCharacter(0, y, v.InclusionGutterMarker, uniseg.StringWidth(v.InclusionGutterMarker),
-				v.InclusionGutterMarkerColor, v.BgColor, isWindowFocused)
+				v.InclusionGutterMarkerColor, v.BgColor, isWindowFocused, false)
 		}
 
 		// Draw the pinned and scrollable portions separately so that wide
@@ -1996,10 +2007,9 @@ func (v *View) draw(isWindowFocused bool) {
 				if c.hyperlink != "" && !v.UnderlineHyperLinksOnlyOnHover {
 					fgColor |= AttrUnderline
 				}
-				// Fork: a marked line's block is reverse video, set before setCharacter so that
-				// the highlight keeps it.
-				fgColor |= v.lineBlockAttr(vline, x-gutterWidth+offset, c.width)
-				v.setCharacter(x, y, c.chr, c.width, fgColor, bgColor, isWindowFocused)
+				// Fork: see SetLineBlocks.
+				inLineBlock := v.inLineBlock(vline, x-gutterWidth+offset, c.width)
+				v.setCharacter(x, y, c.chr, c.width, fgColor, bgColor, isWindowFocused, inLineBlock)
 				x += c.width
 				cellIdx++
 			}

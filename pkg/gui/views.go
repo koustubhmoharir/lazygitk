@@ -90,6 +90,16 @@ func (gui *Gui) createAllViews() error {
 		}
 	}
 
+	// Fork: popups and menus keep the frame's color for their titles (see
+	// gocui.View.IsPopup). These are the views of the popup contexts and the menu's parts.
+	for _, view := range []*gocui.View{
+		gui.Views.Confirmation, gui.Views.Prompt, gui.Views.Suggestions,
+		gui.Views.Menu, gui.Views.MenuFilterFrame, gui.Views.MenuFilter, gui.Views.Tooltip,
+		gui.Views.CommitMessage, gui.Views.CommitDescription, gui.Views.Search,
+	} {
+		view.IsPopup = true
+	}
+
 	gui.Views.MergeWorkspace.Editable = true
 	gui.Views.MergeWorkspace.Wrap = false
 	gui.Views.Options.Frame = false

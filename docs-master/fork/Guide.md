@@ -989,11 +989,11 @@ in any order. With only exclusions, all files start included.
 
 - In Commits, Space toggles the commit under the cursor in the selection, so
   commits that are not next to each other can be selected together. While a
-  selection exists, the hash of each selected commit is drawn in reverse video,
-  as a block of the hash's color, and the cursor moves without changing the
-  selection; the highlight shows only the current commit. If
-  `gui.commitHashLength` is 0, the block is on the `*`, or on the icon when
-  icons are shown.
+  selection exists, the hash of each selected commit is drawn as a block of the
+  hash's color with black or white text, whichever reads better on that color,
+  also on the highlighted row. The cursor moves without changing the selection;
+  the highlight shows only the current commit. If `gui.commitHashLength` is 0,
+  the block is on the `*`, or on the icon when icons are shown.
 - Shift with a movement key always selects: the commits the cursor passes
   while Shift is held join the selection when the cursor next moves without
   Shift.
@@ -1333,11 +1333,14 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 
 - The theme defaults to Catppuccin: Mocha on a dark terminal, Latte on a
   light one, switching when the terminal reports a change. Any theme field you
-  set explicitly wins. Text that upstream colours with the terminal's blue
-  (commit dates, reflog hashes, remote branch counts) uses the palette's Blue,
-  which stays readable on a black background. The focused pane has a heavy
+  set explicitly wins. Text that upstream colours with the terminal's red,
+  yellow, green, blue, magenta or cyan (hashes, commit dates, file statuses,
+  branch names and so on) uses the palette's Red, Yellow, Green, Blue, Mauve
+  and Teal. Colour names in your config still mean the terminal's colours, and
+  Git's and delta's output keeps its own. The focused pane has a heavy, green
   frame. The active tab's title is yellow in every pane, to set it apart from
-  the other tabs; no theme field changes this.
+  the other tabs, and so is the title of a pane without tabs; popups and menus
+  keep the frame's colour for theirs. No theme field changes the title yellow.
 - A single file's diff opens in the built-in view. Folders and whole commits
   are shown by delta when it is on `PATH`, and by Git's own diff otherwise.
   `t d n` cycles through the built-in view, delta and Git's own diff. Without

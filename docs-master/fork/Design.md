@@ -239,13 +239,20 @@ recorded here or in the user guide.
 ## Appearance
 
 - Theme colours default to Catppuccin (Mocha on dark terminals, Latte on light
-  ones); explicitly configured theme fields win. The focused pane has a heavy
-  frame.
-- The active tab's title is yellow in every pane, so that it is distinct from
-  the focused frame's colour.
+  ones); explicitly configured theme fields win. The focused pane has a heavy,
+  green frame, which is easy to tell from the grey of the others.
+- Text that the fork draws uses the palette's colours rather than the
+  terminal's basic ones, so that its colours are known and contrast is
+  predictable. Colour names in the user's config keep the terminal's colours,
+  and Git's and delta's output is left alone.
+- The active tab's title, and the title of a pane without tabs, is yellow, so
+  that it is distinct from the focused frame's colour. Popups and menus keep
+  the frame's colour: they are not panes to find your way between.
 - In the commit lists, the highlight means the current row and a block on the
-  hash (reverse video) means selected. The block takes no space, so no column
-  shifts when a selection starts or ends.
+  hash means selected. The block takes no space, so no column shifts when a
+  selection starts or ends. It has the hash's colour behind black or white
+  text, chosen by contrast, and does not depend on the highlight, so it reads
+  the same on the current row as on any other.
 - A single file's diff opens in the built-in view. Folders and whole commits
   are shown by delta when it is installed, and by Git's own diff otherwise;
   `t d n` cycles through the built-in view, delta and Git's own diff.

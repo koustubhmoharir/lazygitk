@@ -12,6 +12,8 @@ import (
 type diffHeaderPart struct {
 	text       string
 	start, tab int
+	// isTitle marks the title of a view without tabs, which isn't a tab to click on.
+	isTitle bool
 }
 
 func clipHeader(s string, width int) string {
@@ -39,7 +41,7 @@ func (v *View) diffHeaderLayout() []diffHeaderPart {
 		if s == "" {
 			return
 		}
-		parts = append(parts, diffHeaderPart{s, pos, tab})
+		parts = append(parts, diffHeaderPart{text: s, start: pos, tab: tab})
 		n := uniseg.StringWidth(s)
 		pos += n
 		width -= n
@@ -81,7 +83,11 @@ func (v *View) diffHeaderLayout() []diffHeaderPart {
 		add(" - ", -1)
 	}
 	if len(v.Tabs) == 0 {
+		before := len(parts)
 		add(active, -1)
+		if len(parts) > before {
+			parts[before].isTitle = true
+		}
 		return parts
 	}
 	if uniseg.StringWidth(all) <= width {
@@ -103,7 +109,8 @@ func (g *Gui) drawDiffHeader(v *View, fg, bg Attribute) {
 		if part.tab >= 0 && v == g.currentView {
 			f, b = v.FgColor, v.BgColor
 		}
-		if part.tab == v.TabIndex && part.tab >= 0 && g.IsFocused() {
+		isActive := part.tab >= 0 && part.tab == v.TabIndex || part.isTitle && !v.IsPopup
+		if isActive && g.IsFocused() {
 			f = g.SelTabFgColor
 			if v != g.currentView {
 				f &= ^AttrBold
