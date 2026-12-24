@@ -239,6 +239,8 @@ recorded here or in the user guide.
 - Theme colours default to Catppuccin (Mocha on dark terminals, Latte on light
   ones); explicitly configured theme fields win. The focused pane has a heavy
   frame.
+- The active tab's title is yellow in every pane, so that it is distinct from
+  the focused frame's colour.
 - A single file's diff opens in the built-in view. Folders and whole commits
   are shown by delta when it is installed, and by Git's own diff otherwise;
   `t d n` cycles through the built-in view, delta and Git's own diff.

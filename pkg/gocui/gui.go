@@ -174,6 +174,9 @@ type Gui struct {
 	// foreground colors of the frame of the current view.
 	SelBgColor, SelFgColor, SelFrameColor Attribute
 
+	// Fork: SelTabFgColor is the colour of the active tab's title.
+	SelTabFgColor Attribute
+
 	// If Highlight is true, Sel{Bg,Fg}Colors will be used to draw the
 	// frame of the current view.
 	Highlight bool
@@ -323,6 +326,7 @@ func NewGui(opts NewGuiOpts) (*Gui, error) {
 
 	g.BgColor, g.FgColor, g.FrameColor = ColorDefault, ColorDefault, ColorDefault
 	g.SelBgColor, g.SelFgColor, g.SelFrameColor = ColorDefault, ColorDefault, ColorDefault
+	g.SelTabFgColor = ColorDefault
 
 	// SupportOverlaps is true when we allow for view edges to overlap with other
 	// view edges
@@ -1558,7 +1562,9 @@ func (g *Gui) drawTitle(v *View, fgColor, bgColor Attribute) {
 		}
 
 		if i >= currentTabStart && i <= currentTabEnd && g.IsFocused() {
-			currentFgColor = v.SelFgColor
+			// Fork: replaces v.SelFgColor, the active border colour, so that the
+			// active tab stands out from the frame and the other tabs.
+			currentFgColor = g.SelTabFgColor
 			if v != g.currentView {
 				currentFgColor &= ^AttrBold
 			}

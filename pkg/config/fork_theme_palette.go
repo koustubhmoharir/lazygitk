@@ -48,6 +48,13 @@ func ForkPaletteBlue(lightBackground bool) string {
 	return lo.Ternary(lightBackground, "#1e66f5", "#89b4fa")
 }
 
+// ForkPaletteYellow returns a yellow that stands apart from the palette's Lavender: Latte's
+// Yellow on a light background and Nord's on a dark one. The fork draws the active tab's title
+// with it.
+func ForkPaletteYellow(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#df8e1d", "#EBCB8B")
+}
+
 // ForkPaletteSubtext returns the palette's Subtext0, a subdued text colour: Mocha's on a
 // dark background and Latte's on a light one. The fork uses it for line numbers.
 func ForkPaletteSubtext(lightBackground bool) string {

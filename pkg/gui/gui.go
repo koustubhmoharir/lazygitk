@@ -1446,6 +1446,8 @@ func (gui *Gui) applyTheme() {
 	gui.g.SelFgColor = theme.ActiveBorderColor
 	gui.g.FrameColor = theme.InactiveBorderColor
 	gui.g.SelFrameColor = theme.ActiveBorderColor
+	// Fork: the active tab's title has its own colour, see fork_tab_color.go.
+	gui.g.SelTabFgColor = theme.ActiveTabTitleColor(gui.terminalHasLightBackground())
 
 	gui.applyTerminalBackground()
 }

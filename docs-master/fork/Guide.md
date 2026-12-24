@@ -1328,7 +1328,8 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   set explicitly wins. Text that upstream colours with the terminal's blue
   (commit dates, reflog hashes, remote branch counts) uses the palette's Blue,
   which stays readable on a black background. The focused pane has a heavy
-  frame.
+  frame. The active tab's title is yellow in every pane, to set it apart from
+  the other tabs; no theme field changes this.
 - A single file's diff opens in the built-in view. Folders and whole commits
   are shown by delta when it is on `PATH`, and by Git's own diff otherwise.
   `t d n` cycles through the built-in view, delta and Git's own diff. Without

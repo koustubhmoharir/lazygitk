@@ -281,6 +281,11 @@ re-apply it if upstream changes that code.
   (`pkg/theme/fork_basic_colors.go`), which replaces `style.FgBlue` with the
   palette's Blue. Upstream code that hard-codes `style.FgBlue` gets it too;
   `style.ColorMap` keeps the terminal's blue for config values.
+- Active tab title (replacement): `gocui/gui.go` `drawTitle` and
+  `gocui/fork_diff_header.go` `drawDiffHeader` use `Gui.SelTabFgColor` where
+  upstream uses `View.SelFgColor`. `pkg/gui/gui.go` `applyTheme` sets it from
+  `theme.ActiveTabTitleColor` (`pkg/theme/fork_tab_color.go`). It is separate
+  from `SelFgColor` so that searching doesn't change it.
 - `pkg/config/diff_renderer_config_manager.go`: every read of
   `Git.DiffRenderers` goes through `forkEffectiveDiffRenderers`, which turns
   an empty list into the built-in view, delta and Git's diff (the fallback

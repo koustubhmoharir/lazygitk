@@ -104,7 +104,7 @@ func (g *Gui) drawDiffHeader(v *View, fg, bg Attribute) {
 			f, b = v.FgColor, v.BgColor
 		}
 		if part.tab == v.TabIndex && part.tab >= 0 && g.IsFocused() {
-			f = v.SelFgColor
+			f = g.SelTabFgColor
 			if v != g.currentView {
 				f &= ^AttrBold
 			}
