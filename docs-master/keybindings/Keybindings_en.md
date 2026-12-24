@@ -188,6 +188,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y a `` | Copy commit author |  |
 | `` y t `` | Copy commit tags |  |
 | `` <space> `` | Toggle selection |  |
+| `` t c `` | Clear selection |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter>, v d `` | Changed files |  |
 | `` v f `` | All files |  |
@@ -406,6 +407,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y a `` | Copy commit author |  |
 | `` y t `` | Copy commit tags |  |
 | `` <space> `` | Toggle selection |  |
+| `` t c `` | Clear selection |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter>, v d `` | Changed files |  |
 | `` v f `` | All files |  |
@@ -553,6 +555,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y a `` | Copy commit author |  |
 | `` y t `` | Copy commit tags |  |
 | `` <space> `` | Toggle selection |  |
+| `` t c `` | Clear selection |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter>, v d `` | Changed files |  |
 | `` v f `` | All files |  |

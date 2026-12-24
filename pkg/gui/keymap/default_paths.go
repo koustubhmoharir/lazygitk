@@ -271,6 +271,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// Fork: Space toggles the commit selection in Commits (selection.commit.toggle).
 	// No inspection command has a Space route (Enter and v inspect instead).
 	add("selection.commit.toggle", "space")
+	// Fork: clears the commit selection and keeps a log filter, which Escape removes first.
+	add("selection.commit.clear", "t c")
 	// Fork: Space toggles the selected file in the custom patch in Commit files, as
 	// g h t does. Enter shows its diff (navigation.open-history-file-diff).
 	add("patch.toggle-file-selection", "space")

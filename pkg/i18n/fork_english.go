@@ -770,7 +770,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ToggleCommitSelection:                 "Toggle selection",
 		ClearCommitSelection:                  "Clear selection",
 		NoCommitsSelected:                     "No commits selected",
-		ClearCommitSelectionFirst:             "Clear the selection first (Escape)",
+		ClearCommitSelectionFirst:             "Clear the selection first (t c)",
 		PrefixNothingAvailableNow:             "Nothing here is available now",
 		CommitSetCount:                        "%d selected",
 		CommitSetCountNotShown:                "%d selected, %d not shown",

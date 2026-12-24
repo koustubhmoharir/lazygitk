@@ -42,7 +42,7 @@ var ForkSubCommitsReflogMultiSelect = NewIntegrationTest(NewIntegrationTestArgs{
 		space := config.Keybinding{"<space>"}
 		down := config.Keybinding{"j"}
 		esc := config.Keybinding{"<esc>"}
-		disabled := Equals("Disabled: Clear the selection first (Escape)")
+		disabled := Equals("Disabled: Clear the selection first (t c)")
 
 		// Sub-commits lists side's history, newest first: delta, charlie, bravo, alpha, base.
 		t.Views().Branches().Focus().NavigateToLine(Contains("side")).

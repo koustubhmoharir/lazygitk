@@ -6,7 +6,7 @@ import (
 )
 
 var ForkCommitsMultiSelectCommands = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "While Commits holds an explicit set, commands that act on the cursor commit or a range are disabled with 'Clear the selection first (Escape)', set-aware commands still work, and after Escape a lone Shift range drops again",
+	Description: "While Commits holds an explicit set, commands that act on the cursor commit or a range are disabled with 'Clear the selection first (t c)', set-aware commands still work, and after Escape a lone Shift range drops again",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -40,7 +40,7 @@ var ForkCommitsMultiSelectCommands = NewIntegrationTest(NewIntegrationTestArgs{
 		esc := config.Keybinding{"<esc>"}
 		reword := config.Keybinding{"<f2>"}
 		drop := config.Keybinding{"<delete>"}
-		disabled := Equals("Disabled: Clear the selection first (Escape)")
+		disabled := Equals("Disabled: Clear the selection first (t c)")
 
 		// A non-contiguous set: foxtrot and charlie, with delta between them.
 		commits.NavigateToLine(Contains("foxtrot")).Press(space)

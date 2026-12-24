@@ -502,6 +502,7 @@ for live conflicts. Its keys are listed below.
 | `e b` | Open the commit in the browser |
 | `t l s` | Select the commits of the checked-out branch that no main branch has, down to its last merge; in Sub-commits, those of the branch shown. Not in Reflog |
 | `w v` | Show the commit in Commits (Reflog, Sub-commits) |
+| `t c` | Clear the selection, including commits that a filter hides; the cursor and any log filter stay |
 | `y h`, `y i`, `y s`, `y m`, `y b`, `y u`, `y a`, `y t`, `y d` | Copy full hash, short hash, subject, message, body, URL, author, tags, diff |
 
 Commits only:
@@ -946,7 +947,7 @@ in any order. With only exclusions, all files start included.
 - `w v` shows the selected branch's, tag's or entry's commit in Commits, from
   Branches (including the detached HEAD entry, whose commit is HEAD's), Remote
   branches, Tags, Reflog and Sub-commits. The cursor moves to
-  the commit, and an explicit selection is kept (Escape clears it). A commit
+  the commit, and an explicit selection is kept (`t c` clears it). A commit
   beyond the loaded list is loaded without asking. Anything else that would
   change the log is asked first, with the change selected and Cancel beside
   it; Cancel changes nothing:
@@ -997,8 +998,12 @@ in any order. With only exclusions, all files start included.
 - While a selection exists, `c p`, `g c`, `w a` and `w d` act on all the
   selected commits, including those that the log does not show. Commands that
   need one commit or a range (for example reword, drop, move, reset, copy,
-  `w b`) are disabled until Escape clears the selection; mouse drags do not move
+  `w b`) are disabled until the selection is cleared; mouse drags do not move
   commits then.
+- `t c` clears the whole selection, including hidden commits, and cancels a
+  Shift run without adding it. The cursor and any log filter stay. Escape also
+  clears the selection, but removes a log filter first. With nothing selected,
+  `t c` does nothing.
 - The selection is kept by commit, so it survives refreshes and filters. A
   selected commit that a filter or the commit limit hides stays selected. The
   Commits subtitle counts the whole selection, as `N selected`, and adds
@@ -1147,7 +1152,7 @@ in any order. With only exclusions, all files start included.
   the operation is in progress, so an abort leaves it for a retry; continuing
   the operation to its end (`c c`, or the continue menu) clears it. If the
   operation ends outside lazygitk, the selection is kept and a notice says so.
-  Finishing the last pick with Enter does not clear it: Escape does.
+  Finishing the last pick with Enter does not clear it: `t c` or Escape does.
   There is no separate copy step.
 - `a` in Commits puts the staged changes into the selected commit, also an older
   one; the commits above it are then rewritten. It refuses an older commit while

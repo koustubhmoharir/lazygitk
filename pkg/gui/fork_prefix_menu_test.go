@@ -504,8 +504,8 @@ func TestForkPrefixContinuationRowsCarryLeafDisabledState(t *testing.T) {
 
 func TestForkPrefixContinuationRowsForSeveralLeaves(t *testing.T) {
 	s, p, q, r := gocui.NewKeyRune('s'), gocui.NewKeyRune('p'), gocui.NewKeyRune('q'), gocui.NewKeyRune('r')
-	sameA := forkPrefixDisabled("Clear the selection first (Escape)", "")
-	sameB := forkPrefixDisabled("Clear the selection first (Escape)", "")
+	sameA := forkPrefixDisabled("Clear the selection first (t c)", "")
+	sameB := forkPrefixDisabled("Clear the selection first (t c)", "")
 	other := forkPrefixDisabled("Nothing is checked out", "")
 	enabled := forkPrefixBinding("enabled")
 	cases := []struct {
@@ -514,7 +514,7 @@ func TestForkPrefixContinuationRowsForSeveralLeaves(t *testing.T) {
 		want    string
 		wantRow bool
 	}{
-		{name: "all disabled with the same reason", leaves: []*types.Binding{sameA, sameB}, want: "Clear the selection first (Escape)", wantRow: true},
+		{name: "all disabled with the same reason", leaves: []*types.Binding{sameA, sameB}, want: "Clear the selection first (t c)", wantRow: true},
 		{name: "all disabled with different reasons", leaves: []*types.Binding{sameA, other}, want: "Nothing here is available now", wantRow: true},
 		{name: "mixed with an enabled leaf", leaves: []*types.Binding{sameA, enabled}, wantRow: false},
 	}

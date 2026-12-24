@@ -699,9 +699,9 @@ re-apply it if upstream changes that code.
   squash, fixup, set fixup message, create fixup commit and squash fixup commits are
   removed with their handlers (`g c` and `a` replace them), and stay removed;
   `GetKeybindings` appends the commit scope filters
-  (`fork_commit_scope_filters.go`). Space's selection toggle
-  (`fork_commit_multi_select.go`) is appended by
-  `basic_commits_controller.go`, so Commits, Sub-commits and Reflog share it.
+  (`fork_commit_scope_filters.go`). Space's selection toggle and `t c`, which
+  clears the selection (`fork_commit_multi_select.go`), are appended by
+  `basic_commits_controller.go`, so Commits, Sub-commits and Reflog share them.
 - `context/local_commits_context.go`, `sub_commits_context.go`,
   `reflog_commits_context.go`: each embeds the multi-select set
   (`forkCommitSet`, whose zero value is an empty set); `fork_commit_multi_select.go`

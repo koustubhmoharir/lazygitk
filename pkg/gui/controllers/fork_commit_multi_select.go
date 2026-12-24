@@ -8,8 +8,8 @@ import (
 // Fork: multi-select mode in Commits (item 24). Space toggles a commit in the explicit
 // set, or the whole run in progress, and Escape clears the filter, then the set. The
 // state is in context/fork_commit_multi_select.go. Commits, Sub-commits and Reflog share
-// Space (commitSelectionToggleBinding); Commits inspects with Enter and v as the others do
-// (see fork_command_projection.go).
+// Space (commitSelectionToggleBinding) and t c (commitSelectionClearBinding); Commits
+// inspects with Enter and v as the others do (see fork_command_projection.go).
 
 // forkSelectionHashes returns the hashes that a command on the selection of source acts
 // on. In Commits with a set or a run, that is the whole selection, including the members
@@ -36,7 +36,7 @@ func forkSelectionHashes(source ContainsCommits) []string {
 //
 // Enabled with a set, because they take the set or do not use the selection: g c
 // (combine the set), c p (picks the set, in ancestry order), w a and w d (the set, see
-// forkSelectionHashes), Space, v (inspect the cursor commit), navigation, search, log
+// forkSelectionHashes), Space, t c (clear the selection), v (inspect the cursor commit), navigation, search, log
 // options, w o, /, g i (its menu:
 // the branch start is the first merge-base commit, not the cursor, and the selected start
 // is disabled, see fork_interactive_rebase_menu.go), open PR, c clear, g m n (moves
@@ -144,6 +144,30 @@ func (self *BasicCommitsController) commitSelectionToggleBinding() *types.Bindin
 			}
 			self.context.HandleRender()
 			return nil
+		},
+	}
+}
+
+// commitSelectionClearBinding is t c in the three commit lists. It empties the whole set,
+// including the members that the loaded list does not show, and cancels a run without
+// adding it. Unlike Escape, it leaves a log filter on. It is appended beside Space.
+func (self *BasicCommitsController) commitSelectionClearBinding() *types.Binding {
+	return &types.Binding{
+		CommandID:   "selection.commit.clear",
+		Verb:        "clear-selection",
+		Description: self.c.Tr.ClearCommitSelection,
+		Handler: func() error {
+			if set, ok := self.context.(context.CommitSetHolder); ok {
+				set.ClearMultiSelection()
+				self.c.PostRefreshUpdate(self.context)
+			}
+			return nil
+		},
+		GetDisabledReason: func() *types.DisabledReason {
+			if set, ok := self.context.(context.CommitSetHolder); ok && set.MultiSelectActive() {
+				return nil
+			}
+			return &types.DisabledReason{Text: self.c.Tr.NoCommitsSelected, Inapplicable: true}
 		},
 	}
 }
