@@ -108,8 +108,9 @@ func (gui *Gui) forkItemClick(list types.IListContext, click gocui.ViewMouseBind
 	y += click.Y - v.OriginY()
 	start, end := items.GetSelectionRange()
 	inside := i >= start && i <= end
-	if set := v.SelectedLineSet(); set != nil {
-		inside = click.Y >= 0 && click.Y < len(set) && set[click.Y]
+	// A commit list in multi-select mode marks its selection in the gutter.
+	if v.HighlightCursorOnly {
+		inside = v.LineMarked(click.Y)
 		if !inside {
 			if multi, ok := list.(interface{ ClearMultiSelection() }); ok {
 				multi.ClearMultiSelection()

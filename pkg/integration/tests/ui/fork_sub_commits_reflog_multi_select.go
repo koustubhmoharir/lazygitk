@@ -58,7 +58,7 @@ var ForkSubCommitsReflogMultiSelect = NewIntegrationTest(NewIntegrationTestArgs{
 		subCommits.Press(down).Press(down).Press(space)
 		subCommits.ExplicitSelection(Contains("delta"), Contains("bravo"))
 		subCommits.Subtitle(Equals("2 selected"))
-		subCommits.MarkedLines(Contains("bravo"))
+		subCommits.SelectedLine(Contains("bravo"))
 
 		// c p picks the set, not the cursor commit: the review lists delta and bravo only.
 		t.Common().CherryPickSelectionWithDefaultKeys(subCommits)
@@ -109,7 +109,7 @@ var ForkSubCommitsReflogMultiSelect = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// Foxtrot is on three reflog rows: the checkout back to master, the reset to HEAD
 		// and the commit. Space on one row selects the commit, so all three rows are
-		// highlighted, and the subtitle counts it once.
+		// marked, and the subtitle counts it once.
 		reflog := t.Views().ReflogCommits().Focus()
 		reflog.NavigateToLine(Contains("commit: foxtrot")).Press(space)
 		reflog.ExplicitSelection(Contains("checkout: moving from other to master"), Contains("reset: moving to HEAD"), Contains("commit: foxtrot"))

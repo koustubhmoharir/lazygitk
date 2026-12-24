@@ -42,7 +42,6 @@ var SelectionClearedAfterPick = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.ExplicitSelection()
 		commits.Press(config.Keybinding{"<esc>"})
 		commits.ExplicitSelection()
-		commits.NoMarkedLines()
 
 		commits.TopLines(
 			Contains("s3"),

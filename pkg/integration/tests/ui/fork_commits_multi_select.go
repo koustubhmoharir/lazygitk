@@ -46,14 +46,14 @@ var ForkCommitsMultiSelect = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.NavigateToLine(Contains("foxtrot")).
 			Press(space)
 		commits.ExplicitSelection(Contains("foxtrot"))
-		commits.MarkedLines(Contains("foxtrot"))
+		commits.SelectedLine(Contains("foxtrot"))
 		// Space in Commits no longer inspects: the commit files stay unopened.
 		commits.IsFocused()
 
 		// Two plain moves move the cursor to delta, leaving the set as it was.
 		commits.Press(down).Press(down)
 		commits.ExplicitSelection(Contains("foxtrot"))
-		commits.MarkedLines(Contains("delta"))
+		commits.SelectedLine(Contains("delta"))
 
 		// Space on delta adds it, and the set is listed in list order.
 		commits.Press(space)
@@ -62,7 +62,7 @@ var ForkCommitsMultiSelect = NewIntegrationTest(NewIntegrationTestArgs{
 		// A plain move onto charlie does not select it.
 		commits.Press(down)
 		commits.ExplicitSelection(Contains("foxtrot"), Contains("delta"))
-		commits.MarkedLines(Contains("charlie"))
+		commits.SelectedLine(Contains("charlie"))
 
 		// Shift+J twice from charlie runs down to alpha; a plain j ends the run and
 		// keeps charlie, bravo and alpha in the set, with the cursor on base.
@@ -70,7 +70,7 @@ var ForkCommitsMultiSelect = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.ExplicitSelection(Contains("foxtrot"), Contains("delta"), Contains("charlie"), Contains("bravo"), Contains("alpha"))
 		commits.Press(down)
 		commits.ExplicitSelection(Contains("foxtrot"), Contains("delta"), Contains("charlie"), Contains("bravo"), Contains("alpha"))
-		commits.MarkedLines(Contains("base"))
+		commits.SelectedLine(Contains("base"))
 
 		// Space on a selected commit removes it.
 		commits.Press(up).Press(space)
@@ -107,7 +107,6 @@ var ForkCommitsMultiSelect = NewIntegrationTest(NewIntegrationTestArgs{
 		// The second Escape clears the set: the selection is the cursor commit alone.
 		commits.Press(config.Keybinding{"<esc>"})
 		commits.ExplicitSelection()
-		commits.NoMarkedLines()
 		commits.SelectedLines(Contains("echo"))
 
 		// v still inspects in Commits: its menu lists the changed files, and Escape returns.

@@ -1522,10 +1522,12 @@ unreachable` marker that names its replacement. Do not reconnect them.
   changes. Keys typed during the probe are handed to `colorSchemeTty`
   (`replayInput`) before `s.Init()`, because tcell's start flushes the tty;
   tcell must keep reading through that wrapper.
-- `pkg/gocui/view.go`: `setCharacter` takes the cell's content line, and an
-  explicit set of selected lines (`SetSelectedLines`,
-  `fork_selected_lines.go`) replaces the cursor and range highlight while set.
-  New upstream callers of `setCharacter` must pass the content line.
+- `pkg/gocui/view.go`: `View.HighlightCursorOnly` makes `setCharacter` ignore
+  the range select's anchor, so that only the cursor's line is highlighted.
+  `context/fork_commit_multi_select.go` `syncCommitSet` sets it in multi-select
+  mode, when the inclusion gutter marks the selection, and
+  `fork_context_menu.go` then asks `View.LineMarked` whether a right-clicked row
+  is selected.
   `SelectSearchResult` skips the sideways scroll for views with
   `KeepOriginXOnSearch`, which `context/setup.go` `NewContextTree` sets on
   every list context's view (`fork_list_search_scroll.go`).
@@ -1558,7 +1560,8 @@ unreachable` marker that names its replacement. Do not reconnect them.
   frame runes come from `updateFocusFrames` (`fork_focus_frame.go`), called
   from `configureViewProperties`, `ContextMgr.Activate` and initial layout.
   Port new upstream border styles into `focusFrameStyle`.
-  It also sets the Commits cursor marker (`▶`) for multi-select mode.
+  It also sets the multi-select marker (`●`) of the Commits, Sub-commits and
+  Reflog views.
 - Full panes use `View.FullHeader` in `gocui/gui.go` and `view.go`. Keep the
   expanded bounds in `layout.go` aligned with title and tab hit testing,
   and suppress extras for both Full areas in `window_arrangement_helper.go`.

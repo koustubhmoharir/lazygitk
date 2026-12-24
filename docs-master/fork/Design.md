@@ -80,7 +80,7 @@ recorded here or in the user guide.
   Sub-commits, Reflog) holds an explicit selection, a command either acts on the whole set or is disabled
   with the reason "Clear the selection first (Escape)"; it never falls back to
   the cursor commit. Only inspection (Enter, `v` and the main view) follows the
-  cursor, which the gutter marks.
+  cursor, which the highlight marks.
   The set is kept by commit identity: commits hidden by a filter, beyond the
   loaded list or rewritten elsewhere stay selected and counted, and a notice
   names rewritten ones. Only commits whose objects no longer exist leave it,
@@ -241,6 +241,8 @@ recorded here or in the user guide.
   frame.
 - The active tab's title is yellow in every pane, so that it is distinct from
   the focused frame's colour.
+- In the commit lists, the highlight means the current row and a green ● in the
+  gutter means selected.
 - A single file's diff opens in the built-in view. Folders and whole commits
   are shown by delta when it is installed, and by Git's own diff otherwise;
   `t d n` cycles through the built-in view, delta and Git's own diff.

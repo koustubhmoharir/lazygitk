@@ -22,8 +22,8 @@ import (
 // A run ends on any cursor operation that cancels a range, and then its commits join
 // the set. ListCursor's own calls do not go through this view model, so the overrides
 // below intercept each entry point that cancels a range, before the cursor moves.
-// Space and Escape are in controllers/fork_commit_multi_select.go; the selection and
-// cursor are drawn by syncCommitSet below.
+// Space and Escape are in controllers/fork_commit_multi_select.go; the selection is
+// drawn by syncCommitSet below.
 //
 // Commits, Sub-commits and Reflog share this code. Each holds a forkCommitSet next to its
 // list view model, and each has the exported wrappers below, which pass the view model's
@@ -676,12 +676,12 @@ func commitSetSubtitle(set *forkCommitSet, list *commitListModel, tr *i18n.Trans
 	return fmt.Sprintf(tr.CommitSetCountNotShown, selected, notShown)
 }
 
-// syncCommitSet brings the view of a list in line with its multi-select state: the
-// highlighted lines of the set and the run, the cursor marker and the subtitle. It runs
-// whenever the list is focused, moved or rendered, so it costs time in the size of the
-// loaded list. A highlighted line is a row whose commit's hash is in the set, so every
-// row of a commit that appears twice is highlighted: in the reflog, or a pending commit of a
-// paused rebase whose old branch the log still shows.
+// syncCommitSet brings the view of a list in line with its multi-select state: the gutter
+// marks of the set and the run, which leave the highlight to the cursor's row, and the
+// subtitle. It runs whenever the list is focused, moved or rendered, so it costs time in
+// the size of the loaded list. A marked line is a row whose commit's hash is in the set, so
+// every row of a commit that appears twice is marked: in the reflog, or a pending commit of
+// a paused rebase whose old branch the log still shows.
 func syncCommitSet(ctx forkCommitSetView, tr *i18n.TranslationSet) {
 	set := ctx.forkSet()
 	list := ctx.commitSetList()
@@ -690,27 +690,25 @@ func syncCommitSet(ctx forkCommitSetView, tr *i18n.TranslationSet) {
 	view := ctx.GetView()
 	view.Subtitle = commitSetSubtitle(set, list, tr)
 	if !set.multiSelectActive(list) || len(commits) == 0 {
-		view.SetSelectedLines(nil)
+		view.HighlightCursorOnly = false
 		view.SetInclusionGutter(false, nil)
 		set.recordDrawn(list, commits)
 		return
 	}
 
 	convert := ctx.modelToViewIndexConverter()
-	lines := make([]bool, ctx.TotalContentHeight())
+	marks := make([]bool, ctx.TotalContentHeight())
 	inRun := map[*models.Commit]bool{}
 	for _, commit := range set.runCommits(list) {
 		inRun[commit] = true
 	}
 	for i, commit := range commits {
 		if inRun[commit] || (canJoinCommitSet(commit) && set.multiSelect.hashes[commit.Hash()]) {
-			lines[convert(i)] = true
+			marks[convert(i)] = true
 		}
 	}
-	marks := make([]bool, len(lines))
-	marks[convert(ctx.GetSelectedLineIdx())] = true
 
-	view.SetSelectedLines(lines)
+	view.HighlightCursorOnly = true
 	view.SetInclusionGutter(true, marks)
 	set.recordDrawn(list, commits)
 }

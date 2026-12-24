@@ -199,10 +199,9 @@ type View struct {
 	showInclusionGutter  bool
 	inclusionGutterMarks []bool
 
-	// Fork: selectedLines, indexed by line of the content, is an explicit set of lines
-	// highlighted in place of the cursor and range selection. nil means no override.
-	// Set via SetSelectedLines (see fork_selected_lines.go).
-	selectedLines []bool
+	// Fork: HighlightCursorOnly makes the highlight cover the cursor's line alone, ignoring
+	// the range select's anchor, for a list whose selection the inclusion gutter marks.
+	HighlightCursorOnly bool
 
 	// If Frame is true, a border will be drawn around the view.
 	Frame bool
@@ -1004,9 +1003,8 @@ func (v *View) InclusionGutterWidthWhenShown() int {
 
 // setCharacter sets a character (grapheme cluster) at the given point relative to the view. It applies
 // the specified colors, taking into account if the cell must be highlighted. Also, it checks if the
-// position is valid. width is the number of columns the character takes up. contentLine is the line
-// of the content the cell belongs to, which an explicit selection (SetSelectedLines) is indexed by.
-func (v *View) setCharacter(x, y, contentLine int, ch string, width int, fgColor, bgColor Attribute, isWindowFocused bool) {
+// position is valid. width is the number of columns the character takes up.
+func (v *View) setCharacter(x, y int, ch string, width int, fgColor, bgColor Attribute, isWindowFocused bool) {
 	maxX, maxY := v.Size()
 	if x < 0 || x >= maxX || y < 0 || y >= maxY {
 		return
@@ -1018,13 +1016,10 @@ func (v *View) setCharacter(x, y, contentLine int, ch string, width int, fgColor
 		ch = v.Mask
 	} else if v.Highlight && v.ReviewLine != nil {
 		ch, fgColor, bgColor = v.reviewLine.paint(x-v.inclusionGutterWidth(), ch, fgColor, bgColor, v.reviewLine.current && isWindowFocused, v.reviewLine.selected)
-	} else if v.Highlight && v.selectedLines != nil {
-		// Fork: an explicit set of lines replaces the cursor and range highlight.
-		fgColor, bgColor = v.highlightSelectedLine(x, y, contentLine, width, fgColor, bgColor, isWindowFocused)
 	} else if v.Highlight {
 		rangeSelectStart := v.cy
 		rangeSelectEnd := v.cy
-		if v.rangeSelectStartY != -1 {
+		if v.rangeSelectStartY != -1 && !v.HighlightCursorOnly {
 			relativeRangeSelectStart := v.rangeSelectStartY - v.oy
 			rangeSelectStart = min(relativeRangeSelectStart, v.cy)
 			rangeSelectEnd = max(relativeRangeSelectStart, v.cy)
@@ -1954,10 +1949,10 @@ func (v *View) draw(isWindowFocused bool) {
 		// content begins after it. The blanks go through setCharacter like everything
 		// else, so that a selection reaching the left edge covers the gutter too.
 		for gx := range gutterWidth {
-			v.setCharacter(gx, y, vline.linesY, " ", 1, v.FgColor, v.BgColor, isWindowFocused)
+			v.setCharacter(gx, y, " ", 1, v.FgColor, v.BgColor, isWindowFocused)
 		}
 		if gutterWidth > 0 && vline.linesY < len(v.inclusionGutterMarks) && v.inclusionGutterMarks[vline.linesY] {
-			v.setCharacter(0, y, vline.linesY, v.InclusionGutterMarker, uniseg.StringWidth(v.InclusionGutterMarker),
+			v.setCharacter(0, y, v.InclusionGutterMarker, uniseg.StringWidth(v.InclusionGutterMarker),
 				v.InclusionGutterMarkerColor, v.BgColor, isWindowFocused)
 		}
 
@@ -1995,7 +1990,7 @@ func (v *View) draw(isWindowFocused bool) {
 				if c.hyperlink != "" && !v.UnderlineHyperLinksOnlyOnHover {
 					fgColor |= AttrUnderline
 				}
-				v.setCharacter(x, y, vline.linesY, c.chr, c.width, fgColor, bgColor, isWindowFocused)
+				v.setCharacter(x, y, c.chr, c.width, fgColor, bgColor, isWindowFocused)
 				x += c.width
 				cellIdx++
 			}
@@ -2168,6 +2163,17 @@ func (v *View) MarkedLines() []string {
 		}
 	}
 	return lines
+}
+
+// LineMarked reports whether the inclusion gutter is marking the given line of the
+// content (see SetInclusionGutter). False while the gutter is hidden.
+//
+// Fork: the context menu asks this about the row that was clicked.
+func (v *View) LineMarked(line int) bool {
+	v.writeMutex.Lock()
+	defer v.writeMutex.Unlock()
+
+	return v.showInclusionGutter && line >= 0 && line < len(v.inclusionGutterMarks) && v.inclusionGutterMarks[line]
 }
 
 // DiffLineContent holds what one line of a rendered diff offers to a reader trying
