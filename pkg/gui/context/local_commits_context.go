@@ -348,6 +348,8 @@ func NewLocalCommitsContext(c *ContextCommon) *LocalCommitsContext {
 			renderOnlyVisibleLines:  true,
 		},
 	}
+	// Fork: the hash blocks of the multi-select mode follow the columns of each render.
+	ctx.afterViewportRefresh = func() { syncCommitSet(ctx, c.Tr) }
 
 	return ctx
 }

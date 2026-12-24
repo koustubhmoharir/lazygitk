@@ -989,9 +989,11 @@ in any order. With only exclusions, all files start included.
 
 - In Commits, Space toggles the commit under the cursor in the selection, so
   commits that are not next to each other can be selected together. While a
-  selection exists, a green `●` in the gutter marks each selected commit, and
-  the cursor moves without changing the selection; the highlight shows only the
-  current commit.
+  selection exists, the hash of each selected commit is drawn in reverse video,
+  as a block of the hash's color, and the cursor moves without changing the
+  selection; the highlight shows only the current commit. If
+  `gui.commitHashLength` is 0, the block is on the `*`, or on the icon when
+  icons are shown.
 - Shift with a movement key always selects: the commits the cursor passes
   while Shift is held join the selection when the cursor next moves without
   Shift.
@@ -1018,8 +1020,8 @@ in any order. With only exclusions, all files start included.
   branch's history, and names it.
 - A Shift run that a drop starts on does not join the
   selection, since the operation takes its commits.
-- Sub-commits and Reflog select the same way: Space, Shift runs, the green `●`
-  marks and the `N selected` subtitle. `c p` and `g c` act on the
+- Sub-commits and Reflog select the same way: Space, Shift runs, the hash
+  blocks and the `N selected` subtitle. `c p` and `g c` act on the
   selection there; `w a`, `w d` and `w b` stay in Commits. A commit that the
   reflog lists on several rows is selected once, and all its rows are
   marked. Escape clears a lone Shift run, then the selection, then leaves

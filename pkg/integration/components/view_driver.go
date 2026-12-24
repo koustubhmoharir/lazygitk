@@ -337,21 +337,18 @@ func (self *ViewDriver) SelectedLines(matchers ...*TextMatcher) *ViewDriver {
 }
 
 // ExplicitSelection asserts on the lines of the explicit selection of a commit list: the
-// set and the run that multi-select mode marks in the gutter with a dot, which SelectedLines
+// set and the run that multi-select mode marks with a block on the hash, which SelectedLines
 // cannot see because the highlight stays on the cursor's line. Without matchers it asserts
 // that there is no explicit selection.
 func (self *ViewDriver) ExplicitSelection(matchers ...*TextMatcher) *ViewDriver {
 	self.t.assertWithRetries(func() (bool, string) {
 		view := self.getView()
-		selected := view.MarkedLines()
+		selected := view.LineBlockTexts()
 
 		expectedContent := expectedContentFromMatchers(matchers)
 		selectedContent := strings.Join(selected, "\n")
 		if len(selected) != len(matchers) {
 			return false, fmt.Sprintf("%s: Expected the following to be in the explicit selection:\n-----\n%s\n-----\nBut got:\n-----\n%s\n-----", self.context, expectedContent, selectedContent)
-		}
-		if len(selected) > 0 && view.InclusionGutterMarker != "●" {
-			return false, fmt.Sprintf("%s: Expected the selection to be marked with a dot, but the view's marker is %q", self.context, view.InclusionGutterMarker)
 		}
 		for i, line := range selected {
 			ok, message := matchers[i].test(line)

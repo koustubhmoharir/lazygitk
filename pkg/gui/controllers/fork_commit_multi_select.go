@@ -51,7 +51,7 @@ func forkSelectionHashes(source ContainsCommits) []string {
 // The bisect options (g b) are guarded from BisectController, and y i, which is bound in
 // gui/keybindings.go, from getCopySelectedSideContextItemToClipboardDisabledReason. v
 // (navigation.open-diff-files) stays enabled: it inspects the cursor commit, which the
-// gutter marks, as the main view shows it.
+// highlight marks, as the main view shows it.
 var commitSelectionScoped = map[string]bool{
 	// LocalCommitsController
 	"branch.merge-selected-into-current": true,

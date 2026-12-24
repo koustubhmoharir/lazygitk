@@ -243,8 +243,9 @@ recorded here or in the user guide.
   frame.
 - The active tab's title is yellow in every pane, so that it is distinct from
   the focused frame's colour.
-- In the commit lists, the highlight means the current row and a green ● in the
-  gutter means selected.
+- In the commit lists, the highlight means the current row and a block on the
+  hash (reverse video) means selected. The block takes no space, so no column
+  shifts when a selection starts or ends.
 - A single file's diff opens in the built-in view. Folders and whole commits
   are shown by delta when it is installed, and by Git's own diff otherwise;
   `t d n` cycles through the built-in view, delta and Git's own diff.

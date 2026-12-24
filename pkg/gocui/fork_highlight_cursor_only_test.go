@@ -18,8 +18,6 @@ func highlightCursorOnlyView(t *testing.T) *View {
 	v.SelBgColor = ColorGreen
 	v.InactiveViewSelBgColor = ColorBlue
 	v.SelTextColor = ColorRed
-	v.InclusionGutterMarker = "●"
-	v.InclusionGutterMarkerColor = ColorYellow
 	v.writeString("aaa\nbbb\nccc\n")
 	v.FocusPoint(0, 1, false)
 	v.SetRangeSelectStart(0)
@@ -59,26 +57,4 @@ func TestHighlightCursorOnlyIgnoresTheRangeSelect(t *testing.T) {
 	v.draw(true)
 	assert.Equal(t, getTcellColor(ColorGreen, OutputNormal), viewCellBg(0, 0), "the range select is back")
 	assert.Equal(t, getTcellColor(ColorGreen, OutputNormal), viewCellBg(0, 1))
-}
-
-func TestHighlightCursorOnlyWithGutterMarks(t *testing.T) {
-	v := highlightCursorOnlyView(t)
-	v.SetInclusionGutter(true, []bool{true, true, false})
-	v.draw(true)
-
-	chr, style := viewCell(0, 0)
-	assert.Equal(t, "●", chr)
-	assert.Equal(t, getTcellColor(ColorYellow, OutputNormal), style.GetForeground())
-	assert.Equal(t, tcell.ColorDefault, style.GetBackground(), "a marked line without the cursor")
-
-	chr, style = viewCell(0, 1)
-	assert.Equal(t, "●", chr)
-	assert.Equal(t, getTcellColor(ColorGreen, OutputNormal), style.GetBackground(), "a marked cursor line")
-
-	chr, _ = viewCell(0, 2)
-	assert.Equal(t, " ", chr)
-
-	assert.True(t, v.LineMarked(0))
-	assert.False(t, v.LineMarked(2))
-	assert.False(t, v.LineMarked(3))
 }

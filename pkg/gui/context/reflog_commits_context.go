@@ -48,7 +48,7 @@ func NewReflogCommitsContext(c *ContextCommon) *ReflogCommitsContext {
 		)
 	}
 
-	return &ReflogCommitsContext{
+	ctx := &ReflogCommitsContext{
 		FilteredListViewModel: viewModel,
 		ListContextTrait: &ListContextTrait{
 			Context: NewSimpleContext(NewBaseContext(NewBaseContextOpts{
@@ -68,6 +68,10 @@ func NewReflogCommitsContext(c *ContextCommon) *ReflogCommitsContext {
 			renderOnlyVisibleLines: true,
 		},
 	}
+	// Fork: the hash blocks of the multi-select mode follow the columns of each render.
+	ctx.afterViewportRefresh = func() { syncCommitSet(ctx, c.Tr) }
+
+	return ctx
 }
 
 // ClearFilter ends a run in progress before the filter is cleared, since clearing moves the

@@ -656,6 +656,8 @@ type forkCommitSetView interface {
 	GetSelectedLineIdx() int
 	TotalContentHeight() int
 	modelToViewIndexConverter() func(int) int
+	ColumnPositions() []int
+	hashColumn() int
 }
 
 // forkSet returns the set of the view model that embeds it.
@@ -676,12 +678,14 @@ func commitSetSubtitle(set *forkCommitSet, list *commitListModel, tr *i18n.Trans
 	return fmt.Sprintf(tr.CommitSetCountNotShown, selected, notShown)
 }
 
-// syncCommitSet brings the view of a list in line with its multi-select state: the gutter
-// marks of the set and the run, which leave the highlight to the cursor's row, and the
-// subtitle. It runs whenever the list is focused, moved or rendered, so it costs time in
-// the size of the loaded list. A marked line is a row whose commit's hash is in the set, so
-// every row of a commit that appears twice is marked: in the reflog, or a pending commit of
-// a paused rebase whose old branch the log still shows.
+// syncCommitSet brings the view of a list in line with its multi-select state: the hash
+// blocks of the set and the run, which leave the highlight to the cursor's row, and the
+// subtitle. It runs whenever the list is focused, moved or rendered, including when only
+// the visible lines are rendered again (afterViewportRefresh), since the hash's column
+// comes from the last render. So it costs time in the size of the loaded list. A marked
+// line is a row whose commit's hash is in the set, so every row of a commit that appears
+// twice is marked: in the reflog, or a pending commit of a paused rebase whose old branch
+// the log still shows.
 func syncCommitSet(ctx forkCommitSetView, tr *i18n.TranslationSet) {
 	set := ctx.forkSet()
 	list := ctx.commitSetList()
@@ -691,26 +695,53 @@ func syncCommitSet(ctx forkCommitSetView, tr *i18n.TranslationSet) {
 	view.Subtitle = commitSetSubtitle(set, list, tr)
 	if !set.multiSelectActive(list) || len(commits) == 0 {
 		view.HighlightCursorOnly = false
-		view.SetInclusionGutter(false, nil)
+		view.SetLineBlocks(nil, gocui.ColumnRange{})
 		set.recordDrawn(list, commits)
 		return
 	}
 
 	convert := ctx.modelToViewIndexConverter()
-	marks := make([]bool, ctx.TotalContentHeight())
+	lines := make([]bool, ctx.TotalContentHeight())
 	inRun := map[*models.Commit]bool{}
 	for _, commit := range set.runCommits(list) {
 		inRun[commit] = true
 	}
 	for i, commit := range commits {
 		if inRun[commit] || (canJoinCommitSet(commit) && set.multiSelect.hashes[commit.Hash()]) {
-			marks[convert(i)] = true
+			lines[convert(i)] = true
 		}
 	}
 
 	view.HighlightCursorOnly = true
-	view.SetInclusionGutter(true, marks)
+	view.SetLineBlocks(lines, hashBlockColumns(ctx.ColumnPositions(), ctx.hashColumn()))
 	set.recordDrawn(list, commits)
+}
+
+// The column of each list's rows that holds the commit hash. In Commits and Sub-commits
+// the column before it holds the commit's icon.
+
+func (self *LocalCommitsContext) hashColumn() int  { return 1 }
+func (self *SubCommitsContext) hashColumn() int    { return 1 }
+func (self *ReflogCommitsContext) hashColumn() int { return 0 }
+
+// hashBlockColumns returns the display columns that a selected commit's block covers, from
+// the column positions of the last render: those of the hash column, without the space that
+// separates it from the next. A hash column that was left out of the render because it was
+// empty, as it is when gui.commitHashLength is 0 and icons are shown, gives the block to
+// the column before it, the icon's. Before anything is rendered the range is empty.
+func hashBlockColumns(positions []int, hashColumn int) gocui.ColumnRange {
+	column := func(i int) gocui.ColumnRange {
+		if i+1 >= len(positions) {
+			return gocui.ColumnRange{}
+		}
+		return gocui.ColumnRange{Start: positions[i], End: max(positions[i], positions[i+1]-1)}
+	}
+
+	result := column(hashColumn)
+	if result.Start == result.End && hashColumn > 0 {
+		return column(hashColumn - 1)
+	}
+	return result
 }
 
 // HandleFocus, FocusLine and HandleRender sync the view after the list's own work. The

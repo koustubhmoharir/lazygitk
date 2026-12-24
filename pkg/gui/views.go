@@ -183,12 +183,6 @@ func (gui *Gui) createAllViews() error {
 	gui.Views.Main.InclusionGutterMarker = "✓"
 	gui.Views.Main.InclusionGutterMarkerColor = gocui.ColorGreen
 
-	// Fork: in multi-select mode, the commit lists mark each selected commit with a dot and
-	// highlight the cursor's row alone (see fork_commit_multi_select.go in context).
-	for _, view := range []*gocui.View{gui.Views.Commits, gui.Views.SubCommits, gui.Views.ReflogCommits} {
-		view.InclusionGutterMarker = "●"
-		view.InclusionGutterMarkerColor = gocui.ColorGreen
-	}
 	gui.Views.Secondary.InclusionGutterMarker = "✓"
 	gui.Views.Secondary.InclusionGutterMarkerColor = gocui.ColorGreen
 

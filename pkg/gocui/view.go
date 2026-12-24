@@ -200,8 +200,14 @@ type View struct {
 	inclusionGutterMarks []bool
 
 	// Fork: HighlightCursorOnly makes the highlight cover the cursor's line alone, ignoring
-	// the range select's anchor, for a list whose selection the inclusion gutter marks.
+	// the range select's anchor, for a list whose selection line blocks mark.
 	HighlightCursorOnly bool
+
+	// Fork: lineBlocks, indexed by line of the content, says which lines have the columns
+	// lineBlockColumns drawn in reverse video. Set together, via SetLineBlocks
+	// (fork_marked_lines.go).
+	lineBlocks       []bool
+	lineBlockColumns ColumnRange
 
 	// If Frame is true, a border will be drawn around the view.
 	Frame bool
@@ -1990,6 +1996,9 @@ func (v *View) draw(isWindowFocused bool) {
 				if c.hyperlink != "" && !v.UnderlineHyperLinksOnlyOnHover {
 					fgColor |= AttrUnderline
 				}
+				// Fork: a marked line's block is reverse video, set before setCharacter so that
+				// the highlight keeps it.
+				fgColor |= v.lineBlockAttr(vline, x-gutterWidth+offset, c.width)
 				v.setCharacter(x, y, c.chr, c.width, fgColor, bgColor, isWindowFocused)
 				x += c.width
 				cellIdx++
@@ -2163,17 +2172,6 @@ func (v *View) MarkedLines() []string {
 		}
 	}
 	return lines
-}
-
-// LineMarked reports whether the inclusion gutter is marking the given line of the
-// content (see SetInclusionGutter). False while the gutter is hidden.
-//
-// Fork: the context menu asks this about the row that was clicked.
-func (v *View) LineMarked(line int) bool {
-	v.writeMutex.Lock()
-	defer v.writeMutex.Unlock()
-
-	return v.showInclusionGutter && line >= 0 && line < len(v.inclusionGutterMarks) && v.inclusionGutterMarks[line]
 }
 
 // DiffLineContent holds what one line of a rendered diff offers to a reader trying

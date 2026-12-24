@@ -1525,12 +1525,19 @@ unreachable` marker that names its replacement. Do not reconnect them.
 - `pkg/gocui/view.go`: `View.HighlightCursorOnly` makes `setCharacter` ignore
   the range select's anchor, so that only the cursor's line is highlighted.
   `context/fork_commit_multi_select.go` `syncCommitSet` sets it in multi-select
-  mode, when the inclusion gutter marks the selection, and
-  `fork_context_menu.go` then asks `View.LineMarked` whether a right-clicked row
-  is selected.
+  mode, when line blocks mark the selection, and `fork_context_menu.go` then
+  asks `View.HasLineBlock` whether a right-clicked row is selected. `View.draw`
+  calls `lineBlockAttr` (`fork_marked_lines.go`) for each content cell, before
+  `setCharacter`, to draw the blocks in reverse video; upstream changes to that
+  loop or to `setCharacter`'s colors must keep the attribute.
   `SelectSearchResult` skips the sideways scroll for views with
   `KeepOriginXOnSearch`, which `context/setup.go` `NewContextTree` sets on
   every list context's view (`fork_list_search_scroll.go`).
+- `context/list_context_trait.go`: `refreshViewport` runs
+  `afterViewportRefresh`, which the three commit list constructors set to sync
+  the multi-select marks, since it renders without `HandleRender` and the hash's
+  column comes from the last render. A new upstream path that renders a commit
+  list must end in one of the two.
 - `pkg/gui/presentation/commits.go` `loadPipesets`: the pipe set cache key's
   `commitHash` is a digest of every hash in the list (`commitListKey`,
   `fork_pipe_set_key.go`), because scoped and whole-graph lists can share
@@ -1560,8 +1567,6 @@ unreachable` marker that names its replacement. Do not reconnect them.
   frame runes come from `updateFocusFrames` (`fork_focus_frame.go`), called
   from `configureViewProperties`, `ContextMgr.Activate` and initial layout.
   Port new upstream border styles into `focusFrameStyle`.
-  It also sets the multi-select marker (`●`) of the Commits, Sub-commits and
-  Reflog views.
 - Full panes use `View.FullHeader` in `gocui/gui.go` and `view.go`. Keep the
   expanded bounds in `layout.go` aligned with title and tab hit testing,
   and suppress extras for both Full areas in `window_arrangement_helper.go`.

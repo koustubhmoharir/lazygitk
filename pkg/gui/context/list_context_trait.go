@@ -33,6 +33,10 @@ type ListContextTrait struct {
 	// it on the bottom border of the list's own view. A list that is part of a
 	// composite panel can use this to put it somewhere else; see MenuContext.
 	renderFooter func(footer string)
+
+	// Fork: if set, runs after refreshViewport, which renders without going through
+	// HandleRender. The commit lists sync their multi-select marks with it.
+	afterViewportRefresh func()
 }
 
 func (self *ListContextTrait) IsListContext() {}
@@ -87,6 +91,10 @@ func (self *ListContextTrait) refreshViewport() {
 	startIdx, length := self.GetViewTrait().ViewPortYBounds()
 	content := self.renderLines(startIdx, startIdx+length)
 	self.GetViewTrait().SetViewPortContent(content)
+	// Fork: see afterViewportRefresh.
+	if self.afterViewportRefresh != nil {
+		self.afterViewportRefresh()
+	}
 }
 
 func (self *ListContextTrait) setFooter() {
