@@ -94,7 +94,7 @@ func (self *DiffLineHelper) repoTermsMapper(view *gocui.View) func(string) strin
 		return func(path string) string { return path }
 	}
 
-	worktreePath := self.c.Git().RepoPaths.WorktreePath()
+	worktreePath := self.worktreePath()
 	treesDir := self.c.Git().Patch.PatchBuilder.TempDir()
 	return func(path string) string {
 		return repoPathOfTreePath(path, treesDir, worktreePath)

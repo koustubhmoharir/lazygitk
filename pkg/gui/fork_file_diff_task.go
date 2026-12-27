@@ -1,7 +1,10 @@
 package gui
 
 import (
+	"bytes"
+	"errors"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
@@ -86,6 +89,10 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 			if sides.reason == fallbackTooLarge {
 				gui.setSubtitleIfCurrent(spec, task.Options.LargeSubtitle)
 			}
+			// git's diff of two equal files that it shows no rows of is empty, so the view says it.
+			if task.Old.Source == types.FileOnDisk && sameFileContent(task.Old.Path, task.New.Path) {
+				return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(task.Options.NoChangesNote)
+			}
 			return fallbackStart()
 		}
 		if sides.hiddenStaged {
@@ -110,4 +117,38 @@ func joinSubtitles(base string, note string) string {
 		return note
 	}
 	return base + ", " + note
+}
+
+// sameFileContent reports whether two files hold the same bytes, reading both a block at a time.
+// A file that can't be read is not the same as another.
+func sameFileContent(a string, b string) bool {
+	var files [2]*os.File
+	var sizes [2]int64
+	for i, path := range []string{a, b} {
+		file, err := os.Open(path)
+		if err != nil {
+			return false
+		}
+		defer file.Close()
+		info, err := file.Stat()
+		if err != nil {
+			return false
+		}
+		files[i], sizes[i] = file, info.Size()
+	}
+	if sizes[0] != sizes[1] {
+		return false
+	}
+	var blocks [2][64 * 1024]byte
+	for {
+		n, errA := io.ReadFull(files[0], blocks[0][:])
+		m, errB := io.ReadFull(files[1], blocks[1][:])
+		if !bytes.Equal(blocks[0][:n], blocks[1][:m]) {
+			return false
+		}
+		if errA != nil || errB != nil {
+			ended := func(err error) bool { return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) }
+			return ended(errA) && ended(errB)
+		}
+	}
 }

@@ -44,7 +44,9 @@ func identityTestHelperCommon(tree *context.ContextTree, gui types.IGuiCommon) *
 func TestKeybindingCreatorPropagatesCommandIdentityAcrossContexts(t *testing.T) {
 	tree := &context.ContextTree{
 		Global: identityTestContext{key: context.FILES_CONTEXT_KEY, viewName: "files-view"},
-		Status: identityTestContext{key: context.LOCAL_COMMITS_CONTEXT_KEY, viewName: "commits-view"},
+		Snake:  identityTestContext{key: context.LOCAL_COMMITS_CONTEXT_KEY, viewName: "commits-view"},
+		// Fork: Status has a type of its own, and the tree is walked through it.
+		Status: context.NewStatusContext(context.NewBaseContext(context.NewBaseContextOpts{Key: context.STATUS_CONTEXT_KEY})),
 	}
 	creator := NewKeybindingCreator(identityTestHelperCommon(tree, &identityTestGui{}))
 

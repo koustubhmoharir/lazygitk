@@ -156,7 +156,12 @@ func (gui *Gui) resetHelpersAndControllers() {
 	controllers.AttachControllers(contexts.Confirmation, controllers.NewConfirmationController(common))
 	controllers.AttachControllers(contexts.Prompt, controllers.NewPromptController(common))
 	controllers.AttachControllers(contexts.Suggestions, suggestionsListController, controllers.NewSuggestionsController(common, suggestionsListController))
+	// Fork: comparing two files needs no repository (see controllers/fork_file_comparison.go).
+	controllers.AttachFileComparison(common)
+	gui.promptForFileComparison = func() error { return controllers.PromptForFileComparison(common) }
+	gui.leaveFileComparison = func(then func()) { controllers.LeaveFileComparison(common, then) }
 	if gui.emptyStart {
+		gui.attachWithoutRepository(common)
 		return
 	}
 

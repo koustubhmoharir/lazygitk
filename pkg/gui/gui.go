@@ -104,6 +104,10 @@ type Gui struct {
 	// recent repo with the recent repos popup showing
 	showRecentRepos bool
 	emptyStart      bool // Fork: show the regular workspace before the first repository opens.
+	// Fork: n f's prompts, and leaving its comparison; both set with the controllers.
+	promptForFileComparison func() error
+	leaveFileComparison     func(then func())
+	testModeStarted         bool // Fork: see handleTestMode.
 
 	Mutexes types.Mutexes
 

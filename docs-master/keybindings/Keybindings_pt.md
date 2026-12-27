@@ -533,6 +533,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
+| `` n f `` | Compare two files |  |
 | `` e a `` | Editar arquivo de configuração | Abrir arquivo no editor externo. |
 | `` t a u `` | Verificar atualização |  |
 | `` s r `` | Mudar para um repositório recente |  |

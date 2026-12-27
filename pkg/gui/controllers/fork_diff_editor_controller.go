@@ -34,6 +34,12 @@ func NewDiffEditorController(c *ControllerCommon, ctx *context.DiffEditorContext
 // comparison, with the editing's notes in the subtitle.
 func diffEditorHeaderOf(c *ControllerCommon, session *filediff.EditSession) types.DiffEditorHeader {
 	base := builtinDiffOptions(c).Subtitle
+	if session.OfFiles() {
+		return types.DiffEditorHeader{
+			Title:    fileComparisonTitle(session),
+			Subtitle: newWorkingFileEditor(c).subtitle(session, base),
+		}
+	}
 	title := comparisonLabel(c.Tr, session.Comparison())
 	if r := c.Contexts().CommitFiles.Comparison; r != nil {
 		title = r.Label()
@@ -150,7 +156,8 @@ func (self *DiffEditorController) GetMouseKeybindings(opts types.KeybindingsOpts
 func (self *DiffEditorController) GetOnFocusLost() func(types.OnFocusLostOpts) {
 	return func(opts types.OnFocusLostOpts) {
 		self.context.Left()
-		if opts.NewContextKey == self.c.Contexts().Normal.GetKey() {
+		// A comparison of files stays open wherever the focus goes: it is left by Escape or quitting.
+		if opts.NewContextKey == self.c.Contexts().Normal.GetKey() || self.c.Contexts().Status.Comparing() {
 			return
 		}
 		self.c.OnUIThread(func() error {
@@ -168,7 +175,7 @@ func (self *DiffEditorController) back() error {
 	session := self.c.Contexts().Files.EditSession()
 	self.c.Context().Push(self.c.Contexts().Normal, types.OnFocusOpts{})
 	if session == nil {
-		self.c.Contexts().Files.HandleRenderToMain()
+		self.c.Context().CurrentSide().HandleRenderToMain()
 		return nil
 	}
 	line := self.newLineOfCaret(session)

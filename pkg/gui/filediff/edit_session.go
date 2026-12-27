@@ -4,30 +4,37 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 )
 
-// Reading is what a render read of the two versions of a working file's comparison: the
-// documents it drew the rows from, and the state of the index's entry and of the working file,
-// which a save compares with. A side that is edited is not read again, so its document is the
-// edited one, and the state it was loaded in is kept.
+// Reading is what a render read of the two sides of a session: the documents it drew the rows
+// from, and the state of what each side is saved to, which a save compares with. A side that is
+// edited is not read again, so its document is the edited one, and the state it was loaded in is
+// kept.
 type Reading struct {
 	Old, New Document
 	Index    git_commands.TreeEntry
 	Working  git_commands.SideContent
+	// Files are the files of a session of two files, per side.
+	Files [2]git_commands.SideContent
 	// Modes are the modes the sides' files have, "" for a side with no file.
 	Modes [2]string
 }
 
-// EditSession is the editing of one working file's comparison in the built-in view. It holds the
-// versions the view shows, an edit Buffer for each side that can be edited, what each of the
-// index and the working file held when it was last loaded or saved, and the side that the edit
-// keys act on. It owns no git or GUI state; the view changes it on the UI thread only.
+// EditSession is the editing of one comparison in the built-in view: of a working file, or of two
+// files on disk. It holds the versions the view shows, an edit Buffer for each side that can be
+// edited, what each side's target held when it was last loaded or saved, and the side that the
+// edit keys act on. It owns no git or GUI state; the view changes it on the UI thread only.
 //
-// Which sides can be edited follows the comparison. Committed and Working edits the working file
-// (the new side). Committed and Staged edits the index (the new side). Staged and Working edits
-// both, with the index as the old side and the working file as the new one.
+// Two files are both edited. Of a working file, which sides can be edited follows the comparison.
+// Committed and Working edits the working file (the new side). Committed and Staged edits the
+// index (the new side). Staged and Working edits both, with the index as the old side and the
+// working file as the new one.
 type EditSession struct {
 	headHash   string
 	path       string
 	comparison git_commands.WorkingFileComparison
+	// files, when set, are the absolute paths of the two files compared, and disk is what each held
+	// when it was last loaded or saved. comparison, index and working are then not used.
+	files *[2]string
+	disk  [2]git_commands.SideContent
 	// matcher is the one the rows are laid out with, as the last reading was made.
 	matcher LineMatcher
 	// loaded is set by the first reading, and available by a reading that could draw rows: git's
@@ -67,6 +74,34 @@ type EditSession struct {
 // Staged and Working is the side that is edited first.
 func NewEditSession(path string, comparison git_commands.WorkingFileComparison) *EditSession {
 	return &EditSession{path: path, comparison: comparison, active: SideNew, tabWidth: defaultTabWidth}
+}
+
+// NewFilePairSession returns the session of the comparison of two files, named by their absolute
+// paths, the old side first. Both sides are edited, the new one first.
+func NewFilePairSession(oldPath string, newPath string) *EditSession {
+	return &EditSession{path: newPath, files: &[2]string{oldPath, newPath}, active: SideNew, tabWidth: defaultTabWidth}
+}
+
+// OfFiles reports whether the session compares two files on disk, rather than versions of a
+// working file.
+func (s *EditSession) OfFiles() bool {
+	return s.files != nil
+}
+
+// FilePath returns the file of a side of a session of two files.
+func (s *EditSession) FilePath(side Side) string {
+	return s.files[side]
+}
+
+// DiskState returns the file of a side of a session of two files as it was last loaded or saved.
+func (s *EditSession) DiskState(side Side) git_commands.SideContent {
+	return s.disk[side]
+}
+
+// BothSidesEditable reports whether the comparison is one whose two sides can be edited, whether
+// or not they are loaded yet.
+func (s *EditSession) BothSidesEditable() bool {
+	return s.editableSide(SideOld) && s.editableSide(SideNew)
 }
 
 // CanEdit reports whether the rows on screen are the sides as they are loaded, so that the edit
@@ -127,11 +162,15 @@ func (s *EditSession) RowsAreCurrent() bool {
 	return s.hasShown && s.shownVersion == s.changes
 }
 
-// CreationMode returns the mode that a save gives a side that has no file yet. It is the other side's
+// CreationMode returns the mode that a save gives a side that has no file. It is the other side's
 // mode when that side has a file, so that a file restored after a deletion keeps its permissions, and
-// a regular file's mode otherwise.
+// a regular file's mode otherwise. One of two files on disk that was removed gets its own mode back.
 func (s *EditSession) CreationMode(side Side) string {
-	if mode := s.modes[1-side]; mode != "" {
+	from := 1 - side
+	if s.OfFiles() {
+		from = side
+	}
+	if mode := s.modes[from]; mode != "" {
 		return mode
 	}
 	return "100644"
@@ -148,7 +187,7 @@ func (s *EditSession) Content() uint64 {
 	return s.content
 }
 
-// Path returns the path of the file the session edits.
+// Path returns the path of the file the session edits, which is the new one of two files.
 func (s *EditSession) Path() string {
 	return s.path
 }
@@ -168,6 +207,9 @@ func (r Reading) document(side Side) Document {
 
 // editableSide reports whether the comparison can edit the side.
 func (s *EditSession) editableSide(side Side) bool {
+	if s.OfFiles() {
+		return true
+	}
 	switch s.comparison {
 	case git_commands.ComparisonCommittedWorking, git_commands.ComparisonCommittedStaged:
 		return side == SideNew
@@ -180,6 +222,9 @@ func (s *EditSession) editableSide(side Side) bool {
 // isIndexSide reports whether the side is the index's version of the file, rather than the
 // working file's. The committed side is neither, and is never edited.
 func (s *EditSession) isIndexSide(side Side) bool {
+	if s.OfFiles() {
+		return false
+	}
 	switch s.comparison {
 	case git_commands.ComparisonCommittedStaged:
 		return side == SideNew
@@ -198,7 +243,7 @@ func (s *EditSession) IsWorkingSide(side Side) bool {
 
 // isWorkingSide reports whether the side is the working file's version of the file.
 func (s *EditSession) isWorkingSide(side Side) bool {
-	return side == SideNew && s.comparison != git_commands.ComparisonCommittedStaged
+	return !s.OfFiles() && side == SideNew && s.comparison != git_commands.ComparisonCommittedStaged
 }
 
 // Editable reports whether the side can be edited in this comparison.
@@ -301,9 +346,12 @@ func (s *EditSession) Refresh(reading Reading, matcher LineMatcher) {
 		if buffer := s.buffers[side]; buffer == nil || !buffer.Document().Equal(doc) {
 			s.setBuffer(side, NewBuffer(doc))
 		}
-		if s.isIndexSide(side) {
+		switch {
+		case s.OfFiles():
+			s.disk[side] = reading.Files[side]
+		case s.isIndexSide(side):
 			s.index = reading.Index
-		} else if s.isWorkingSide(side) {
+		case s.isWorkingSide(side):
 			s.working = reading.Working
 		}
 	}
@@ -389,14 +437,18 @@ func (s *EditSession) Redo() (line int, ok bool) {
 }
 
 // Saved records that a side was written with the given state, which is what the save found there
-// afterwards. The side's edits are then saved, and its undo history is kept.
+// afterwards: index for the index's side, and working for a file on disk. The side's edits are
+// then saved, and its undo history is kept.
 func (s *EditSession) Saved(side Side, index git_commands.TreeEntry, working git_commands.SideContent) {
 	s.buffers[side].MarkSaved()
 	s.changes++
 	s.content++
-	if s.isIndexSide(side) {
+	switch {
+	case s.OfFiles():
+		s.disk[side] = working
+	case s.isIndexSide(side):
 		s.index = index
-	} else if s.isWorkingSide(side) {
+	case s.isWorkingSide(side):
 		s.working = working
 	}
 }

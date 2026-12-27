@@ -19,6 +19,12 @@ type IntegrationTest interface {
 
 func (gui *Gui) handleTestMode() {
 	test := gui.integrationTest
+	// Fork: the empty workspace starts the test too, and the first repository opened from it lays
+	// the views out for the first time again.
+	if gui.testModeStarted {
+		return
+	}
+	gui.testModeStarted = true
 	if os.Getenv(components.SANDBOX_ENV_VAR) == "true" {
 		return
 	}

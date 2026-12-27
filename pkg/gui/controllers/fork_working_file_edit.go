@@ -168,6 +168,15 @@ func (e workingFileEditor) saveSide(session *filediff.EditSession, side filediff
 func (e workingFileEditor) writeSide(session *filediff.EditSession, side filediff.Side, overwrite bool) error {
 	doc := session.Document(side)
 	content := git_commands.SideContent{Exists: doc.Exists, Text: doc.Content()}
+	// A file of a comparison of two needs no repository, and no panel lists it.
+	if session.OfFiles() {
+		state, err := git_commands.SaveDiskFile(session.FilePath(side), content, session.DiskState(side), session.CreationMode(side), overwrite)
+		if err != nil {
+			return err
+		}
+		session.Saved(side, git_commands.TreeEntry{}, state)
+		return nil
+	}
 	git := e.c.Git().WorkingTree
 	if session.IsIndexSide(side) {
 		entry, err := git.SaveIndexSide(session.Path(), content, session.IndexState(), session.CreationMode(side), overwrite)
@@ -215,7 +224,11 @@ func (e workingFileEditor) askSideChanged(session *filediff.EditSession, side fi
 			{Label: tr.WorkingChangedReload, OnPress: func() error {
 				session.Reload(side)
 				// The side is read again, as the file is on disk now, by the render that the Files panel makes.
-				e.c.Contexts().Files.HandleRenderToMain()
+				if session.OfFiles() {
+					drawFileComparison(e.c, session, nil, nil, nil)
+				} else {
+					e.c.Contexts().Files.HandleRenderToMain()
+				}
 				done()
 				return nil
 			}},
@@ -257,6 +270,10 @@ func (e workingFileEditor) redrawThen(done func(), place *viewPlace, afterPaint 
 		}
 		return
 	}
+	if session.OfFiles() {
+		drawFileComparison(e.c, session, done, place, afterPaint)
+		return
+	}
 	if ctx := e.c.Contexts().CommitFiles; ctx.Comparison != nil && ctx.GetSelectedFile() != nil && ctx.GetSelectedFile().Path == session.Path() {
 		file := ctx.GetSelectedFile()
 		drawWorkingFileThen(e.c, session, &models.File{Path: file.Path, PreviousPath: file.PreviousPath}, file.Names(), done, place, afterPaint)
@@ -280,6 +297,8 @@ func (e workingFileEditor) redrawBlocking() {
 func (e workingFileEditor) sideName(session *filediff.EditSession, side filediff.Side) string {
 	tr := e.c.Tr
 	switch {
+	case session.OfFiles():
+		return fileSideName(session, side)
 	case session.IsIndexSide(side):
 		return tr.WorkingSideStaged
 	case session.IsWorkingSide(side):
@@ -304,7 +323,7 @@ func (e workingFileEditor) unsavedSides(session *filediff.EditSession) []filedif
 func (e workingFileEditor) subtitle(session *filediff.EditSession, base string) string {
 	tr := e.c.Tr
 	note := base
-	if session.Comparison() == git_commands.ComparisonStagedWorking {
+	if session.BothSidesEditable() {
 		note = joinSubtitles(note, fmt.Sprintf(tr.WorkingEditingSide, e.sideName(session, session.Active())))
 	}
 	sides := e.unsavedSides(session)
@@ -426,7 +445,9 @@ func (e workingFileEditor) restoreFocus(focus types.Context) {
 		return
 	}
 	if focus.GetKey() != e.c.Contexts().Files.GetKey() {
-		if e.c.Contexts().CommitFiles.Comparison != nil {
+		if session := e.session(); session != nil && session.OfFiles() {
+			e.c.Context().Push(e.c.Contexts().Status, types.OnFocusOpts{})
+		} else if e.c.Contexts().CommitFiles.Comparison != nil {
 			e.c.Context().Push(e.c.Contexts().CommitFiles, types.OnFocusOpts{})
 		} else {
 			e.c.Context().Push(e.c.Contexts().Files, types.OnFocusOpts{})
@@ -549,6 +570,10 @@ func (l *workingFileLeave) cancel(snap leaveSnapshot) {
 // reselect selects the file at path in Files, when it is still listed. A file that is no longer
 // listed is drawn from the session, which keeps its edits.
 func (l *workingFileLeave) reselect(path string) {
+	// Two files are not in the list.
+	if l.c.Contexts().Status.Comparing() {
+		return
+	}
 	if ctx := l.c.Contexts().CommitFiles; ctx.Comparison != nil {
 		ctx.SelectPath(path, l.c.UserConfig().Gui.ShowRootItemInFileTree)
 		return

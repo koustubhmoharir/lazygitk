@@ -87,6 +87,11 @@ func (self *StatusController) GetMouseKeybindings(opts types.KeybindingsOpts) []
 
 func (self *StatusController) GetOnRenderToMain() func() {
 	return func() {
+		// Fork: the comparison of two files is the Status panel's content while it is open.
+		if self.c.Contexts().Status.Comparing() {
+			DrawFileComparison(self.c)
+			return
+		}
 		switch self.c.UserConfig().Gui.StatusPanelView {
 		case "dashboard":
 			self.showDashboard()

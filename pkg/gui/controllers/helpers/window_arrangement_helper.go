@@ -74,6 +74,8 @@ type WindowArrangementArgs struct {
 	InformationStr string
 	// Whether to show the extras window which contains the command log context
 	ShowExtrasWindow bool
+	// Fork: gives the whole width to the main section.
+	HideSidePanels bool
 	// Whether we are in a demo (which is used for generating demo gifs for the
 	// repo's readme)
 	InDemo bool
@@ -117,6 +119,9 @@ func (self *WindowArrangementHelper) GetWindowDimensions(informationStr string, 
 		InSearchPrompt:   repoState.InSearchPrompt(),
 		SearchPrefix:     searchPrefix,
 	}
+
+	// Fork: a comparison of files shows its own panes alone (see context/fork_file_comparison.go).
+	args.HideSidePanels = self.c.Contexts().Status.Comparing()
 
 	// Fork: editing temporarily fills the main area, including while a popup is open.
 	if self.c.Context().IsInStack(self.c.Contexts().DiffEditor) {
@@ -276,6 +281,12 @@ func getMidSectionWeights(args WindowArrangementArgs) (int, int) {
 		} else if args.ScreenMode == types.SCREEN_FULL {
 			mainSectionWeight = 0
 		}
+	}
+
+	// Fork: see HideSidePanels.
+	if args.HideSidePanels {
+		sideSectionWeight = 0
+		mainSectionWeight = max(mainSectionWeight, 1)
 	}
 
 	return sideSectionWeight, mainSectionWeight
@@ -438,6 +449,11 @@ func getDefaultStashWindowBox(args WindowArrangementArgs, window string) *boxlay
 
 func sidePanelChildren(args WindowArrangementArgs) func(width int, height int) []*boxlayout.Box {
 	return func(width int, height int) []*boxlayout.Box {
+		// Fork: see HideSidePanels.
+		if args.HideSidePanels {
+			return nil
+		}
+
 		windows := sideWindowNames(args.UserConfig)
 
 		// These thresholds were originally tuned for the default five side panels.

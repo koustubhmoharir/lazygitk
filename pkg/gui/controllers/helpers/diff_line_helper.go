@@ -147,11 +147,23 @@ func (self *DiffLineHelper) resolveDiffLineIdentities(contents []gocui.DiffLineC
 	return identities
 }
 
+// worktreePath is what the paths of the diff on screen are relative to. Two files compared on disk
+// are in no worktree, and a diff of theirs names them from the filesystem's root (Fork).
+func (self *DiffLineHelper) worktreePath() string {
+	if self.c.Contexts().Status.Comparing() {
+		return string(filepath.Separator)
+	}
+	if git := self.c.Git(); git != nil {
+		return git.RepoPaths.WorktreePath()
+	}
+	return ""
+}
+
 // diffLineInfo turns a parser's result into the absolute-path identity consumers
 // work with. The path arrives repo-relative from the diff header, but a renderer
 // states it however it likes, absolute paths included.
 func (self *DiffLineHelper) diffLineInfo(parsed parsedDiffLine) types.DiffLineInfo {
-	return diffLineInfoIn(self.c.Git().RepoPaths.WorktreePath(), parsed)
+	return diffLineInfoIn(self.worktreePath(), parsed)
 }
 
 // diffLineInfos is diffLineInfo over every line of a row.
@@ -166,7 +178,7 @@ func (self *DiffLineHelper) diffLineInfos(parsed []parsedDiffLine) []types.DiffL
 // diffLineInfoConverter returns diffLineInfo as a function, for the callers that turn
 // every line of a diff into an identity (see diffLineInfoConverterIn).
 func (self *DiffLineHelper) diffLineInfoConverter() func(parsedDiffLine) types.DiffLineInfo {
-	return diffLineInfoConverterIn(self.c.Git().RepoPaths.WorktreePath())
+	return diffLineInfoConverterIn(self.worktreePath())
 }
 
 // diffLineInfoIn is diffLineInfo against a given worktree, for the callers that can't

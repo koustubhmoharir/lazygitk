@@ -4,7 +4,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
@@ -109,7 +108,7 @@ func (d *diffEditorState) layoutFor(session *filediff.EditSession, screen diffEd
 	if d.hasChangeRow && (d.changeContent != session.Content() || d.changeSide != session.Active()) {
 		d.hasChangeRow, d.blockSelected = false, false
 	}
-	if session.Comparison() == git_commands.ComparisonStagedWorking {
+	if session.BothSidesEditable() {
 		// Both sides are edited here, so both are always shown as columns, whatever the diff's layout is.
 		screen.opts.layout = config.DiffLayoutSideBySide
 	}

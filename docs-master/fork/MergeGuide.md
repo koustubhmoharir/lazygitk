@@ -127,6 +127,55 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   only Working. Exercise the comparison, checkout_file and external tool
   integration tests after merges.
 
+## Comparing two files
+
+`n f` in Status opens a comparison of two files on disk. It reuses the working
+file's editing session, diff, editor and leave guard.
+
+- `filediff/edit_session.go` (`NewFilePairSession`, `OfFiles`,
+  `BothSidesEditable`), `filediff/fork_unified_diff.go` (rows copied as a
+  patch), `git_commands/fork_working_file_save.go` (`SaveDiskFile`) and the
+  `FileOnDisk` source in `types/fork_file_diff_task.go`, read in
+  `controllers/fork_file_side_reader.go`. Nothing on this route may use
+  `c.Git()`, which is nil in the empty workspace.
+- `controllers/fork_file_comparison.go` asks for the paths (with
+  `helpers/fork_file_path_prompt.go`), draws, enters and leaves.
+  `context/fork_file_comparison.go` makes the Status context own the
+  workspace: the focus stack is Status with the diff or the editor over it.
+  `Status.Comparing()` is what other code asks.
+- `fork_file_comparison_gate.go` is the allow list of commands. It is applied in
+  `keybindings.go` (`initialBindingsWithCustomCommands`), so custom commands and
+  any command not listed are off. A new command that needs no repository and
+  stays in the main area must be added there. Popup views keep all bindings.
+  Mouse bindings are not filtered.
+
+Integration points in upstream files, each commented or described here:
+
+- `context.go`: `ContextMgr.Push` of a side context other than Status, as a
+  late operation's conflict menu does, leaves the comparison first (question
+  about unsaved sides; Cancel drops the push). Keep new ways of focusing a
+  side panel going through `Push`.
+- `context/context.go`, `setup.go`: `Status` is a `*StatusContext`.
+  `services/custom_commands/command_identity_test.go` gives it a real one.
+- `main_panels.go`: while comparing, only the comparison's own render reaches
+  the main panes.
+- `keybindings.go`: the `diff.compare-files` binding, the gate, and no raw Ctrl+C
+  in the empty workspace while comparing. `keymap/default_paths.go`: `n f`.
+- `controllers.go`, `gui.go`: the hooks that attach the comparison and open it.
+- `controllers/main_view_controller.go` (Escape leaves, no focus-lost question),
+  `controllers/status_controller.go`, `controllers/global_controller.go` and
+  `fork_full_refresh.go` (render and F5), `controllers/quit_actions.go` (Escape
+  only returns from the command log).
+- `controllers/helpers/window_arrangement_helper.go`: `HideSidePanels`.
+- `controllers/helpers/diff_line_*.go`, `diff_stat_links.go`: `worktreePath`
+  instead of `c.Git()`. Keep new upstream uses on this route the same way.
+- `controllers/helpers/refresh_helper.go`: no continue-rebase prompt or GitHub
+  remote menu over a comparison.
+- `test_mode.go`: the test driver starts once, also from the empty workspace,
+  whose first layout does not run the usual hook.
+
+The scenarios are `tests/diff/compare_files*.go`.
+
 ## Baseline
 
 - Upstream: `https://github.com/jesseduffield/lazygit.git`, the remote
@@ -241,7 +290,8 @@ re-apply it if upstream changes that code.
   `controllers/helpers/mode_helper.go`.
 - `controllers.go` attaches the popup controllers first. `keybindings.go`
   limits commands to startup actions and popup controls until a repository
-  opens. The normal directory prompt in `controllers/helpers/fork_open_repo_path.go`
+  opens, except during a [comparison of two files](#comparing-two-files).
+  The normal directory prompt in `controllers/helpers/fork_open_repo_path.go`
   starts at the launch directory. Keep the busy check in `repos_helper.go`
   for an existing repository. A pending directory lookup must allow the
   first open. In `fork_repo_switch.go` a failed first

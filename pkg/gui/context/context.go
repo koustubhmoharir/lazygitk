@@ -84,7 +84,7 @@ var AllContextKeys = []types.ContextKey{
 
 type ContextTree struct {
 	Global            types.Context
-	Status            types.Context
+	Status            *StatusContext // Fork: see fork_file_comparison.go
 	Snake             types.Context
 	Files             *WorkingTreeContext
 	Menu              *MenuContext

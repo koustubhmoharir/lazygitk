@@ -166,6 +166,10 @@ func (gui *Gui) refreshMainViews(opts types.RefreshMainOpts) {
 	if gui.State.ContextMgr.IsInStack(gui.State.Contexts.MergeWorkspace) {
 		return
 	}
+	// Fork: nothing else draws over a comparison of two files.
+	if gui.comparingFiles() && !showsFileComparison(opts) {
+		return
+	}
 	gui.merge = nil
 	panes := mainPanesFor(opts)
 

@@ -476,6 +476,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
+| `` n f `` | Compare two files |  |
 | `` e a `` | Редактировать файл конфигурации | Open file in external editor. |
 | `` t a u `` | Проверить обновления |  |
 | `` s r `` | Переключиться на последний репозиторий |  |

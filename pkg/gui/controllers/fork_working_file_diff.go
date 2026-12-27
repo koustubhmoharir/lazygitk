@@ -69,6 +69,11 @@ func drawWorkingFile(c *ControllerCommon, session *filediff.EditSession, file *m
 // drawWorkingFileThen is drawWorkingFile, with afterPaint, when set, called with the main view once the rows are
 // on screen, after the session has taken what the render read.
 func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, file *models.File, paths []string, done func(), place *viewPlace, afterPaint func(view *gocui.View)) {
+	// Two files have no file of the repository, and nothing of git's but their own diff.
+	if session.OfFiles() {
+		drawFileComparison(c, session, done, place, afterPaint)
+		return
+	}
 	tr := c.Tr
 	comparison := session.Comparison()
 	headUnborn := headIsUnborn(c)
@@ -89,7 +94,7 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 		options.HiddenStagedNote = fmt.Sprintf(tr.WorkingComparisonHiddenStaged, comparisonLabel(tr, git_commands.ComparisonCommittedStaged))
 	}
 	options.Subtitle = newWorkingFileEditor(c).subtitle(session, options.Subtitle)
-	if comparison == git_commands.ComparisonStagedWorking {
+	if session.BothSidesEditable() {
 		// The side the editing keys act on is drawn with its numbers in the text colour, in a side-by-side layout.
 		active := session.Active()
 		options.ActiveSide = &active
@@ -157,6 +162,39 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 		},
 	}
 
+	render := sessionRender{
+		task:  task,
+		title: title,
+		shown: func(view *gocui.View) {
+			session.SetHeadHash(resolvedHead)
+			view.Tabs = workingDiffHeader(c, session)
+			showWorkingFile(c, session, version, matcher, load)
+		},
+	}
+	if r != nil {
+		render.reviewed = func(reading *types.FileDiffLoad) {
+			session.SetHeadHash(r.Left)
+			showWorkingFile(c, session, version, matcher, reading)
+		}
+	}
+	renderSession(c, render, done, place, afterPaint)
+}
+
+// sessionRender is one render of a session's sides.
+type sessionRender struct {
+	task  *types.FileDiffTask
+	title string
+	// shown is called at the paint that shows the rows, for the session to take what was read.
+	shown func(view *gocui.View)
+	// reviewed, when set, takes the reading in shown's place where the render may replace one
+	// that another side panel has pending.
+	reviewed func(*types.FileDiffLoad)
+}
+
+// renderSession draws a session's sides in the focused diff, or in the diff editor's pair while that
+// has the focus.
+func renderSession(c *ControllerCommon, render sessionRender, done func(), place *viewPlace, afterPaint func(view *gocui.View)) {
+	task := render.task
 	// Fork: while the diff editor has the focus, the render is of its pair. Its rows are read here, and the
 	// editor draws its own lines once they are read (see the paint hook below), so the text the render
 	// writes is only what the view holds for the moment.
@@ -178,17 +216,12 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 	// Adopt the reading at the same paint as its review, after the old
 	// panel's pending hooks have been discarded. Synchronous edit redraws
 	// still need the release hook even if their task never paints.
-	if r != nil && !editing && done == nil && afterPaint == nil {
+	if render.reviewed != nil && !editing && done == nil && afterPaint == nil {
 		task.Loaded = nil
-		task.ReviewPaint = func(reading *types.FileDiffLoad) {
-			session.SetHeadHash(r.Left)
-			showWorkingFile(c, session, version, matcher, reading)
-		}
+		task.ReviewPaint = render.reviewed
 	} else {
 		manager.AddPaintHookForNextTask(task.Key, func() {
-			session.SetHeadHash(resolvedHead)
-			view.Tabs = workingDiffHeader(c, session)
-			showWorkingFile(c, session, version, matcher, load)
+			render.shown(view)
 			if editing {
 				c.Contexts().DiffEditor.Redraw()
 			}
@@ -205,8 +238,8 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 	c.RenderToMainViews(types.RefreshMainOpts{
 		Pair: pair,
 		Main: &types.ViewUpdateOpts{
-			Title:    title,
-			SubTitle: options.Subtitle,
+			Title:    render.title,
+			SubTitle: task.Options.Subtitle,
 			Task:     task,
 		},
 	})
@@ -274,6 +307,9 @@ func readingOfLoad(session *filediff.EditSession, load types.FileDiffLoad) filed
 		}
 		if file.Stat.Exists {
 			reading.Modes[side] = file.Stat.Mode
+		}
+		if session.OfFiles() {
+			reading.Files[side] = git_commands.SideContent{Exists: file.Stat.Exists, Text: file.Text}
 		}
 		if session.IsIndexSide(side) {
 			reading.Index = indexEntryOf(session.Path(), file.Stat)

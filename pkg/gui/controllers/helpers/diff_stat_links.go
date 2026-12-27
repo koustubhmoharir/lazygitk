@@ -260,7 +260,7 @@ func (self *DiffLineHelper) JumpToFileNamedInDiffStat(pane types.DiffPaneContext
 
 func (self *DiffLineHelper) jumpToFileNamedInDiffStat(pane types.DiffPaneContext, entry string) {
 	view := pane.GetView()
-	worktreePath := self.c.Git().RepoPaths.WorktreePath()
+	worktreePath := self.worktreePath()
 	files := self.FilesInDiff(view)
 	names := lo.Map(files, func(file string, _ int) string {
 		return repoRelativePath(worktreePath, file)

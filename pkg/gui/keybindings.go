@@ -88,6 +88,14 @@ func (gui *Gui) GetInitialKeybindings() ([]*types.Binding, []*gocui.ViewMouseBin
 			Description: gui.c.Tr.OpenRepoByPath,
 		},
 		{
+			// Fork: n f compares two files (see controllers/fork_file_comparison.go).
+			ViewName:    "status",
+			CommandID:   "diff.compare-files",
+			Verb:        "compare-files",
+			Handler:     opts.Guards.NoPopupPanel(gui.promptForFileComparison),
+			Description: gui.c.Tr.CompareFiles,
+		},
+		{
 			ViewName:    "",
 			Keys:        opts.GetKeys(opts.Config.Universal.ScrollUpMain),
 			CommandID:   "navigation.main.scroll-up",
@@ -447,10 +455,15 @@ func (gui *Gui) initialBindingsWithCustomCommands() ([]*types.Binding, []*types.
 		return bindings, nil, nil
 	}
 
-	if gui.emptyStart {
+	// Fork: a comparison of files has the same keys with and without a repository.
+	if gui.emptyStart && !gui.comparingFiles() {
 		return gui.emptyBindings()
 	}
 	bindings, mouseBindings := gui.GetInitialKeybindings()
+	// Fork: see fork_file_comparison_gate.go. Custom commands are not among what it lets through.
+	if gui.comparingFiles() {
+		return gateForFileComparison(bindings), nil, mouseBindings
+	}
 	customBindings, err := gui.CustomCommandsClient.GetCustomCommandKeybindings()
 	if err != nil {
 		log.Fatal(err)
@@ -484,7 +497,10 @@ func (gui *Gui) resetKeybindings() {
 
 	// Fork: only the modal mouse bindings apply before a repository opens.
 	if gui.emptyStart {
-		gui.g.SetKeybinding("", gocui.NewKeyStrMod("c", gocui.ModCtrl), func(*gocui.Gui, *gocui.View) error { return gocui.ErrQuit })
+		// In a comparison Ctrl+C is the quit command's, which asks about unsaved files.
+		if !gui.comparingFiles() {
+			gui.g.SetKeybinding("", gocui.NewKeyStrMod("c", gocui.ModCtrl), func(*gocui.Gui, *gocui.View) error { return gocui.ErrQuit })
+		}
 		return
 	}
 	for _, values := range gui.viewTabMap() {

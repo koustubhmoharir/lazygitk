@@ -75,7 +75,7 @@ func (self *DiffLineHelper) PlainDiffsOfRanges(view *gocui.View, ranges [][2]int
 func (self *DiffLineHelper) plainDiffRuns(
 	infos []types.DiffLineInfo, plainDiff func(paths []string) string,
 ) ([]string, map[string]string) {
-	worktreePath := self.c.Git().RepoPaths.WorktreePath()
+	worktreePath := self.worktreePath()
 
 	// The files in the order they are shown, and per file what the selection covers of
 	// its diff.

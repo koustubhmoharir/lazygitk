@@ -115,14 +115,30 @@ func (self *WorkingTreeCommands) removeIndexEntry(path string, current TreeEntry
 // folders above it are created when they are missing. A file that is not regular is never written
 // or removed, even when overwriting: a symlink would be followed and a folder removed.
 func (self *WorkingTreeCommands) SaveWorkingFileSide(path string, content SideContent, loaded SideContent, newMode string, overwrite bool) (SideContent, error) {
-	fullPath := filepath.Join(self.repoPaths.worktreePath, path)
+	return saveFileSide(filepath.Join(self.repoPaths.worktreePath, path), path, content, loaded, newMode, overwrite)
+}
+
+// SaveDiskFile is SaveWorkingFileSide for a file at an absolute path, which needs no repository.
+// A symlink is written through: its target is the file.
+func SaveDiskFile(path string, content SideContent, loaded SideContent, newMode string, overwrite bool) (SideContent, error) {
+	target, err := filepath.EvalSymlinks(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		target = path
+	} else if err != nil {
+		return SideContent{}, err
+	}
+	return saveFileSide(target, path, content, loaded, newMode, overwrite)
+}
+
+// saveFileSide saves to fullPath; name is how an error names the file.
+func saveFileSide(fullPath string, name string, content SideContent, loaded SideContent, newMode string, overwrite bool) (SideContent, error) {
 	current, regular, err := readWorkingFileSide(fullPath)
 	if err != nil {
 		return SideContent{}, err
 	}
 	if !regular {
 		if overwrite {
-			return SideContent{}, fmt.Errorf("%s is not a regular file, so it is not saved", path)
+			return SideContent{}, fmt.Errorf("%s is not a regular file, so it is not saved", name)
 		}
 		return current, ErrSideChanged
 	}

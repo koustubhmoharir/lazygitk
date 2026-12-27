@@ -209,6 +209,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// Fork: repository and worktree switching live under s (roadmap items 14 and 18).
 	add("repo.switch-menu", "s r")
 	add("repo.open-path", "s n")
+	add("diff.compare-files", "n f")
 	add("worktree.switch", "s w")
 	add("diff.commit.external diff.history-file.external diff.ref.external diff.working-file.external", "e d d")
 	add("diff.history-file.working-file", "e d f")

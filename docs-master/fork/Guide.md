@@ -596,7 +596,7 @@ branches: `b t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | Stash | Enter files; `v d`, `v f` changed or all files; `g s a` apply; `g s p` pop; Delete drop; F2 rename; `n w` new worktree |
 | Worktrees | Enter its commits; `s w` switch to it; `n w` new; `e w` open in editor; Delete remove |
 | Submodules | Enter enters it; `n s` new; F2 edit URL; Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
-| Status | `s r` recent repositories; `s n` open a repository by path; Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
+| Status | `s r` recent repositories; `s n` open a repository by path; `n f` [compare two files](#comparing-two-files); Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
 
 `g u s`, here and in Files, checks out the commit that the parent's index
 records, in the submodule and those below it, initializing it if needed. It
@@ -613,7 +613,7 @@ asks first.
 | `e` external applications | `e` edit, `o` open, `b` browser, `w` worktree, `a` edit config, `m` merge tool, `d` difftool (`d` current diff, `f` chosen file, `w`/`p`/`s`/`c` like built-in comparisons), `c` commit, `r` reword, `h` edit hunk, `p c`/`p o`/`p v` create, manage or open pull request |
 | `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit, `r` reverse two commits, `m` review a merge |
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
-| `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule |
+| `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `f` compare two files |
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
 | `z` undo | `z` undo, `r` redo |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
@@ -868,6 +868,45 @@ stay in place as the text scrolls sideways.
   index alone. Only regular files are supported. Conflicts and untracked
   destinations are refused. A failed batch stops at the first error and
   reports how many files were processed.
+
+### Comparing two files
+
+With Status focused, `n f` compares two files on disk, editable on both sides.
+It needs no repository and also works in the empty workspace.
+
+- It asks for the left and then the right file. Both prompts list matching files
+  and folders, and Tab completes their common prefix. Relative paths start at
+  the worktree, or at the launch directory without a repository. The second
+  prompt starts in the first file's folder. Escape there goes back to the first;
+  Escape in the first cancels.
+- A path that is not a readable regular file keeps the prompt open and says
+  why. The same file twice, also through a link, is refused. So is a path with
+  control characters.
+- Unsaved edits of a working file are asked about before the comparison opens.
+- The comparison has the screen to itself, and opens in the
+  [diff editor](#typing-in-the-diff-editor) with the right file active. The
+  title names both files and marks an unsaved one with `*`.
+- Both files are read and written as they are, with no filters or line-ending
+  conversion. A save keeps the file's mode and writes through a link to its
+  target. It writes only if the file is as it was loaded or last saved;
+  otherwise it asks whether to overwrite, reload or cancel. F5 reads both files
+  again.
+- Escape in the editor shows the reviewed diff, with `x`, undo, redo, copying
+  and Enter back into the editor as for a
+  [working file](#editing-a-working-file-in-the-built-in-view). Equal files say
+  that they have the same content.
+- Escape in the diff asks about unsaved sides and returns to Status. Quitting
+  asks too.
+- Binary files and files over the size limit show Git's `diff --no-index` and
+  cannot be edited.
+- Commands that act on the repository or go to a side pane are unavailable until
+  you leave, and so are custom commands, difftool, blame and opening in an
+  external editor. The command palette, quit, suspend, screen modes, the command
+  log, copying, search, the diff view's options and F5 keep working. Background
+  refreshes do not disturb the comparison.
+- If an operation started before the comparison takes you to a side pane, as
+  "View conflicts" after a merge does, the comparison is left first, asking
+  about unsaved sides. Cancel keeps it and stays where you are.
 
 ### External comparisons
 
@@ -1512,6 +1551,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   can be opened, Status has focus and says **No repository open**. The
   main pane and hints bar list the available actions. Repository commands
   and background refreshes become available after you open a working tree.
+- [Comparing two files](#comparing-two-files) with `n f` works here too.
 - Press `s n` to open the usual repository path prompt. It starts in the
   launch directory when the workspace is empty, and at the current
   repository's parent otherwise. It lists matching subdirectories as you

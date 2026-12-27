@@ -9,6 +9,11 @@ import (
 // F5 replaces both upstream refresh routes with one complete reload and redraw.
 // In particular, a nil upstream refresh scope omits selected-ref history.
 func (gui *Gui) refreshAllForkState() error {
+	// Over a comparison of two files, refresh reads the two files again, repository or not.
+	if gui.comparingFiles() {
+		gui.State.Contexts.Status.HandleRenderToMain()
+		return nil
+	}
 	git, generation := gui.git, gui.repoGeneration.Load()
 	git.Config.DropConfigCache()
 	// The graph is computed again too, in case a cached one is wrong.

@@ -259,3 +259,26 @@ func TestRepoPathStartupSuggestions(t *testing.T) {
 	assert.Equal(t, []string{"project/"}, suggestionLabels(suggestions("")))
 	assert.Equal(t, []string{"other/"}, suggestionLabels(suggestions("../ot")))
 }
+
+func TestFilePathCompletion(t *testing.T) {
+	root := t.TempDir()
+	assert.NoError(t, os.MkdirAll(filepath.Join(root, "notes-dir"), 0o755))
+	assert.NoError(t, os.WriteFile(filepath.Join(root, "notes.txt"), nil, 0o644))
+	assert.NoError(t, os.WriteFile(filepath.Join(root, "other.txt"), nil, 0o644))
+	sep := string(filepath.Separator)
+
+	completed, ok := completeFilePathText("no", root, "")
+	assert.True(t, ok)
+	assert.Equal(t, "notes", completed)
+	completed, ok = completeFilePathText("oth", root, "")
+	assert.True(t, ok)
+	assert.Equal(t, "other.txt", completed, "a file gets no separator")
+	_, ok = completeFilePathText("other.txt", root, "")
+	assert.False(t, ok)
+	completed, ok = completeFilePathText("notes-", root, "")
+	assert.True(t, ok)
+	assert.Equal(t, "notes-dir"+sep, completed)
+
+	values := lo.Map(filePathSuggestions("", root, ""), func(s *types.Suggestion, _ int) string { return s.Value })
+	assert.Equal(t, []string{"notes-dir" + sep, "notes.txt", "other.txt"}, values)
+}

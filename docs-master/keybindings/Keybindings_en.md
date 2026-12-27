@@ -514,6 +514,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
+| `` n f `` | Compare two files |  |
 | `` e a `` | Edit config file | Open file in external editor. |
 | `` t a u `` | Check for update |  |
 | `` s r `` | Switch to a recent repo |  |

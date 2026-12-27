@@ -13,14 +13,19 @@ import (
 
 // Fork: reads the sides of the built-in view's file diffs (see types.FileReader). A file that
 // git stores is read through git, in working-tree form; the working tree's file is read from
-// disk. Both run on the render's goroutine, as the view asks for them.
+// disk. Both run on the render's goroutine, as the view asks for them. A file named by its
+// absolute path needs neither git nor a repository.
 type fileSideReader struct {
 	git          *commands.GitCommand
 	worktreePath string
 }
 
 func newFileSideReader(c *ControllerCommon) *fileSideReader {
-	return &fileSideReader{git: c.Git(), worktreePath: c.Git().RepoPaths.WorktreePath()}
+	git := c.Git()
+	if git == nil {
+		return &fileSideReader{}
+	}
+	return &fileSideReader{git: git, worktreePath: git.RepoPaths.WorktreePath()}
 }
 
 // Stat says what the side holds. A side that git stores has no file when git has no entry at its
@@ -30,7 +35,9 @@ func (self *fileSideReader) Stat(side types.FileRevision) (types.FileStat, error
 	case types.FileAbsent:
 		return types.FileStat{}, nil
 	case types.FileInWorkingTree:
-		return self.statWorkingFile(side.Path)
+		return statFile(os.Lstat(filepath.Join(self.worktreePath, side.Path)))
+	case types.FileOnDisk:
+		return statFile(os.Stat(side.Path))
 	case types.FileInIndex:
 		entry, err := self.git.WorkingTree.IndexEntry(side.Path)
 		return statOfEntry(entry), err
@@ -63,11 +70,10 @@ func statOfEntry(entry git_commands.TreeEntry) types.FileStat {
 	return types.FileStat{Exists: true, Mode: entry.Mode, Size: entry.Size, Object: entry.Object}
 }
 
-// statWorkingFile describes the file at path on disk. A symlink is not followed, since git
+// statFile describes a file on disk. The working tree's symlink is not followed, since git
 // records the link, and a folder or anything else that is not a file has a mode that is not a
 // regular file's.
-func (self *fileSideReader) statWorkingFile(path string) (types.FileStat, error) {
-	info, err := os.Lstat(filepath.Join(self.worktreePath, path))
+func statFile(info fs.FileInfo, err error) (types.FileStat, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		return types.FileStat{}, nil
 	}
@@ -91,15 +97,20 @@ func (self *fileSideReader) statWorkingFile(path string) (types.FileStat, error)
 	return stat, nil
 }
 
-// Read returns the content of a side, which the stat found to be a file. The working tree's file
+// Read returns the content of a side, which the stat found to be a file. A file on disk
 // is read as it is on disk; a stored one is read with git's filters for its path, which is the
 // working-tree form that compares with the file on disk.
 func (self *fileSideReader) Read(side types.FileRevision, stat types.FileStat) (string, error) {
-	if side.Source == types.FileInWorkingTree {
+	switch side.Source {
+	case types.FileOnDisk:
+		content, err := os.ReadFile(side.Path)
+		return string(content), err
+	case types.FileInWorkingTree:
 		content, err := os.ReadFile(filepath.Join(self.worktreePath, side.Path))
 		return string(content), err
+	default:
+		return self.git.WorkingTree.FilteredBlob(stat.Object, side.Path)
 	}
-	return self.git.WorkingTree.FilteredBlob(stat.Object, side.Path)
 }
 
 // HasFilter reports whether git applies a filter to any of the paths.

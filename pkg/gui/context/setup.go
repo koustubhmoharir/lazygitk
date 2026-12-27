@@ -16,7 +16,8 @@ func NewContextTree(c *ContextCommon) *ContextTree {
 				HasUncontrolledBounds: true, // setting to true because the global context doesn't even have a view
 			}),
 		),
-		Status: NewSimpleContext(
+		// Fork: see fork_file_comparison.go.
+		Status: NewStatusContext(
 			NewBaseContext(NewBaseContextOpts{
 				Kind:       types.SIDE_CONTEXT,
 				View:       c.Views().Status,

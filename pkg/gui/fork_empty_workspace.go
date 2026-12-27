@@ -7,6 +7,7 @@ import (
 	appTypes "github.com/jesseduffield/lazygit/pkg/app/types"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/theme"
@@ -38,6 +39,11 @@ func (gui *Gui) setupEmptyWorkspace() error {
 	gui.State.ViewsSetup = true
 	gui.c.Context().Push(status, types.OnFocusOpts{})
 	gui.drawEmptyWorkspace()
+	// From the main loop, by which time Run has recorded the test.
+	gui.g.Update(func(*gocui.Gui) error {
+		gui.handleTestMode()
+		return nil
+	})
 	return nil
 }
 
@@ -45,6 +51,7 @@ func (gui *Gui) emptyActions() []*types.Binding {
 	status := gui.Views.Status.Name()
 	actions := []*types.Binding{
 		{ViewName: status, CommandID: "repo.open-path", Verb: "switch-repository", Description: "Open repository", DisplayOnScreen: true, Handler: gui.helpers.Repos.OpenRepoPathPrompt},
+		{ViewName: status, CommandID: "diff.compare-files", Verb: "compare-files", Description: gui.Tr.CompareFiles, DisplayOnScreen: true, Handler: gui.promptForFileComparison},
 		{ViewName: status, CommandID: "app.quit", Verb: "quit", Description: gui.Tr.Quit, DisplayOnScreen: true, Handler: func() error {
 			return gui.c.ConfirmIf(gui.UserConfig().ConfirmOnQuit, types.ConfirmOpts{Prompt: gui.Tr.ConfirmQuit, HandleConfirm: func() error { return gocui.ErrQuit }})
 		}},
@@ -60,6 +67,38 @@ func (gui *Gui) emptyActions() []*types.Binding {
 		})
 	}
 	return projected
+}
+
+// attachWithoutRepository attaches what a comparison of files uses before a repository is open:
+// the focused diff, the diff editor and the commands that act on neither a repository nor a panel.
+func (gui *Gui) attachWithoutRepository(common *controllers.ControllerCommon) {
+	ctx := gui.State.Contexts
+	scroll := controllers.NewVerticalScrollControllerFactory(common)
+	search := controllers.NewSearchControllerFactory(common)
+	controllers.AttachControllers(ctx.Normal,
+		controllers.NewMainViewController(common, ctx.Normal, ctx.NormalSecondary),
+		scroll.Create(ctx.Normal),
+		search.Create(ctx.Normal),
+	)
+	controllers.AttachControllers(ctx.DiffEditor, controllers.NewDiffEditorController(common, ctx.DiffEditor))
+	gui.connectDiffEditor()
+	controllers.AttachControllers(ctx.CommandLog, controllers.NewCommandLogController(common))
+	controllers.AttachControllers(ctx.Search, controllers.NewSearchPromptController(common))
+	controllers.AttachControllers(ctx.Global,
+		controllers.NewGlobalController(common),
+		controllers.NewContextLinesController(common),
+	)
+	// The Status panel has no dashboard without a repository.
+	ctx.Status.AddOnRenderToMainFn(func() {
+		if gui.comparingFiles() {
+			controllers.DrawFileComparison(common)
+			return
+		}
+		gui.c.RenderToMainViews(types.RefreshMainOpts{
+			Pair: gui.normalMainContextPair(),
+			Main: &types.ViewUpdateOpts{Title: "Repositories", Task: types.NewRenderStringTask(gui.emptyWorkspaceText())},
+		})
+	})
 }
 
 // Only attach actions with a valid target. No global Git commands, custom
@@ -83,6 +122,10 @@ func (gui *Gui) emptyBindings() ([]*types.Binding, []*types.Binding, []*gocui.Vi
 func (gui *Gui) drawEmptyWorkspace() {
 	gui.Views.Status.SetContent(style.AttrBold.Sprint("No repository open"))
 	gui.Views.Main.Title = "Repositories"
+	gui.Views.Main.SetContent(gui.emptyWorkspaceText())
+}
+
+func (gui *Gui) emptyWorkspaceText() string {
 	var text strings.Builder
 	fmt.Fprintf(&text, "\n  %s\n\n", style.AttrBold.Sprint(gui.InitialDir))
 	for _, action := range gui.emptyActions() {
@@ -90,7 +133,7 @@ func (gui *Gui) drawEmptyWorkspace() {
 			fmt.Fprintf(&text, "  %s  %s\n", theme.OptionsFgColor.Sprint(fmt.Sprintf("%-4s", keys[0])), action.Description)
 		}
 	}
-	gui.Views.Main.SetContent(text.String())
+	return text.String()
 }
 
 func (gui *Gui) confirmEmptyInit() error {

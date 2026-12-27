@@ -82,10 +82,12 @@ const (
 	FileInWorkingTree
 	// FileAbsent is no file at all, such as the committed side of a repository without commits.
 	FileAbsent
+	// FileOnDisk is a file at an absolute path, in no particular repository. A symlink is followed.
+	FileOnDisk
 )
 
 // FileRevision names one side of a FileDiffTask: a file of a commit, the index, or the working
-// tree. Rev is the commit, for FileInCommit only.
+// tree, or a file on disk. Rev is the commit, for FileInCommit only.
 type FileRevision struct {
 	Source FileSource
 	Rev    string

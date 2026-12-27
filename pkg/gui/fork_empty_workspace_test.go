@@ -10,7 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestEmptyWorkspace(t *testing.T) {
+// newEmptyWorkspaceForTest starts the empty workspace headlessly. The caller closes gui.g.
+func newEmptyWorkspaceForTest(t *testing.T) *Gui {
+	t.Helper()
 	cfg := config.NewDummyAppConfig()
 	cmn := common.NewDummyCommonWithUserConfigAndAppState(cfg.GetUserConfig(), cfg.GetAppState())
 	gui, err := NewGui(cmn, cfg, &git_commands.GitVersion{Major: 2, Minor: 51}, nil, false, t.TempDir(), nil)
@@ -22,13 +24,19 @@ func TestEmptyWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer gui.g.Close()
 	if err := gui.createAllViews(); err != nil {
 		t.Fatal(err)
 	}
 	if err := gui.setupEmptyWorkspace(); err != nil {
 		t.Fatal(err)
 	}
+	return gui
+}
+
+func TestEmptyWorkspace(t *testing.T) {
+	gui := newEmptyWorkspaceForTest(t)
+	defer gui.g.Close()
+	cfg := gui.Config
 	assert.NoError(t, gui.layout(gui.g))
 	assert.Nil(t, gui.git)
 	assert.Empty(t, gui.RepoStateMap)
@@ -49,5 +57,5 @@ func TestEmptyWorkspace(t *testing.T) {
 			commands = append(commands, b.CommandID)
 		}
 	}
-	assert.ElementsMatch(t, []string{"repo.open-path", "repo.initialize", "app.quit"}, commands)
+	assert.ElementsMatch(t, []string{"repo.open-path", "repo.initialize", "app.quit", "diff.compare-files"}, commands)
 }

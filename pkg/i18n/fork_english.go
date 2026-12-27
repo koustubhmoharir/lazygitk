@@ -562,6 +562,14 @@ type ForkTranslationSet struct {
 	UndoRefuseTrackedChanges              string
 	RedoRefuseTrackedChanges              string
 	RepoPathPrompt                        string
+	CompareFiles                          string
+	FileComparisonLeftPrompt              string
+	FileComparisonRightPrompt             string
+	FileComparisonNoSuchFile              string
+	FileComparisonNotRegular              string
+	FileComparisonSameFile                string
+	FileComparisonControlCharacter        string
+	FileComparisonNoDifferences           string
 	ErrRepoPathNotDirectory               string
 	ErrRepoPathNotGitRepo                 string
 	NoConflictedFilesSelected             string
@@ -1184,6 +1192,14 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		UndoRefuseTrackedChanges:              "Commit or discard the changes to tracked files first. Undo never stashes.",
 		RedoRefuseTrackedChanges:              "Commit or discard the changes to tracked files first. Redo never stashes.",
 		RepoPathPrompt:                        "Repository path",
+		CompareFiles:                          "Compare two files",
+		FileComparisonLeftPrompt:              "Left file",
+		FileComparisonRightPrompt:             "Right file",
+		FileComparisonNoSuchFile:              "No such file: {{.path}}",
+		FileComparisonNotRegular:              "Not a regular file: {{.path}}",
+		FileComparisonSameFile:                "That is the left file; choose another",
+		FileComparisonControlCharacter:        "A path with a control character can't be compared: {{.path}}",
+		FileComparisonNoDifferences:           "The two files have the same content",
 		ErrRepoPathNotDirectory:               "Not a directory: {{.path}}",
 		ErrRepoPathNotGitRepo:                 "Not a Git repository: {{.path}}",
 		NoConflictedFilesSelected:             "No conflicted files selected",

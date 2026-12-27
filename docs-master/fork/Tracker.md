@@ -29,7 +29,6 @@ or typed text, and need no repository: they also work in the empty workspace.
 
 ## Tasks
 
-- [ ] The workspace, the session for two files on disk, and the file diff.
 - [ ] The scratch diff.
 - [ ] The directory diff: listing, tree and the selected file.
 - [ ] Copying and deleting whole files.

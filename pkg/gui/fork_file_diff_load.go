@@ -90,7 +90,9 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 	// Equal contents have no rows, so a change of mode or name is shown as git says it. An edited side
 	// has no such change to show: its rows say what is equal, and an edit can be undone from them.
 	edited := task.Edits[filediff.SideOld] != nil || task.Edits[filediff.SideNew] != nil
-	if !edited && oldContent == newContent && (oldStat.Mode != newStat.Mode || task.Old.Path != task.New.Path) {
+	// Two files have different paths however equal they are, and are said to be equal.
+	renamed := task.Old.Path != task.New.Path && task.Old.Source != types.FileOnDisk
+	if !edited && oldContent == newContent && (renamed || oldStat.Mode != newStat.Mode && task.Old.Source != types.FileOnDisk) {
 		return fallBack(fallbackNoRows), nil
 	}
 
@@ -168,7 +170,7 @@ func isStoredSide(side types.FileRevision) bool {
 	switch side.Source {
 	case types.FileInCommit, types.FileInHead, types.FileInIndex:
 		return true
-	case types.FileInWorkingTree, types.FileAbsent:
+	case types.FileInWorkingTree, types.FileAbsent, types.FileOnDisk:
 		return false
 	}
 	return false

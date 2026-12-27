@@ -74,6 +74,15 @@ func (self *QuitActions) Escape() error {
 
 	currentContext := self.c.Context().Current()
 
+	// Fork: over a comparison of files this goes from the command log back to it, and does nothing
+	// else: the command log's parent is Status, and the rest acts on the repository.
+	if self.c.Contexts().Status.Comparing() {
+		if currentContext == self.c.Contexts().CommandLog {
+			self.c.Context().Pop()
+		}
+		return nil
+	}
+
 	if listContext, ok := currentContext.(types.IListContext); ok {
 		if listContext.GetList().IsSelectingRange() {
 			listContext.GetList().CancelRangeSelect()

@@ -1523,6 +1523,10 @@ func (self *RefreshHelper) refreshStateFiles(captured capturedFilesState, env re
 			// for operations we started ourselves; prompting for one that was
 			// started outside lazygit (e.g. by a coding agent) would be confusing.
 			self.onUIThreadUnlessRepoChanged(env, func() {
+				// Fork: a comparison of files takes no prompt about the repository.
+				if self.c.Contexts().Status.Comparing() {
+					return
+				}
 				// The merge-conflicts scope of this refresh also notices that
 				// the conflicts are gone and escapes from the merge conflicts
 				// view to the files context (see RefreshMergeState), but it
@@ -1870,7 +1874,8 @@ func (self *RefreshHelper) refreshGithubPullRequests(branches []*models.Branch, 
 	if baseInfo == nil {
 		clearPullRequests()
 
-		if !self.githubBaseRemotePromptDismissed[env.git.RepoPaths.RepoPath()] {
+		// Fork: nor one about a comparison of files.
+		if !self.githubBaseRemotePromptDismissed[env.git.RepoPaths.RepoPath()] && !self.c.Contexts().Status.Comparing() {
 			self.promptForBaseGithubRepo(githubRemotes)
 		}
 		return

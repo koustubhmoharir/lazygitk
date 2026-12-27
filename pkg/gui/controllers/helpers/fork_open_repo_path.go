@@ -116,15 +116,22 @@ func repoPathTabIsCurrent(tab repoPathTab, latestSeq uint64, promptOpen bool, cu
 // complete, focus moves to the suggestions, as a Tab that cannot complete
 // always did.
 func (self *ReposHelper) completeRepoPathInput(repoRoot, initialContent string) (bool, error) {
+	home := userHomeDir()
+	return self.completePathInput(initialContent, func(input string) (string, bool) {
+		return completeRepoPathText(input, repoRoot, home)
+	})
+}
+
+// completePathInput is the Tab hook of a path prompt; complete is run on a worker.
+func (self *ReposHelper) completePathInput(initialContent string, complete func(input string) (string, bool)) (bool, error) {
 	self.repoPathSeq++
 	tab := repoPathTab{seq: self.repoPathSeq, input: self.c.GetPromptInput()}
 	input := tab.input
 	if input == "" {
 		input = initialContent
 	}
-	home := userHomeDir()
 	self.c.OnWorker(func(_ gocui.Task) error {
-		completed, ok := completeRepoPathText(input, repoRoot, home)
+		completed, ok := complete(input)
 		self.c.OnUIThread(func() error {
 			self.applyRepoPathCompletion(tab, completed, ok)
 			return nil
@@ -209,6 +216,11 @@ func userHomeDir() string {
 // start with prefix. Hidden directories appear only when the prefix starts with
 // a dot. An unreadable dir gives no names.
 func matchRepoPathDirs(dir string, prefix string) []string {
+	return matchPathNames(dir, prefix, false)
+}
+
+// matchPathNames is matchRepoPathDirs, with the names of the other entries too when files is set.
+func matchPathNames(dir string, prefix string, files bool) []string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
@@ -220,7 +232,7 @@ func matchRepoPathDirs(dir string, prefix string) []string {
 		if strings.HasPrefix(name, ".") && !showHidden {
 			continue
 		}
-		if !repoPathNameHasPrefix(name, prefix) || !isRepoPathDir(dir, entry) {
+		if !repoPathNameHasPrefix(name, prefix) || !files && !isRepoPathDir(dir, entry) {
 			continue
 		}
 		names = append(names, name)

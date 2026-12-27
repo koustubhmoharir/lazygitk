@@ -237,7 +237,7 @@ func (self *DiffLineHelper) restoreDiffLinePositionOnRerender(
 	// The search of the loading content runs on the task's own goroutine, where the
 	// repo we are in may not be read — a repo switch replaces it — so take it here, on
 	// the UI thread, for the search to work from.
-	worktreePath := self.c.Git().RepoPaths.WorktreePath()
+	worktreePath := self.worktreePath()
 
 	// Which candidate the search settled on, for place to put back where it was.
 	found := diffLineAnchor{}
@@ -269,7 +269,7 @@ func (self *DiffLineHelper) restoreDiffLinePositionOnRerender(
 // given line of a file placed by place. The line is one that a rendering states, as the built-in
 // view's rows do. place is not called when the rendering doesn't show the line.
 func (self *DiffLineHelper) RevealDiffLineOnRerender(view *gocui.View, line types.DiffLineInfo, place func(viewLine int)) {
-	worktreePath := self.c.Git().RepoPaths.WorktreePath()
+	worktreePath := self.worktreePath()
 	self.installDiffLineRestore(view,
 		func(rows []gocui.DiffLineContent, offset int) (int, bool) {
 			for i, row := range rows {
