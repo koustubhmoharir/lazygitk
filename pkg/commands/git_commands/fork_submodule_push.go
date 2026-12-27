@@ -1,12 +1,8 @@
 package git_commands
 
 import (
-	"errors"
 	"fmt"
-	"io/fs"
 	"maps"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -63,12 +59,12 @@ func (self *SyncCommands) InspectSubmodulePush(sourceOID, remote string) ([]Subm
 
 	var result []SubmodulePush
 	for _, path := range slices.Sorted(maps.Keys(gitlinks)) {
-		// Without a .git of its own, git would answer for the parent instead.
-		if _, err := os.Lstat(filepath.Join(self.submoduleDir(path), ".git")); err != nil {
-			if errors.Is(err, fs.ErrNotExist) {
-				continue
-			}
-			return nil, fmt.Errorf("inspect submodule %s: %w", path, err)
+		checkedOut, err := self.submoduleCheckedOut(path)
+		if err != nil {
+			return nil, err
+		}
+		if !checkedOut {
+			continue
 		}
 		push, needed, err := self.inspectSubmodule(path, gitlinks[path])
 		if err != nil {
@@ -85,7 +81,7 @@ func (self *SyncCommands) InspectSubmodulePush(sourceOID, remote string) ([]Subm
 // push record.
 func (self *SyncCommands) pushedGitlinks(sourceOID, remote string) (map[string][]string, error) {
 	// The diff options override user configuration that would hide gitlinks.
-	output, err := self.parentOutput(NewGitCmd("log").
+	output, err := self.submoduleOutput("", NewGitCmd("log").
 		Arg("--raw", "-z", "--no-abbrev", "--no-renames", "--diff-merges=separate", "--root", "--ignore-submodules=none", "--format=").
 		Arg(sourceOID, "--not", "--remotes="+remote, "--").
 		Config("log.showSignature=false"))
@@ -277,28 +273,4 @@ func (self *SyncCommands) SubmoduleFetchCommand(path string, task gocui.Task) *o
 	return self.submoduleCmd(path, NewGitCmd("fetch").
 		Arg("--all", "--no-recurse-submodules", "--no-write-fetch-head")).
 		PromptOnCredentialRequest(task)
-}
-
-func (self *SyncCommands) submoduleDir(path string) string {
-	return filepath.Join(self.repoPaths.WorktreePath(), filepath.FromSlash(path))
-}
-
-func (self *SyncCommands) submoduleCmd(path string, args *GitCommandBuilder) *oscommands.CmdObj {
-	return ForOtherRepo(self.cmd.New(args.ToArgv()).SetWd(self.submoduleDir(path)))
-}
-
-// submoduleOutput runs a read-only query. Object IDs go to stdin, one per line,
-// because a long history can need more than a command line holds.
-func (self *SyncCommands) submoduleOutput(path string, args *GitCommandBuilder, stdin ...string) (string, error) {
-	cmd := self.submoduleCmd(path, args).DontLog()
-	if len(stdin) > 0 {
-		cmd.SetStdin(strings.Join(stdin, "\n") + "\n")
-	}
-	stdout, _, err := cmd.RunWithOutputs()
-	return stdout, err
-}
-
-func (self *SyncCommands) parentOutput(args *GitCommandBuilder) (string, error) {
-	stdout, _, err := self.cmd.New(args.ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
-	return stdout, err
 }

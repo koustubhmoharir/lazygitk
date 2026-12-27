@@ -9,7 +9,12 @@ import (
 // rejectWorktreeOperation rejects repository states in which starting a
 // worktree-level operation would overlap an existing Git operation.
 func (self *GitCommon) rejectWorktreeOperation(action string) error {
-	gitDir := self.repoPaths.WorktreeGitDirPath()
+	return rejectOperationInGitDir(self.repoPaths.WorktreeGitDirPath(), action)
+}
+
+// rejectOperationInGitDir does the same for the worktree that gitDir belongs
+// to, such as a submodule's.
+func rejectOperationInGitDir(gitDir, action string) error {
 	markers := []struct{ name, operation string }{
 		{"rebase-merge", "rebase"},
 		{"rebase-apply", "rebase"},

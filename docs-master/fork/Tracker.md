@@ -19,9 +19,13 @@ submodule choice in its push dialog. The user chose to go further on both.
 - **Submodules follow the checkout.** A submodule that was at its recorded
   commit before an operation, together with its own submodules, and is not
   afterwards is updated without force. One that was already at another commit is
-  left alone, with a notice, and so is one that is not initialized. Nothing is
-  stashed: when Git refuses, its error is shown. A commit is fetched only when
-  the submodule lacks it.
+  left alone, with a notice. One that is not initialized is left alone without
+  one. Nothing is stashed: when Git refuses, its error is shown. A commit is
+  fetched only when the submodule lacks it.
+- A submodule with a merge, rebase, cherry-pick, revert or bisect in progress,
+  in itself or below, is not touched, and moving it is an error.
+- Following a checkout never leaves commits on no branch: such a submodule stays,
+  with an error asking for a branch first. `g u s` warns instead.
 - This covers every kind of checkout, fast-forwards, hard resets, and merges and
   rebases that finish in one go. After one that stopped, `g u s` updates.
 - **Staying on a branch.** After moving a submodule, put it on the first of
@@ -36,7 +40,6 @@ submodule choice in its push dialog. The user chose to go further on both.
 
 ## Tasks
 
-- [ ] Git commands for submodule state, updating and choosing the branch.
 - [ ] `g u s` and the `x` menu in Files; refresh Files after an update in
   Submodules, and update a nested submodule in its own parent.
 - [ ] Update after checkouts, fast-forwards, hard resets, merges and rebases.
