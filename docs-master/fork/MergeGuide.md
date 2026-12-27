@@ -189,7 +189,7 @@ rarely touch them:
 Fork strings live only in `pkg/i18n/fork_english.go`: fields of
 `ForkTranslationSet`, which `TranslationSet` embeds, with values set by
 `forkEnglishTranslationSet`. That function also applies the fork's changed
-English values (`MustExitFilterModePrompt`, `IntroPopupMessage`). `english.go`
+English values (`MustExitFilterModePrompt`, `IntroPopupMessage` and others). `english.go`
 differs from upstream only by the embed and that call, and the translation
 files match upstream. Add new fork strings there, never to `english.go`.
 
@@ -872,6 +872,14 @@ re-apply it if upstream changes that code.
   `submoduleDiscardDisabledReason`, and `GetKeybindings` appends
   `submoduleUpdateBinding`. The bulk update and deinit items refresh Files.
   Upstream changes to the removed paths need to be carried over by hand.
+- `controllers/fork_nuke_working_tree.go` is "Nuke working tree", over
+  `git_commands/fork_submodule_discard.go`, which also serves the `x` menu of a
+  submodule. `controllers/workspace_reset_controller.go` calls it in place of
+  upstream's confirmation and `WorkingTree.ResetAndClean`. `ResetAndClean` is
+  removed from `git_commands/working_tree.go`, and `ResetSubmodules` and
+  `UpdateAll` from `git_commands/submodule.go`. `i18n/fork_english.go` changes
+  the values of `AndResetSubmodules` and `NukeDescription`. Upstream changes to
+  the removed code need to be carried over by hand.
 - `controllers/helpers/fork_submodule_follow.go` updates the submodules after
   an operation that moves the checkout, over `CaptureSubmodules` and
   `FollowSubmodules` in `git_commands/fork_submodule_sync.go`. Each site calls

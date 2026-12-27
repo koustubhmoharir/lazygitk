@@ -72,7 +72,7 @@ func (self *SubmoduleFollow) Follow(task gocui.Task, commandErr error) {
 	_ = self.c.RunWithWaitingStatus(self.c.Tr.UpdatingSubmodulesStatus, task, func(task gocui.Task) error {
 		result := self.git.Submodule.FollowSubmodules(self.snapshot, task)
 		for _, failure := range result.Failed {
-			self.failures = append(self.failures, promptmark.Path(failure.Path)+": "+indentError(failure.Err))
+			self.failures = append(self.failures, SubmoduleFailure(failure.Path, failure.Err))
 		}
 		self.leftAlone = result.LeftAlone
 		return nil
@@ -128,6 +128,12 @@ func (self *SubmoduleFollow) sameRepository() bool {
 func (self *SubmoduleFollow) fail(err error) {
 	self.failures = append(self.failures, utils.ResolvePlaceholderString(self.c.Tr.SubmodulesStateUnreadable,
 		map[string]string{"error": indentError(err)}))
+}
+
+// SubmoduleFailure is the line of an alert for a submodule that was not
+// updated.
+func SubmoduleFailure(path string, err error) string {
+	return promptmark.Path(path) + ": " + indentError(err)
 }
 
 // indentError keeps the layout of Git's error under the line that it follows.

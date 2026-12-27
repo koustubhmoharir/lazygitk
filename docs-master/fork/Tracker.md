@@ -1,34 +1,12 @@
-# Current work: a readable commit view
+# Current work: hard reset and submodules
 
-Pane 0 shows a commit as Git's or delta's patch text. It becomes a page of its
-own, for Commits, Sub-commits, Reflog and commit ranges. TortoiseGit's log is
-similar: hash, bold subject and message, then the files with their counts.
-
-## Agreed behaviour
-
-- **Header.** Bold subject; author and date; short hash and refs; the rest of
-  the message; notes when there are any. Palette colours, no patch headers.
-- **File list.** Totals, then one line per file: status, path (old and new for a
-  rename), counts, and the bar of `+` and `-` that shows the size of its change,
-  scaled as in Git's diffstat.
-- **Diffs.** Below it, every file under a heading, drawn as the built-in view
-  draws a single file. They are read as the user scrolls near them, not up
-  front, and reading stops when another commit is selected. The scrollbar is
-  approximate until all is read. Search and jumps read what they need.
-- A merge is compared with its first parent.
-- A file with more than 1000 changed lines, a lock file and a generated file are
-  folded to their heading and a note. A binary file has a note.
-- **Read-only.** Nothing edits, stages, or adds to a custom patch from here.
-  Selecting and copying work, and Space toggles Row and Text as in a single file.
-- **Keys.** Enter or a click on a line of the file list goes to that file's diff.
-  Enter in a file's diff, or on a folded file, opens the single-file view on the
-  same line; Escape returns to the same place. `}` and `{` move between files.
-- `t d n` still switches to delta and Git's diff.
+A hard reset, like every operation on the parent, is not to cost work in a
+submodule.
 
 ## Tasks
 
-- [ ] "Nuke working tree" stashes submodule changes without saying so, and can
-  leave submodule commits on no branch or a submodule out of step. Separate fix.
+- [ ] With `submodule.recurse=true`, "hard reset" in the reset menu of Files
+  discards submodule changes, and asks nothing when only submodules are dirty.
 
 ## Open follow-ups
 

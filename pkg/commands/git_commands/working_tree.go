@@ -535,25 +535,8 @@ func (self *WorkingTreeCommands) RemoveUntrackedFiles() error {
 	return self.cmd.New(cmdArgs).Run()
 }
 
-// ResetAndClean removes all unstaged changes and removes all untracked files
-func (self *WorkingTreeCommands) ResetAndClean() error {
-	submoduleConfigs, err := self.submodule.GetConfigs(nil)
-	if err != nil {
-		return err
-	}
-
-	if len(submoduleConfigs) > 0 {
-		if err := self.submodule.ResetSubmodules(submoduleConfigs); err != nil {
-			return err
-		}
-	}
-
-	if err := self.ResetHard("HEAD"); err != nil {
-		return err
-	}
-
-	return self.RemoveUntrackedFiles()
-}
+// Fork: upstream's ResetAndClean is gone; "Nuke working tree" runs its steps in
+// controllers/fork_nuke_working_tree.go.
 
 // ResetHard runs `git reset --hard`
 func (self *WorkingTreeCommands) ResetHard(ref string) error {

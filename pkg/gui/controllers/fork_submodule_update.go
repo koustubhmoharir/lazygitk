@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"errors"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/samber/lo"
@@ -82,20 +84,39 @@ func recordedCommit(inspection git_commands.SubmoduleUpdateInspection) string {
 	return commit
 }
 
+// stagedCommitsWarning is "" when nothing is staged below.
+func stagedCommitsWarning(tr *i18n.TranslationSet, staged []git_commands.SubmoduleStagedCommits) string {
+	var lines []string
+	for _, entry := range staged {
+		for _, child := range entry.Submodules {
+			lines = append(lines, utils.ResolvePlaceholderString(tr.SubmoduleWillBeUnstaged, map[string]string{
+				"path":   promptmark.Path(path.Join(entry.Path, child)),
+				"parent": promptmark.Path(entry.Path),
+			}))
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// joinParagraphs leaves out the empty ones.
+func joinParagraphs(paragraphs ...string) string {
+	return strings.Join(lo.Compact(paragraphs), "\n\n")
+}
+
 // leftBehindWarning is "" when no commits are on no branch.
-func (target *submoduleTarget) leftBehindWarning(leftBehind []git_commands.SubmoduleLeftBehind) string {
+func leftBehindWarning(tr *i18n.TranslationSet, leftBehind []git_commands.SubmoduleLeftBehind) string {
 	if len(leftBehind) == 0 {
 		return ""
 	}
 	lines := lo.Map(leftBehind, func(left git_commands.SubmoduleLeftBehind, _ int) string {
-		template := target.c.Tr.SubmoduleLeftBehindCommits
+		template := tr.SubmoduleLeftBehindCommits
 		if left.Count == 1 {
-			template = target.c.Tr.SubmoduleLeftBehindOneCommit
+			template = tr.SubmoduleLeftBehindOneCommit
 		}
 		return utils.ResolvePlaceholderString(template,
 			map[string]string{"path": left.Path, "count": strconv.Itoa(left.Count)})
 	})
-	return strings.Join(append(lines, target.c.Tr.SubmoduleLeftBehindConsequence), "\n")
+	return strings.Join(append(lines, tr.SubmoduleLeftBehindConsequence), "\n")
 }
 
 // updateSubmoduleToRecorded is g u s, in Submodules and in Files.
@@ -108,7 +129,7 @@ func updateSubmoduleToRecorded(c *ControllerCommon, config *models.SubmoduleConf
 			}
 			c.Confirm(types.ConfirmOpts{
 				Title: c.Tr.SubmoduleUpdateTitle,
-				Prompt: target.leftBehindWarning(inspection.LeftBehind) + "\n\n" +
+				Prompt: leftBehindWarning(c.Tr, inspection.LeftBehind) + "\n\n" +
 					utils.ResolvePlaceholderString(c.Tr.SubmoduleUpdateConfirm,
 						map[string]string{"commit": recordedCommit(inspection)}),
 				HandleConfirm: func() error { return target.update(false) },
@@ -217,9 +238,10 @@ func (self *FilesController) discardSubmoduleChanges(file *models.File) error {
 				return nil
 			}
 			return self.c.Menu(types.CreateMenuOptions{
-				Title:  config.FullPath(),
-				Prompt: target.leftBehindWarning(inspection.LeftBehind),
-				Items:  []*types.MenuItem{item},
+				Title: config.FullPath(),
+				Prompt: joinParagraphs(stagedCommitsWarning(self.c.Tr, inspection.Unstage),
+					leftBehindWarning(self.c.Tr, inspection.LeftBehind)),
+				Items: []*types.MenuItem{item},
 			})
 		})
 }
@@ -227,7 +249,7 @@ func (self *FilesController) discardSubmoduleChanges(file *models.File) error {
 // discardItem returns the one thing there is to discard, or nil.
 func (target *submoduleTarget) discardItem(file *models.File, inspection git_commands.SubmoduleUpdateInspection) *types.MenuItem {
 	tr := target.c.Tr
-	restore := func() error { return target.restoreRecorded(file, inspection.Dirty) }
+	restore := func() error { return target.restoreRecorded(file, inspection) }
 	tooltip := ""
 	switch {
 	case inspection.Conflicted:
@@ -248,10 +270,13 @@ func (target *submoduleTarget) discardItem(file *models.File, inspection git_com
 	case inspection.Conflicted:
 		label, commandID = tr.SubmoduleResolveWithRecorded, "submodule.resolve-with-recorded"
 		tooltip = ""
-	case inspection.Staged:
+	case inspection.Staged || len(inspection.Unstage) > 0:
 		label, commandID = tr.SubmoduleUnstageCommit, "submodule.unstage-commit"
 		tooltip = ""
-		onPress = func() error { return target.unstage(file) }
+		// Commits staged below are unstaged on the way through restore.
+		if len(inspection.Unstage) == 0 {
+			onPress = func() error { return target.unstage(file) }
+		}
 	default:
 		return nil
 	}
@@ -280,7 +305,7 @@ func (target *submoduleTarget) unstage(file *models.File) error {
 }
 
 // restoreRecorded stashes only when the chosen item said so.
-func (target *submoduleTarget) restoreRecorded(file *models.File, stash bool) error {
+func (target *submoduleTarget) restoreRecorded(file *models.File, inspection git_commands.SubmoduleUpdateInspection) error {
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
@@ -297,7 +322,10 @@ func (target *submoduleTarget) restoreRecorded(file *models.File, stash bool) er
 		if err := target.git.WorkingTree.UnStageFile(file.Names(), file.Tracked); err != nil {
 			return err
 		}
-		if stash {
+		if err := target.git.Submodule.UnstageSubmoduleCommits(inspection.Unstage); err != nil {
+			return err
+		}
+		if inspection.Dirty {
 			if err := target.git.Submodule.Stash(target.config); err != nil {
 				return err
 			}

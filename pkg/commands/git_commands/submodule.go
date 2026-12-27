@@ -198,15 +198,9 @@ func (self *SubmoduleCommands) Stash(submodule *models.SubmoduleConfig) error {
 	return ForOtherRepo(self.cmd.New(cmdArgs)).Run()
 }
 
-// Fork: upstream's forced Reset is gone; x in Files checks out the recorded
-// commit with UpdateToRecorded (fork_submodule_sync.go).
-
-func (self *SubmoduleCommands) UpdateAll() error {
-	// not doing an --init here because the user probably doesn't want that
-	cmdArgs := NewGitCmd("submodule").Arg("update", "--force").ToArgv()
-
-	return self.cmd.New(cmdArgs).Run()
-}
+// Fork: upstream's forced Reset, UpdateAll and ResetSubmodules are gone; x in
+// Files and "Nuke working tree" check out recorded commits with
+// UpdateToRecorded (fork_submodule_sync.go).
 
 // runInParentModule runs the given command in the submodule's parent module's
 // directory when the submodule is nested: its path arguments (and the
@@ -348,14 +342,4 @@ func (self *SubmoduleCommands) BulkDeinitCmdObj() *oscommands.CmdObj {
 		ToArgv()
 
 	return self.cmd.New(cmdArgs)
-}
-
-func (self *SubmoduleCommands) ResetSubmodules(submodules []*models.SubmoduleConfig) error {
-	for _, submodule := range submodules {
-		if err := self.Stash(submodule); err != nil {
-			return err
-		}
-	}
-
-	return self.UpdateAll()
 }

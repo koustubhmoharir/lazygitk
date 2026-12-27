@@ -22,7 +22,8 @@ recorded here or in the user guide.
   or rebase that the user asks for also updates the submodules that were in
   step with the parent. Nothing is forced, stashed or left on no branch, a
   submodule at a commit of its own stays there, and whatever was not updated
-  is said.
+  is said. Discarding all changes stashes those of the submodules, and says so
+  before it is confirmed.
 - **Meaningful choices are presented, not made silently.** Where an operation
   has real alternatives, a menu or confirmation offers them with a sensible
   default. The application never quietly picks one.

@@ -401,6 +401,12 @@ type ForkTranslationSet struct {
 	SubmoduleStashChanges                 string
 	SubmoduleUnstagesCommit               string
 	SubmoduleUnstageCommit                string
+	InspectingSubmodulesStatus            string
+	NukeStashesSubmodules                 string
+	SubmoduleWillBeUnstaged               string
+	NukeKeepsNewSubmodules                string
+	SubmodulesChangedSinceConfirmation    string
+	SubmoduleFolderWouldBeOverwritten     string
 	SubmoduleResolveWithRecorded          string
 	SubmoduleResolvesConflict             string
 	SubmoduleNothingToDiscard             string
@@ -1008,6 +1014,12 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		SubmoduleStashChanges:                 "Stash uncommitted changes",
 		SubmoduleUnstagesCommit:               "Also unstages the submodule's new commit.",
 		SubmoduleUnstageCommit:                "Unstage the new commit",
+		InspectingSubmodulesStatus:            "Inspecting submodules",
+		NukeStashesSubmodules:                 "Uncommitted changes in these submodules will be stashed, untracked files included:\n{{.paths}}",
+		SubmoduleWillBeUnstaged:               "The staged change of submodule {{.path}} in {{.parent}} will be unstaged.",
+		NukeKeepsNewSubmodules:                "New submodules stay in their folders, untracked: {{.paths}}",
+		SubmodulesChangedSinceConfirmation:    "The submodules changed since the confirmation. Nothing was changed. Start this action again.",
+		SubmoduleFolderWouldBeOverwritten:     "Nothing was changed: {{.path}} is a new submodule where HEAD has a file or a directory, so its folder would be overwritten.",
 		SubmoduleResolveWithRecorded:          "Resolve with recorded commit {{.commit}}",
 		SubmoduleResolvesConflict:             "Resolves the conflict with the recorded commit.",
 		SubmoduleNothingToDiscard:             "Submodule {{.path}} itself has nothing to discard; any changes are in its own submodules",
@@ -1271,6 +1283,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.MustExitFilterModeTitle = "Filtered log"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"
 	set.IntroPopupMessage = forkIntroPopupMessage
+	// "Nuke working tree" stashes in submodules and updates them without force.
+	set.AndResetSubmodules = "And update submodules"
+	set.NukeDescription = "If you want to make all the changes in the worktree go away, this is the way to do it. Uncommitted changes in submodules are stashed there, and the submodules return to the commits that HEAD records. The confirmation lists what is affected."
 	// Fork: g i opens a menu that chooses where the rebase starts, so the edit key no longer
 	// starts one and the strings that said so change. See fork_interactive_rebase_menu.go.
 	set.EditCommit = "Edit (pause the rebase after this commit)"

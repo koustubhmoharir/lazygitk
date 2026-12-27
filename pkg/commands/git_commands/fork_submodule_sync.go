@@ -97,6 +97,9 @@ type SubmoduleUpdateInspection struct {
 	// comparing with HEAD.
 	Staged     bool
 	Conflicted bool
+	// Unstage lists the staged submodule commits in the submodule and below
+	// it, and is only read when comparing with HEAD.
+	Unstage []SubmoduleStagedCommits
 }
 
 // CaptureSubmodules records the state that FollowSubmodules compares against.
@@ -240,15 +243,21 @@ func (self *SubmoduleCommands) InspectSubmoduleUpdate(config *models.SubmoduleCo
 		result.Subject = strings.TrimSuffix(subject, "\n")
 	}
 
-	status, err := self.submoduleOutput(dir, NewGitCmd("status").
-		Arg("--porcelain", "-z", "--untracked-files=normal", "--ignore-submodules=all"))
-	if err != nil {
+	if result.Dirty, err = self.submoduleHasOwnChanges(dir); err != nil {
 		return result, err
 	}
-	result.Dirty = status != ""
 
 	if result.Head == "" {
 		return result, nil
+	}
+	// Discarding also unstages below, so what is recorded there afterwards
+	// differs from what an update goes by.
+	if recordedIn == SubmoduleInHead {
+		restore := SubmoduleRestore{}
+		var visited []string
+		_, err = self.inspectSubmoduleRestore(dir, result.Recorded, false, &restore, &visited)
+		result.LeftBehind, result.Unstage = restore.LeftBehind, restore.Unstage
+		return result, err
 	}
 	state, found, err := self.currentSubmodule(parent, config.Path)
 	if err != nil || !found {
@@ -307,11 +316,7 @@ func (self *SubmoduleCommands) submoduleCommitsOnNoBranch(dir, keep string) (int
 // rejectSubmoduleOperations rejects a submodule that has, itself or below it, a
 // Git operation in progress.
 func (self *SubmoduleCommands) rejectSubmoduleOperations(state SubmoduleState) error {
-	gitDir, err := self.submoduleOutput(state.Path, NewGitCmd("rev-parse").Arg("--absolute-git-dir"))
-	if err != nil {
-		return err
-	}
-	if err := rejectOperationInGitDir(trimTerminalLineEnding(gitDir), "update submodule "+state.Path); err != nil {
+	if err := self.rejectOperationInSubmodule(state.Path); err != nil {
 		return err
 	}
 	for _, child := range state.Submodules {
@@ -320,6 +325,14 @@ func (self *SubmoduleCommands) rejectSubmoduleOperations(state SubmoduleState) e
 		}
 	}
 	return nil
+}
+
+func (self *SubmoduleCommands) rejectOperationInSubmodule(dir string) error {
+	gitDir, err := self.submoduleOutput(dir, NewGitCmd("rev-parse").Arg("--absolute-git-dir"))
+	if err != nil {
+		return err
+	}
+	return rejectOperationInGitDir(trimTerminalLineEnding(gitDir), "update submodule "+dir)
 }
 
 // rejectAbandoningCommits rejects moving a submodule, or one below it, to target
@@ -757,8 +770,13 @@ func (self *SubmoduleCommands) submoduleNames(dir string) (map[string]string, er
 		}
 		return nil, err
 	}
+	return self.readSubmoduleNames(dir, "--file", ".gitmodules")
+}
+
+// readSubmoduleNames reads the .gitmodules that the config arguments name.
+func (self *SubmoduleCommands) readSubmoduleNames(dir string, source ...string) (map[string]string, error) {
 	output, err := self.submoduleOutput(dir, NewGitCmd("config").
-		Arg("-z", "--file", ".gitmodules", "--get-regexp", `^submodule\..*\.path$`))
+		Arg("-z").Arg(source...).Arg("--get-regexp", `^submodule\..*\.path$`))
 	if commandExitedWithOne(err) {
 		return nil, nil
 	}
@@ -780,6 +798,7 @@ func (self *SubmoduleCommands) submoduleNames(dir string) (map[string]string, er
 
 // submoduleGitlinks returns the recorded commit of each of the paths that the
 // index of the repository at dir has as a submodule, "" for a conflicted one.
+// Without paths it returns all of them.
 func (self *SubmoduleCommands) submoduleGitlinks(dir string, paths []string) (map[string]string, error) {
 	cmd := self.submoduleCmd(dir, NewGitCmd("ls-files").Arg("-s", "-z", "--").Arg(paths...)).
 		AddEnvVars(literalPathspecsEnv).DontLog()
@@ -793,7 +812,7 @@ func (self *SubmoduleCommands) submoduleGitlinks(dir string, paths []string) (ma
 		// "<mode> <oid> <stage>\t<path>"
 		header, entryPath, ok := strings.Cut(entry, "\t")
 		fields := strings.Fields(header)
-		if !ok || len(fields) != 3 || fields[0] != "160000" || !slices.Contains(paths, entryPath) {
+		if !ok || len(fields) != 3 || fields[0] != "160000" || (len(paths) > 0 && !slices.Contains(paths, entryPath)) {
 			continue
 		}
 		if fields[2] == "0" {

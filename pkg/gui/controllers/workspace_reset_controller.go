@@ -32,29 +32,8 @@ func (self *FilesController) createResetMenu() error {
 			},
 			CommandID: "worktree.discard-all",
 			Verb:      "discard-all-changes",
-			OnPress: func() error {
-				self.c.Confirm(
-					types.ConfirmOpts{
-						Title:  self.c.Tr.Actions.NukeWorkingTree,
-						Prompt: self.c.Tr.NukeTreeConfirmation,
-						HandleConfirm: func() error {
-							self.c.LogAction(self.c.Tr.Actions.NukeWorkingTree)
-							if err := self.c.Git().WorkingTree.ResetAndClean(); err != nil {
-								return err
-							}
-
-							if self.c.UserConfig().Gui.AnimateExplosion {
-								self.animateExplosion()
-							}
-
-							self.c.Refresh(
-								types.RefreshOptions{Scope: []types.RefreshableView{types.FILES}},
-							)
-							return nil
-						},
-					})
-				return nil
-			},
+			// Fork: looks at the submodules first (fork_nuke_working_tree.go).
+			OnPress: self.nukeWorkingTree,
 			Keys:    menuKey('x'),
 			Tooltip: self.c.Tr.NukeDescription,
 		},

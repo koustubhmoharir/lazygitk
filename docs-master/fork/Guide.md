@@ -163,10 +163,11 @@ Its menu, which is the confirmation, offers what applies: check out the recorded
 commit; stash the submodule's uncommitted changes (untracked files included)
 and check it out; or only stash them. A staged new commit is unstaged too, and
 is offered alone when nothing else differs. On a conflicted submodule, checking
-out or resolving with the recorded commit settles the conflict. The menu says
-when commits, in the submodule or below it, are on no branch and will be hard to
-find again. When the submodule itself has nothing to discard, as when only its
-own submodules have changes, a notice says so. `x` is
+out or resolving with the recorded commit settles the conflict. Commits of
+submodules below it that are staged there are unstaged, and the menu names
+them. The menu says when commits, in the submodule or below it, are on no
+branch and will be hard to find again. When the submodule itself has nothing to
+discard, as when only its own submodules have changes, a notice says so. `x` is
 crossed out for a submodule that HEAD does not record at this path (new or
 moved), and, as before, when more than one changed item is selected.
 
@@ -1005,6 +1006,25 @@ fits: the one it was on, the one named in `.gitmodules`, the default branch of
 its remote. A branch fits when it is at the recorded commit, or can
 fast-forward to it and its upstream already contains it. Otherwise HEAD is
 detached. No branch is created, rewound or merged.
+
+"Nuke working tree", in the reset menu of Files (`g z w`), takes every
+checked-out submodule that HEAD records back to that commit. It looks first,
+and the confirmation says what applies:
+
+- which submodules, nested ones included, have uncommitted changes, which are
+  stashed there, untracked files included;
+- which staged commits of nested submodules are unstaged;
+- which commits will be on no branch;
+- which new submodules stay in their folders, untracked and as they are.
+
+Then it stashes, resets and cleans the parent, and updates the submodules as
+above, without force; `submodule.recurse` does not make the reset force them. A
+submodule that was not checked out stays so. Nothing is changed when a
+submodule to be stashed or moved, or one below it, has a merge, rebase,
+cherry-pick, revert or bisect in progress, when the folder of a new submodule
+would be overwritten because HEAD has a file or a directory there, or when
+what the confirmation said no longer holds. A failed stash leaves the parent
+as it was. An alert lists the submodules that could not be updated.
 
 A push checks that the submodule commits it needs are published; see
 [Sync](#sync).
