@@ -49,9 +49,9 @@ func TestActiveTabTitleColor(t *testing.T) {
 
 	assertTitleCell(t, current, "Files", true, true)
 	assertTitleCell(t, current, "Worktrees", false, false)
-	assertTitleCell(t, other, "Remotes", true, false)
+	assertTitleCell(t, other, "Remotes", false, false)
 	assertTitleCell(t, other, "Local", false, false)
-	assertTitleCell(t, titled, "Stash", true, false)
+	assertTitleCell(t, titled, "Stash", false, false)
 	assertTitleCell(t, popup, "Menu", false, false)
 }
 
@@ -75,9 +75,9 @@ func TestTitleColorOfAPaneWithoutTabs(t *testing.T) {
 		assert.NoError(t, err)
 		assert.NoError(t, g.flush())
 
-		assertTitleCell(t, titled, "Stash", true, v == titled)
-		assertTitleCell(t, single, "Status", true, v == single)
-		assertTitleCell(t, full, "Command log", true, v == full)
+		assertTitleCell(t, titled, "Stash", v == titled, v == titled)
+		assertTitleCell(t, single, "Status", v == single, v == single)
+		assertTitleCell(t, full, "Command log", v == full, v == full)
 		// The jump label keeps the frame's color.
 		assertTitleCell(t, titled, "[5]", false, false)
 	}
@@ -114,7 +114,7 @@ func TestTitleColorInDiffHeaderWithoutTabs(t *testing.T) {
 
 	assertTitleCell(t, v, "HEAD against Working", true, true)
 	assertTitleCell(t, v, "dir/file.go", false, false)
-	assertTitleCell(t, other, "Comparison", true, false)
+	assertTitleCell(t, other, "Comparison", false, false)
 	assertTitleCell(t, other, "dir/other.go", false, false)
 	assertTitleCell(t, popup, "Popup title", false, false)
 

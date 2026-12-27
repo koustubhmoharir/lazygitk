@@ -266,7 +266,7 @@ type View struct {
 	HeaderPath string
 
 	// Fork: IsPopup marks the views of popups and menus. Their titles keep the frame's
-	// color, where the title of another pane without tabs takes Gui.SelTabFgColor. Set
+	// color when focused, where another pane's takes Gui.SelTabFgColor. Set
 	// once, when the view is created.
 	IsPopup bool
 

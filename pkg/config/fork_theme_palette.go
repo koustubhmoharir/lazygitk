@@ -50,7 +50,7 @@ func ForkPaletteBlue(lightBackground bool) string {
 
 // ForkPaletteYellow returns the yellow of pane titles, which stands apart from the green of the
 // focused frame: Latte's Yellow on a light background and Nord's on a dark one. The fork draws
-// the active tab's title, and the title of a pane without tabs, with it. The yellow of text is
+// the focused pane's active tab, or its title when it has no tabs, with it. The yellow of text is
 // ForkCatppuccinYellow.
 func ForkPaletteYellow(lightBackground bool) string {
 	return lo.Ternary(lightBackground, "#df8e1d", "#EBCB8B")

@@ -174,8 +174,9 @@ type Gui struct {
 	// foreground colors of the frame of the current view.
 	SelBgColor, SelFgColor, SelFrameColor Attribute
 
-	// Fork: SelTabFgColor is the colour of the active tab's title, and of the title of a
-	// pane without tabs that isn't a popup.
+	// Fork: SelTabFgColor is the colour of the current view's title: of its active tab, or
+	// of the whole title when it has no tabs and isn't a popup. The titles of the other views
+	// have the frame's colour.
 	SelTabFgColor Attribute
 
 	// If Highlight is true, Sel{Bg,Fg}Colors will be used to draw the
@@ -1567,14 +1568,11 @@ func (g *Gui) drawTitle(v *View, fgColor, bgColor Attribute) {
 			currentBgColor = v.BgColor
 		}
 
-		if i >= currentTabStart && i <= currentTabEnd && g.IsFocused() {
-			// Fork: replaces v.SelFgColor, the active border colour, so that the
-			// active tab's title, or the pane's, stands out from the frame and the
-			// other tabs.
+		// Fork: replaces v.SelFgColor, the active border colour, so that the active tab's
+		// title, or the pane's, stands out from the frame and the other tabs. Unlike
+		// upstream, only the current view's title is marked.
+		if i >= currentTabStart && i <= currentTabEnd && v == g.currentView && g.IsFocused() {
 			currentFgColor = g.SelTabFgColor
-			if v != g.currentView {
-				currentFgColor &= ^AttrBold
-			}
 		}
 		g.SetRune(x, v.y0, ch, currentFgColor, currentBgColor)
 		x += uniseg.StringWidth(string(ch))

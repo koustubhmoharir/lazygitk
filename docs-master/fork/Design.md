@@ -245,9 +245,11 @@ recorded here or in the user guide.
   terminal's basic ones, so that its colours are known and contrast is
   predictable. Colour names in the user's config keep the terminal's colours,
   and Git's and delta's output is left alone.
-- The active tab's title, and the title of a pane without tabs, is yellow, so
-  that it is distinct from the focused frame's colour. Popups and menus keep
-  the frame's colour: they are not panes to find your way between.
+- Yellow in a title marks where the focus is: the active tab of the focused
+  pane, or the title of a focused pane without tabs. It is distinct from the
+  focused frame's colour. The titles and tabs of every other pane have the
+  default colour. Popups and menus keep the frame's colour: they are not panes
+  to find your way between.
 - In the commit lists, the highlight means the current row and a block on the
   hash means selected. The block takes no space, so no column shifts when a
   selection starts or ends. It has the hash's colour behind black or white

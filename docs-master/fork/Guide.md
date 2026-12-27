@@ -1338,9 +1338,10 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   branch names and so on) uses the palette's Red, Yellow, Green, Blue, Mauve
   and Teal. Colour names in your config still mean the terminal's colours, and
   Git's and delta's output keeps its own. The focused pane has a heavy, green
-  frame. The active tab's title is yellow in every pane, to set it apart from
-  the other tabs, and so is the title of a pane without tabs; popups and menus
-  keep the frame's colour for theirs. No theme field changes the title yellow.
+  frame, and its active tab is yellow, or its title when it has no tabs. The
+  titles and tabs of the other panes have the default colour, the active tab
+  included; popups and menus keep the frame's colour for theirs. No theme field
+  changes the title yellow.
 - A single file's diff opens in the built-in view. Folders and whole commits
   are shown by delta when it is on `PATH`, and by Git's own diff otherwise.
   `t d n` cycles through the built-in view, delta and Git's own diff. Without

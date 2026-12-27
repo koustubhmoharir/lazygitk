@@ -110,11 +110,8 @@ func (g *Gui) drawDiffHeader(v *View, fg, bg Attribute) {
 			f, b = v.FgColor, v.BgColor
 		}
 		isActive := part.tab >= 0 && part.tab == v.TabIndex || part.isTitle && !v.IsPopup
-		if isActive && g.IsFocused() {
+		if isActive && v == g.currentView && g.IsFocused() {
 			f = g.SelTabFgColor
-			if v != g.currentView {
-				f &= ^AttrBold
-			}
 		}
 		x := v.x0 + part.start
 		for _, r := range part.text {

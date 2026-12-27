@@ -290,7 +290,8 @@ re-apply it if upstream changes that code.
 - Active tab title (replacement): `gocui/gui.go` `drawTitle` and
   `gocui/fork_diff_header.go` `drawDiffHeader` use `Gui.SelTabFgColor` where
   upstream uses `View.SelFgColor`, and use it also for the title of a view
-  without tabs, unless `View.IsPopup` is set. `pkg/gui/views.go`
+  without tabs, unless `View.IsPopup` is set. They colour only the current
+  view's title; upstream also colours the active tab of the others. `pkg/gui/views.go`
   `createAllViews` sets that flag on the views of popups and menus; set it on a
   new upstream popup view too. `pkg/gui/gui.go` `applyTheme` sets it from
   `theme.ActiveTabTitleColor` (`pkg/theme/fork_tab_color.go`). It is separate
