@@ -354,6 +354,21 @@ type ForkTranslationSet struct {
 	BranchSyncNamedRemoteRequired         string
 	BranchSyncDestinationPrompt           string
 	BranchSyncReviewTitle                 string
+	SubmoduleUpdateTitle                  string
+	SubmoduleLeftBehindOneCommit          string
+	SubmoduleLeftBehindCommits            string
+	SubmoduleLeftBehindConsequence        string
+	SubmoduleUpdateConfirm                string
+	SubmoduleAlreadyAtRecorded            string
+	SubmoduleCheckOutRecorded             string
+	SubmoduleStashAndCheckOutRecorded     string
+	SubmoduleStashChanges                 string
+	SubmoduleUnstagesCommit               string
+	SubmoduleUnstageCommit                string
+	SubmoduleResolveWithRecorded          string
+	SubmoduleResolvesConflict             string
+	SubmoduleNothingToDiscard             string
+	SubmoduleNotInHead                    string
 	SubmodulePushTitle                    string
 	SubmodulePushPrompt                   string
 	SubmodulePushOneCommit                string
@@ -942,6 +957,21 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncNamedRemoteRequired:         "The configured push target is a URL. Enter a configured remote name to continue.",
 		BranchSyncDestinationPrompt:           "Destination branch name or refs/heads/...",
 		BranchSyncReviewTitle:                 "Review branch push",
+		SubmoduleUpdateTitle:                  "Update submodule",
+		SubmoduleLeftBehindOneCommit:          "1 commit of submodule " + promptmark.Path("{{.path}}") + " is on no branch.",
+		SubmoduleLeftBehindCommits:            promptmark.Count("{{.count}}") + " commits of submodule " + promptmark.Path("{{.path}}") + " are on no branch.",
+		SubmoduleLeftBehindConsequence:        promptmark.Warn("Commits on no branch will be hard to find again after checking out another commit."),
+		SubmoduleUpdateConfirm:                "Check out recorded commit {{.commit}}?",
+		SubmoduleAlreadyAtRecorded:            "Submodule {{.path}} is already at its recorded commit",
+		SubmoduleCheckOutRecorded:             "Check out recorded commit {{.commit}}",
+		SubmoduleStashAndCheckOutRecorded:     "Stash uncommitted changes and check out recorded commit {{.commit}}",
+		SubmoduleStashChanges:                 "Stash uncommitted changes",
+		SubmoduleUnstagesCommit:               "Also unstages the submodule's new commit.",
+		SubmoduleUnstageCommit:                "Unstage the new commit",
+		SubmoduleResolveWithRecorded:          "Resolve with recorded commit {{.commit}}",
+		SubmoduleResolvesConflict:             "Resolves the conflict with the recorded commit.",
+		SubmoduleNothingToDiscard:             "Submodule {{.path}} itself has nothing to discard; any changes are in its own submodules",
+		SubmoduleNotInHead:                    "HEAD records no submodule at this path, so there is no commit to go back to",
 		SubmodulePushTitle:                    "Submodule commits not pushed",
 		SubmodulePushPrompt:                   promptmark.Branch("%s") + " needs submodule commits that are on no remote, so others could not check the submodules out.",
 		SubmodulePushOneCommit:                promptmark.Count("1") + " commit",

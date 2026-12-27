@@ -62,6 +62,24 @@ type SubmoduleFollowResult struct {
 	Failed    []SubmoduleFollowFailure
 }
 
+// SubmoduleRecordedIn says which of the parent's records of a submodule's
+// commit an inspection compares with.
+type SubmoduleRecordedIn int
+
+const (
+	// SubmoduleInIndex is what an update checks out.
+	SubmoduleInIndex SubmoduleRecordedIn = iota
+	// SubmoduleInHead is what discarding the parent's changes returns to.
+	SubmoduleInHead
+)
+
+// SubmoduleLeftBehind counts the commits of the submodule at Path that only its
+// detached HEAD keeps reachable.
+type SubmoduleLeftBehind struct {
+	Path  string
+	Count int
+}
+
 // SubmoduleUpdateInspection describes what updating one submodule would do.
 type SubmoduleUpdateInspection struct {
 	Recorded string
@@ -72,8 +90,13 @@ type SubmoduleUpdateInspection struct {
 	Differs bool
 	// Dirty ignores the submodule's own submodules.
 	Dirty bool
-	// LeftBehind counts the commits that only the detached HEAD keeps reachable.
-	LeftBehind int
+	// LeftBehind lists the submodule and those below it that an update would
+	// move away from commits on no branch.
+	LeftBehind []SubmoduleLeftBehind
+	// Staged and Conflicted describe the index, and are only read when
+	// comparing with HEAD.
+	Staged     bool
+	Conflicted bool
 }
 
 // CaptureSubmodules records the state that FollowSubmodules compares against.
@@ -168,22 +191,31 @@ func (self *SubmoduleCommands) followSubmodule(before SubmoduleState, recorded s
 	return err == nil && newHead != head, false, err
 }
 
-// InspectSubmoduleUpdate reads what UpdateToRecorded would act on.
-func (self *SubmoduleCommands) InspectSubmoduleUpdate(config *models.SubmoduleConfig) (SubmoduleUpdateInspection, error) {
+// InspectSubmoduleUpdate reads what UpdateToRecorded would act on, once the
+// index has the commit recorded in the given place.
+func (self *SubmoduleCommands) InspectSubmoduleUpdate(config *models.SubmoduleConfig, recordedIn SubmoduleRecordedIn) (SubmoduleUpdateInspection, error) {
 	result := SubmoduleUpdateInspection{}
 	parent, dir := submoduleConfigDirs(config)
 	if err := self.requireSubmoduleCheckedOut(parent); err != nil {
 		return result, err
 	}
-	recorded, err := self.submoduleGitlinks(parent, []string{config.Path})
-	if err != nil {
+	var err error
+	if result.Recorded, err = self.recordedSubmoduleCommit(parent, config.Path, recordedIn); err != nil {
 		return result, err
 	}
-	result.Recorded = recorded[config.Path]
 	if result.Recorded == "" {
 		return result, fmt.Errorf("no single commit is recorded for submodule %s", dir)
 	}
 	result.Differs = true
+	if recordedIn == SubmoduleInHead {
+		index, err := self.submoduleGitlinks(parent, []string{config.Path})
+		if err != nil {
+			return result, err
+		}
+		staged, found := index[config.Path]
+		result.Conflicted = found && staged == ""
+		result.Staged = staged != "" && staged != result.Recorded
+	}
 
 	checkedOut, err := self.submoduleCheckedOut(dir)
 	if err != nil || !checkedOut {
@@ -215,12 +247,39 @@ func (self *SubmoduleCommands) InspectSubmoduleUpdate(config *models.SubmoduleCo
 	}
 	result.Dirty = status != ""
 
-	branch, err := self.submoduleBranch(dir)
-	if err != nil || branch != "" || result.Head == "" {
+	if result.Head == "" {
+		return result, nil
+	}
+	state, found, err := self.currentSubmodule(parent, config.Path)
+	if err != nil || !found {
 		return result, err
 	}
-	result.LeftBehind, err = self.submoduleCommitsOnNoBranch(dir, result.Recorded)
+	err = self.walkAbandonedCommits(state, result.Recorded, func(left SubmoduleLeftBehind) error {
+		result.LeftBehind = append(result.LeftBehind, left)
+		return nil
+	})
 	return result, err
+}
+
+// recordedSubmoduleCommit returns "" when there is no single commit.
+func (self *SubmoduleCommands) recordedSubmoduleCommit(parent, relativePath string, recordedIn SubmoduleRecordedIn) (string, error) {
+	if recordedIn == SubmoduleInHead {
+		return self.submoduleGitlinkIn(parent, "HEAD", relativePath)
+	}
+	recorded, err := self.submoduleGitlinks(parent, []string{relativePath})
+	return recorded[relativePath], err
+}
+
+// RejectSubmoduleOperation rejects a submodule with a Git operation in progress,
+// in itself or below. It is for callers that change the submodule before
+// UpdateToRecorded would check.
+func (self *SubmoduleCommands) RejectSubmoduleOperation(config *models.SubmoduleConfig) error {
+	parent, _ := submoduleConfigDirs(config)
+	state, found, err := self.currentSubmodule(parent, config.Path)
+	if err != nil || !found {
+		return err
+	}
+	return self.rejectSubmoduleOperations(state)
 }
 
 func (self *SubmoduleCommands) submoduleHasCommit(dir, oid string) (bool, error) {
@@ -267,7 +326,33 @@ func (self *SubmoduleCommands) rejectSubmoduleOperations(state SubmoduleState) e
 // when only the reflog would then keep some of its commits. An empty target is
 // an unknown one.
 func (self *SubmoduleCommands) rejectAbandoningCommits(state SubmoduleState, target string) error {
+	return self.walkAbandonedCommits(state, target, func(left SubmoduleLeftBehind) error {
+		return fmt.Errorf("submodule %s has commits on no branch; create a branch for them first", left.Path)
+	})
+}
+
+// walkAbandonedCommits calls found for each submodule, the given one first, that
+// moving it to target would take away from commits on no branch. It stops at an
+// error from found.
+func (self *SubmoduleCommands) walkAbandonedCommits(state SubmoduleState, target string, found func(SubmoduleLeftBehind) error) error {
+	// Where this one stays, those below move to what its index records.
 	if target == state.Head {
+		for _, child := range state.Submodules {
+			// Git skips a conflicted one.
+			if child.Recorded == "" {
+				continue
+			}
+			skipped, err := self.submoduleUpdateSkipped(state.Path, child)
+			if err != nil {
+				return err
+			}
+			if skipped {
+				continue
+			}
+			if err := self.walkAbandonedCommits(child, child.Recorded, found); err != nil {
+				return err
+			}
+		}
 		return nil
 	}
 	if state.Branch == "" {
@@ -276,7 +361,9 @@ func (self *SubmoduleCommands) rejectAbandoningCommits(state SubmoduleState, tar
 			return err
 		}
 		if count > 0 {
-			return fmt.Errorf("submodule %s has commits on no branch; create a branch for them first", state.Path)
+			if err := found(SubmoduleLeftBehind{Path: state.Path, Count: count}); err != nil {
+				return err
+			}
 		}
 	}
 	if len(state.Submodules) == 0 {
@@ -309,7 +396,7 @@ func (self *SubmoduleCommands) rejectAbandoningCommits(state SubmoduleState, tar
 				continue
 			}
 		}
-		if err := self.rejectAbandoningCommits(child, childTarget); err != nil {
+		if err := self.walkAbandonedCommits(child, childTarget, found); err != nil {
 			return err
 		}
 	}

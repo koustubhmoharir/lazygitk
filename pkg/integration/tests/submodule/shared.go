@@ -1,6 +1,7 @@
 package submodule
 
 import (
+	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 )
 
@@ -36,4 +37,23 @@ func setupNestedSubmodules(shell *Shell) {
 	shell.RunCommand([]string{"git", "-c", "protocol.file.allow=always", "submodule", "add", "--name", "outerSubName", "../outerSubmodule", "modules/outerSubPath"})
 	shell.Commit("add dependency as outerSubmodule")
 	shell.RunCommand([]string{"git", "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--recursive"})
+}
+
+// useDefaultKeys loads the shipped keys, for the paths that the tests' config
+// does not have, such as g u s in Files.
+func useDefaultKeys(appConfig *config.AppConfig) {
+	loaded := appConfig.GetUserConfig()
+	appearance := loaded.Gui
+	*loaded = *config.GetDefaultConfigForPlatform(config.KeybindingPlatform())
+	loaded.Gui = appearance
+	loaded.DisableStartupPopups = true
+	loaded.Git.AutoFetch = false
+	loaded.Git.AutoRefresh = false
+	loaded.Git.AutoDetectExternalChanges = false
+	loaded.Git.Log.ShowGraph = "never"
+}
+
+// updateFromPrefixMenu finishes g u s after its g.
+func updateFromPrefixMenu(t *TestDriver) {
+	t.Views().Menu().Press(config.Keybinding{"u"}).Press(config.Keybinding{"s"})
 }

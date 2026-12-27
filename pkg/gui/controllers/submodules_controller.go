@@ -268,7 +268,8 @@ func (self *SubmodulesController) openBulkActionsMenu() error {
 							return err
 						}
 
-						self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.SUBMODULES}})
+						// Fork: the checkouts changed, so Files did too.
+						self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES, types.SUBMODULES}})
 						return nil
 					})
 				},
@@ -285,7 +286,8 @@ func (self *SubmodulesController) openBulkActionsMenu() error {
 							return err
 						}
 
-						self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.SUBMODULES}})
+						// Fork: the checkouts changed, so Files did too.
+						self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES, types.SUBMODULES}})
 						return nil
 					})
 				},
@@ -302,7 +304,8 @@ func (self *SubmodulesController) openBulkActionsMenu() error {
 							return err
 						}
 
-						self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.SUBMODULES}})
+						// Fork: the checkouts changed, so Files did too.
+						self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES, types.SUBMODULES}})
 						return nil
 					})
 				},
@@ -313,16 +316,9 @@ func (self *SubmodulesController) openBulkActionsMenu() error {
 }
 
 func (self *SubmodulesController) update(submodule *models.SubmoduleConfig) error {
-	return self.c.WithWaitingStatus(self.c.Tr.UpdatingSubmoduleStatus, func(gocui.Task) error {
-		self.c.LogAction(self.c.Tr.Actions.UpdateSubmodule)
-		err := self.c.Git().Submodule.Update(submodule.Path)
-		if err != nil {
-			return err
-		}
-
-		self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.SUBMODULES}})
-		return nil
-	})
+	// Fork: shared with Files; warns before leaving commits on no branch
+	// (fork_submodule_update.go).
+	return updateSubmoduleToRecorded(self.c, submodule)
 }
 
 func (self *SubmodulesController) remove(submodule *models.SubmoduleConfig) error {

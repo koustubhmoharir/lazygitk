@@ -272,6 +272,8 @@ func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types
 	bindings = append(bindings, self.mergeToolBindings()...)
 	// Fork: the v menu's routes to a conflicted file or submodule entry (fork_files_inspect_menu.go).
 	bindings = append(bindings, self.inspectMenuBindings()...)
+	// Fork: g u s updates the selected submodule (fork_submodule_update.go).
+	bindings = append(bindings, self.submoduleUpdateBinding())
 	// Fork: t n d shows the next comparison of a working file in the built-in view (fork_working_file_keys.go).
 	bindings = append(bindings, self.workingFileComparisonBindings()...)
 	return append(bindings, treeNavigationBindings(
@@ -1870,7 +1872,8 @@ func (self *FilesController) canRemove(selectedNodes []*filetree.FileNode) *type
 		}
 	}
 
-	return nil
+	// Fork: x goes back to what HEAD records, which needs there to be something.
+	return self.submoduleDiscardDisabledReason(selectedNodes)
 }
 
 func (self *FilesController) remove(selectedNodes []*filetree.FileNode) error {
@@ -1882,20 +1885,9 @@ func (self *FilesController) remove(selectedNodes []*filetree.FileNode) error {
 	// returned an error
 	submoduleNode := findSubmoduleNode(selectedNodes, submodules)
 	if submoduleNode != nil {
-		submodule := submoduleNode.SubmoduleConfig(submodules)
-
-		menuItems := []*types.MenuItem{
-			{
-				Label:     self.c.Tr.SubmoduleStashAndReset,
-				CommandID: "submodule.stash-and-reset",
-				Verb:      "stash-and-reset",
-				OnPress: func() error {
-					return self.ResetSubmodule(submodule)
-				},
-			},
-		}
-
-		return self.c.Menu(types.CreateMenuOptions{Title: submoduleNode.GetPath(), Items: menuItems})
+		// Fork: replaces upstream's forced "stash and update" menu with one that
+		// offers only what applies (fork_submodule_update.go).
+		return self.discardSubmoduleChanges(submoduleNode)
 	}
 
 	// Likewise, if we have a worktree, it is the only thing selected
@@ -2027,29 +2019,6 @@ func (self *FilesController) confirmDiscardingNestedRepositories(nodes []*filetr
 			return nil
 		})
 
-		return nil
-	})
-}
-
-func (self *FilesController) ResetSubmodule(submodule *models.SubmoduleConfig) error {
-	file := self.c.Helpers().WorkingTree.FileForSubmodule(submodule)
-	return self.c.WithWaitingStatus(self.c.Tr.ResettingSubmoduleStatus, func(gocui.Task) error {
-		self.c.LogAction(self.c.Tr.Actions.ResetSubmodule)
-
-		if file != nil {
-			if err := self.c.Git().WorkingTree.UnStageFile(file.Names(), file.Tracked); err != nil {
-				return err
-			}
-		}
-
-		if err := self.c.Git().Submodule.Stash(submodule); err != nil {
-			return err
-		}
-		if err := self.c.Git().Submodule.Reset(submodule); err != nil {
-			return err
-		}
-
-		self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES, types.SUBMODULES}})
 		return nil
 	})
 }

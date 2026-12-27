@@ -40,8 +40,6 @@ submodule choice in its push dialog. The user chose to go further on both.
 
 ## Tasks
 
-- [ ] `g u s` and the `x` menu in Files; refresh Files after an update in
-  Submodules, and update a nested submodule in its own parent.
 - [ ] Update after checkouts, fast-forwards, hard resets, merges and rebases.
 
 ## Open follow-ups

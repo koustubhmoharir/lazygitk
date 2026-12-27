@@ -6,12 +6,13 @@ import (
 )
 
 var EnterNested = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Enter a nested submodule",
+	Description:  "Enter a nested submodule; x on the outer one leaves changes of the inner one",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(cfg *config.AppConfig) {},
 	SetupRepo: func(shell *Shell) {
 		setupNestedSubmodules(shell)
+		shell.UpdateFile("modules/outerSubPath/modules/innerSubPath/inner", "changed")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Submodules().Focus().
@@ -46,5 +47,16 @@ var EnterNested = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().PressEscape()
 		t.ExpectToast(Equals("Opened repo"))
 		t.Views().Status().Content(Contains("repo"))
+
+		t.Views().Files().Focus().
+			Lines(
+				Contains("modules").IsSelected(),
+				Contains("outerSubPath (submodule)"),
+			).
+			SelectNextItem().
+			Press(keys.Universal.Remove).
+			Tap(func() {
+				t.ExpectToast(Equals("Submodule modules/outerSubPath itself has nothing to discard; any changes are in its own submodules"))
+			})
 	},
 })

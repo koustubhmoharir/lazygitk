@@ -433,7 +433,7 @@ func TestSubmoduleNested(t *testing.T) {
 		gitTest(t, r.sub, "submodule", "deinit", "-q", "-f", "inner")
 		config := &models.SubmoduleConfig{Name: "inner", Path: "inner", ParentModule: &models.SubmoduleConfig{Name: "sub", Path: "sub"}}
 
-		inspection, err := r.commands().InspectSubmoduleUpdate(config)
+		inspection, err := r.commands().InspectSubmoduleUpdate(config, SubmoduleInIndex)
 		branchPushRequireNoError(t, err)
 		assert.Equal(t, SubmoduleUpdateInspection{Recorded: base, Differs: true}, inspection)
 
@@ -465,7 +465,8 @@ func TestSubmoduleUpdateInspection(t *testing.T) {
 			gitTest(r.t, r.sub, "checkout", "-q", "--detach")
 			gitTest(r.t, r.sub, "commit", "-q", "--allow-empty", "-m", "one")
 			gitTest(r.t, r.sub, "commit", "-q", "--allow-empty", "-m", "two")
-			want.Head, want.Differs, want.LeftBehind = gitTest(r.t, r.sub, "rev-parse", "HEAD"), true, 2
+			want.Head, want.Differs = gitTest(r.t, r.sub, "rev-parse", "HEAD"), true
+			want.LeftBehind = []SubmoduleLeftBehind{{Path: "sub", Count: 2}}
 		}},
 		{name: "missing recorded commit", setup: func(r submoduleSyncRepos, want *SubmoduleUpdateInspection) {
 			want.Recorded = r.publish("main", "next")
@@ -477,11 +478,100 @@ func TestSubmoduleUpdateInspection(t *testing.T) {
 			r := newSubmoduleSyncRepos(t)
 			want := SubmoduleUpdateInspection{Recorded: r.base, Subject: "lib base", Head: r.base}
 			tc.setup(r, &want)
-			got, err := r.commands().InspectSubmoduleUpdate(&models.SubmoduleConfig{Name: "sub", Path: "sub"})
+			got, err := r.commands().InspectSubmoduleUpdate(&models.SubmoduleConfig{Name: "sub", Path: "sub"}, SubmoduleInIndex)
 			branchPushRequireNoError(t, err)
 			assert.Equal(t, want, got)
 		})
 	}
+}
+
+func TestSubmoduleInspectionAgainstHead(t *testing.T) {
+	config := &models.SubmoduleConfig{Name: "sub", Path: "sub"}
+
+	t.Run("staged commit", func(t *testing.T) {
+		r := newSubmoduleSyncRepos(t)
+		gitTest(t, r.sub, "checkout", "-q", "--detach")
+		gitTest(t, r.sub, "commit", "-q", "--allow-empty", "-m", "staged")
+		head := gitTest(t, r.sub, "rev-parse", "HEAD")
+		gitTest(t, r.root, "add", "sub")
+
+		index, err := r.commands().InspectSubmoduleUpdate(config, SubmoduleInIndex)
+		branchPushRequireNoError(t, err)
+		assert.Equal(t, SubmoduleUpdateInspection{Recorded: head, Subject: "staged", Head: head}, index)
+
+		committed, err := r.commands().InspectSubmoduleUpdate(config, SubmoduleInHead)
+		branchPushRequireNoError(t, err)
+		assert.Equal(t, SubmoduleUpdateInspection{
+			Recorded: r.base, Subject: "lib base", Head: head, Differs: true, Staged: true,
+			LeftBehind: []SubmoduleLeftBehind{{Path: "sub", Count: 1}},
+		}, committed)
+	})
+
+	t.Run("not in HEAD", func(t *testing.T) {
+		r := newSubmoduleSyncRepos(t)
+		gitTest(t, r.root, "mv", "sub", "moved")
+
+		_, err := r.commands().InspectSubmoduleUpdate(&models.SubmoduleConfig{Name: "sub", Path: "moved"}, SubmoduleInHead)
+		assert.ErrorContains(t, err, "no single commit is recorded")
+	})
+}
+
+func TestSubmoduleInspectionBelow(t *testing.T) {
+	config := &models.SubmoduleConfig{Name: "sub", Path: "sub"}
+	commitDetached := func(t *testing.T, dir string) {
+		t.Helper()
+		gitTest(t, dir, "checkout", "-q", "--detach")
+		gitTest(t, dir, "commit", "-q", "--allow-empty", "-m", "local")
+	}
+	inspect := func(t *testing.T, r submoduleSyncRepos) []SubmoduleLeftBehind {
+		t.Helper()
+		got, err := r.commands().InspectSubmoduleUpdate(config, SubmoduleInIndex)
+		branchPushRequireNoError(t, err)
+		return got.LeftBehind
+	}
+
+	t.Run("moves back below a submodule that stays", func(t *testing.T) {
+		r := newSubmoduleSyncRepos(t)
+		inner, _ := r.addNested()
+		commitDetached(t, inner)
+		assert.Equal(t, []SubmoduleLeftBehind{{Path: "sub/inner", Count: 1}}, inspect(t, r))
+	})
+
+	t.Run("stays where it is recorded", func(t *testing.T) {
+		r := newSubmoduleSyncRepos(t)
+		inner, _ := r.addNested()
+		commitDetached(t, inner)
+		gitTest(t, r.sub, "commit", "-qam", "record local")
+		gitTest(t, r.root, "commit", "-qam", "record local below")
+		assert.Empty(t, inspect(t, r))
+	})
+
+	for _, fetched := range []bool{false, true} {
+		t.Run(fmt.Sprintf("both move, fetched %v", fetched), func(t *testing.T) {
+			r := newSubmoduleSyncRepos(t)
+			inner, _ := r.addNested()
+			commitDetached(t, inner)
+			gitTest(t, r.sub, "checkout", "-q", "--detach")
+			gitTest(t, r.sub, "commit", "-qam", "record local")
+			gitTest(t, r.root, "commit", "-qam", "record local below")
+			next, _ := r.publishNested()
+			if fetched {
+				r.fetch()
+			}
+			gitTest(t, r.root, "update-index", "--cacheinfo", "160000,"+next+",sub")
+			assert.Equal(t, []SubmoduleLeftBehind{{Path: "sub", Count: 1}, {Path: "sub/inner", Count: 1}}, inspect(t, r))
+		})
+	}
+}
+
+func TestSubmoduleRejectOperation(t *testing.T) {
+	r := newSubmoduleSyncRepos(t)
+	config := &models.SubmoduleConfig{Name: "sub", Path: "sub"}
+	branchPushRequireNoError(t, r.commands().RejectSubmoduleOperation(config))
+
+	gitTest(t, r.sub, "checkout", "-q", "--detach")
+	startSubmoduleMerge(t, r.sub)
+	assert.Error(t, r.commands().RejectSubmoduleOperation(config))
 }
 
 func TestSubmoduleUpdateToRecordedUsesTheCurrentBranch(t *testing.T) {

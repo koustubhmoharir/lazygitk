@@ -141,7 +141,8 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `v` | A menu: `d` show the diff (on every file), `b` blame the file (crossed out, with its reason, where there is no history: untracked, no commits yet, conflicted, submodule); on a conflicted file also `r` resolve here; on a submodule entry also `s` enter it |
 | `a` | Amend the last commit |
 | Left, Right | Collapse the directory or select its parent; expand it or select its first child |
-| `x` | Discard changes, always with confirmation |
+| `x` | Discard changes, always with confirmation; on a submodule, a menu (see below) |
+| `g u s` | Update the selected submodule (not a conflicted one) |
 | `i` | Ignore or exclude |
 | `e e`, `e o` | Edit, open |
 | `d w`, `d s`, `d c` | Built-in comparison with HEAD, the staged version, or a pasted commit hash |
@@ -156,6 +157,18 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `e d d` | External diff tool |
 | `t n d` | Next comparison of the file, in the built-in view |
 | `y n`, `y p`, `y f`, `y d`, `y w` | Copy name, path, absolute path, file diff, all files' diff |
+
+`x` on a submodule takes it back to the commit that the parent's HEAD records.
+Its menu, which is the confirmation, offers what applies: check out the recorded
+commit; stash the submodule's uncommitted changes (untracked files included)
+and check it out; or only stash them. A staged new commit is unstaged too, and
+is offered alone when nothing else differs. On a conflicted submodule, checking
+out or resolving with the recorded commit settles the conflict. The menu says
+when commits, in the submodule or below it, are on no branch and will be hard to
+find again. When the submodule itself has nothing to discard, as when only its
+own submodules have changes, a notice says so. `x` is
+crossed out for a submodule that HEAD does not record at this path (new or
+moved), and, as before, when more than one changed item is selected.
 
 ### Diff views
 
@@ -578,6 +591,15 @@ branches: `b t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | Worktrees | Enter its commits; `s w` switch to it; `n w` new; `e w` open in editor; Delete remove |
 | Submodules | Enter enters it; `n s` new; F2 edit URL; Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
 | Status | `s r` recent repositories; `s n` open a repository by path; Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
+
+`g u s`, here and in Files, checks out the commit that the parent's index
+records, in the submodule and those below it, initializing it if needed. It
+never forces: when Git refuses, its error is shown. A submodule then goes on
+the branch it was on, the one named in `.gitmodules` or the default branch of
+its remote, if that branch is at the commit or can fast-forward to it and its
+upstream already contains it; otherwise HEAD is detached. When the move would
+leave commits on no branch, in the submodule or in one below it, it names them
+and asks first.
 
 ### Prefix menus
 

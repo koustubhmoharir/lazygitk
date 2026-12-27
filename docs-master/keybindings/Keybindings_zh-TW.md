@@ -500,6 +500,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
 | `` v d `` | Show diff |  |
+| `` g u s `` | Update submodule | 更新子模組 |
 | `` t n d `` | Next comparison of the file |  |
 | `` <left> `` | Collapse directory or select parent |  |
 | `` <right> `` | Expand directory or select first child |  |

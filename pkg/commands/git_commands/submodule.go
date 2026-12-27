@@ -198,13 +198,8 @@ func (self *SubmoduleCommands) Stash(submodule *models.SubmoduleConfig) error {
 	return ForOtherRepo(self.cmd.New(cmdArgs)).Run()
 }
 
-func (self *SubmoduleCommands) Reset(submodule *models.SubmoduleConfig) error {
-	cmdArgs := NewGitCmd("submodule").
-		Arg("update", "--init", "--force", "--", submodule.Path).
-		ToArgv()
-
-	return self.runInParentModule(submodule, self.cmd.New(cmdArgs))
-}
+// Fork: upstream's forced Reset is gone; x in Files checks out the recorded
+// commit with UpdateToRecorded (fork_submodule_sync.go).
 
 func (self *SubmoduleCommands) UpdateAll() error {
 	// not doing an --init here because the user probably doesn't want that
@@ -317,12 +312,8 @@ func (self *SubmoduleCommands) Init(path string) error {
 	return self.cmd.New(cmdArgs).Run()
 }
 
-func (self *SubmoduleCommands) Update(path string) error {
-	cmdArgs := NewGitCmd("submodule").Arg("update", "--init", "--", path).
-		ToArgv()
-
-	return self.cmd.New(cmdArgs).Run()
-}
+// Fork: upstream's Update is gone; updates go through UpdateToRecorded
+// (fork_submodule_sync.go).
 
 func (self *SubmoduleCommands) BulkInitCmdObj() *oscommands.CmdObj {
 	cmdArgs := NewGitCmd("submodule").Arg("init").

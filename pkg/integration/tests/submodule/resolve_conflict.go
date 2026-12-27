@@ -67,6 +67,14 @@ var ResolveConflict = NewIntegrationTest(NewIntegrationTestArgs{
 					Select(Contains("Take incoming commit").Contains("right")).
 					Cancel()
 			}).
+			// x offers HEAD's side, where the submodule already is.
+			Press(keys.Universal.Remove).
+			Tap(func() {
+				t.ExpectPopup().Menu().
+					Title(Equals("my_submodule_path")).
+					Select(MatchesRegexp(`Resolve with recorded commit [0-9a-f]{8} left`)).
+					Cancel()
+			}).
 			// Space opens the same menu; take the incoming commit to resolve.
 			PressPrimaryAction().
 			Tap(func() {

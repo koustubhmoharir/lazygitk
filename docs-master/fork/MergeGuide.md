@@ -863,6 +863,15 @@ re-apply it if upstream changes that code.
   `--recurse-submodules=check`. This relies on upstream's `SyncController`
   push (`HandlePush`) staying unbound: a merge that reaches it again bypasses
   the guard.
+- `controllers/fork_submodule_update.go` holds `g u s` (Submodules and Files)
+  and the `x` menu of a submodule in Files, over
+  `git_commands/fork_submodule_sync.go`. It replaces upstream's `update` in
+  `submodules_controller.go`, and in `files_controller.go` the forced
+  "stash and update" menu and `ResetSubmodule`; `SubmoduleCommands.Reset` and
+  `Update` are removed from `git_commands/submodule.go`. `canRemove` ends by calling
+  `submoduleDiscardDisabledReason`, and `GetKeybindings` appends
+  `submoduleUpdateBinding`. The bulk update and deinit items refresh Files.
+  Upstream changes to the removed paths need to be carried over by hand.
 - `controllers/fork_auth_retry.go` wraps foreground single-remote fetches
   in `fork_fetch.go` and `remotes_controller.go`, plus the transport steps
   in the branch push, update and current pull flows. Keep the retry inside
