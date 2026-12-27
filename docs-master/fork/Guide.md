@@ -596,7 +596,7 @@ branches: `b t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | Stash | Enter files; `v d`, `v f` changed or all files; `g s a` apply; `g s p` pop; Delete drop; F2 rename; `n w` new worktree |
 | Worktrees | Enter its commits; `s w` switch to it; `n w` new; `e w` open in editor; Delete remove |
 | Submodules | Enter enters it; `n s` new; F2 edit URL; Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
-| Status | `s r` recent repositories; `s n` open a repository by path; `n f` [compare two files](#comparing-two-files); Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
+| Status | `s r` recent repositories; `s n` open a repository by path; `n f` [compare two files](#comparing-two-files), `n s` [compare typed text](#comparing-typed-text); Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
 
 `g u s`, here and in Files, checks out the commit that the parent's index
 records, in the submodule and those below it, initializing it if needed. It
@@ -613,7 +613,7 @@ asks first.
 | `e` external applications | `e` edit, `o` open, `b` browser, `w` worktree, `a` edit config, `m` merge tool, `d` difftool (`d` current diff, `f` chosen file, `w`/`p`/`s`/`c` like built-in comparisons), `c` commit, `r` reword, `h` edit hunk, `p c`/`p o`/`p v` create, manage or open pull request |
 | `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit, `r` reverse two commits, `m` review a merge |
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
-| `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `f` compare two files |
+| `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `f` compare two files and `s` compare typed text |
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
 | `z` undo | `z` undo, `r` redo |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
@@ -907,6 +907,30 @@ It needs no repository and also works in the empty workspace.
 - If an operation started before the comparison takes you to a side pane, as
   "View conflicts" after a merge does, the comparison is left first, asking
   about unsaved sides. Cancel keeps it and stays where you are.
+
+### Comparing typed text
+
+With Status focused, `n s` compares two texts that you type or paste. It asks
+for nothing, needs no repository and also works in the empty workspace. It
+opens the editor on two empty sides, and everything about
+[comparing two files](#comparing-two-files) applies, with these differences.
+
+- A side without a file is named Untitled left or Untitled right. It is unsaved
+  while it holds text. Each `n s` starts empty again.
+- Ctrl+S on an unsaved side without a file asks "Save as", with the completion
+  of the file prompts. Relative paths start where those of `n f` do.
+- The prompt stays open and says why when the directory doesn't exist, the path
+  is a directory or another thing that is not a regular file, or it is the
+  other side's file, also through a link.
+- An existing file is overwritten only after you confirm. Declining goes back
+  to the prompt. A new file is not executable.
+- After the save the side belongs to that file, as in `n f`. Its undo history
+  stays. F5 reads it again and leaves a side without a file alone.
+- Saving on the way out asks for the name too. Escape there keeps editing with
+  the text of both sides, also of a side that you chose to discard.
+- While a side has no file, Git has nothing to show for it. So the built-in
+  view shows the comparison whatever its size. A file beside it that turns
+  binary shows Git's diff, and the typed text is kept but not shown.
 
 ### External comparisons
 

@@ -531,6 +531,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
 | `` n f `` | Compare two files |  |
+| `` n s `` | Compare typed text |  |
 | `` e a `` | 编辑配置文件 | 使用外部编辑器打开文件 |
 | `` t a u `` | 检查更新 |  |
 | `` s r `` | 切换到最近的仓库 |  |

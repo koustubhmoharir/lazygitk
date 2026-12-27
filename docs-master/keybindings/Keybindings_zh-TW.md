@@ -553,6 +553,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
 | `` n f `` | Compare two files |  |
+| `` n s `` | Compare typed text |  |
 | `` e a `` | 編輯設定檔案 | 使用外部編輯器開啟 |
 | `` t a u `` | 檢查更新 |  |
 | `` s r `` | 切換到最近使用的版本庫 |  |

@@ -484,6 +484,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
 | `` n f `` | Compare two files |  |
+| `` n s `` | Compare typed text |  |
 | `` e a `` | Edytuj plik konfiguracyjny | Otwórz plik w zewnętrznym edytorze. |
 | `` t a u `` | Sprawdź aktualizacje |  |
 | `` s r `` | Przełącz na ostatnie repozytorium |  |

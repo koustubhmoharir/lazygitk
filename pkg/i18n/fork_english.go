@@ -570,6 +570,16 @@ type ForkTranslationSet struct {
 	FileComparisonSameFile                string
 	FileComparisonControlCharacter        string
 	FileComparisonNoDifferences           string
+	CompareScratch                        string
+	ScratchUntitledLeft                   string
+	ScratchUntitledRight                  string
+	ScratchNoDifferences                  string
+	ScratchSaveAsPrompt                   string
+	ScratchNoSuchDirectory                string
+	ScratchIsDirectory                    string
+	ScratchOtherSidesFile                 string
+	ScratchOverwriteTitle                 string
+	ScratchOverwritePrompt                string
 	ErrRepoPathNotDirectory               string
 	ErrRepoPathNotGitRepo                 string
 	NoConflictedFilesSelected             string
@@ -1200,6 +1210,16 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		FileComparisonSameFile:                "That is the left file; choose another",
 		FileComparisonControlCharacter:        "A path with a control character can't be compared: {{.path}}",
 		FileComparisonNoDifferences:           "The two files have the same content",
+		CompareScratch:                        "Compare typed text",
+		ScratchUntitledLeft:                   "Untitled left",
+		ScratchUntitledRight:                  "Untitled right",
+		ScratchNoDifferences:                  "There are no differences",
+		ScratchSaveAsPrompt:                   "Save %s as",
+		ScratchNoSuchDirectory:                "No such directory: {{.path}}",
+		ScratchIsDirectory:                    "That is a directory: {{.path}}",
+		ScratchOtherSidesFile:                 "That is the other side's file; choose another",
+		ScratchOverwriteTitle:                 "Overwrite file",
+		ScratchOverwritePrompt:                "{{.path}} already exists. Overwrite it?",
 		ErrRepoPathNotDirectory:               "Not a directory: {{.path}}",
 		ErrRepoPathNotGitRepo:                 "Not a Git repository: {{.path}}",
 		NoConflictedFilesSelected:             "No conflicted files selected",

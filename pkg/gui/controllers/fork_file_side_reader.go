@@ -38,6 +38,8 @@ func (self *fileSideReader) Stat(side types.FileRevision) (types.FileStat, error
 		return statFile(os.Lstat(filepath.Join(self.worktreePath, side.Path)))
 	case types.FileOnDisk:
 		return statFile(os.Stat(side.Path))
+	case types.FileUntitled:
+		return types.FileStat{Exists: true, Mode: "100644"}, nil
 	case types.FileInIndex:
 		entry, err := self.git.WorkingTree.IndexEntry(side.Path)
 		return statOfEntry(entry), err
@@ -102,6 +104,8 @@ func statFile(info fs.FileInfo, err error) (types.FileStat, error) {
 // working-tree form that compares with the file on disk.
 func (self *fileSideReader) Read(side types.FileRevision, stat types.FileStat) (string, error) {
 	switch side.Source {
+	case types.FileUntitled:
+		return "", nil
 	case types.FileOnDisk:
 		content, err := os.ReadFile(side.Path)
 		return string(content), err

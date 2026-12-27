@@ -36,7 +36,7 @@ func diffEditorHeaderOf(c *ControllerCommon, session *filediff.EditSession) type
 	base := builtinDiffOptions(c).Subtitle
 	if session.OfFiles() {
 		return types.DiffEditorHeader{
-			Title:    fileComparisonTitle(session),
+			Title:    fileComparisonTitle(c.Tr, session),
 			Subtitle: newWorkingFileEditor(c).subtitle(session, base),
 		}
 	}

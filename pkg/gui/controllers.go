@@ -159,6 +159,10 @@ func (gui *Gui) resetHelpersAndControllers() {
 	// Fork: comparing two files needs no repository (see controllers/fork_file_comparison.go).
 	controllers.AttachFileComparison(common)
 	gui.promptForFileComparison = func() error { return controllers.PromptForFileComparison(common) }
+	gui.openScratchComparison = func() error {
+		controllers.OpenScratchComparison(common)
+		return nil
+	}
 	gui.leaveFileComparison = func(then func()) { controllers.LeaveFileComparison(common, then) }
 	if gui.emptyStart {
 		gui.attachWithoutRepository(common)

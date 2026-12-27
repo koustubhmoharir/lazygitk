@@ -349,3 +349,37 @@ func TestLoadFileDiffSidesEditedToEqualContentsIgnoresTheModeChange(t *testing.T
 func ptr[T any](v T) *T {
 	return &v
 }
+
+// Git has no file to show typed text from, so rows are shown however large it is and whatever it
+// holds: the fallback would leave the text out.
+func TestLoadFileDiffSidesShowsRowsForAnyTypedText(t *testing.T) {
+	r := newFakeFileReader()
+	typedSide := types.FileRevision{Source: types.FileUntitled}
+	r.fileAt(typedSide, "", "100644")
+	task := taskOf(r, typedSide, typedSide)
+	text := "\x00" + strings.Repeat("a", maxHighlightedFileSize)
+	task.Edits[filediff.SideNew] = ptr(filediff.NewDocument(text))
+
+	sides, err := loadFileDiffSides(task)
+
+	assert.NoError(t, err)
+	assert.False(t, sides.fallback)
+	assert.Equal(t, text, sides.new)
+}
+
+// A file without the typed side's content is still not the same file under another name, and a
+// binary file beside typed text still shows git's diff.
+func TestLoadFileDiffSidesOfAFileBesideTypedText(t *testing.T) {
+	typedSide := types.FileRevision{Source: types.FileUntitled}
+	file := types.FileRevision{Source: types.FileOnDisk, Path: "/a.txt"}
+	for content, fallback := range map[string]bool{"": false, "PNG\x00": true} {
+		r := newFakeFileReader()
+		r.fileAt(typedSide, "", "100644")
+		r.fileAt(file, content, "100755")
+
+		sides, err := loadFileDiffSides(taskOf(r, file, typedSide))
+
+		assert.NoError(t, err)
+		assert.Equal(t, fallback, sides.fallback, "content %q", content)
+	}
+}

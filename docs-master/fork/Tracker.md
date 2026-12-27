@@ -29,12 +29,14 @@ or typed text, and need no repository: they also work in the empty workspace.
 
 ## Tasks
 
-- [ ] The scratch diff.
 - [ ] The directory diff: listing, tree and the selected file.
 - [ ] Copying and deleting whole files.
 
 ## Open follow-ups
 
+- Text typed into the diff editor past the size limit of the built-in view (1
+  MiB) sends the reviewed diff to Git's, where Ctrl+S and undo are off. The text
+  is kept, and can be saved from the question asked on leaving.
 - `e p v` on a diff finds the pull request through the loaded commits' parents,
   so under a log filter that hides the commits between the branch's head and the
   commit it says there is none.

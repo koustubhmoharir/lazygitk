@@ -210,6 +210,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("repo.switch-menu", "s r")
 	add("repo.open-path", "s n")
 	add("diff.compare-files", "n f")
+	add("diff.scratch", "n s")
 	add("worktree.switch", "s w")
 	add("diff.commit.external diff.history-file.external diff.ref.external diff.working-file.external", "e d d")
 	add("diff.history-file.working-file", "e d f")

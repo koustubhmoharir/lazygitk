@@ -1,6 +1,8 @@
 package filediff
 
 import (
+	"cmp"
+
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 )
 
@@ -32,7 +34,8 @@ type EditSession struct {
 	path       string
 	comparison git_commands.WorkingFileComparison
 	// files, when set, are the absolute paths of the two files compared, and disk is what each held
-	// when it was last loaded or saved. comparison, index and working are then not used.
+	// when it was last loaded or saved. comparison, index and working are then not used. A side
+	// with an empty path has typed text and no file yet.
 	files *[2]string
 	disk  [2]git_commands.SideContent
 	// matcher is the one the rows are laid out with, as the last reading was made.
@@ -77,9 +80,10 @@ func NewEditSession(path string, comparison git_commands.WorkingFileComparison) 
 }
 
 // NewFilePairSession returns the session of the comparison of two files, named by their absolute
-// paths, the old side first. Both sides are edited, the new one first.
+// paths, the old side first. Both sides are edited, the new one first. An empty path is a side
+// with no file, until SavedAs gives it one.
 func NewFilePairSession(oldPath string, newPath string) *EditSession {
-	return &EditSession{path: newPath, files: &[2]string{oldPath, newPath}, active: SideNew, tabWidth: defaultTabWidth}
+	return &EditSession{files: &[2]string{oldPath, newPath}, active: SideNew, tabWidth: defaultTabWidth}
 }
 
 // OfFiles reports whether the session compares two files on disk, rather than versions of a
@@ -88,7 +92,7 @@ func (s *EditSession) OfFiles() bool {
 	return s.files != nil
 }
 
-// FilePath returns the file of a side of a session of two files.
+// FilePath returns the file of a side of a session of two files, or "" for a side with no file.
 func (s *EditSession) FilePath(side Side) string {
 	return s.files[side]
 }
@@ -187,8 +191,12 @@ func (s *EditSession) Content() uint64 {
 	return s.content
 }
 
-// Path returns the path of the file the session edits, which is the new one of two files.
+// Path returns the path of the file the session edits. Of two files it is the new one, or the old
+// one while the new side has none, and "" while neither side has a file.
 func (s *EditSession) Path() string {
+	if s.OfFiles() {
+		return cmp.Or(s.files[SideNew], s.files[SideOld])
+	}
 	return s.path
 }
 
@@ -451,6 +459,13 @@ func (s *EditSession) Saved(side Side, index git_commands.TreeEntry, working git
 	case s.isWorkingSide(side):
 		s.working = working
 	}
+}
+
+// SavedAs records that a side of a session of two files was written to the file at path, which is
+// the side's file from then on. Its undo history is kept, as by Saved.
+func (s *EditSession) SavedAs(side Side, path string, state git_commands.SideContent) {
+	s.files[side] = path
+	s.Saved(side, git_commands.TreeEntry{}, state)
 }
 
 // Reload drops a side's edits, so that the next reading takes the state the file has on disk. Its

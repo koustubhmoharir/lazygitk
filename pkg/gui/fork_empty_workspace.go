@@ -52,6 +52,7 @@ func (gui *Gui) emptyActions() []*types.Binding {
 	actions := []*types.Binding{
 		{ViewName: status, CommandID: "repo.open-path", Verb: "switch-repository", Description: "Open repository", DisplayOnScreen: true, Handler: gui.helpers.Repos.OpenRepoPathPrompt},
 		{ViewName: status, CommandID: "diff.compare-files", Verb: "compare-files", Description: gui.Tr.CompareFiles, DisplayOnScreen: true, Handler: gui.promptForFileComparison},
+		{ViewName: status, CommandID: "diff.scratch", Verb: "compare-text", Description: gui.Tr.CompareScratch, DisplayOnScreen: true, Handler: gui.openScratchComparison},
 		{ViewName: status, CommandID: "app.quit", Verb: "quit", Description: gui.Tr.Quit, DisplayOnScreen: true, Handler: func() error {
 			return gui.c.ConfirmIf(gui.UserConfig().ConfirmOnQuit, types.ConfirmOpts{Prompt: gui.Tr.ConfirmQuit, HandleConfirm: func() error { return gocui.ErrQuit }})
 		}},

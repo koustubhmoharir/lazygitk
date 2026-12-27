@@ -129,17 +129,21 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
 
 ## Comparing two files
 
-`n f` in Status opens a comparison of two files on disk. It reuses the working
-file's editing session, diff, editor and leave guard.
+`n f` in Status opens a comparison of two files on disk, and `n s` one of two
+typed texts. Both reuse the working file's editing session, diff, editor and
+leave guard. A side of the session has a file or an empty path.
 
 - `filediff/edit_session.go` (`NewFilePairSession`, `OfFiles`,
   `BothSidesEditable`), `filediff/fork_unified_diff.go` (rows copied as a
   patch), `git_commands/fork_working_file_save.go` (`SaveDiskFile`) and the
-  `FileOnDisk` source in `types/fork_file_diff_task.go`, read in
-  `controllers/fork_file_side_reader.go`. Nothing on this route may use
-  `c.Git()`, which is nil in the empty workspace.
+  `FileOnDisk` and `FileUntitled` sources in `types/fork_file_diff_task.go`, read
+  in `controllers/fork_file_side_reader.go`. `fork_file_diff_load.go` shows rows
+  for any size of typed text, which Git has no file to show. Nothing on this
+  route may use `c.Git()`, which is nil in the empty workspace.
 - `controllers/fork_file_comparison.go` asks for the paths (with
-  `helpers/fork_file_path_prompt.go`), draws, enters and leaves.
+  `helpers/fork_file_path_prompt.go`), draws, enters and leaves, and asks for the
+  file of a typed side (`saveSideAs`, which `saveSide` in
+  `fork_working_file_edit.go` calls).
   `context/fork_file_comparison.go` makes the Status context own the
   workspace: the focus stack is Status with the diff or the editor over it.
   `Status.Comparing()` is what other code asks.
@@ -159,8 +163,9 @@ Integration points in upstream files, each commented or described here:
   `services/custom_commands/command_identity_test.go` gives it a real one.
 - `main_panels.go`: while comparing, only the comparison's own render reaches
   the main panes.
-- `keybindings.go`: the `diff.compare-files` binding, the gate, and no raw Ctrl+C
-  in the empty workspace while comparing. `keymap/default_paths.go`: `n f`.
+- `keybindings.go`: the `diff.compare-files` and `diff.scratch` bindings, the
+  gate, and no raw Ctrl+C in the empty workspace while comparing.
+  `keymap/default_paths.go`: `n f`, `n s`.
 - `controllers.go`, `gui.go`: the hooks that attach the comparison and open it.
 - `controllers/main_view_controller.go` (Escape leaves, no focus-lost question),
   `controllers/status_controller.go`, `controllers/global_controller.go` and
@@ -1318,7 +1323,8 @@ Its pieces:
 
 Integration points in upstream files, each commented:
 
-- `pkg/gocui/gui.go`: `OnPasteEnd`, called when a bracketed paste ends.
+- `pkg/gocui/gui.go`: `OnPasteEnd`, called when a bracketed paste ends, and no
+  redraw in `processEvent` until it does.
 - `pkg/gui/context/context.go`, `setup.go`: the context key, the tree field and
   its place in `Flatten`.
 - `pkg/gui/types/views.go`, `pkg/gui/views.go`: the view, its list entry, and

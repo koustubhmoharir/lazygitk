@@ -28,6 +28,7 @@ func TestGateForFileComparison(t *testing.T) {
 
 	assert.Equal(t, []*types.Binding{bindings[0], bindings[3], bindings[6], bindings[7]}, kept)
 	assert.NotContains(t, lo.Keys(fileComparisonCommands), "diff.compare-files")
+	assert.NotContains(t, lo.Keys(fileComparisonCommands), "diff.scratch")
 }
 
 // A side panel can only take the focus over a comparison from an operation that finishes during

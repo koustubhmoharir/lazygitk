@@ -84,10 +84,18 @@ const (
 	FileAbsent
 	// FileOnDisk is a file at an absolute path, in no particular repository. A symlink is followed.
 	FileOnDisk
+	// FileUntitled is typed text with no file yet: it starts empty, and the task's Edits hold what
+	// was typed.
+	FileUntitled
 )
 
+// OutsideRepository reports whether the side is one of a comparison that needs no repository.
+func (s FileSource) OutsideRepository() bool {
+	return s == FileOnDisk || s == FileUntitled
+}
+
 // FileRevision names one side of a FileDiffTask: a file of a commit, the index, or the working
-// tree, or a file on disk. Rev is the commit, for FileInCommit only.
+// tree, a file on disk, or typed text. Rev is the commit, for FileInCommit only.
 type FileRevision struct {
 	Source FileSource
 	Rev    string

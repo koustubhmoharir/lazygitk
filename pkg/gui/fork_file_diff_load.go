@@ -13,7 +13,9 @@ import (
 // over maxHighlightedFileSize, which is decided from the sizes before any content is read, when
 // a side is binary, or when a path has a filter, whose content git reads for the sides. Equal
 // contents whose mode or name changed have no rows, so git's diff, which says what changed, is
-// shown too. A git failure is an error, which the render shows, not an empty side.
+// shown too. Typed text has no file that git could show, so a comparison with such a side has rows
+// whatever its size, and the text is never taken for binary. A git failure is an error, which the
+// render shows, not an empty side.
 
 // fileDiffSides is what the built-in view draws its rows from, or the reason it draws git's diff
 // instead.
@@ -66,7 +68,8 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 	if !oldStat.IsRegularFile() || !newStat.IsRegularFile() {
 		return fallBack(fallbackNotRegular), nil
 	}
-	if oldStat.Size > maxHighlightedFileSize || newStat.Size > maxHighlightedFileSize {
+	typed := task.Old.Source == types.FileUntitled || task.New.Source == types.FileUntitled
+	if !typed && (oldStat.Size > maxHighlightedFileSize || newStat.Size > maxHighlightedFileSize) {
 		return fallBack(fallbackTooLarge), nil
 	}
 
@@ -83,7 +86,10 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 	if err != nil {
 		return fileDiffSides{}, err
 	}
-	if looksBinary(oldContent) || looksBinary(newContent) {
+	binary := func(side types.FileRevision, content string) bool {
+		return side.Source != types.FileUntitled && looksBinary(content)
+	}
+	if binary(task.Old, oldContent) || binary(task.New, newContent) {
 		return fallBack(fallbackBinary), nil
 	}
 
@@ -91,8 +97,9 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 	// has no such change to show: its rows say what is equal, and an edit can be undone from them.
 	edited := task.Edits[filediff.SideOld] != nil || task.Edits[filediff.SideNew] != nil
 	// Two files have different paths however equal they are, and are said to be equal.
-	renamed := task.Old.Path != task.New.Path && task.Old.Source != types.FileOnDisk
-	if !edited && oldContent == newContent && (renamed || oldStat.Mode != newStat.Mode && task.Old.Source != types.FileOnDisk) {
+	versions := !task.Old.Source.OutsideRepository()
+	renamed := task.Old.Path != task.New.Path
+	if !edited && oldContent == newContent && versions && (renamed || oldStat.Mode != newStat.Mode) {
 		return fallBack(fallbackNoRows), nil
 	}
 
@@ -170,7 +177,7 @@ func isStoredSide(side types.FileRevision) bool {
 	switch side.Source {
 	case types.FileInCommit, types.FileInHead, types.FileInIndex:
 		return true
-	case types.FileInWorkingTree, types.FileAbsent, types.FileOnDisk:
+	case types.FileInWorkingTree, types.FileAbsent, types.FileOnDisk, types.FileUntitled:
 		return false
 	}
 	return false

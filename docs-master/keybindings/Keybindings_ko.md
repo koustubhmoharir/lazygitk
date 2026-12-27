@@ -359,6 +359,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
 | `` n f `` | Compare two files |  |
+| `` n s `` | Compare typed text |  |
 | `` e a `` | 설정 파일 수정 | Open file in external editor. |
 | `` t a u `` | 업데이트 확인 |  |
 | `` s r `` | 최근에 사용한 저장소로 전환 |  |

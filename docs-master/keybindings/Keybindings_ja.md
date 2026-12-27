@@ -285,6 +285,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
 | `` n f `` | Compare two files |  |
+| `` n s `` | Compare typed text |  |
 | `` e a `` | 設定ファイルを編集 | 外部エディタでファイルを開きます。 |
 | `` t a u `` | 更新を確認 |  |
 | `` s r `` | 最近のリポジトリをチェックアウト |  |

@@ -96,6 +96,14 @@ func (gui *Gui) GetInitialKeybindings() ([]*types.Binding, []*gocui.ViewMouseBin
 			Description: gui.c.Tr.CompareFiles,
 		},
 		{
+			// Fork: n s compares two typed texts, in the same workspace.
+			ViewName:    "status",
+			CommandID:   "diff.scratch",
+			Verb:        "compare-text",
+			Handler:     opts.Guards.NoPopupPanel(gui.openScratchComparison),
+			Description: gui.c.Tr.CompareScratch,
+		},
+		{
 			ViewName:    "",
 			Keys:        opts.GetKeys(opts.Config.Universal.ScrollUpMain),
 			CommandID:   "navigation.main.scroll-up",

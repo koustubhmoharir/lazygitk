@@ -62,5 +62,5 @@ func showsFileComparison(opts types.RefreshMainOpts) bool {
 		return false
 	}
 	task, ok := opts.Main.Task.(*types.FileDiffTask)
-	return ok && task.Old.Source == types.FileOnDisk
+	return ok && task.Old.Source.OutsideRepository()
 }

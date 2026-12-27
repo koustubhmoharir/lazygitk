@@ -159,7 +159,12 @@ func (e workingFileEditor) save(pane types.DiffPaneContext) error {
 
 // saveSide writes a side, and then calls done. When the side changed elsewhere, it asks what to do
 // (see askSideChanged); when the write fails, it shows the error and calls keep, with the edits kept.
+// A side with no file is asked for one (see saveSideAs).
 func (e workingFileEditor) saveSide(session *filediff.EditSession, side filediff.Side, done func(), keep func()) {
+	if session.OfFiles() && session.FilePath(side) == "" {
+		e.saveSideAs(session, side, "", done, keep)
+		return
+	}
 	e.afterWrite(session, side, e.writeSide(session, side, false), done, keep)
 }
 
@@ -298,7 +303,7 @@ func (e workingFileEditor) sideName(session *filediff.EditSession, side filediff
 	tr := e.c.Tr
 	switch {
 	case session.OfFiles():
-		return fileSideName(session, side)
+		return fileSideName(tr, session, side)
 	case session.IsIndexSide(side):
 		return tr.WorkingSideStaged
 	case session.IsWorkingSide(side):

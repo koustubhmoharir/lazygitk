@@ -53,6 +53,53 @@ func TestFilePairSession(t *testing.T) {
 	assert.Equal(t, saved, session.DiskState(SideNew))
 }
 
+func TestSessionSideWithoutFile(t *testing.T) {
+	empty := git_commands.SideContent{Exists: true}
+	reading := Reading{
+		Old:   NewDocument(""),
+		New:   NewDocument(""),
+		Files: [2]git_commands.SideContent{empty, empty},
+		Modes: [2]string{"100644", "100644"},
+	}
+	session := NewFilePairSession("", "")
+	session.Show(session.Version(), reading, LineMatcher{})
+
+	assert.Equal(t, "", session.Path())
+	assert.False(t, session.AnyModified())
+	assert.True(t, session.Document(SideNew).Exists)
+
+	// Text that is typed and removed again leaves nothing unsaved.
+	assert.True(t, session.Edit(func(editor *TextEditor) bool { return editor.Type("X") }))
+	assert.True(t, session.Modified(SideNew))
+	assert.True(t, session.Edit((*TextEditor).Backspace))
+	assert.False(t, session.AnyModified())
+
+	// A reading leaves the typed text alone.
+	assert.True(t, session.Edit(func(editor *TextEditor) bool { return editor.Type("typed") }))
+	session.Show(session.Version(), reading, LineMatcher{})
+	assert.Equal(t, "typed", session.Document(SideNew).Content())
+
+	saved := git_commands.SideContent{Exists: true, Text: "typed"}
+	session.SavedAs(SideNew, "/b/right", saved)
+	assert.Equal(t, "/b/right", session.FilePath(SideNew))
+	assert.Equal(t, "", session.FilePath(SideOld))
+	assert.Equal(t, "/b/right", session.Path())
+	assert.Equal(t, saved, session.DiskState(SideNew))
+	assert.False(t, session.AnyModified())
+
+	// The history survives the save, and undoing past it leaves the side unsaved.
+	session.ShowEdited()
+	_, ok := session.Undo()
+	assert.True(t, ok)
+	assert.True(t, session.Modified(SideNew))
+
+	// The old side's file names the session while the new one has none.
+	left := NewFilePairSession("", "")
+	left.Show(left.Version(), reading, LineMatcher{})
+	left.SavedAs(SideOld, "/a/left", empty)
+	assert.Equal(t, "/a/left", left.Path())
+}
+
 func TestUnifiedDiff(t *testing.T) {
 	old := NewDocument("a\nb\nc\n")
 	changed := NewDocument("a\nB\nc\nd")
