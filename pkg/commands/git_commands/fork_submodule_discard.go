@@ -27,6 +27,9 @@ type SubmoduleRestore struct {
 	LeftBehind []SubmoduleLeftBehind
 	// New lists the new submodules, whose folders stay, untracked.
 	New []string
+	// Replaced is a nested submodule whose folder moving the one above it
+	// would delete or write into, "" for none.
+	Replaced string
 }
 
 // SubmoduleStagedCommits names the submodules of the one at Path whose commit
@@ -37,12 +40,23 @@ type SubmoduleStagedCommits struct {
 	Submodules []string
 }
 
-// SubmoduleNukePlan is what "Nuke working tree" does to the submodules.
-type SubmoduleNukePlan struct {
-	// HasSubmodules says that HEAD or the index records one.
+// SubmoduleResetPlan is what a hard reset that takes the submodules along, as
+// "Nuke working tree" does, does to them.
+type SubmoduleResetPlan struct {
+	// HasSubmodules says that HEAD, the index or the target records one.
 	HasSubmodules bool
+	// Changed lists the submodules, nested ones included, that have uncommitted
+	// changes or a staged submodule commit, or are not at the commit that HEAD
+	// records.
+	Changed []string
 	// Restored lists the top-level submodules to update afterwards.
 	Restored []string
+	// Removed lists the submodules that the target does not have. Their folders
+	// stay as they are.
+	Removed []string
+	// Blocked says why nothing may be stashed or moved, as an operation in
+	// progress does.
+	Blocked error
 	SubmoduleRestore
 }
 
@@ -57,31 +71,64 @@ type submoduleLinks struct {
 
 // InspectSubmoduleNuke reads what nuking the working tree would do to the
 // submodules. It fails when nothing may be started.
-func (self *SubmoduleCommands) InspectSubmoduleNuke() (SubmoduleNukePlan, error) {
-	plan := SubmoduleNukePlan{}
+func (self *SubmoduleCommands) InspectSubmoduleNuke() (SubmoduleResetPlan, error) {
+	plan, err := self.InspectSubmoduleReset("HEAD")
+	if err == nil && plan.Replaced != "" {
+		err = self.nestedFolderInTheWay(self.Tr.SubmoduleNestedFolderInTheWay, plan.Replaced)
+	}
+	if err == nil {
+		err = plan.Blocked
+	}
+	return plan, err
+}
+
+// InspectSubmoduleReset reads what a hard reset to the commit target would do
+// to the submodules. It fails where the reset would overwrite one of their
+// folders.
+func (self *SubmoduleCommands) InspectSubmoduleReset(target string) (SubmoduleResetPlan, error) {
+	plan := SubmoduleResetPlan{}
 	head, err := self.submoduleHead("")
 	if err != nil {
 		return plan, err
 	}
-	// Without a commit the reset fails, so nothing is to be done before it.
-	if head == "" {
+	var links submoduleLinks
+	switch {
+	case head != "":
+		links, err = self.readSubmoduleLinks("")
+	case target != "HEAD":
+		links.inIndex, err = self.submoduleGitlinks("", nil)
+		if err == nil {
+			links.names, err = self.submoduleNames("")
+		}
+	default:
+		// Without a commit the reset fails, so nothing is to be done before it.
 		index, err := self.submoduleGitlinks("", nil)
 		plan.HasSubmodules = len(index) > 0
 		return plan, err
 	}
-	links, err := self.readSubmoduleLinks("")
 	if err != nil {
 		return plan, err
 	}
 	plan.HasSubmodules = len(links.inHead) > 0 || len(links.inIndex) > 0
-	if err := self.findNewSubmodules("", links, nil, &plan.SubmoduleRestore); err != nil {
-		return plan, err
+
+	paths := slices.Collect(maps.Keys(links.inHead))
+	paths = append(paths, slices.Collect(maps.Keys(links.inIndex))...)
+	slices.Sort(paths)
+	paths = slices.Compact(paths)
+	targetLinks := links.inHead
+	if target != "HEAD" {
+		targetNames, err := self.committedSubmoduleNames("", target)
+		if err != nil {
+			return plan, err
+		}
+		// A folder that an earlier reset left behind must not be forced either.
+		plan.HasSubmodules = plan.HasSubmodules || len(targetNames) > 0
+		if targetLinks, err = self.submoduleGitlinksIn("", target, paths); err != nil {
+			return plan, err
+		}
 	}
 
-	for _, p := range slices.Sorted(maps.Keys(links.inHead)) {
-		if links.names[p] == "" {
-			continue
-		}
+	for _, p := range paths {
 		checkedOut, err := self.submoduleCheckedOut(p)
 		if err != nil {
 			return plan, err
@@ -89,34 +136,76 @@ func (self *SubmoduleCommands) InspectSubmoduleNuke() (SubmoduleNukePlan, error)
 		if !checkedOut {
 			continue
 		}
+		current, recorded := links.inHead[p], targetLinks[p]
+		// Without recursion, Git removes the folder for a file and writes into
+		// it for a directory.
+		overwritten, err := self.commitHasContentAt("", target, p)
+		if err != nil {
+			return plan, err
+		}
+		if overwritten {
+			message := self.Tr.SubmoduleFolderInTheWay
+			if current == "" && target == "HEAD" {
+				message = self.Tr.SubmoduleFolderWouldBeOverwritten
+			}
+			return plan, errors.New(utils.ResolvePlaceholderString(message, map[string]string{"path": p}))
+		}
+
+		if staged := links.inIndex[p]; staged != "" && staged != current {
+			plan.Changed = append(plan.Changed, p)
+		}
+		if current == "" && recorded == "" {
+			plan.New = append(plan.New, p)
+			continue
+		}
+		if links.names[p] == "" {
+			continue
+		}
+		var visited []string
+		if recorded == "" {
+			// Nothing happens to it; only what it has is of interest.
+			if _, err := self.inspectSubmoduleRestore(p, current, current, true,
+				&SubmoduleRestore{}, &visited, &plan.Changed); err != nil {
+				return plan, err
+			}
+			plan.Removed = append(plan.Removed, p)
+			continue
+		}
 		skipped, err := self.submoduleUpdateSkipped("", SubmoduleState{name: links.names[p]})
 		if err != nil {
 			return plan, err
 		}
 		plan.Restored = append(plan.Restored, p)
-		var visited []string
-		changed, err := self.inspectSubmoduleRestore(p, links.inHead[p], skipped, &plan.SubmoduleRestore, &visited)
+		changed, err := self.inspectSubmoduleRestore(p, current, recorded, skipped,
+			&plan.SubmoduleRestore, &visited, &plan.Changed)
 		if err != nil {
 			return plan, err
 		}
-		if !changed {
+		if !changed || plan.Blocked != nil {
 			continue
 		}
 		for _, dir := range visited {
-			if err := self.rejectOperationInSubmodule(dir); err != nil {
-				return plan, err
+			if plan.Blocked = self.rejectOperationInSubmodule(dir); plan.Blocked != nil {
+				break
 			}
 		}
 	}
+	if plan.Replaced != "" && plan.Blocked == nil {
+		plan.Blocked = self.nestedFolderInTheWay(self.Tr.SubmoduleNestedFolderKept, plan.Replaced)
+	}
+	slices.Sort(plan.Changed)
+	plan.Changed = slices.Compact(plan.Changed)
 	return plan, nil
 }
 
 // inspectSubmoduleRestore adds to result what restoring the submodule at dir to
 // target, and those below it, does. stays is for one that Git's update leaves
 // where it is. changed says that something in the tree is stashed, unstaged or
-// moved, and visited collects its checked-out submodules.
+// moved, and visited collects its checked-out submodules. current is the commit
+// recorded for dir now, "" for none; differing collects those that have changes
+// against that.
 func (self *SubmoduleCommands) inspectSubmoduleRestore(
-	dir, target string, stays bool, result *SubmoduleRestore, visited *[]string,
+	dir, current, target string, stays bool, result *SubmoduleRestore, visited, differing *[]string,
 ) (changed bool, err error) {
 	*visited = append(*visited, dir)
 	head, err := self.submoduleHead(dir)
@@ -126,6 +215,7 @@ func (self *SubmoduleCommands) inspectSubmoduleRestore(
 	if stays {
 		target = head
 	}
+	differs := head != "" && current != "" && head != current
 
 	if head != "" {
 		if head != target {
@@ -167,12 +257,19 @@ func (self *SubmoduleCommands) inspectSubmoduleRestore(
 				return false, err
 			}
 		}
+		if present && target != head && result.Replaced == "" {
+			paths := slices.AppendSeq(slices.Collect(maps.Keys(links.inHead)), maps.Keys(links.inIndex))
+			if result.Replaced, err = self.replacedSubmodule(dir, target, paths); err != nil {
+				return false, err
+			}
+		}
 		if err := self.findNewSubmodules(dir, links, recorded, result); err != nil {
 			return false, err
 		}
 		if staged := links.staged(); len(staged) > 0 {
 			result.Unstage = append(result.Unstage, SubmoduleStagedCommits{Path: dir, Submodules: staged})
 			changed = true
+			differs = true
 		}
 
 		for _, p := range slices.Sorted(maps.Keys(names)) {
@@ -193,7 +290,8 @@ func (self *SubmoduleCommands) inspectSubmoduleRestore(
 					return false, err
 				}
 			}
-			childChanged, err := self.inspectSubmoduleRestore(child, recorded[p], childStays, result, visited)
+			childChanged, err := self.inspectSubmoduleRestore(child, links.inHead[p], recorded[p], childStays,
+				result, visited, differing)
 			if err != nil {
 				return false, err
 			}
@@ -208,6 +306,10 @@ func (self *SubmoduleCommands) inspectSubmoduleRestore(
 	if dirty {
 		result.Stash = append(result.Stash, dir)
 		changed = true
+		differs = true
+	}
+	if differs {
+		*differing = append(*differing, dir)
 	}
 	return changed, nil
 }
@@ -230,7 +332,7 @@ func (self *SubmoduleCommands) findNewSubmodules(
 		if !checkedOut {
 			continue
 		}
-		overwritten, err := self.headHasContentAt(dir, p)
+		overwritten, err := self.commitHasContentAt(dir, "HEAD", p)
 		if err != nil {
 			return err
 		}
@@ -245,11 +347,40 @@ func (self *SubmoduleCommands) findNewSubmodules(
 	return nil
 }
 
-// headHasContentAt reports whether HEAD of dir has a file or a directory at
-// relativePath, or a file where one of its parent directories is.
-func (self *SubmoduleCommands) headHasContentAt(dir, relativePath string) (bool, error) {
+// replacedSubmodule returns the first of the paths in dir that has a checked
+// out submodule where commit has a file or a directory, "" for none. Moving dir
+// to commit would delete that folder, or write into it.
+func (self *SubmoduleCommands) replacedSubmodule(dir, commit string, paths []string) (string, error) {
+	slices.Sort(paths)
+	for _, p := range paths {
+		full := path.Join(dir, p)
+		checkedOut, err := self.submoduleCheckedOut(full)
+		if err != nil {
+			return "", err
+		}
+		if !checkedOut {
+			continue
+		}
+		replaced, err := self.commitHasContentAt(dir, commit, p)
+		if err != nil || replaced {
+			return full, err
+		}
+	}
+	return "", nil
+}
+
+// nestedFolderInTheWay is the error, worded by template, for moving the
+// submodule that contains the one at full.
+func (self *SubmoduleCommands) nestedFolderInTheWay(template, full string) error {
+	return errors.New(utils.ResolvePlaceholderString(template, map[string]string{"path": full}))
+}
+
+// commitHasContentAt reports whether commit, in the repository at dir, has a
+// file or a directory at relativePath, or a file where one of its parent
+// directories is.
+func (self *SubmoduleCommands) commitHasContentAt(dir, commit, relativePath string) (bool, error) {
 	for p, isParent := relativePath, false; p != "."; p, isParent = path.Dir(p), true {
-		entries, err := self.submoduleTreeEntries(dir, "HEAD", []string{p})
+		entries, err := self.submoduleTreeEntries(dir, commit, []string{p})
 		if err != nil {
 			return false, err
 		}
@@ -385,9 +516,9 @@ func (self *SubmoduleCommands) UnstageSubmoduleCommits(staged []SubmoduleStagedC
 	return nil
 }
 
-// ResetHardToHead is the reset of "Nuke working tree". With submodules,
-// submodule.recurse must not let it force them: that loses their changes and
-// can delete the folder of a new one.
+// ResetHardToHead is the reset of "Nuke working tree" and of "Hard reset" in the
+// reset menu of Files. With submodules, submodule.recurse must not let it force
+// them: that loses their changes and can delete the folder of a new one.
 func (self *WorkingTreeCommands) ResetHardToHead(hasSubmodules bool) error {
 	cmdArgs := NewGitCmd("reset").Arg("--hard").
 		ArgIf(hasSubmodules, "--no-recurse-submodules").

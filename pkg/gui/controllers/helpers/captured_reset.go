@@ -20,6 +20,15 @@ type branchActionResetFlow struct {
 	label    string
 	opts     capturedResetOptions
 	started  bool
+	// submodules is what was asked about them.
+	submodules submoduleResetAnswer
+}
+
+type submoduleResetAnswer struct {
+	// said is all that was said about them, "" when they were not asked about.
+	said string
+	// stash says that their changes are to be stashed.
+	stash bool
 }
 
 // capturedResetOptions adjusts the captured reset. The zero value is the reset menu
@@ -144,6 +153,10 @@ func (flow *branchActionResetFlow) reviewHard(changed bool) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
+		submodules, err := flow.target.git.Submodule.InspectSubmoduleReset(flow.snapshot.SourceOID())
+		if err != nil {
+			return err
+		}
 		paths, fingerprint, err := flow.target.git.Branch.HardResetIgnoredRisks(flow.snapshot)
 		if err != nil {
 			return err
@@ -153,17 +166,32 @@ func (flow *branchActionResetFlow) reviewHard(changed bool) error {
 				return err
 			}
 			if changed {
-				return flow.confirmChangedHardReview(paths, fingerprint)
+				return flow.confirmChangedHardReview(submodules, paths, fingerprint)
 			}
-			return flow.presentHard(paths, fingerprint)
+			return flow.presentHard(submodules, paths, fingerprint)
 		})
 		return nil
 	})
 }
 
-// presentHard shows the plain hard reset confirmation when no file is at risk,
-// and otherwise the review that lists the files.
-func (flow *branchActionResetFlow) presentHard(paths []string, fingerprint string) error {
+// presentHard asks about submodules with changes first. Then it shows the plain
+// hard reset confirmation when no file is at risk, and otherwise the review that
+// lists the files.
+func (flow *branchActionResetFlow) presentHard(submodules git_commands.SubmoduleResetPlan, paths []string, fingerprint string) error {
+	flow.submodules = submoduleResetAnswer{said: SubmoduleResetSaid(flow.target.c.Tr, submodules)}
+	if flow.submodules.said != "" {
+		return OfferSubmoduleReset(flow.target.c, SubmoduleResetOffer{
+			Title: flow.hardTitle(), Prompt: flow.hardEffect() + "\n\n" + flow.prompt(), Plan: submodules,
+			Choose: func(stash bool) error {
+				flow.submodules.stash = stash
+				if len(paths) == 0 {
+					return flow.execute("hard", "")
+				}
+				return flow.showHardRiskReview(paths, fingerprint)
+			},
+			OnCancel: flow.target.checkRepository,
+		})
+	}
 	if len(paths) == 0 {
 		return flow.confirmHard("")
 	}
@@ -194,11 +222,11 @@ func (flow *branchActionResetFlow) showHardRiskReview(paths []string, fingerprin
 
 // confirmChangedHardReview notes that the reviewed risks changed, then shows the
 // fresh review. Previous approvals no longer apply.
-func (flow *branchActionResetFlow) confirmChangedHardReview(paths []string, fingerprint string) error {
+func (flow *branchActionResetFlow) confirmChangedHardReview(submodules git_commands.SubmoduleResetPlan, paths []string, fingerprint string) error {
 	c := flow.target.c
 	c.Confirm(types.ConfirmOpts{
 		Title: c.Tr.ResetChangedTitle, Prompt: c.Tr.ResetIgnoredChangedNote,
-		HandleConfirm: func() error { return flow.presentHard(paths, fingerprint) },
+		HandleConfirm: func() error { return flow.presentHard(submodules, paths, fingerprint) },
 		HandleClose:   flow.target.checkRepository,
 	})
 	return nil
@@ -286,13 +314,25 @@ func (flow *branchActionResetFlow) execute(mode, approved string) error {
 			}
 		}
 		// Only a hard reset moves the working tree, so only it takes the submodules along.
-		var follow *SubmoduleFollow
+		var submodules git_commands.SubmoduleResetPlan
 		if mode == "hard" {
-			follow = CaptureSubmodules(flow.target.c, flow.target.git, flow.target.generation)
+			var err error
+			submodules, err = ReinspectSubmoduleReset(flow.target.c, flow.target.git, flow.snapshot.SourceOID(), flow.submodules.said)
+			if err != nil {
+				return err
+			}
 		}
-		cmd, err := flow.target.git.Branch.BranchActionResetCommand(flow.snapshot, mode, approved, flow.opts.envVars...)
+		report := func() {}
+		cmd, err := flow.target.git.Branch.BranchActionResetCommand(
+			flow.snapshot, mode, approved, submodules.HasSubmodules, flow.opts.envVars...)
 		if err == nil {
-			if err = flow.target.checkRepository(); err == nil {
+			err = flow.target.checkRepository()
+		}
+		if err == nil {
+			if mode == "hard" {
+				report, err = ResetWithSubmodules(flow.target.c, flow.target.git, flow.target.generation, task,
+					submodules, flow.submodules.stash, cmd.Run)
+			} else {
 				err = cmd.Run()
 			}
 		}
@@ -306,7 +346,10 @@ func (flow *branchActionResetFlow) execute(mode, approved string) error {
 			return nil
 		}
 		result := err
-		follow.Follow(task, result)
+		scope := []types.RefreshableView{types.FILES, types.BRANCHES, types.REFLOG, types.COMMITS}
+		if submodules.HasSubmodules {
+			scope = append(scope, types.SUBMODULES)
+		}
 		flow.target.c.OnUIThread(func() error {
 			if err := flow.target.checkRepository(); err != nil {
 				return err
@@ -317,12 +360,12 @@ func (flow *branchActionResetFlow) execute(mode, approved string) error {
 				selection = types.SelectHeadCommit
 			}
 			flow.target.c.Refresh(types.RefreshOptions{
-				Scope:           []types.RefreshableView{types.FILES, types.BRANCHES, types.REFLOG, types.COMMITS},
+				Scope:           scope,
 				CommitSelection: selection, SelectTopReflogCommit: result == nil,
 			})
 			return nil
 		})
-		follow.Report()
+		report()
 		return result
 	})
 }

@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
-	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -151,29 +150,9 @@ func (self *FilesController) createResetMenu() error {
 			},
 			CommandID: "worktree.reset.hard",
 			Verb:      "reset-hard",
-			OnPress: func() error {
-				return self.c.ConfirmIf(helpers.IsWorkingTreeDirtyExceptSubmodules(self.c.Model().Files, self.c.Model().Submodules),
-					types.ConfirmOpts{
-						Title:  self.c.Tr.Actions.HardReset,
-						Prompt: self.c.Tr.ResetHardConfirmation,
-						HandleConfirm: func() error {
-							self.c.LogAction(self.c.Tr.Actions.HardReset)
-							// Fork: on a worker, so that the submodules can follow the reset.
-							git, generation := self.c.Git(), self.c.State().GetRepoGeneration()
-							return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: self.c.Tr.ResettingStatus}, func(task gocui.Task) error {
-								follow := helpers.CaptureSubmodules(self.c.HelperCommon, git, generation)
-								if err := git.WorkingTree.ResetHard("HEAD"); err != nil {
-									return err
-								}
-								follow.Follow(task, nil)
-								self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES}})
-								follow.Report()
-								return nil
-							})
-						},
-					})
-			},
-			Keys: menuKey('h'),
+			// Fork: looks at the submodules first (fork_hard_reset_to_head.go).
+			OnPress: self.hardResetToHead,
+			Keys:    menuKey('h'),
 		},
 	}
 

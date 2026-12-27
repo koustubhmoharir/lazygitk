@@ -514,7 +514,7 @@ for live conflicts. Its keys are listed below.
 | `s c` | Check out the commit on a branch: a name prompt that lists the branches already at the commit first; a new name is created there, and a name that points elsewhere is moved here after a warning |
 | `s d` | Check out the commit as a detached HEAD |
 | `n b` | Create or move a branch here without checking out |
-| `s h`, `s m`, `s s` | Hard, mixed, soft reset of the checked-out branch to this commit. A hard reset's review lists the untracked or ignored files that it would overwrite or remove, and approval is needed before it runs |
+| `s h`, `s m`, `s s` | Hard, mixed, soft reset of the checked-out branch to this commit. A hard reset's review lists the untracked or ignored files that it would overwrite or remove, and approval is needed before it runs. Submodules with changes are [asked about](#submodules) first |
 | `r` | Rebase the checked-out branch onto this commit |
 | `g c` | Combine the selected commits |
 | `n t`, `n w` | New tag here; new worktree |
@@ -949,6 +949,8 @@ stay in place as the text scrolls sideways.
   files must have no staged or unstaged changes; otherwise the action is
   refused, and nothing is stashed. Untracked or ignored files that the target
   tracks at the same paths are listed for approval, as `s h` lists them.
+  Submodules with changes do not refuse it: the
+  [menu of a hard reset](#submodules) asks whether to keep or stash them.
 - `?` then "Checkout by name" (no key) asks for a name and reads it literally;
   it is never treated as a path, and nothing is stashed or forced. A local
   branch is checked out as `s c` does it, and wins over a tag or remote branch
@@ -975,7 +977,8 @@ checkout without being asked. They are updated after:
 - a fast-forward of the checked-out branch;
 - a merge or rebase that finishes in one go, including those of `u`;
 - a hard reset, including the ones of `z u`, `z r` and the reset menu of
-  Files. Soft and mixed resets keep the working tree, so the submodules stay.
+  Files; it asks first when submodules have changes (see below). Soft and mixed
+  resets keep the working tree, so the submodules stay.
 
 A submodule is updated when it was at its recorded commit before the
 operation, together with its own submodules, and the operation changed that
@@ -1022,9 +1025,50 @@ above, without force; `submodule.recurse` does not make the reset force them. A
 submodule that was not checked out stays so. Nothing is changed when a
 submodule to be stashed or moved, or one below it, has a merge, rebase,
 cherry-pick, revert or bisect in progress, when the folder of a new submodule
-would be overwritten because HEAD has a file or a directory there, or when
-what the confirmation said no longer holds. A failed stash leaves the parent
+would be overwritten because HEAD has a file or a directory there, when a
+nested submodule's folder is in the way (see below), or when what the
+confirmation said no longer holds. A failed stash leaves the parent
 as it was. An alert lists the submodules that could not be updated.
+
+A hard reset (`s h`, the reset menus, `z u`, `z r`) asks first when a
+submodule has changes: uncommitted ones, untracked files included, a staged
+submodule commit, or a commit other than the one HEAD records, in it or in one
+below it. This does not depend on `submodule.recurse`, which never makes the
+reset force a submodule. A menu takes the place of the confirmation, with its
+title and text, and lists those submodules:
+
+- **Keep submodule changes** (the default) resets the parent only. Each listed
+  submodule keeps its files, commits and checkout, so it may then differ from
+  the commit that the parent records; one whose recorded commit changed is
+  named as left at its own commit. The others follow as above.
+- **Stash submodule changes** stashes their uncommitted changes there, unstages
+  the staged commits of nested submodules, resets, and checks out in the
+  submodules the commits that the parent records then, without force. Its
+  description names what is stashed or unstaged and the commits that will be on
+  no branch. It is crossed out, with the reason, while a submodule that it
+  would stash or move, or one below it, has a merge, rebase, cherry-pick,
+  revert or bisect in progress, or when a nested submodule's folder is in the
+  way (see below). Keeping stays possible: the parent's reset
+  does not touch the submodules.
+
+Escape changes nothing. Neither item discards changes; `x` in Files and the
+stash do that. A submodule that is new, or that the reset's commit does not
+have, stays in its folder as it is under either item, and the menu says so.
+When untracked or ignored files would be overwritten, their review follows the
+menu. Nothing is changed when what the menu said no longer holds, or when the
+commit has a file or a directory where a submodule is checked out, because the
+reset would then delete or overwrite the submodule's folder.
+
+No submodule is moved to a commit that has a file or a directory, or a file at
+a parent directory, where one of its own submodules is checked out: Git would
+delete or overwrite that folder, ignored files and even a `.git` directory of
+its own included. This holds for every update that lazygitk runs after an
+operation, for `g u s` and `x`, for "Nuke working tree" and for "Stash
+submodule changes". `x` and the nuke are refused before anything is changed. To
+look at a commit that is not there yet, it is fetched first; when only that
+shows the folder in the way, the parent's operation and any stash stay done,
+and the submodule is listed as not updated. The bulk update of Submodules and
+resolving a submodule conflict run Git as it is, without this check.
 
 A push checks that the submodule commits it needs are published; see
 [Sync](#sync).

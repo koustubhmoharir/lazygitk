@@ -407,6 +407,15 @@ type ForkTranslationSet struct {
 	NukeKeepsNewSubmodules                string
 	SubmodulesChangedSinceConfirmation    string
 	SubmoduleFolderWouldBeOverwritten     string
+	SubmoduleFolderInTheWay               string
+	SubmoduleNestedFolderInTheWay         string
+	SubmoduleNestedFolderKept             string
+	SubmodulesWithChanges                 string
+	SubmoduleResetKeep                    string
+	SubmoduleResetKeepTooltip             string
+	SubmoduleResetStash                   string
+	SubmoduleResetStashTooltip            string
+	SubmoduleResetKeepsRemoved            string
 	SubmoduleResolveWithRecorded          string
 	SubmoduleResolvesConflict             string
 	SubmoduleNothingToDiscard             string
@@ -1020,6 +1029,15 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		NukeKeepsNewSubmodules:                "New submodules stay in their folders, untracked: {{.paths}}",
 		SubmodulesChangedSinceConfirmation:    "The submodules changed since the confirmation. Nothing was changed. Start this action again.",
 		SubmoduleFolderWouldBeOverwritten:     "Nothing was changed: {{.path}} is a new submodule where HEAD has a file or a directory, so its folder would be overwritten.",
+		SubmoduleFolderInTheWay:               "Nothing was changed: the commit has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
+		SubmoduleNestedFolderInTheWay:         "Nothing was changed: a commit to check out has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
+		SubmoduleNestedFolderKept:             "The commit to check out has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
+		SubmodulesWithChanges:                 "Submodules with changes: {{.paths}}",
+		SubmoduleResetKeep:                    "Keep submodule changes",
+		SubmoduleResetKeepTooltip:             "Resets the parent only. Submodules with changes keep their files, commits and checkout, so they may then differ from the commit that the parent records. The others follow the reset.",
+		SubmoduleResetStash:                   "Stash submodule changes",
+		SubmoduleResetStashTooltip:            "Stashes the changes in the submodules, resets, then checks out in the submodules the commits that the parent records after the reset.",
+		SubmoduleResetKeepsRemoved:            "Submodules that the commit does not have stay in their folders, as they are: {{.paths}}",
 		SubmoduleResolveWithRecorded:          "Resolve with recorded commit {{.commit}}",
 		SubmoduleResolvesConflict:             "Resolves the conflict with the recorded commit.",
 		SubmoduleNothingToDiscard:             "Submodule {{.path}} itself has nothing to discard; any changes are in its own submodules",
@@ -1161,8 +1179,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ResetApproveIgnored:                   "Approve these overwrites and reset",
 		ResetChangedTitle:                     "Reset changed; review again",
 		ResetIgnoredChangedNote:               "The untracked or ignored files at risk from this reset changed. Review the fresh list; previous approvals no longer apply.",
-		UndoResetEffect:                       "Undo performs a hard reset. Tracked files have no changes, so none are discarded. Nothing is stashed.",
-		RedoResetEffect:                       "Redo performs a hard reset. Tracked files have no changes, so none are discarded. Nothing is stashed.",
+		UndoResetEffect:                       "Undo performs a hard reset. Tracked files have no changes, so none are discarded.",
+		RedoResetEffect:                       "Redo performs a hard reset. Tracked files have no changes, so none are discarded.",
 		UndoRefuseTrackedChanges:              "Commit or discard the changes to tracked files first. Undo never stashes.",
 		RedoRefuseTrackedChanges:              "Commit or discard the changes to tracked files first. Redo never stashes.",
 		RepoPathPrompt:                        "Repository path",

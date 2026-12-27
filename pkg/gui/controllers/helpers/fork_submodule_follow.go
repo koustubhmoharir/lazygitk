@@ -42,6 +42,12 @@ func CaptureSubmodules(c *HelperCommon, git *commands.GitCommand, generation int
 	return follow
 }
 
+// Keep leaves the submodules that are, or contain, one of the paths exactly as
+// they are.
+func (self *SubmoduleFollow) Keep(paths []string) {
+	self.snapshot = self.snapshot.Keeping(paths)
+}
+
 // Follow updates the submodules that the command, which ended with commandErr,
 // left behind. It does nothing when the command failed or left the parent in the
 // middle of an operation; g u s updates then. It can fetch, so call it from a

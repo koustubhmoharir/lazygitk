@@ -2,18 +2,15 @@ package controllers
 
 import (
 	"errors"
-	"path"
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/samber/lo"
@@ -84,41 +81,6 @@ func recordedCommit(inspection git_commands.SubmoduleUpdateInspection) string {
 	return commit
 }
 
-// stagedCommitsWarning is "" when nothing is staged below.
-func stagedCommitsWarning(tr *i18n.TranslationSet, staged []git_commands.SubmoduleStagedCommits) string {
-	var lines []string
-	for _, entry := range staged {
-		for _, child := range entry.Submodules {
-			lines = append(lines, utils.ResolvePlaceholderString(tr.SubmoduleWillBeUnstaged, map[string]string{
-				"path":   promptmark.Path(path.Join(entry.Path, child)),
-				"parent": promptmark.Path(entry.Path),
-			}))
-		}
-	}
-	return strings.Join(lines, "\n")
-}
-
-// joinParagraphs leaves out the empty ones.
-func joinParagraphs(paragraphs ...string) string {
-	return strings.Join(lo.Compact(paragraphs), "\n\n")
-}
-
-// leftBehindWarning is "" when no commits are on no branch.
-func leftBehindWarning(tr *i18n.TranslationSet, leftBehind []git_commands.SubmoduleLeftBehind) string {
-	if len(leftBehind) == 0 {
-		return ""
-	}
-	lines := lo.Map(leftBehind, func(left git_commands.SubmoduleLeftBehind, _ int) string {
-		template := tr.SubmoduleLeftBehindCommits
-		if left.Count == 1 {
-			template = tr.SubmoduleLeftBehindOneCommit
-		}
-		return utils.ResolvePlaceholderString(template,
-			map[string]string{"path": left.Path, "count": strconv.Itoa(left.Count)})
-	})
-	return strings.Join(append(lines, tr.SubmoduleLeftBehindConsequence), "\n")
-}
-
 // updateSubmoduleToRecorded is g u s, in Submodules and in Files.
 func updateSubmoduleToRecorded(c *ControllerCommon, config *models.SubmoduleConfig) error {
 	target := newSubmoduleTarget(c, config)
@@ -129,7 +91,7 @@ func updateSubmoduleToRecorded(c *ControllerCommon, config *models.SubmoduleConf
 			}
 			c.Confirm(types.ConfirmOpts{
 				Title: c.Tr.SubmoduleUpdateTitle,
-				Prompt: leftBehindWarning(c.Tr, inspection.LeftBehind) + "\n\n" +
+				Prompt: helpers.LeftBehindWarning(c.Tr, inspection.LeftBehind) + "\n\n" +
 					utils.ResolvePlaceholderString(c.Tr.SubmoduleUpdateConfirm,
 						map[string]string{"commit": recordedCommit(inspection)}),
 				HandleConfirm: func() error { return target.update(false) },
@@ -239,8 +201,8 @@ func (self *FilesController) discardSubmoduleChanges(file *models.File) error {
 			}
 			return self.c.Menu(types.CreateMenuOptions{
 				Title: config.FullPath(),
-				Prompt: joinParagraphs(stagedCommitsWarning(self.c.Tr, inspection.Unstage),
-					leftBehindWarning(self.c.Tr, inspection.LeftBehind)),
+				Prompt: helpers.JoinParagraphs(helpers.StagedCommitsWarning(self.c.Tr, inspection.Unstage),
+					helpers.LeftBehindWarning(self.c.Tr, inspection.LeftBehind)),
 				Items: []*types.MenuItem{item},
 			})
 		})
@@ -317,6 +279,14 @@ func (target *submoduleTarget) restoreRecorded(file *models.File, inspection git
 		// Checked first: stashing would already disturb an operation in progress.
 		if err := target.git.Submodule.RejectSubmoduleOperation(target.config); err != nil {
 			return err
+		}
+		// The update would refuse, but only after the changes are stashed.
+		current, err := target.git.Submodule.InspectSubmoduleUpdate(target.config, git_commands.SubmoduleInHead)
+		if err != nil {
+			return err
+		}
+		if current.Replaced != nil {
+			return current.Replaced
 		}
 		target.c.LogAction(target.c.Tr.Actions.ResetSubmodule)
 		if err := target.git.WorkingTree.UnStageFile(file.Names(), file.Tracked); err != nil {

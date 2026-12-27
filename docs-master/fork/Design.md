@@ -23,7 +23,8 @@ recorded here or in the user guide.
   step with the parent. Nothing is forced, stashed or left on no branch, a
   submodule at a commit of its own stays there, and whatever was not updated
   is said. Discarding all changes stashes those of the submodules, and says so
-  before it is confirmed.
+  before it is confirmed. A hard reset asks whether to keep or stash the
+  changes of submodules, whatever Git's settings say.
 - **Meaningful choices are presented, not made silently.** Where an operation
   has real alternatives, a menu or confirmation offers them with a sensible
   default. The application never quietly picks one.

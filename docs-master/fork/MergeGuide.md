@@ -880,6 +880,18 @@ re-apply it if upstream changes that code.
   `UpdateAll` from `git_commands/submodule.go`. `i18n/fork_english.go` changes
   the values of `AndResetSubmodules` and `NukeDescription`. Upstream changes to
   the removed code need to be carried over by hand.
+- `controllers/helpers/fork_submodule_reset.go` asks what a hard reset does with
+  submodules that have changes, and runs it; the nuke shares its stash, update
+  and warnings. It reads them with `InspectSubmoduleReset`
+  (`git_commands/fork_submodule_discard.go`). Its callers are
+  `helpers/captured_reset.go` (`presentHard`, `execute`) and
+  `controllers/fork_hard_reset_to_head.go`, which
+  `workspace_reset_controller.go` calls in place of upstream's confirmation and
+  `WorkingTree.ResetHard` (now unused). With submodules, a hard reset runs with
+  `--no-recurse-submodules`, also in `BranchActionResetCommand`: a new hard
+  reset that the user asks for must do the same and go through this.
+  `HardResetIgnoredRisks` leaves out a repository's folder where the target has
+  a submodule.
 - `controllers/helpers/fork_submodule_follow.go` updates the submodules after
   an operation that moves the checkout, over `CaptureSubmodules` and
   `FollowSubmodules` in `git_commands/fork_submodule_sync.go`. Each site calls
@@ -899,9 +911,7 @@ re-apply it if upstream changes that code.
   - `helpers/captured_merge_execution.go` and
     `helpers/captured_rebase_execution.go`, not after their aborts;
   - `controllers/selected_commit_rebase_actions.go`: `apply` and `runTerminal`;
-  - `helpers/captured_reset.go`: `execute`, for hard resets only;
-  - `controllers/workspace_reset_controller.go`: the hard reset to HEAD, which
-    the fork moves onto a worker;
+  - `helpers/fork_submodule_reset.go`: `ResetWithSubmodules`, for hard resets;
   - `helpers/fork_move_commits.go`: once, when the whole move has finished, and
     not after a stop.
 

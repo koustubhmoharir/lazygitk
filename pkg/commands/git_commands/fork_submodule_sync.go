@@ -36,6 +36,8 @@ type SubmoduleState struct {
 	// name is the key of the submodule's configuration, empty when .gitmodules
 	// no longer lists it.
 	name string
+	// kept is set by Keeping.
+	kept bool
 }
 
 // InSync reports whether the submodule and all checked-out ones below it are at
@@ -48,6 +50,18 @@ func (self SubmoduleState) InSync() bool {
 // SubmoduleSnapshot is the state of the checked-out submodules before an
 // operation.
 type SubmoduleSnapshot []SubmoduleState
+
+// Keeping marks the top-level submodules that are, or contain, one of the
+// paths, so that FollowSubmodules leaves them exactly as they are.
+func (self SubmoduleSnapshot) Keeping(paths []string) SubmoduleSnapshot {
+	result := slices.Clone(self)
+	for i, state := range result {
+		result[i].kept = slices.ContainsFunc(paths, func(p string) bool {
+			return p == state.Path || strings.HasPrefix(p, state.Path+"/")
+		})
+	}
+	return result
+}
 
 type SubmoduleFollowFailure struct {
 	Path string
@@ -100,6 +114,9 @@ type SubmoduleUpdateInspection struct {
 	// Unstage lists the staged submodule commits in the submodule and below
 	// it, and is only read when comparing with HEAD.
 	Unstage []SubmoduleStagedCommits
+	// Replaced refuses a discard that would delete or write into the folder of
+	// a nested submodule. It is only read when comparing with HEAD.
+	Replaced error
 }
 
 // CaptureSubmodules records the state that FollowSubmodules compares against.
@@ -158,6 +175,10 @@ func (self *SubmoduleCommands) followSubmodule(before SubmoduleState, recorded s
 	head, err := self.submoduleHead(before.Path)
 	if err != nil {
 		return false, false, err
+	}
+	// Not even its branch is chosen anew.
+	if before.kept {
+		return false, head != recorded, nil
 	}
 	// The operation may have moved it itself, as with submodule.recurse.
 	if head == recorded {
@@ -255,8 +276,12 @@ func (self *SubmoduleCommands) InspectSubmoduleUpdate(config *models.SubmoduleCo
 	if recordedIn == SubmoduleInHead {
 		restore := SubmoduleRestore{}
 		var visited []string
-		_, err = self.inspectSubmoduleRestore(dir, result.Recorded, false, &restore, &visited)
+		var differing []string
+		_, err = self.inspectSubmoduleRestore(dir, result.Recorded, result.Recorded, false, &restore, &visited, &differing)
 		result.LeftBehind, result.Unstage = restore.LeftBehind, restore.Unstage
+		if restore.Replaced != "" {
+			result.Replaced = self.nestedFolderInTheWay(self.Tr.SubmoduleNestedFolderInTheWay, restore.Replaced)
+		}
 		return result, err
 	}
 	state, found, err := self.currentSubmodule(parent, config.Path)
@@ -479,8 +504,12 @@ func submoduleConfigDirs(config *models.SubmoduleConfig) (parent string, dir str
 }
 
 // updateSubmodule runs Git's own update, which keeps to
-// submodule.<name>.update and fetches only a missing commit.
+// submodule.<name>.update and fetches only a missing commit. Every move of a
+// submodule to a recorded commit passes here.
 func (self *SubmoduleCommands) updateSubmodule(parent, relativePath string, init bool, task gocui.Task) error {
+	if err := self.rejectReplacingByUpdate(parent, relativePath, task); err != nil {
+		return err
+	}
 	return self.submoduleCmd(parent, NewGitCmd("submodule").
 		Arg("update").
 		ArgIf(init, "--init").
@@ -488,6 +517,118 @@ func (self *SubmoduleCommands) updateSubmodule(parent, relativePath string, init
 		AddEnvVars(literalPathspecsEnv).
 		PromptOnCredentialRequest(task).
 		Run()
+}
+
+// rejectReplacingByUpdate rejects an update that would delete, or write into,
+// the folder of a checked out submodule below the one it moves.
+func (self *SubmoduleCommands) rejectReplacingByUpdate(parent, relativePath string, task gocui.Task) error {
+	state, found, err := self.currentSubmodule(parent, relativePath)
+	// Git skips a conflicted one.
+	if err != nil || !found || state.Recorded == "" {
+		return err
+	}
+	if skipped, err := self.submoduleUpdateSkipped(parent, state); err != nil || skipped {
+		return err
+	}
+	return self.rejectReplacingNested(state.Path, state.Recorded, task)
+}
+
+// rejectReplacingNested is rejectReplacingByUpdate for moving dir to target.
+// Where nested submodules are checked out, a target that is not there is
+// fetched first, to be able to look at it.
+func (self *SubmoduleCommands) rejectReplacingNested(dir, target string, task gocui.Task) error {
+	gitlinks, err := self.submoduleGitlinks(dir, nil)
+	if err != nil {
+		return err
+	}
+	var checkedOut []string
+	for p := range gitlinks {
+		found, err := self.submoduleCheckedOut(path.Join(dir, p))
+		if err != nil {
+			return err
+		}
+		if found {
+			checkedOut = append(checkedOut, p)
+		}
+	}
+	if len(checkedOut) == 0 {
+		return nil
+	}
+	slices.Sort(checkedOut)
+
+	head, err := self.submoduleHead(dir)
+	if err != nil {
+		return err
+	}
+	if target != head {
+		if err := self.fetchSubmoduleCommit(dir, target, task); err != nil {
+			return err
+		}
+		replaced, err := self.replacedSubmodule(dir, target, checkedOut)
+		if err != nil {
+			return err
+		}
+		if replaced != "" {
+			return self.nestedFolderInTheWay(self.Tr.SubmoduleNestedFolderKept, replaced)
+		}
+	}
+
+	names, err := self.submoduleNames(dir)
+	if err != nil {
+		return err
+	}
+	for _, p := range checkedOut {
+		// Where dir stays, those below move to what its index records.
+		childTarget := gitlinks[p]
+		if target != head {
+			if childTarget, err = self.submoduleGitlinkIn(dir, target, p); err != nil {
+				return err
+			}
+		}
+		if childTarget == "" || names[p] == "" {
+			continue
+		}
+		skipped, err := self.submoduleUpdateSkipped(dir, SubmoduleState{name: names[p]})
+		if err != nil {
+			return err
+		}
+		if skipped {
+			continue
+		}
+		if err := self.rejectReplacingNested(path.Join(dir, p), childTarget, task); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// fetchSubmoduleCommit fetches oid into the submodule at dir if it is missing,
+// as the update would: first all of the default remote, then the commit itself.
+func (self *SubmoduleCommands) fetchSubmoduleCommit(dir, oid string, task gocui.Task) error {
+	present, err := self.submoduleHasCommit(dir, oid)
+	if err != nil || present {
+		return err
+	}
+	if err := self.submoduleCmd(dir, NewGitCmd("fetch")).PromptOnCredentialRequest(task).Run(); err != nil {
+		return err
+	}
+	if present, err = self.submoduleHasCommit(dir, oid); err != nil || present {
+		return err
+	}
+	remote, err := self.submoduleRemote(dir)
+	if err != nil {
+		return err
+	}
+	return self.submoduleCmd(dir, NewGitCmd("fetch").Arg(remote, oid)).PromptOnCredentialRequest(task).Run()
+}
+
+// submoduleRemote is the remote that a fetch of a detached HEAD uses.
+func (self *SubmoduleCommands) submoduleRemote(dir string) (string, error) {
+	output, err := self.submoduleOutput(dir, NewGitCmd("remote"))
+	if remotes := strings.Fields(output); len(remotes) == 1 {
+		return remotes[0], err
+	}
+	return "origin", err
 }
 
 // attachSubmodules puts the submodule at relativePath in parent, and those

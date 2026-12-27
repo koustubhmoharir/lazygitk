@@ -10,17 +10,17 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func (r submoduleSyncRepos) inspectNuke() SubmoduleNukePlan {
+func (r submoduleSyncRepos) inspectNuke() SubmoduleResetPlan {
 	r.t.Helper()
 	plan, err := r.commands().InspectSubmoduleNuke()
 	branchPushRequireNoError(r.t, err)
 	return plan
 }
 
-func TestSubmoduleNukePlan(t *testing.T) {
+func TestSubmoduleResetPlan(t *testing.T) {
 	t.Run("clean", func(t *testing.T) {
 		r := newSubmoduleSyncRepos(t)
-		assert.Equal(t, SubmoduleNukePlan{HasSubmodules: true, Restored: []string{"sub"}}, r.inspectNuke())
+		assert.Equal(t, SubmoduleResetPlan{HasSubmodules: true, Restored: []string{"sub"}}, r.inspectNuke())
 	})
 
 	t.Run("staged removal and uncommitted changes", func(t *testing.T) {
@@ -29,8 +29,8 @@ func TestSubmoduleNukePlan(t *testing.T) {
 		gitTest(t, r.root, "rm", "-q", "--cached", "sub")
 		gitTest(t, r.root, "config", "-f", ".gitmodules", "--remove-section", "submodule.sub")
 
-		assert.Equal(t, SubmoduleNukePlan{
-			HasSubmodules: true, Restored: []string{"sub"},
+		assert.Equal(t, SubmoduleResetPlan{
+			HasSubmodules: true, Changed: []string{"sub"}, Restored: []string{"sub"},
 			SubmoduleRestore: SubmoduleRestore{Stash: []string{"sub"}},
 		}, r.inspectNuke())
 	})
@@ -75,8 +75,9 @@ func TestSubmoduleNukePlan(t *testing.T) {
 	t.Run("moved submodule", func(t *testing.T) {
 		r := newSubmoduleSyncRepos(t)
 		gitTest(t, r.root, "mv", "sub", "moved")
-		assert.Equal(t, SubmoduleNukePlan{
-			HasSubmodules: true, SubmoduleRestore: SubmoduleRestore{New: []string{"moved"}},
+		assert.Equal(t, SubmoduleResetPlan{
+			HasSubmodules: true, Changed: []string{"moved"},
+			SubmoduleRestore: SubmoduleRestore{New: []string{"moved"}},
 		}, r.inspectNuke())
 	})
 
@@ -108,6 +109,146 @@ func TestSubmoduleNukePlan(t *testing.T) {
 		_, err := r.commands().InspectSubmoduleNuke()
 		assert.ErrorContains(t, err, "while a merge is in progress")
 	})
+}
+
+func TestSubmoduleResetToTarget(t *testing.T) {
+	// The parent's branch old records the submodule at base, main at next.
+	setup := func(t *testing.T) (submoduleSyncRepos, string) {
+		t.Helper()
+		r := newSubmoduleSyncRepos(t)
+		next := r.publish("next", "file")
+		r.fetch()
+		gitTest(t, r.root, "branch", "old")
+		gitTest(t, r.sub, "checkout", "-q", "--detach", next)
+		gitTest(t, r.root, "commit", "-qam", "move sub")
+		return r, next
+	}
+	inspect := func(t *testing.T, r submoduleSyncRepos, target string) SubmoduleResetPlan {
+		t.Helper()
+		plan, err := r.commands().InspectSubmoduleReset(gitTest(t, r.root, "rev-parse", target))
+		branchPushRequireNoError(t, err)
+		return plan
+	}
+
+	t.Run("clean in step", func(t *testing.T) {
+		r, _ := setup(t)
+		assert.Equal(t, SubmoduleResetPlan{HasSubmodules: true, Restored: []string{"sub"}}, inspect(t, r, "old"))
+	})
+
+	t.Run("dirty in step stays when kept", func(t *testing.T) {
+		r, next := setup(t)
+		writeTestFile(t, filepath.Join(r.sub, "untracked"), []byte("new\n"), 0o644)
+		plan := inspect(t, r, "old")
+		assert.Equal(t, []string{"sub"}, plan.Changed)
+		assert.Equal(t, []string{"sub"}, plan.Stash)
+
+		snapshot := r.capture().Keeping(plan.Changed)
+		gitTest(t, r.root, "reset", "-q", "--hard", "--no-recurse-submodules", "old")
+		assert.Equal(t, SubmoduleFollowResult{LeftAlone: []string{"sub"}}, r.commands().FollowSubmodules(snapshot, nil))
+		assert.Equal(t, next, gitTest(t, r.sub, "rev-parse", "HEAD"))
+		assert.FileExists(t, filepath.Join(r.sub, "untracked"))
+	})
+
+	t.Run("changes below keep the submodule above", func(t *testing.T) {
+		r := newSubmoduleSyncRepos(t)
+		inner, _ := r.addNested()
+		writeTestFile(t, filepath.Join(inner, "file"), []byte("dirty\n"), 0o644)
+		plan := inspect(t, r, "HEAD")
+		assert.Equal(t, []string{"sub/inner"}, plan.Changed)
+		assert.True(t, r.capture().Keeping(plan.Changed)[0].kept)
+	})
+
+	t.Run("target without the submodule", func(t *testing.T) {
+		r, _ := setup(t)
+		gitTest(t, r.root, "checkout", "-q", "--orphan", "none")
+		gitTest(t, r.root, "rm", "-rqf", "--cached", ".")
+		gitTest(t, r.root, "commit", "-qm", "none", "--allow-empty")
+		gitTest(t, r.root, "checkout", "-qf", "main")
+		writeTestFile(t, filepath.Join(r.sub, "file"), []byte("dirty\n"), 0o644)
+		assert.Equal(t, SubmoduleResetPlan{
+			HasSubmodules: true, Changed: []string{"sub"}, Removed: []string{"sub"},
+		}, inspect(t, r, "none"))
+	})
+
+	// The folder is left behind by a reset to before the submodule was added,
+	// and a recursing reset would force it.
+	t.Run("only the target has the submodule", func(t *testing.T) {
+		r, _ := setup(t)
+		main := gitTest(t, r.root, "rev-parse", "HEAD")
+		gitTest(t, r.root, "checkout", "-q", "--orphan", "none")
+		gitTest(t, r.root, "rm", "-rqf", "--cached", ".")
+		gitTest(t, r.root, "commit", "-qm", "none", "--allow-empty")
+		assert.Equal(t, SubmoduleResetPlan{HasSubmodules: true}, inspect(t, r, main))
+	})
+
+	for _, content := range []string{"sub", "sub/inside"} {
+		t.Run("target has "+content+" where the submodule is", func(t *testing.T) {
+			r, _ := setup(t)
+			gitTest(t, r.root, "checkout", "-q", "-b", "replaced")
+			gitTest(t, r.root, "rm", "-q", "--cached", "sub")
+			blob := gitTest(t, r.root, "hash-object", "-w", ".gitmodules")
+			gitTest(t, r.root, "update-index", "--add", "--cacheinfo", "100644,"+blob+","+content)
+			gitTest(t, r.root, "commit", "-qm", "replaced")
+			gitTest(t, r.root, "checkout", "-qf", "main")
+
+			_, err := r.commands().InspectSubmoduleReset(gitTest(t, r.root, "rev-parse", "replaced"))
+			assert.ErrorContains(t, err, "where submodule sub is checked out")
+		})
+	}
+
+	t.Run("operation in progress blocks only the stash", func(t *testing.T) {
+		r, _ := setup(t)
+		gitTest(t, r.sub, "checkout", "-q", "--detach")
+		startSubmoduleMerge(t, r.sub)
+		plan := inspect(t, r, "old")
+		assert.ErrorContains(t, plan.Blocked, "while a merge is in progress")
+		assert.Equal(t, []string{"sub"}, plan.Changed)
+	})
+}
+
+// Git deletes a nested submodule's folder, its own .git directory and all, for
+// a file in the commit that it checks out, and writes into it for a directory.
+func TestSubmoduleNestedFolderInTheWay(t *testing.T) {
+	for _, content := range []string{"inner", "inner/added"} {
+		t.Run(content, func(t *testing.T) {
+			r := newSubmoduleSyncRepos(t)
+			inner, _ := r.addNested()
+			old := gitTest(t, r.sub, "rev-parse", "HEAD")
+
+			// Published, but not fetched by the submodule yet.
+			gitTest(t, r.lib, "rm", "-q", "--cached", "inner")
+			blob := gitTest(t, r.lib, "hash-object", "-w", "file")
+			gitTest(t, r.lib, "update-index", "--add", "--cacheinfo", "100644,"+blob+","+content)
+			gitTest(t, r.lib, "commit", "-qm", "replace inner")
+			gitTest(t, r.lib, "push", "-q", "origin", "main")
+			replacing := gitTest(t, r.lib, "rev-parse", "HEAD")
+			gitTest(t, r.root, "update-index", "--cacheinfo", "160000,"+replacing+",sub")
+
+			config := &models.SubmoduleConfig{Name: "sub", Path: "sub"}
+			err := r.commands().UpdateToRecorded(config, false, nil)
+			assert.ErrorContains(t, err, "where submodule sub/inner is checked out")
+			assert.NotContains(t, err.Error(), "Nothing was changed")
+			assert.Equal(t, old, gitTest(t, r.sub, "rev-parse", "HEAD"))
+			assert.FileExists(t, filepath.Join(inner, "file"))
+			assert.Equal(t, replacing, gitTest(t, r.sub, "rev-parse", "origin/main"), "fetched to look at it")
+
+			// Now that the commit is here, the inspections say so beforehand.
+			gitTest(t, r.root, "commit", "-qm", "record replacing")
+			_, err = r.commands().InspectSubmoduleNuke()
+			assert.ErrorContains(t, err, "Nothing was changed")
+			assert.ErrorContains(t, err, "sub/inner")
+
+			writeTestFile(t, filepath.Join(r.sub, "untracked"), []byte("new\n"), 0o644)
+			plan, err := r.commands().InspectSubmoduleReset(gitTest(t, r.root, "rev-parse", "HEAD"))
+			branchPushRequireNoError(t, err)
+			assert.ErrorContains(t, plan.Blocked, "sub/inner")
+			assert.Equal(t, []string{"sub"}, plan.Changed)
+
+			inspection, err := r.commands().InspectSubmoduleUpdate(config, SubmoduleInHead)
+			branchPushRequireNoError(t, err)
+			assert.ErrorContains(t, inspection.Replaced, "sub/inner")
+		})
+	}
 }
 
 // With submodule.recurse, a plain reset would discard the submodule's changes.

@@ -1,12 +1,6 @@
-# Current work: hard reset and submodules
+# Current work
 
-A hard reset, like every operation on the parent, is not to cost work in a
-submodule.
-
-## Tasks
-
-- [ ] With `submodule.recurse=true`, "hard reset" in the reset menu of Files
-  discards submodule changes, and asks nothing when only submodules are dirty.
+None. New work starts by writing its section here.
 
 ## Open follow-ups
 

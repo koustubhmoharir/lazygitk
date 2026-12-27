@@ -11,9 +11,10 @@ import (
 // A hard reset also needs approvedFingerprint, the fingerprint of the untracked and
 // ignored risks the user reviewed (HardResetIgnoredRisks). The risks are recomputed
 // here, and a different list is refused with ResetIgnoredRiskError. envVars are set
-// on the reset command; undo and redo use them to mark its reflog entry.
+// on the reset command; undo and redo use them to mark its reflog entry. With
+// hasSubmodules, submodule.recurse must not let a hard reset force them.
 // Validation is read-only; the command runs once using the reviewed commit.
-func (self *BranchCommands) BranchActionResetCommand(target BranchActionTarget, strength, approvedFingerprint string, envVars ...string) (*oscommands.CmdObj, error) {
+func (self *BranchCommands) BranchActionResetCommand(target BranchActionTarget, strength, approvedFingerprint string, hasSubmodules bool, envVars ...string) (*oscommands.CmdObj, error) {
 	switch strength {
 	case "soft", "mixed", "hard":
 	default:
@@ -40,7 +41,9 @@ func (self *BranchCommands) BranchActionResetCommand(target BranchActionTarget, 
 			return nil, &ResetIgnoredRiskError{Paths: paths, Fingerprint: fingerprint}
 		}
 	}
-	args := NewGitCmd("reset").Arg("--"+strength, target.SourceOID()+"^{commit}", "--")
+	args := NewGitCmd("reset").Arg("--"+strength).
+		ArgIf(strength == "hard" && hasSubmodules, "--no-recurse-submodules").
+		Arg(target.SourceOID()+"^{commit}", "--")
 	return self.cmd.New(args.ToArgv()).SetWd(self.repoPaths.WorktreePath()).
 		AddEnvVars("GIT_TERMINAL_PROMPT=0").AddEnvVars(envVars...).DisableLockRetries(), nil
 }

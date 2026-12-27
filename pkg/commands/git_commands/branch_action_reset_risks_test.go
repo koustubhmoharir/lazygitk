@@ -77,7 +77,7 @@ func TestBranchActionResetCommandHardRequiresReviewedRisks(t *testing.T) {
 	paths, reviewed, err := commands.HardResetIgnoredRisks(target)
 	resetNoError(t, err)
 
-	_, err = commands.BranchActionResetCommand(target, "hard", "")
+	_, err = commands.BranchActionResetCommand(target, "hard", "", false)
 	var riskErr *ResetIgnoredRiskError
 	if !errors.As(err, &riskErr) {
 		t.Fatalf("unapproved hard reset error = %v, want ResetIgnoredRiskError", err)
@@ -87,14 +87,14 @@ func TestBranchActionResetCommandHardRequiresReviewedRisks(t *testing.T) {
 	assert.Equal(t, reviewed, riskErr.Fingerprint)
 
 	writeTestFile(t, filepath.Join(root, "ign.txt"), []byte("changed after review\n"), 0o644)
-	_, err = commands.BranchActionResetCommand(target, "hard", reviewed)
+	_, err = commands.BranchActionResetCommand(target, "hard", reviewed, false)
 	assert.ErrorAs(t, err, &riskErr)
 	assert.Equal(t, current, gitTest(t, root, "rev-parse", "HEAD"), "a refused reset must not move HEAD")
 	assert.Equal(t, "changed after review\n", string(mustRead(t, filepath.Join(root, "ign.txt"))))
 
 	_, fresh, err := commands.HardResetIgnoredRisks(target)
 	resetNoError(t, err)
-	cmd, err := commands.BranchActionResetCommand(target, "hard", fresh, "GIT_REFLOG_ACTION=[lazygit undo]")
+	cmd, err := commands.BranchActionResetCommand(target, "hard", fresh, false, "GIT_REFLOG_ACTION=[lazygit undo]")
 	resetNoError(t, err)
 	resetNoError(t, cmd.Run())
 
@@ -120,4 +120,22 @@ func TestBranchActionTrackedChangesPresent(t *testing.T) {
 	dirty, err = commands.TrackedChangesPresent()
 	resetNoError(t, err)
 	assert.True(t, dirty, "staged tracked changes count")
+}
+
+// A reset to before a submodule was added leaves its folder, which Git keeps
+// when resetting to a commit that has the submodule.
+func TestBranchActionResetRisksIgnoreARepositoryWhereTheTargetHasASubmodule(t *testing.T) {
+	r := newSubmoduleSyncRepos(t)
+	oid := gitTest(t, r.root, "rev-parse", "HEAD")
+	gitTest(t, r.root, "branch", "with")
+	gitTest(t, r.root, "rm", "-q", "--cached", "sub", ".gitmodules")
+	gitTest(t, r.root, "commit", "-qm", "without")
+	commands := transactionCommands(t, r.root)
+	target, err := commands.PrepareBranchActionTarget("refs/heads/with", oid)
+	resetNoError(t, err)
+
+	paths, _, err := commands.HardResetIgnoredRisks(target)
+	resetNoError(t, err)
+	// .gitmodules is untracked now, and the target tracks it.
+	assert.Equal(t, []string{".gitmodules"}, paths)
 }

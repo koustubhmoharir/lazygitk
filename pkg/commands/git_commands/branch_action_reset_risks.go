@@ -3,6 +3,7 @@ package git_commands
 import (
 	"fmt"
 	"sort"
+	"strings"
 )
 
 // Fork: a hard reset to a captured target overwrites or removes untracked and
@@ -43,7 +44,7 @@ func (self *BranchCommands) HardResetIgnoredRisks(target BranchActionTarget) ([]
 func (self *BranchCommands) hardResetRisks(sourceOID string) ([]string, string, error) {
 	// The rebase helpers provide the shared Git output and ignore-case policy.
 	rebase := NewRebaseCommands(self.GitCommon, nil, nil)
-	targetTree, err := rebase.selectedRebaseGitOutput(NewGitCmd("ls-tree").Arg("-r", "-z", "--name-only", sourceOID+"^{commit}").ToArgv())
+	targetTree, err := rebase.selectedRebaseGitOutput(NewGitCmd("ls-tree").Arg("-r", "-z", sourceOID+"^{commit}").ToArgv())
 	if err != nil {
 		return nil, "", fmt.Errorf("list hard reset target paths: %w", err)
 	}
@@ -69,7 +70,13 @@ func (self *BranchCommands) hardResetRisks(sourceOID string) ([]string, string, 
 		indexedSet[path] = struct{}{}
 	}
 	candidates := make(map[string]struct{})
-	for _, path := range nulPaths(targetTree) {
+	targetSubmodules := make(map[string]struct{})
+	for _, entry := range nulPaths(targetTree) {
+		// "<mode> <type> <oid>\t<path>"
+		header, path, _ := strings.Cut(entry, "\t")
+		if strings.HasPrefix(header, "160000 ") {
+			targetSubmodules[rebasePathKey(path, ignoreCase)] = struct{}{}
+		}
 		if _, ok := indexedSet[path]; !ok {
 			candidates[rebasePathKey(path, ignoreCase)] = struct{}{}
 		}
@@ -82,6 +89,13 @@ func (self *BranchCommands) hardResetRisks(sourceOID string) ([]string, string, 
 
 	var paths []string
 	for _, path := range append(nulPaths(untracked), nulPaths(ignored)...) {
+		// Git leaves a repository's folder alone where the target has a submodule,
+		// as a reset to before the submodule was added leaves one behind.
+		if folder, isRepository := strings.CutSuffix(path, "/"); isRepository {
+			if _, ok := targetSubmodules[rebasePathKey(folder, ignoreCase)]; ok {
+				continue
+			}
+		}
 		if rebaseCandidatePathCollides(rebasePathKey(path, ignoreCase), candidates, sortedCandidates) {
 			paths = append(paths, path)
 		}
