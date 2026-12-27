@@ -35,8 +35,14 @@ type namedCheckoutFakeIGuiCommon struct {
 	blockingOpts []types.WaitingStatusOpts
 }
 
-func (f *namedCheckoutFakeIGuiCommon) Git() *commands.GitCommand { return f.git }
-func (f *namedCheckoutFakeIGuiCommon) Model() *types.Model       { return &f.model }
+// namedCheckoutState is a repository that is never reopened.
+type namedCheckoutState struct{ types.IStateAccessor }
+
+func (namedCheckoutState) GetRepoGeneration() int { return 0 }
+
+func (f *namedCheckoutFakeIGuiCommon) State() types.IStateAccessor { return namedCheckoutState{} }
+func (f *namedCheckoutFakeIGuiCommon) Git() *commands.GitCommand   { return f.git }
+func (f *namedCheckoutFakeIGuiCommon) Model() *types.Model         { return &f.model }
 func (f *namedCheckoutFakeIGuiCommon) Prompt(opts types.PromptOpts) {
 	f.prompts = append(f.prompts, opts)
 }
@@ -128,8 +134,9 @@ func newNamedCheckoutFixture(t *testing.T) *namedCheckoutFixture {
 	namedCheckoutGit(t, root, "checkout", "-q", "main")
 	paths := git_commands.MockRepoPaths(root)
 	osCmd := oscommands.NewDummyOSCommand()
-	branch := git_commands.NewBranchCommands(git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCmd.Cmd, osCmd, paths, nil, nil))
-	ui := &namedCheckoutFakeIGuiCommon{git: &commands.GitCommand{Branch: branch, RepoPaths: paths}}
+	gitCommon := git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCmd.Cmd, osCmd, paths, nil, nil)
+	branch := git_commands.NewBranchCommands(gitCommon)
+	ui := &namedCheckoutFakeIGuiCommon{git: &commands.GitCommand{Branch: branch, Submodule: git_commands.NewSubmoduleCommands(gitCommon), RepoPaths: paths}}
 	c := &HelperCommon{Common: common.NewDummyCommon(), IGuiCommon: ui}
 	return &namedCheckoutFixture{root: root, c: c, ui: ui, oid: oid, other: other}
 }

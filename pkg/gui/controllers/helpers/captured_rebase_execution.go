@@ -31,6 +31,7 @@ func (review *capturedRebaseReview) execute(plan git_commands.BranchActionRebase
 			})
 			return err
 		}
+		review.follow = CaptureSubmodules(c, repository.git, repository.generation)
 		c.OnUIThread(func() error { return review.runTerminal(plan) })
 		return nil
 	})
@@ -54,8 +55,8 @@ func (review *capturedRebaseReview) runTerminal(plan git_commands.BranchActionRe
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}
-	if err := c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.RebasingStatus}, func(gocui.Task) error {
-		return review.finish(result, true)
+	if err := c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.RebasingStatus}, func(task gocui.Task) error {
+		return review.finish(task, result, true)
 	}); err != nil {
 		c.Refresh(capturedRebaseRefreshOptions(false))
 		return errors.Join(result, err)
@@ -65,7 +66,7 @@ func (review *capturedRebaseReview) runTerminal(plan git_commands.BranchActionRe
 
 // Query only the captured backend on the worker. Presentation, operation flags,
 // marked-base changes and refresh completion all recheck the UI generation.
-func (review *capturedRebaseReview) finish(result error, initial bool) error {
+func (review *capturedRebaseReview) finish(task gocui.Task, result error, initial bool) error {
 	flow := review.flow
 	repository := flow.repository
 	if err := repository.checkRepository(); err != nil {
@@ -83,6 +84,12 @@ func (review *capturedRebaseReview) finish(result error, initial bool) error {
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}
+	// Not after an abort, which restores the old HEAD.
+	var follow *SubmoduleFollow
+	if initial {
+		follow = review.follow
+	}
+	follow.Follow(task, result)
 	repository.c.OnUIThread(func() error {
 		if err := repository.checkRepository(); err != nil {
 			return err
@@ -115,6 +122,7 @@ func (review *capturedRebaseReview) finish(result error, initial bool) error {
 		c.Refresh(opts)
 		return nil
 	})
+	follow.Report()
 	if unmerged && inspectionErr == nil {
 		return nil // Present conflict choices after refreshing the actual state.
 	}
@@ -151,7 +159,7 @@ func (review *capturedRebaseReview) conflicts() error {
 						return git_commands.ErrBranchActionChanged
 					}
 					abortStarted = true
-					return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.RebasingStatus}, func(gocui.Task) error {
+					return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.RebasingStatus}, func(task gocui.Task) error {
 						if err := repository.checkRepository(); err != nil {
 							return err
 						}
@@ -162,7 +170,7 @@ func (review *capturedRebaseReview) conflicts() error {
 						if err := repository.checkRepository(); err != nil {
 							return err
 						}
-						return review.finish(cmd.Run(), false)
+						return review.finish(task, cmd.Run(), false)
 					})
 				},
 			},

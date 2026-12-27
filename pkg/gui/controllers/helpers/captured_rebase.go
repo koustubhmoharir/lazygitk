@@ -286,6 +286,8 @@ type capturedRebaseReview struct {
 	plan    git_commands.BranchActionRebasePlan
 	choice  capturedRebaseChoice
 	started bool
+	// follow is captured just before the reviewed command runs.
+	follow *SubmoduleFollow
 }
 
 func (review *capturedRebaseReview) check() error {

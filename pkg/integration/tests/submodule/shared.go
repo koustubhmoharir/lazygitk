@@ -57,3 +57,62 @@ func useDefaultKeys(appConfig *config.AppConfig) {
 func updateFromPrefixMenu(t *TestDriver) {
 	t.Views().Menu().Press(config.Keybinding{"u"}).Press(config.Keybinding{"s"})
 }
+
+// setupFollowedSubmodule leaves the parent on master, which records v2 of the
+// submodule lib, with the branch old recording v1. lib's remote is a local bare
+// repository, and lib is on its master.
+func setupFollowedSubmodule(shell *Shell) {
+	shell.EmptyCommit("first commit")
+	shell.RunCommand([]string{"git", "init", "--bare", "-b", "master", "../lib.git"})
+	shell.RunCommand([]string{"git", "clone", "../lib.git", "../libwork"})
+	shell.Chdir("../libwork")
+	shell.CreateFileAndAdd("file", "v1\n")
+	shell.Commit("v1")
+	shell.RunCommand([]string{"git", "push", "origin", "HEAD:master"})
+	shell.Chdir("../repo")
+	// The -c parameter lets git add a submodule by path.
+	shell.RunCommand([]string{"git", "-c", "protocol.file.allow=always", "submodule", "add", "../lib.git", "lib"})
+	shell.Commit("add submodule")
+	shell.RunCommand([]string{"git", "branch", "old"})
+	shell.UpdateFile("lib/file", "v2\n")
+	shell.RunCommand([]string{"git", "-C", "lib", "commit", "-am", "v2"})
+	shell.RunCommand([]string{"git", "-C", "lib", "push", "origin", "master"})
+	shell.GitAddAll()
+	shell.Commit("update submodule")
+}
+
+// setupTopicUpdatingSubmodule leaves the parent on master with lib at v1. topic
+// records v2 of lib, and each branch adds one file.
+func setupTopicUpdatingSubmodule(shell *Shell, masterFile, topicFile string) {
+	setupFollowedSubmodule(shell)
+	shell.RunCommand([]string{"git", "branch", "topic"})
+	shell.HardReset("old")
+	shell.RunCommand([]string{"git", "-C", "lib", "reset", "--hard", "HEAD~1"})
+	shell.CreateFileAndAdd(masterFile, "master\n")
+	shell.Commit("master change")
+	shell.RunCommand([]string{"git", "checkout", "topic"})
+	shell.RunCommand([]string{"git", "-C", "lib", "reset", "--hard", "origin/master"})
+	shell.CreateFileAndAdd(topicFile, "topic\n")
+	shell.Commit("topic change")
+	shell.RunCommand([]string{"git", "checkout", "master"})
+	shell.RunCommand([]string{"git", "-C", "lib", "reset", "--hard", "HEAD~1"})
+}
+
+// expectSubmodule checks lib's file and whether lib is on its master or detached.
+func expectSubmodule(t *TestDriver, content string, onBranch bool) {
+	head := DoesNotContain("ref:")
+	if onBranch {
+		head = Equals("ref: refs/heads/master\n")
+	}
+	t.FileSystem().
+		FileContent("lib/file", Equals(content)).
+		FileContent(".git/modules/lib/HEAD", head)
+}
+
+// switchToBranch is s c on a branch.
+func switchToBranch(t *TestDriver, name string) {
+	t.Views().Branches().Focus().
+		NavigateToLine(Contains(name)).
+		Press(config.Keybinding{"s"})
+	t.Views().Menu().Press(config.Keybinding{"c"})
+}

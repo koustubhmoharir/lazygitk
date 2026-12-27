@@ -7,6 +7,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
@@ -395,11 +396,18 @@ func (self *BranchesController) forceCheckout() error {
 		Prompt: message,
 		HandleConfirm: func() error {
 			self.c.LogAction(self.c.Tr.Actions.ForceCheckoutBranch)
-			if err := self.c.Git().Branch.Checkout(branch.Name, git_commands.CheckoutOptions{Force: true}); err != nil {
-				return err
-			}
-			self.c.Refresh(types.RefreshOptions{})
-			return nil
+			// Fork: the checkout runs on a worker, so that the submodules can follow it.
+			git, generation := self.c.Git(), self.c.State().GetRepoGeneration()
+			return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: self.c.Tr.CheckingOutStatus}, func(task gocui.Task) error {
+				follow := helpers.CaptureSubmodules(self.c.HelperCommon, git, generation)
+				if err := git.Branch.Checkout(branch.Name, git_commands.CheckoutOptions{Force: true}); err != nil {
+					return err
+				}
+				follow.Follow(task, nil)
+				self.c.RefreshFromWorker(types.RefreshOptions{})
+				follow.Report()
+				return nil
+			})
 		},
 	})
 

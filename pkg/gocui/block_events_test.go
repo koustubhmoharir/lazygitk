@@ -154,3 +154,83 @@ func TestBlockingEvents_DiscardBufferedInput(t *testing.T) {
 	assert.NoError(t, g.handleEvent(&keyEvent))
 	assert.Len(t, *fired, 1)
 }
+
+// setupKeyLog records the keys that reach the handlers, in order.
+func setupKeyLog(t *testing.T, g *Gui) (func(rune), *[]rune) {
+	t.Helper()
+
+	_, _ = g.SetView("main", 0, 0, 80, 22, 0)
+	_, err := g.SetCurrentView("main")
+	assert.NoError(t, err)
+
+	log := []rune{}
+	for _, r := range "abcd" {
+		g.SetKeybinding("main", NewKeyRune(r), func(*Gui, *View) error {
+			log = append(log, r)
+			return nil
+		})
+	}
+
+	return func(r rune) {
+		assert.NoError(t, g.handleEvent(&GocuiEvent{Type: eventKey, Key: NewKeyRune(r)}))
+	}, &log
+}
+
+func TestBlockingEvents_LetThrough(t *testing.T) {
+	g := newTestGui(t)
+	press, log := setupKeyLog(t, g)
+
+	g.BeginBlockingEvents()
+	press('a')
+	press('b')
+
+	g.LetBlockedInputThrough()
+	press('c')
+	assert.Equal(t, "c", string(*log), "only the key pressed while let through")
+
+	g.EndLettingBlockedInputThrough()
+	press('d')
+	runQueuedWork(t, g)
+	assert.Equal(t, "c", string(*log), "still blocked")
+
+	g.EndBlockingEvents()
+	runQueuedWork(t, g)
+	assert.Equal(t, "cabd", string(*log))
+}
+
+func TestBlockingEvents_LetThroughNests(t *testing.T) {
+	g := newTestGui(t)
+	press, log := setupKeyLog(t, g)
+
+	g.BeginBlockingEvents()
+	g.LetBlockedInputThrough()
+	g.LetBlockedInputThrough()
+	g.EndLettingBlockedInputThrough()
+	press('a')
+	assert.Equal(t, "a", string(*log))
+
+	g.EndLettingBlockedInputThrough()
+	press('b')
+	assert.Equal(t, "a", string(*log))
+
+	g.EndBlockingEvents()
+	runQueuedWork(t, g)
+	assert.Equal(t, "ab", string(*log))
+}
+
+func TestBlockingEvents_BlockEndingWhileLetThrough(t *testing.T) {
+	g := newTestGui(t)
+	press, log := setupKeyLog(t, g)
+
+	g.BeginBlockingEvents()
+	press('a')
+	g.LetBlockedInputThrough()
+	g.EndBlockingEvents()
+	runQueuedWork(t, g)
+	press('b')
+	assert.Equal(t, "b", string(*log), "the buffered key is not typed into the popup")
+
+	g.EndLettingBlockedInputThrough()
+	runQueuedWork(t, g)
+	assert.Equal(t, "ba", string(*log))
+}

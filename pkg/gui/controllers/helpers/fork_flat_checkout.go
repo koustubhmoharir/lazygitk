@@ -68,17 +68,20 @@ func (self *RefsHelper) applyRemoteBranchCheckout(plan git_commands.RemoteBranch
 	if err := repository.checkRepository(); err != nil {
 		return err
 	}
-	return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: self.c.Tr.NamedCheckoutApplyingStatus}, func(gocui.Task) error {
+	return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: self.c.Tr.NamedCheckoutApplyingStatus}, func(task gocui.Task) error {
 		if err := repository.checkRepository(); err != nil {
 			return err
 		}
+		follow := CaptureSubmodules(self.c, repository.git, repository.generation)
 		err := repository.git.Branch.ApplyRemoteBranchCheckout(plan)
+		follow.Follow(task, err)
 		// Fork: on success the pane the action started in keeps focus.
 		opts := namedCheckoutFailureRefreshOptions()
 		if err == nil {
 			opts = namedCheckoutRefreshOptions()
 		}
 		self.c.RefreshFromWorker(opts)
+		follow.Report()
 		return self.remoteCheckoutError(err)
 	})
 }
@@ -207,12 +210,15 @@ func (self *RefsHelper) checkoutCapturedDetached(oid string, repository *capture
 	if err := repository.checkRepository(); err != nil {
 		return err
 	}
-	return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: self.c.Tr.CheckingOutStatus}, func(gocui.Task) error {
+	return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: self.c.Tr.CheckingOutStatus}, func(task gocui.Task) error {
 		if err := repository.checkRepository(); err != nil {
 			return err
 		}
+		follow := CaptureSubmodules(self.c, repository.git, repository.generation)
 		err := repository.git.Branch.CheckoutCapturedCommit(oid, envVars...)
+		follow.Follow(task, err)
 		self.c.RefreshFromWorker(namedCheckoutFailureRefreshOptions())
+		follow.Report()
 		return err
 	})
 }

@@ -60,11 +60,12 @@ func moveCommitsWireGit(f *namedCheckoutFixture, ui *moveCommitsUI) {
 	backend := git_commands.NewGitCommon(common.NewDummyCommon(), &git_commands.GitVersion{Major: 2, Minor: 51, Patch: 1}, osCmd.Cmd, osCmd, paths, nil, nil)
 	commit := git_commands.NewCommitCommands(backend)
 	ui.git = &commands.GitCommand{
-		Branch: git_commands.NewBranchCommands(backend),
-		Commit: commit,
-		Rebase: git_commands.NewRebaseCommands(backend, commit, nil),
-		Status: git_commands.NewStatusCommands(backend),
-		Stash:  git_commands.NewStashCommands(backend, nil, git_commands.NewWorkingTreeCommands(backend, nil, nil)),
+		Branch:    git_commands.NewBranchCommands(backend),
+		Commit:    commit,
+		Rebase:    git_commands.NewRebaseCommands(backend, commit, nil),
+		Status:    git_commands.NewStatusCommands(backend),
+		Submodule: git_commands.NewSubmoduleCommands(backend),
+		Stash:     git_commands.NewStashCommands(backend, nil, git_commands.NewWorkingTreeCommands(backend, nil, nil)),
 		Loaders: commands.Loaders{
 			BranchLoader: git_commands.NewBranchLoader(common.NewDummyCommon(), backend, osCmd.Cmd,
 				func() (git_commands.BranchInfo, error) { return git_commands.BranchInfo{}, nil },

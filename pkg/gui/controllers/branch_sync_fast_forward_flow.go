@@ -9,6 +9,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
@@ -22,6 +23,8 @@ type fastForwardRun struct {
 	target      *branchSyncTarget
 	skipped     []fastForwardSkip
 	expectedOID string
+	// follow is set once the checked-out branch is about to move.
+	follow *helpers.SubmoduleFollow
 }
 
 type fastForwardSkip struct{ name, reason string }
@@ -50,8 +53,8 @@ func fastForwardCapturedTarget(target *branchSyncTarget, names []string, expecte
 		return err
 	}
 	run := &fastForwardRun{target: target, expectedOID: expectedOID}
-	err = target.c.WithWaitingStatus(target.c.Tr.FastForwarding, func(gocui.Task) error {
-		return run.execute(names, release)
+	err = target.c.WithWaitingStatus(target.c.Tr.FastForwarding, func(task gocui.Task) error {
+		return run.execute(task, names, release)
 	})
 	if err != nil {
 		release()
@@ -97,7 +100,7 @@ func (target *branchSyncTarget) markBranchesBusy(names []string) (func(), error)
 // execute runs on the worker. It owns release until it hands off to the UI
 // thread, where the ignored-file approval may reserve the checked-out branch
 // again.
-func (run *fastForwardRun) execute(names []string, release func()) error {
+func (run *fastForwardRun) execute(task gocui.Task, names []string, release func()) error {
 	target := run.target
 	if err := target.checkRepository(); err != nil {
 		release()
@@ -145,7 +148,7 @@ func (run *fastForwardRun) execute(names []string, release func()) error {
 	if current == nil {
 		return run.finishWorker(release)
 	}
-	return run.moveCurrent(*current, release)
+	return run.moveCurrent(task, *current, release)
 }
 
 // moveOffBranch uses the guarded ref update. The expected old OID is the
@@ -173,7 +176,7 @@ func (run *fastForwardRun) moveOffBranch(state git_commands.UpstreamFastForward)
 // moveCurrent integrates the upstream fast-forward-only, in process. The
 // ignored-file overwrite risk is the only case that needs a decision, so it is
 // handed to the UI thread for approval before anything moves.
-func (run *fastForwardRun) moveCurrent(state git_commands.UpstreamFastForward, release func()) error {
+func (run *fastForwardRun) moveCurrent(task gocui.Task, state git_commands.UpstreamFastForward, release func()) error {
 	target := run.target
 	name := state.Info.Name
 	if err := target.checkRepository(); err != nil {
@@ -198,7 +201,7 @@ func (run *fastForwardRun) moveCurrent(state git_commands.UpstreamFastForward, r
 		target.c.OnUIThread(func() error { return run.reviewIgnored(plan) })
 		return nil
 	}
-	if err := run.executeCurrent(plan); err != nil {
+	if err := run.executeCurrent(task, plan); err != nil {
 		release()
 		return err
 	}
@@ -208,7 +211,7 @@ func (run *fastForwardRun) moveCurrent(state git_commands.UpstreamFastForward, r
 // executeCurrent runs the reviewed ff-only merge in process. Git refusing the
 // merge (for example, untracked files in the way) is a skipped entry carrying
 // Git's own error; it is not a terminal prompt.
-func (run *fastForwardRun) executeCurrent(plan git_commands.CurrentPullIntegrationPlan) error {
+func (run *fastForwardRun) executeCurrent(task gocui.Task, plan git_commands.CurrentPullIntegrationPlan) error {
 	target := run.target
 	if err := target.checkRepository(); err != nil {
 		return err
@@ -218,12 +221,15 @@ func (run *fastForwardRun) executeCurrent(plan git_commands.CurrentPullIntegrati
 		run.skip(plan.Name(), err.Error())
 		return nil
 	}
+	run.follow = helpers.CaptureSubmodules(target.c.HelperCommon, target.git, target.generation)
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
-	if err := cmd.Run(); err != nil {
+	err = cmd.Run()
+	if err != nil {
 		run.skip(plan.Name(), err.Error())
 	}
+	run.follow.Follow(task, err)
 	return nil
 }
 
@@ -249,8 +255,8 @@ func (run *fastForwardRun) approveCurrent(plan git_commands.CurrentPullIntegrati
 		run.skip(name, err.Error())
 		return run.finishUI()
 	}
-	err = target.c.WithWaitingStatus(target.c.Tr.FastForwarding, func(gocui.Task) error {
-		if err := run.executeCurrent(plan.WithIgnoredFilesApproved()); err != nil {
+	err = target.c.WithWaitingStatus(target.c.Tr.FastForwarding, func(task gocui.Task) error {
+		if err := run.executeCurrent(task, plan.WithIgnoredFilesApproved()); err != nil {
 			release()
 			return err
 		}
@@ -279,13 +285,17 @@ func (run *fastForwardRun) finishUI() error {
 		return err
 	}
 	if len(run.skipped) == 0 {
+		run.follow.Show()
 		return nil
 	}
 	lines := make([]string, 0, len(run.skipped))
 	for _, skip := range run.skipped {
 		lines = append(lines, promptmark.Branch(skip.name)+": "+skip.reason)
 	}
+	// Only one alert can be open, so the submodules' failures go into this one.
+	lines = append(lines, run.follow.Failures()...)
 	run.target.c.Alert(run.target.c.Tr.BranchSyncFastForwardSkippedTitle, strings.Join(lines, "\n"))
+	run.follow.ToastLeftAlone()
 	return nil
 }
 

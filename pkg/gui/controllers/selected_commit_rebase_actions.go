@@ -156,9 +156,10 @@ func (flow *selectedCommitRebaseFlow) apply(plan git_commands.SelectedCommitReba
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
+	generation := flow.c.State().GetRepoGeneration()
 	signing := flow.git.Config.NeedsGpgSubprocessForCommit()
 	helper := flow.c.Helpers().MergeAndRebase
-	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.SelectedRebaseApplying}, func(gocui.Task) error {
+	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.SelectedRebaseApplying}, func(task gocui.Task) error {
 		cmd, err := flow.git.Rebase.SelectedCommitRebaseCommand(plan)
 		if errors.Is(err, git_commands.ErrSelectedCommitRebaseChanged) {
 			fresh, prepareErr := flow.git.Rebase.PrepareSelectedCommitRebase(flow.oid, plan.PreserveMerges())
@@ -174,23 +175,30 @@ func (flow *selectedCommitRebaseFlow) apply(plan git_commands.SelectedCommitReba
 			flow.c.RefreshFromWorker(selectedRebaseRefreshOptions(false))
 			return err
 		}
+		follow := helpers.CaptureSubmodules(flow.c.HelperCommon, flow.git, generation)
 		if signing {
-			flow.c.OnUIThread(func() error { return flow.runTerminal(cmd) })
+			flow.c.OnUIThread(func() error { return flow.runTerminal(cmd, follow) })
 			return nil
 		}
 		result := cmd.Run()
-		return helper.CheckMergeOrRebaseWithRefreshOptions(result, selectedRebaseRefreshOptions(result == nil))
+		follow.Follow(task, result)
+		err = helper.CheckMergeOrRebaseWithRefreshOptions(result, selectedRebaseRefreshOptions(result == nil))
+		follow.Report()
+		return err
 	})
 }
 
-func (flow *selectedCommitRebaseFlow) runTerminal(cmd *oscommands.CmdObj) error {
+func (flow *selectedCommitRebaseFlow) runTerminal(cmd *oscommands.CmdObj, follow *helpers.SubmoduleFollow) error {
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
 	_, result := flow.c.RunSubprocess(flow.git.Rebase.ReturnToAppOnConflict(cmd))
 	helper := flow.c.Helpers().MergeAndRebase
-	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.SelectedRebaseApplying}, func(gocui.Task) error {
-		return helper.CheckRebaseSubprocessResult(result, selectedRebaseRefreshOptions(result == nil))
+	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.SelectedRebaseApplying}, func(task gocui.Task) error {
+		follow.Follow(task, result)
+		err := helper.CheckRebaseSubprocessResult(result, selectedRebaseRefreshOptions(result == nil))
+		follow.Report()
+		return err
 	})
 }
 

@@ -276,7 +276,7 @@ func (flow *branchActionResetFlow) execute(mode, approved string) error {
 	}
 	flow.started = true // A partial native result must never replay this approval.
 	flow.target.c.LogAction("Reset")
-	return flow.target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.target.c.Tr.ResettingStatus}, func(gocui.Task) error {
+	return flow.target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.target.c.Tr.ResettingStatus}, func(task gocui.Task) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
@@ -284,6 +284,11 @@ func (flow *branchActionResetFlow) execute(mode, approved string) error {
 			if err := flow.opts.preflight(flow.target.git.Branch); err != nil {
 				return err
 			}
+		}
+		// Only a hard reset moves the working tree, so only it takes the submodules along.
+		var follow *SubmoduleFollow
+		if mode == "hard" {
+			follow = CaptureSubmodules(flow.target.c, flow.target.git, flow.target.generation)
 		}
 		cmd, err := flow.target.git.Branch.BranchActionResetCommand(flow.snapshot, mode, approved, flow.opts.envVars...)
 		if err == nil {
@@ -301,6 +306,7 @@ func (flow *branchActionResetFlow) execute(mode, approved string) error {
 			return nil
 		}
 		result := err
+		follow.Follow(task, result)
 		flow.target.c.OnUIThread(func() error {
 			if err := flow.target.checkRepository(); err != nil {
 				return err
@@ -316,6 +322,7 @@ func (flow *branchActionResetFlow) execute(mode, approved string) error {
 			})
 			return nil
 		})
+		follow.Report()
 		return result
 	})
 }

@@ -179,14 +179,18 @@ func (self *FilesController) createResetMenu() error {
 						Prompt: self.c.Tr.ResetHardConfirmation,
 						HandleConfirm: func() error {
 							self.c.LogAction(self.c.Tr.Actions.HardReset)
-							if err := self.c.Git().WorkingTree.ResetHard("HEAD"); err != nil {
-								return err
-							}
-
-							self.c.Refresh(
-								types.RefreshOptions{Scope: []types.RefreshableView{types.FILES}},
-							)
-							return nil
+							// Fork: on a worker, so that the submodules can follow the reset.
+							git, generation := self.c.Git(), self.c.State().GetRepoGeneration()
+							return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: self.c.Tr.ResettingStatus}, func(task gocui.Task) error {
+								follow := helpers.CaptureSubmodules(self.c.HelperCommon, git, generation)
+								if err := git.WorkingTree.ResetHard("HEAD"); err != nil {
+									return err
+								}
+								follow.Follow(task, nil)
+								self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES}})
+								follow.Report()
+								return nil
+							})
 						},
 					})
 			},

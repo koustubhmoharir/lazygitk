@@ -214,7 +214,7 @@ func (flow *capturedBranchCreateFlow) execute(policy git_commands.BranchActionCr
 	flow.started = true
 	repository := flow.repository
 	c := repository.c
-	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.CreatingBranchStatus}, func(gocui.Task) error {
+	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.CreatingBranchStatus}, func(task gocui.Task) error {
 		if err := repository.checkRepository(); err != nil {
 			return err
 		}
@@ -228,10 +228,14 @@ func (flow *capturedBranchCreateFlow) execute(policy git_commands.BranchActionCr
 		}
 		c.LogAction(c.Tr.Actions.CreateBranch)
 		c.LogCommand(fmt.Sprintf("Creating branch %q from %s at %s", flow.name, flow.target.SourceRef(), flow.target.SourceOID()), false)
+		follow := CaptureSubmodules(c, repository.git, repository.generation)
 		if err = repository.checkRepository(); err == nil {
 			err = cmd.Run()
 		}
-		return flow.finish(err)
+		follow.Follow(task, err)
+		result := flow.finish(err)
+		follow.Report()
+		return result
 	})
 }
 

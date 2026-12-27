@@ -355,6 +355,10 @@ type ForkTranslationSet struct {
 	BranchSyncDestinationPrompt           string
 	BranchSyncReviewTitle                 string
 	SubmoduleUpdateTitle                  string
+	UpdatingSubmodulesStatus              string
+	SubmodulesNotUpdatedTitle             string
+	SubmodulesLeftAtOwnCommit             string
+	SubmodulesStateUnreadable             string
 	SubmoduleLeftBehindOneCommit          string
 	SubmoduleLeftBehindCommits            string
 	SubmoduleLeftBehindConsequence        string
@@ -958,6 +962,10 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncDestinationPrompt:           "Destination branch name or refs/heads/...",
 		BranchSyncReviewTitle:                 "Review branch push",
 		SubmoduleUpdateTitle:                  "Update submodule",
+		UpdatingSubmodulesStatus:              "Updating submodules",
+		SubmodulesNotUpdatedTitle:             "Submodules not updated",
+		SubmodulesLeftAtOwnCommit:             "Left at its own commit: {{.paths}}",
+		SubmodulesStateUnreadable:             "The submodules' state could not be read: {{.error}}",
 		SubmoduleLeftBehindOneCommit:          "1 commit of submodule " + promptmark.Path("{{.path}}") + " is on no branch.",
 		SubmoduleLeftBehindCommits:            promptmark.Count("{{.count}}") + " commits of submodule " + promptmark.Path("{{.path}}") + " are on no branch.",
 		SubmoduleLeftBehindConsequence:        promptmark.Warn("Commits on no branch will be hard to find again after checking out another commit."),

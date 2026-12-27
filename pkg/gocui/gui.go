@@ -265,9 +265,12 @@ type Gui struct {
 	// that the replay is queued but hasn't run yet, and input is withheld until
 	// it has. All three fields are only touched on the UI thread. See
 	// BeginBlockingEvents.
-	blockInputCount    int
-	bufferedKeyEvents  []GocuiEvent
-	replayPending      bool
+	blockInputCount   int
+	bufferedKeyEvents []GocuiEvent
+	replayPending     bool
+	// Fork: while greater than zero, input reaches the handlers although a block
+	// is in force; see LetBlockedInputThrough.
+	inputThroughCount  int
 	discardBlockedKeys bool
 }
 
@@ -960,6 +963,25 @@ func (g *Gui) BeginBlockingEvents() {
 	g.blockInputCount++
 }
 
+// Fork: LetBlockedInputThrough lets input reach the handlers although a block is
+// in force, for a popup that the blocked operation itself is waiting on, such as
+// a credential prompt. Keys buffered before stay buffered, so that they are never
+// typed into the popup. It nests like the block; every call must be paired with
+// EndLettingBlockedInputThrough. Must be called on the UI thread.
+func (g *Gui) LetBlockedInputThrough() {
+	g.inputThroughCount++
+}
+
+// Fork: EndLettingBlockedInputThrough balances a LetBlockedInputThrough call.
+// Must be called on the UI thread.
+func (g *Gui) EndLettingBlockedInputThrough() {
+	g.inputThroughCount--
+	// A block that ended in between left its keys to be replayed now.
+	if g.inputThroughCount == 0 && g.blockInputCount == 0 && len(g.bufferedKeyEvents) > 0 {
+		g.queueReplay()
+	}
+}
+
 // DiscardBlockedKeys prevents typeahead during a fetch from deciding how to
 // integrate its result. Include keys withheld until replay actually runs.
 func (g *Gui) DiscardBlockedKeys() { g.discardBlockedKeys = true }
@@ -981,6 +1003,11 @@ func (g *Gui) EndBlockingEvents() {
 		return
 	}
 
+	g.queueReplay()
+}
+
+// Fork: split from EndBlockingEvents, for EndLettingBlockedInputThrough too.
+func (g *Gui) queueReplay() {
 	// Input stays withheld until the replay has run. Gui events are dispatched in
 	// preference to queued work (see processRemainingEvents), so a key pressed
 	// before the replay gets its turn would otherwise be handled ahead of the keys
@@ -995,6 +1022,10 @@ func (g *Gui) EndBlockingEvents() {
 // block ends.
 func (g *Gui) replayBufferedKeys() error {
 	g.replayPending = false
+	// Fork: EndLettingBlockedInputThrough replays them.
+	if g.inputThroughCount > 0 {
+		return nil
+	}
 
 	buffered := g.bufferedKeyEvents
 	g.bufferedKeyEvents = nil
@@ -1313,7 +1344,8 @@ func (g *Gui) handleEvent(ev *GocuiEvent) error {
 // are while a block is in force, and on until the keys it buffered have been
 // replayed.
 func (g *Gui) withholdingInput() bool {
-	return g.blockInputCount > 0 || g.replayPending
+	// Fork: a block does not withhold what is let through.
+	return (g.blockInputCount > 0 && g.inputThroughCount == 0) || g.replayPending
 }
 
 // eventWithheldWhileBlocking reports whether an event must not reach the

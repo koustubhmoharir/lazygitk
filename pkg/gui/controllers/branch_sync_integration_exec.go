@@ -7,6 +7,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -99,7 +100,11 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 	// The native outcome and the running error are shared by both routes.
 	// completeExecution runs on a worker, after the native command has ended.
 	var nativeErr, runErr error
-	completeExecution := func() error {
+	var follow *helpers.SubmoduleFollow
+	captureSubmodules := func() {
+		follow = helpers.CaptureSubmodules(target.c.HelperCommon, target.git, target.generation)
+	}
+	completeExecution := func(task gocui.Task) error {
 		if err := target.checkRepository(); err != nil {
 			return finishWorker(errors.Join(nativeErr, err))
 		}
@@ -109,7 +114,10 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 		if err := target.checkRepository(); err != nil {
 			return finishWorker(errors.Join(nativeErr, runErr, err))
 		}
-		return finishWorker(runErr)
+		follow.Follow(task, errors.Join(nativeErr, runErr))
+		result := finishWorker(runErr)
+		follow.Report()
+		return result
 	}
 	err := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: waitingStatus}, func(task gocui.Task) error {
 		if err := target.checkRepository(); err != nil {
@@ -135,10 +143,12 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 			if err := target.checkRepository(); err != nil {
 				return finishWorker(err)
 			}
+			captureSubmodules()
 			nativeErr = cmd.Run()
 			runErr = nativeErr
-			return completeExecution()
+			return completeExecution(task)
 		}
+		captureSubmodules()
 		target.c.OnUIThread(func() error {
 			if err := target.checkRepository(); err != nil {
 				return finishUI(err)
@@ -158,9 +168,7 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 			// it returns without the prompt.
 			_, runErr = target.c.RunSubprocess(target.git.Rebase.ReturnToAppOnConflict(cmd))
 			nativeErr = runErr
-			dispatchErr := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: waitingStatus}, func(gocui.Task) error {
-				return completeExecution()
-			})
+			dispatchErr := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: waitingStatus}, completeExecution)
 			if dispatchErr != nil {
 				return finishUI(errors.Join(runErr, dispatchErr))
 			}

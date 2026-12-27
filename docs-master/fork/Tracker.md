@@ -1,46 +1,4 @@
-# Current work: submodules that stay consistent
-
-A parent repository records only a commit for each submodule. Two things make
-that easy to break: the checkout of the parent leaves the submodule behind, and
-the parent can be pushed before the submodule commits it needs. TortoiseGit
-offers "Update submodules" after a checkout, pull, merge or hard reset, and a
-submodule choice in its push dialog. The user chose to go further on both.
-
-## Agreed behaviour
-
-- **Push guard.** Every branch push checks that the submodule commits it needs
-  are on a remote of the submodule; no option turns the check off. When some are
-  missing, a menu offers to push the submodules and then the branch (default),
-  to enter the submodule, and to fetch the submodule and check again. There is
-  no way to push only the parent. A submodule push never forces, and when it
-  fails the parent is not pushed. Pushing the submodules is crossed out, with
-  the reason, when the commits are on no branch, or the branch has no push
-  destination or has diverged from it.
-- **Submodules follow the checkout.** A submodule that was at its recorded
-  commit before an operation, together with its own submodules, and is not
-  afterwards is updated without force. One that was already at another commit is
-  left alone, with a notice. One that is not initialized is left alone without
-  one. Nothing is stashed: when Git refuses, its error is shown. A commit is
-  fetched only when the submodule lacks it.
-- A submodule with a merge, rebase, cherry-pick, revert or bisect in progress,
-  in itself or below, is not touched, and moving it is an error.
-- Following a checkout never leaves commits on no branch: such a submodule stays,
-  with an error asking for a branch first. `g u s` warns instead.
-- This covers every kind of checkout, fast-forwards, hard resets, and merges and
-  rebases that finish in one go. After one that stopped, `g u s` updates.
-- **Staying on a branch.** After moving a submodule, put it on the first of
-  these branches that fits: the one it was on, the one named in `.gitmodules`,
-  the default branch of its remote. A branch fits when it is at the recorded
-  commit, or can fast-forward to it and its upstream already contains it.
-  Otherwise HEAD is detached. No branch is created, rewound or merged.
-- **Files.** `g u s` updates the selected submodule, by the same rules. `x`
-  offers only what applies: check out the recorded commit, or stash uncommitted
-  changes and check it out. It warns when the move leaves commits that are on no
-  branch.
-
-## Tasks
-
-- [ ] Update after checkouts, fast-forwards, hard resets, merges and rebases.
+# Current work: none
 
 ## Open follow-ups
 
@@ -57,6 +15,8 @@ submodule choice in its push dialog. The user chose to go further on both.
   in neither Stash listing (`Enter`/`v d`, `v f`). This predates the work
   above. Showing them would change Stash's changed-files listing; present
   the choice to the user before implementing.
+- Tag pushes are not checked for unpublished submodule commits.
+- The push menu does not list nested submodules.
 
 ## How this tracker works
 

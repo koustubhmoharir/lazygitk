@@ -21,7 +21,7 @@ func (review *capturedMergeReview) execute(plan git_commands.BranchActionMergePl
 	if plan.Mode() == git_commands.BranchActionMergeAllowFF {
 		status = c.Tr.FastForwarding
 	}
-	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: status}, func(gocui.Task) error {
+	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: status}, func(task gocui.Task) error {
 		if err := repository.checkRepository(); err != nil {
 			return err
 		}
@@ -36,12 +36,13 @@ func (review *capturedMergeReview) execute(plan git_commands.BranchActionMergePl
 			})
 			return err
 		}
+		review.follow = CaptureSubmodules(c, repository.git, repository.generation)
 		if plan.Mode() == git_commands.BranchActionMergeAllowFF {
 			// A fast-forward-only merge needs no terminal, so Git runs on this worker.
 			if err := repository.checkRepository(); err != nil {
 				return err
 			}
-			return review.finish(cmd.Run())
+			return review.finish(task, cmd.Run())
 		}
 		c.OnUIThread(func() error { return review.runMergeTerminal(plan) })
 		return nil
@@ -62,21 +63,21 @@ func (review *capturedMergeReview) runMergeTerminal(plan git_commands.BranchActi
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}
-	err = repository.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: repository.c.Tr.MergingStatus}, func(gocui.Task) error {
+	err = repository.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: repository.c.Tr.MergingStatus}, func(task gocui.Task) error {
 		if err := repository.checkRepository(); err != nil {
 			return errors.Join(result, err)
 		}
 		if result == nil && plan.Mode() == git_commands.BranchActionMergeSquashAndCommit {
 			commit, needed, err := repository.git.Branch.PrepareBranchActionSquashCommit(plan, review.commitOptions)
 			if err != nil {
-				return review.finish(err)
+				return review.finish(task, err)
 			}
 			if needed {
 				repository.c.OnUIThread(func() error { return review.runCommitTerminal(commit) })
 				return nil
 			}
 		}
-		return review.finish(result)
+		return review.finish(task, result)
 	})
 	if err != nil {
 		repository.c.Refresh(capturedRebaseRefreshOptions(false))
@@ -99,8 +100,8 @@ func (review *capturedMergeReview) runCommitTerminal(plan git_commands.BranchAct
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}
-	err = repository.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: repository.c.Tr.MergingStatus}, func(gocui.Task) error {
-		return review.finish(result)
+	err = repository.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: repository.c.Tr.MergingStatus}, func(task gocui.Task) error {
+		return review.finish(task, result)
 	})
 	if err != nil {
 		repository.c.Refresh(capturedRebaseRefreshOptions(false))
@@ -111,7 +112,7 @@ func (review *capturedMergeReview) runCommitTerminal(plan git_commands.BranchAct
 
 // A conflict is not a successful squash. Native failures, including signing or
 // hook failures after partial writes, always stop the automatic commit phase.
-func (review *capturedMergeReview) finish(result error) error {
+func (review *capturedMergeReview) finish(task gocui.Task, result error) error {
 	repository := review.flow.repository
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
@@ -125,6 +126,7 @@ func (review *capturedMergeReview) finish(result error) error {
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}
+	review.follow.Follow(task, result)
 	repository.c.OnUIThread(func() error {
 		if err := repository.checkRepository(); err != nil {
 			return err
@@ -146,6 +148,7 @@ func (review *capturedMergeReview) finish(result error) error {
 		c.Refresh(opts)
 		return nil
 	})
+	review.follow.Report()
 	if unmerged && inspectionErr == nil {
 		return nil // Show actual conflict state after refresh; do not commit.
 	}
@@ -181,7 +184,7 @@ func (review *capturedMergeReview) conflicts(merging bool) error {
 					return git_commands.ErrBranchActionChanged
 				}
 				abortStarted = true
-				return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.MergingStatus}, func(gocui.Task) error {
+				return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.MergingStatus}, func(task gocui.Task) error {
 					if err := repository.checkRepository(); err != nil {
 						return err
 					}
@@ -193,7 +196,9 @@ func (review *capturedMergeReview) conflicts(merging bool) error {
 					if err := repository.checkRepository(); err != nil {
 						return err
 					}
-					return review.finish(cmd.Run())
+					// An abort restores the old HEAD; there is nothing to follow.
+					review.follow = nil
+					return review.finish(task, cmd.Run())
 				})
 			},
 		})

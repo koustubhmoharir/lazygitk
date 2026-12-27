@@ -119,6 +119,9 @@ type IGuiCommon interface {
 	// Runs a function in a goroutine. Use this whenever you want to run a goroutine and keep track of the fact
 	// that lazygit is still busy. See docs/dev/Busy.md
 	OnWorker(f func(gocui.Task) error)
+	// Fork: shows a waiting status while f runs on the calling worker, whose task
+	// is passed on.
+	RunWithWaitingStatus(message string, task gocui.Task, f func(gocui.Task) error) error
 	// Like OnWorker, but for a background routine (or work it triggers), so it
 	// doesn't count towards lazygit being busy (see OnUIThreadBackground).
 	OnWorkerBackground(f func(gocui.Task) error)

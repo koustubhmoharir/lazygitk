@@ -594,12 +594,10 @@ branches: `b t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 
 `g u s`, here and in Files, checks out the commit that the parent's index
 records, in the submodule and those below it, initializing it if needed. It
-never forces: when Git refuses, its error is shown. A submodule then goes on
-the branch it was on, the one named in `.gitmodules` or the default branch of
-its remote, if that branch is at the commit or can fast-forward to it and its
-upstream already contains it; otherwise HEAD is detached. When the move would
-leave commits on no branch, in the submodule or in one below it, it names them
-and asks first.
+never forces: when Git refuses, its error is shown. It then puts them on a
+branch by the rules under [Submodules](#submodules). When the move would leave
+commits on no branch, in the submodule or in one below it, it names them and
+asks first.
 
 ### Prefix menus
 
@@ -905,6 +903,52 @@ stay in place as the text scrolls sideways.
 - Deleting a branch offers local, remote or both, refuses branches checked out
   in any worktree, and asks before deleting unmerged history. For both, the
   remote branch is deleted first; a remote failure keeps the local branch.
+
+### Submodules
+
+A parent records a commit for each submodule, and the submodules follow the
+checkout without being asked. They are updated after:
+
+- a checkout: `s c`, `s d`, a new branch that is checked out, `z u` and `z r`,
+  "Checkout by name", force checkout and `g m n` (move commits to a new
+  branch);
+- a fast-forward of the checked-out branch;
+- a merge or rebase that finishes in one go, including those of `u`;
+- a hard reset, including the ones of `z u`, `z r` and the reset menu of
+  Files. Soft and mixed resets keep the working tree, so the submodules stay.
+
+A submodule is updated when it was at its recorded commit before the
+operation, together with its own submodules, and the operation changed that
+commit. The update is Git's own, without force, and fetches only a commit that
+the submodule lacks. Nothing is stashed. When that fetch asks for a password
+or passphrase, the prompt takes input, also while other keys are held back.
+
+Otherwise it is left as it is:
+
+- One that was already at another commit is named in a notice, "Left at its
+  own commit".
+- One that is not initialized is left without a notice.
+- When Git refuses, for instance because a changed file is in the way, or the
+  submodule has a merge, rebase, cherry-pick, revert or bisect in progress, or
+  moving it would leave commits on no branch, an alert lists each such
+  submodule with the reason. The parent's operation stays done.
+- A merge or rebase that stops, on conflicts or at a step to edit, updates
+  nothing, also after it is continued or aborted.
+
+Cherry-pick, revert, continuing a stopped operation, bisect, stashes, custom
+commands, edits of single commits and combining commits do not update
+submodules either, nor does a `g m n` that stopped. `g u s`
+updates one at any time, and `x` in Files takes one back to the commit that
+HEAD records (see [Files](#files)).
+
+After moving a submodule, lazygitk puts it on the first of these branches that
+fits: the one it was on, the one named in `.gitmodules`, the default branch of
+its remote. A branch fits when it is at the recorded commit, or can
+fast-forward to it and its upstream already contains it. Otherwise HEAD is
+detached. No branch is created, rewound or merged.
+
+A push checks that the submodule commits it needs are published; see
+[Sync](#sync).
 
 ### Filtering file lists by glob
 

@@ -17,6 +17,12 @@ recorded here or in the user guide.
   off by default. Opening or switching a repository never fetches or moves
   branches. Read-only polling of external ref changes stays on. These are
   defaults, not prohibitions: explicit configuration still turns them on.
+- **A checkout includes its submodules, never at the cost of work.** This is
+  an exception to the rule above: a checkout, fast-forward, hard reset, merge
+  or rebase that the user asks for also updates the submodules that were in
+  step with the parent. Nothing is forced, stashed or left on no branch, a
+  submodule at a commit of its own stays there, and whatever was not updated
+  is said.
 - **Meaningful choices are presented, not made silently.** Where an operation
   has real alternatives, a menu or confirmation offers them with a sensible
   default. The application never quietly picks one.

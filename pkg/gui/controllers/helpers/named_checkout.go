@@ -131,9 +131,11 @@ func (flow *namedCheckoutFlow) apply(plan git_commands.NamedCheckoutPlan) error 
 		return err
 	}
 	flow.c.LogAction(fmt.Sprintf("%s: %q → %s", flow.c.Tr.NamedCheckoutApplyingStatus, plan.Name(), utils.ShortHash(plan.TargetOID())))
+	generation := flow.c.State().GetRepoGeneration()
 	// Fork: unlike the upstream checkout helper, this flow never offers stash
 	// or force. Buffer subsequent input until the changed checkout is refreshed.
-	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.NamedCheckoutApplyingStatus}, func(gocui.Task) error {
+	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.NamedCheckoutApplyingStatus}, func(task gocui.Task) error {
+		follow := CaptureSubmodules(flow.c, flow.git, generation)
 		err := flow.git.Branch.ApplyNamedCheckout(plan, flow.envVars...)
 		if errors.Is(err, git_commands.ErrNamedCheckoutChanged) {
 			// Prepare on this worker so the fresh warning is queued before the
@@ -147,6 +149,7 @@ func (flow *namedCheckoutFlow) apply(plan git_commands.NamedCheckoutPlan) error 
 			flow.c.OnUIThread(func() error { return flow.present(fresh, true) })
 			return nil
 		}
+		follow.Follow(task, err)
 		// Fork: on success the pane the action started in keeps focus; the
 		// checked-out branch and head commit are still selected in their panes.
 		opts := namedCheckoutRefreshOptions()
@@ -156,6 +159,7 @@ func (flow *namedCheckoutFlow) apply(plan git_commands.NamedCheckoutPlan) error 
 		// A failed Git command can already have changed HEAD, index or files.
 		// Refresh its actual result, preserve the failure, and never retry it.
 		flow.c.RefreshFromWorker(opts)
+		follow.Report()
 		return err
 	})
 }

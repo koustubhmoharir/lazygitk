@@ -140,8 +140,8 @@ func (self *RefsHelper) promptMoveCommitsName(repository *capturedActionReposito
 		HandleConfirm: func(response string) error {
 			self.c.LogAction(self.c.Tr.MoveCommitsToNewBranch)
 			name := SanitizedBranchName(response)
-			return self.c.WithWaitingStatus(self.c.Tr.MovingCommitsToNewBranchStatus, func(gocui.Task) error {
-				return self.runMoveCommits(repository, src, variant, name)
+			return self.c.WithWaitingStatus(self.c.Tr.MovingCommitsToNewBranchStatus, func(task gocui.Task) error {
+				return self.runMoveCommits(task, repository, src, variant, name)
 			})
 		},
 	})
@@ -150,7 +150,7 @@ func (self *RefsHelper) promptMoveCommitsName(repository *capturedActionReposito
 
 // runMoveCommits validates the name and the captured state, then performs the
 // variant's writes. It runs on a worker.
-func (self *RefsHelper) runMoveCommits(repository *capturedActionRepository, src git_commands.MoveCommitsSource, variant git_commands.MoveCommitsVariant, name string) error {
+func (self *RefsHelper) runMoveCommits(task gocui.Task, repository *capturedActionRepository, src git_commands.MoveCommitsSource, variant git_commands.MoveCommitsVariant, name string) error {
 	if err := repository.checkRepository(); err != nil {
 		return err
 	}
@@ -159,17 +159,21 @@ func (self *RefsHelper) runMoveCommits(repository *capturedActionRepository, src
 	if err != nil {
 		return self.moveCommitsError(err, name, oldName)
 	}
+	// The submodules follow once, when the whole move has finished.
+	follow := CaptureSubmodules(self.c, repository.git, repository.generation)
 	if variant == git_commands.MoveCommitsStacked {
 		err := repository.git.Branch.ApplyMoveCommitsStacked(plan)
+		follow.Follow(task, err)
 		self.c.RefreshFromWorker(moveCommitsRefreshOptions())
+		follow.Report()
 		return self.moveCommitsError(err, name, oldName)
 	}
-	return self.runMoveCommitsFromBase(repository, plan, oldName)
+	return self.runMoveCommitsFromBase(task, repository, plan, oldName, follow)
 }
 
 // runMoveCommitsFromBase creates the new branch, cherry-picks the captured
 // commits onto it, and moves the old branch once the picks have all landed.
-func (self *RefsHelper) runMoveCommitsFromBase(repository *capturedActionRepository, plan git_commands.MoveCommitsPlan, oldName string) error {
+func (self *RefsHelper) runMoveCommitsFromBase(task gocui.Task, repository *capturedActionRepository, plan git_commands.MoveCommitsPlan, oldName string, follow *SubmoduleFollow) error {
 	name := plan.Name()
 	if err := repository.git.Branch.ApplyMoveCommitsFromBaseCreate(plan); err != nil {
 		return self.moveCommitsError(err, name, oldName)
@@ -184,8 +188,9 @@ func (self *RefsHelper) runMoveCommitsFromBase(repository *capturedActionReposit
 		// operation ends by continue or skip; an abort leaves them where they are.
 		self.c.OnUIThread(func() error {
 			self.rebaseHelper.SetOnOperationFinished(func() error {
-				return self.c.WithWaitingStatus(self.c.Tr.MoveCommitsFinishingStatus, func(gocui.Task) error {
-					return self.finishMoveCommitsFromBase(repository, plan, oldName)
+				return self.c.WithWaitingStatus(self.c.Tr.MoveCommitsFinishingStatus, func(task gocui.Task) error {
+					// After a stop the submodules do not follow.
+					return self.finishMoveCommitsFromBase(task, repository, plan, oldName, nil)
 				})
 			}, func() {
 				self.c.Alert(self.c.Tr.MoveCommitsNotFinishedTitle, utils.ResolvePlaceholderString(self.c.Tr.MoveCommitsNotFinishedOutside, map[string]string{
@@ -197,15 +202,17 @@ func (self *RefsHelper) runMoveCommitsFromBase(repository *capturedActionReposit
 		})
 		return nil
 	}
-	return self.finishMoveCommitsFromBase(repository, plan, oldName)
+	return self.finishMoveCommitsFromBase(task, repository, plan, oldName, follow)
 }
 
-func (self *RefsHelper) finishMoveCommitsFromBase(repository *capturedActionRepository, plan git_commands.MoveCommitsPlan, oldName string) error {
+func (self *RefsHelper) finishMoveCommitsFromBase(task gocui.Task, repository *capturedActionRepository, plan git_commands.MoveCommitsPlan, oldName string, follow *SubmoduleFollow) error {
 	if err := repository.checkRepository(); err != nil {
 		return err
 	}
 	err := repository.git.Branch.ApplyMoveCommitsFromBaseFinish(plan)
+	follow.Follow(task, err)
 	self.c.RefreshFromWorker(moveCommitsRefreshOptions())
+	follow.Report()
 	return self.moveCommitsError(err, plan.Name(), oldName)
 }
 

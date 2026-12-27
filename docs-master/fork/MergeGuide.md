@@ -872,6 +872,42 @@ re-apply it if upstream changes that code.
   `submoduleDiscardDisabledReason`, and `GetKeybindings` appends
   `submoduleUpdateBinding`. The bulk update and deinit items refresh Files.
   Upstream changes to the removed paths need to be carried over by hand.
+- `controllers/helpers/fork_submodule_follow.go` updates the submodules after
+  an operation that moves the checkout, over `CaptureSubmodules` and
+  `FollowSubmodules` in `git_commands/fork_submodule_sync.go`. Each site calls
+  `CaptureSubmodules` on its worker just before the Git command, `Follow` after
+  it and before the refresh, and `Report` after the refresh:
+  - `helpers/named_checkout.go`: `apply`;
+  - `helpers/fork_flat_checkout.go`: `applyRemoteBranchCheckout` and
+    `checkoutCapturedDetached`;
+  - `helpers/captured_branch_create.go`: `execute`;
+  - `controllers/branches_controller.go`: `forceCheckout`, which the fork moves
+    onto a worker;
+  - `controllers/branch_sync_fast_forward_flow.go`: `executeCurrent`. The
+    failures join the alert for skipped branches, because a second alert would
+    be dropped;
+  - `controllers/branch_sync_integration_exec.go`:
+    `runReviewedIntegrationReporting`, which the stack update also uses;
+  - `helpers/captured_merge_execution.go` and
+    `helpers/captured_rebase_execution.go`, not after their aborts;
+  - `controllers/selected_commit_rebase_actions.go`: `apply` and `runTerminal`;
+  - `helpers/captured_reset.go`: `execute`, for hard resets only;
+  - `controllers/workspace_reset_controller.go`: the hard reset to HEAD, which
+    the fork moves onto a worker;
+  - `helpers/fork_move_commits.go`: once, when the whole move has finished, and
+    not after a stop.
+
+  Upstream's `RefsHelper.CheckoutRef` does not follow: the fork's `s c` handlers
+  (`gui/fork_selected_checkout.go`) replace every route to it. A merge that adds
+  or reconnects a way to check out, fast-forward, hard reset, merge or rebase
+  must decide whether it follows. `RunWithWaitingStatus` (`types/common.go`,
+  `gui_common.go`) shows the update's status on the worker that already runs.
+- Credential prompts work while an operation blocks input:
+  `helpers/credentials_helper.go` lets input through from the prompt's creation
+  to its answer, with `LetBlockedInputThrough` and
+  `EndLettingBlockedInputThrough` in `pkg/gocui/gui.go`, which also splits
+  `queueReplay` from `EndBlockingEvents`. Keep both when upstream changes
+  either file.
 - `controllers/fork_auth_retry.go` wraps foreground single-remote fetches
   in `fork_fetch.go` and `remotes_controller.go`, plus the transport steps
   in the branch push, update and current pull flows. Keep the retry inside

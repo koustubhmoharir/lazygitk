@@ -34,6 +34,8 @@ type capturedMergeReview struct {
 	choice        capturedMergeChoice
 	commitOptions git_commands.BranchActionSquashCommitOptions
 	started       bool
+	// follow is captured just before the reviewed command runs.
+	follow *SubmoduleFollow
 }
 
 // MergeSelectedIntoCurrent captures the selected source, repository and all
