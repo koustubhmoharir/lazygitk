@@ -855,6 +855,14 @@ re-apply it if upstream changes that code.
   push and advanced pull, plus the pull request target in `branches_controller.go`
   and tag push and deletion in `tags_controller.go`. Preserve the return to
   the push menu before execution and the remote deletion confirmation.
+- `controllers/fork_submodule_push.go` and
+  `git_commands/fork_submodule_push.go` guard every branch push against
+  unpublished submodule commits. The branch push flow calls the inspection in
+  `prepareOptions`, before it prepares any plan, so keep every route going
+  through there. `BranchPushCommand` always passes
+  `--recurse-submodules=check`. This relies on upstream's `SyncController`
+  push (`HandlePush`) staying unbound: a merge that reaches it again bypasses
+  the guard.
 - `controllers/fork_auth_retry.go` wraps foreground single-remote fetches
   in `fork_fetch.go` and `remotes_controller.go`, plus the transport steps
   in the branch push, update and current pull flows. Keep the retry inside

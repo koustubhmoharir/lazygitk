@@ -71,6 +71,12 @@ func (target *branchSyncTarget) withOperation(operation types.ItemOperation, mes
 }
 
 func (target *branchSyncTarget) withOperationInputGuard(operation types.ItemOperation, message string, block bool, run func(gocui.Task) error) error {
+	return target.withOperationThen(operation, message, block, run, nil)
+}
+
+// withOperationThen calls then, on the worker, after a successful run once the
+// branch is no longer marked busy, so that then can start its next operation.
+func (target *branchSyncTarget) withOperationThen(operation types.ItemOperation, message string, block bool, run func(gocui.Task) error, then func()) error {
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
@@ -83,6 +89,12 @@ func (target *branchSyncTarget) withOperationInputGuard(operation types.ItemOper
 	target.c.State().SetItemOperation(item, operation)
 	status := fmt.Sprintf(message, target.source.name)
 	err := target.wait(block, status, func(task gocui.Task) (err error) {
+		// Deferred first, so that it runs after the flag is cleared.
+		defer func() {
+			if err == nil && then != nil {
+				then()
+			}
+		}()
 		defer target.c.State().ClearItemOperation(item)
 		defer func() {
 			if target.c.Git() == target.git && target.c.State().GetRepoGeneration() == target.generation {

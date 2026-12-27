@@ -114,6 +114,9 @@ recorded here or in the user guide.
 - **Refuse rather than guess.** Ambiguous input, unsupported topology or an
   occupied worktree is refused with the reason. Git's own error is shown when
   it rejects an operation, and the panes refresh to the actual state.
+- **Never publish a broken parent.** A push never publishes a parent commit
+  that needs unpublished submodule commits. Publishing them first is offered;
+  pushing only the parent is not.
 - **Commit first; never stash implicitly.** No flow stashes on the user's
   behalf or offers autostash. Rebases require no tracked changes (harmless
   untracked files are fine, and Git rejects real collisions). Checkouts carry

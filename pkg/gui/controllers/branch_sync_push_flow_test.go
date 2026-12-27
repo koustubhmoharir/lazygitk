@@ -216,7 +216,7 @@ func TestBranchSyncPushSelectedBranchExecutesWithoutConfirmation(t *testing.T) {
 	if !strings.Contains(prompt, "Source: topic") || !strings.Contains(prompt, "origin") || !strings.Contains(prompt, "topic") {
 		t.Fatalf("menu omitted captured target/defaults: %q", menu.Prompt)
 	}
-	if menuItem(t, menu, "branch.push-selected.set-upstream").Widget != types.MenuWidgetCheckboxSelected || menuItem(t, menu, "branch.push-selected.submodules").Widget != types.MenuWidgetCheckboxUnselected {
+	if menuItem(t, menu, "branch.push-selected.set-upstream").Widget != types.MenuWidgetCheckboxSelected {
 		t.Fatal("push defaults were not shown as checkboxes")
 	}
 	if err := menuItem(t, menu, "branch.push-selected.execute").OnPress(); err != nil {
@@ -291,7 +291,7 @@ func TestBranchSyncPushReplacesTracking(t *testing.T) {
 			for _, args := range tc.config {
 				branchSyncPushGit(t, f.root, args...)
 			}
-			opts := git_commands.BranchPushOptions{Remote: "origin", DestinationRef: "refs/heads/topic", SetUpstream: tc.setUp, Submodules: git_commands.BranchPushNoSubmoduleRecursion}
+			opts := git_commands.BranchPushOptions{Remote: "origin", DestinationRef: "refs/heads/topic", SetUpstream: tc.setUp}
 			plan, err := f.git.Sync.PrepareBranchPush("topic", f.sourceOID, opts)
 			if err != nil {
 				t.Fatal(err)
@@ -570,13 +570,6 @@ func TestBranchSyncPushSingleUpstreamReplacementIsReviewed(t *testing.T) {
 	f.ui.runPending(t)
 	if len(f.ui.confirms) != 0 {
 		t.Fatal("toggle wrote or reviewed before choosing push")
-	}
-	if err := menuItem(t, f.ui.menus[len(f.ui.menus)-1], "branch.push-selected.submodules").OnPress(); err != nil {
-		t.Fatal(err)
-	}
-	f.ui.runPending(t)
-	if menuItem(t, f.ui.menus[len(f.ui.menus)-1], "branch.push-selected.submodules").Widget != types.MenuWidgetCheckboxSelected {
-		t.Fatal("submodule recursion toggle was not reflected in the menu")
 	}
 	if err := menuItem(t, f.ui.menus[len(f.ui.menus)-1], "branch.push-selected.execute").OnPress(); err != nil {
 		t.Fatal(err)

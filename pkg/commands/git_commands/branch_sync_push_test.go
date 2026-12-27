@@ -103,7 +103,7 @@ func TestBranchPushSelectedBranchPreservesWorktreeAndIgnoresPushExpansion(t *tes
 	commands, plan := branchPushPlan(t, h, h.options())
 	cmd, err := commands.BranchPushCommand(plan, nil)
 	branchPushRequireNoError(t, err)
-	assert.Equal(t, []string{"git", "-c", "push.autoSetupRemote=false", "push", "--porcelain", "--no-follow-tags", "--recurse-submodules=no", "--", "origin", "refs/heads/selected:refs/heads/selected"}, cmd.Args())
+	assert.Equal(t, []string{"git", "-c", "push.autoSetupRemote=false", "push", "--porcelain", "--no-follow-tags", "--recurse-submodules=check", "--", "origin", "refs/heads/selected:refs/heads/selected"}, cmd.Args())
 	assert.True(t, cmd.LockRetriesDisabled())
 	assert.Equal(t, oscommands.PROMPT, cmd.GetCredentialStrategy())
 	output, err := cmd.GetCmd().CombinedOutput()
@@ -561,7 +561,7 @@ func TestBranchPushPreparedInputsMustRemainCurrent(t *testing.T) {
 	}
 }
 
-func TestBranchPushExcludedLeaseAndSubmoduleChoices(t *testing.T) {
+func TestBranchPushExcludedLease(t *testing.T) {
 	t.Run("exact negative fetch mapping needs an explicit reviewed lease", func(t *testing.T) {
 		h := branchPushTestHistory(t)
 		gitTest(t, h.root, "config", "--add", "remote.origin.fetch", "^refs/heads/selected")
@@ -579,21 +579,6 @@ func TestBranchPushExcludedLeaseAndSubmoduleChoices(t *testing.T) {
 		output, err := runBranchPush(t, commands, plan)
 		branchPushRequireNoError(t, err, string(output))
 		assert.Equal(t, h.selected, branchPushGit(t, h.bare, "rev-parse", "refs/heads/selected"))
-	})
-	t.Run("submodule choice is explicit", func(t *testing.T) {
-		h := branchPushTestHistory(t)
-		commands := branchSyncTestCommands(t, h.root)
-		opts := h.options()
-		opts.Submodules = BranchPushSubmodules(255)
-		_, err := commands.PrepareBranchPush("selected", h.selected, opts)
-		assert.Error(t, err)
-		opts.Submodules = BranchPushCheckSubmodules
-		plan, err := commands.PrepareBranchPush("selected", h.selected, opts)
-		branchPushRequireNoError(t, err)
-		cmd, err := commands.BranchPushCommand(plan, nil)
-		branchPushRequireNoError(t, err)
-		assert.Contains(t, cmd.Args(), "--recurse-submodules=check")
-		assert.Equal(t, h.base, branchPushGit(t, h.bare, "rev-parse", "refs/heads/selected"))
 	})
 }
 

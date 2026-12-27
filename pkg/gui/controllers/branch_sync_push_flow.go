@@ -35,7 +35,7 @@ func (self *SyncController) pushBranchSource(source branchSyncSource) error {
 
 func newBranchSyncPushFlow(target *branchSyncTarget, info git_commands.BranchSyncInfo) *branchSyncPushFlow {
 	flow := &branchSyncPushFlow{target: target, info: info}
-	flow.opts = git_commands.BranchPushOptions{Remote: info.PushRemote, DestinationRef: info.PushRef, RequireCurrent: !target.source.selected, Submodules: git_commands.BranchPushNoSubmoduleRecursion}
+	flow.opts = git_commands.BranchPushOptions{Remote: info.PushRemote, DestinationRef: info.PushRef, RequireCurrent: !target.source.selected}
 	if looksLikeBranchSyncRemoteURL(flow.opts.Remote) {
 		flow.opts.Remote = ""
 	} else if flow.opts.Remote == "" && info.SoleRemote != "" {
@@ -111,14 +111,6 @@ func (flow *branchSyncPushFlow) showMenu(divergedReason *types.DisabledReason) e
 		{CommandID: "branch.push-selected.remote", Verb: "configure-push", Label: tr.BranchSyncChooseRemote, OpensMenu: true, OnPress: func() error { return flow.promptRemote(false) }},
 		{CommandID: "branch.push-selected.destination", Verb: "configure-push", Label: tr.BranchSyncChooseDestination, OpensMenu: true, OnPress: flow.promptDestination},
 		{CommandID: "branch.push-selected.set-upstream", Verb: "configure-push", Label: tr.BranchSyncSetUpstream, Widget: types.MakeMenuCheckBox(flow.opts.SetUpstream), OnPress: func() error { flow.opts.SetUpstream = !flow.opts.SetUpstream; return flow.menu() }},
-		{CommandID: "branch.push-selected.submodules", Verb: "configure-push", Label: tr.BranchSyncCheckSubmodules, Widget: types.MakeMenuCheckBox(flow.opts.Submodules == git_commands.BranchPushCheckSubmodules), OnPress: func() error {
-			if flow.opts.Submodules == git_commands.BranchPushCheckSubmodules {
-				flow.opts.Submodules = git_commands.BranchPushNoSubmoduleRecursion
-			} else {
-				flow.opts.Submodules = git_commands.BranchPushCheckSubmodules
-			}
-			return flow.menu()
-		}},
 		{CommandID: "branch.push-selected.force-with-lease", Verb: "push", Label: tr.BranchSyncForceLease, OpensMenu: true, OnPress: flow.beginForce},
 	}
 	return flow.target.c.Menu(types.CreateMenuOptions{Title: tr.BranchSyncPushMenu, Prompt: flow.reviewContext + flow.menuSummary(), Items: items, OnCancel: flow.target.checkRepository})
@@ -201,6 +193,16 @@ func (flow *branchSyncPushFlow) prepareOptions(opts git_commands.BranchPushOptio
 	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
+		}
+		// Fork: every push route prepares here, so none of them gets past
+		// submodule commits that are on no remote (fork_submodule_push.go).
+		submodules, err := flow.target.git.Sync.InspectSubmodulePush(sourceOID, opts.Remote)
+		if err != nil {
+			return err
+		}
+		if len(submodules) > 0 {
+			flow.target.c.OnUIThread(func() error { return flow.submodulePushMenu(opts, sourceOID, submodules) })
+			return nil
 		}
 		plan, err := flow.target.git.Sync.PrepareBranchPush(flow.target.source.name, sourceOID, opts)
 		if errors.Is(err, git_commands.ErrBranchPushUpstreamAmbiguous) {
@@ -459,7 +461,7 @@ func (flow *branchSyncPushFlow) multipleURLsPrompt(plan git_commands.BranchPushP
 
 func (flow *branchSyncPushFlow) planReviewPrompt(plan git_commands.BranchPushPlan) string {
 	options := plan.Options()
-	prompt := flow.reviewContext + fmt.Sprintf(flow.target.c.Tr.BranchSyncReviewPrompt, plan.Name(), plan.SourceOID(), options.Remote, options.DestinationRef, options.SetUpstream, options.Submodules == git_commands.BranchPushCheckSubmodules)
+	prompt := flow.reviewContext + fmt.Sprintf(flow.target.c.Tr.BranchSyncReviewPrompt, plan.Name(), plan.SourceOID(), options.Remote, options.DestinationRef, options.SetUpstream)
 	if options.SetUpstream {
 		prompt += flow.upstreamReplacementSummary(plan)
 	}

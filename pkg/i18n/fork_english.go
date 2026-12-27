@@ -349,12 +349,27 @@ type ForkTranslationSet struct {
 	BranchSyncUpstreamAmbiguousTitle      string
 	BranchSyncUpstreamAmbiguousPrompt     string
 	BranchSyncPushWithoutTracking         string
-	BranchSyncCheckSubmodules             string
 	BranchSyncForceLease                  string
 	BranchSyncRemotePrompt                string
 	BranchSyncNamedRemoteRequired         string
 	BranchSyncDestinationPrompt           string
 	BranchSyncReviewTitle                 string
+	SubmodulePushTitle                    string
+	SubmodulePushPrompt                   string
+	SubmodulePushOneCommit                string
+	SubmodulePushCommits                  string
+	SubmodulePushLine                     string
+	SubmodulePushLineNoBranch             string
+	SubmodulePushLineNoDestination        string
+	SubmodulePushLineDiverged             string
+	SubmodulePushThenBranch               string
+	SubmodulePushNoBranchReason           string
+	SubmodulePushNoDestinationReason      string
+	SubmodulePushDivergedReason           string
+	SubmodulePushEnter                    string
+	SubmodulePushFetch                    string
+	SubmodulePushStatus                   string
+	SubmodulePushFetchStatus              string
 	BranchSyncReviewPrompt                string
 	BranchSyncPushStatus                  string
 	BranchSyncLeasePrompt                 string
@@ -922,13 +937,28 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncUpstreamAmbiguousTitle:      "Upstream settings need attention",
 		BranchSyncUpstreamAmbiguousPrompt:     "Source " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + ", remote " + promptmark.Remote("%q") + ", destination " + promptmark.RemoteBranch("%q") + ".\n\nThis branch has multiple, inherited, or invalid upstream settings that Git cannot safely replace with this push. No push has run and tracking settings are unchanged. Cancel, or prepare a new push review without changing tracking.",
 		BranchSyncPushWithoutTracking:         "Push without changing tracking",
-		BranchSyncCheckSubmodules:             "Check submodules (otherwise no recursion)",
 		BranchSyncForceLease:                  "Force with reviewed lease…",
 		BranchSyncRemotePrompt:                "Remote name",
 		BranchSyncNamedRemoteRequired:         "The configured push target is a URL. Enter a configured remote name to continue.",
 		BranchSyncDestinationPrompt:           "Destination branch name or refs/heads/...",
 		BranchSyncReviewTitle:                 "Review branch push",
-		BranchSyncReviewPrompt:                "Push source " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " to remote " + promptmark.Remote("%q") + ", destination " + promptmark.RemoteBranch("%q") + "?\n\n" + promptmark.Label("Set upstream for selected local branch:") + " %t\n" + promptmark.Label("Check submodules:") + " %t\n\nOnly this branch ref will be pushed. Configuration-wide push mappings, extra heads, and tags will not be pushed.",
+		SubmodulePushTitle:                    "Submodule commits not pushed",
+		SubmodulePushPrompt:                   promptmark.Branch("%s") + " needs submodule commits that are on no remote, so others could not check the submodules out.",
+		SubmodulePushOneCommit:                promptmark.Count("1") + " commit",
+		SubmodulePushCommits:                  promptmark.Count("%d") + " commits",
+		SubmodulePushLine:                     promptmark.Path("%s") + ": %s on " + promptmark.Branch("%s") + " to " + promptmark.RemoteBranch("%s"),
+		SubmodulePushLineNoBranch:             promptmark.Path("%s") + ": %s, no branch to push",
+		SubmodulePushLineNoDestination:        promptmark.Path("%s") + ": %s on " + promptmark.Branch("%s") + ", no push destination",
+		SubmodulePushLineDiverged:             promptmark.Path("%s") + ": %s on " + promptmark.Branch("%s") + " to " + promptmark.RemoteBranch("%s") + ", which has diverged",
+		SubmodulePushThenBranch:               "Push submodules, then " + promptmark.Branch("%s"),
+		SubmodulePushNoBranchReason:           "%s: no branch to push; enter it and check out or create a branch with the commits",
+		SubmodulePushNoDestinationReason:      "%s: branch %s has no push destination",
+		SubmodulePushDivergedReason:           "%s: branch %s has diverged from %s",
+		SubmodulePushEnter:                    "Enter " + promptmark.Path("%s"),
+		SubmodulePushFetch:                    "Fetch submodules and check again",
+		SubmodulePushStatus:                   "Pushing submodules for %q",
+		SubmodulePushFetchStatus:              "Fetching submodules for %q",
+		BranchSyncReviewPrompt:                "Push source " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " to remote " + promptmark.Remote("%q") + ", destination " + promptmark.RemoteBranch("%q") + "?\n\n" + promptmark.Label("Set upstream for selected local branch:") + " %t\n\nOnly this branch ref will be pushed. Configuration-wide push mappings, extra heads, and tags will not be pushed.",
 		BranchSyncPushStatus:                  "Pushing selected branch %q",
 		BranchSyncLeasePrompt:                 "Full locally available lease reference",
 		BranchSyncLeaseConfirmTitle:           "Confirm force with lease",

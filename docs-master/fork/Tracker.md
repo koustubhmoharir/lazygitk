@@ -36,7 +36,6 @@ submodule choice in its push dialog. The user chose to go further on both.
 
 ## Tasks
 
-- [ ] Push guard and its menu.
 - [ ] Git commands for submodule state, updating and choosing the branch.
 - [ ] `g u s` and the `x` menu in Files; refresh Files after an update in
   Submodules, and update a nested submodule in its own parent.

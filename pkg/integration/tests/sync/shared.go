@@ -145,3 +145,20 @@ func assertSuccessfullyPushed(t *TestDriver) {
 			Contains("one"),
 		)
 }
+
+// Creates a parent on master and its submodule "sub", each pushed to its remote
+// (../origin and ../sub_remote), and then records a submodule commit that is
+// only in the checked-out submodule.
+func setupUnpushedSubmoduleCommit(shell *Shell) {
+	shell.EmptyCommit("sub base")
+	shell.Clone("sub_remote")
+	// the git config (-c) parameter is required to let git create a file-protocol submodule
+	shell.RunCommand([]string{"git", "-c", "protocol.file.allow=always", "submodule", "add", "../sub_remote", "sub"})
+	shell.Commit("add submodule")
+	shell.CloneIntoRemote("origin")
+	shell.SetBranchUpstream("master", "origin/master")
+	shell.AddFileInWorktreeOrSubmodule("sub", "file", "content\n")
+	shell.CommitInWorktreeOrSubmodule("sub", "sub change")
+	shell.GitAdd("sub")
+	shell.Commit("record sub change")
+}

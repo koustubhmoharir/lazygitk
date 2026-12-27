@@ -10,20 +10,12 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 )
 
-type BranchPushSubmodules uint8
-
-const (
-	BranchPushNoSubmoduleRecursion BranchPushSubmodules = iota
-	BranchPushCheckSubmodules
-)
-
 // BranchPushOptions describes explicit choices for one local branch and one
 // destination ref. Tags and submodule pushes are outside this action's scope.
 type BranchPushOptions struct {
 	Remote, DestinationRef, LeaseRef string
 	ForceWithLease, SetUpstream      bool
 	RequireCurrent                   bool
-	Submodules                       BranchPushSubmodules
 }
 
 // BranchPushPlan remains bound to its original backend and reviewed inputs.
@@ -184,9 +176,6 @@ func (self *SyncCommands) PrepareBranchPush(name, expectedOID string, opts Branc
 		SetWd(self.repoPaths.WorktreePath()).DontLog().Run(); err != nil {
 		return BranchPushPlan{}, fmt.Errorf("invalid destination branch ref: %w", err)
 	}
-	if opts.Submodules != BranchPushNoSubmoduleRecursion && opts.Submodules != BranchPushCheckSubmodules {
-		return BranchPushPlan{}, fmt.Errorf("branch-only push cannot automatically push submodules")
-	}
 	if opts.ForceWithLease && self.UserConfig().Git.DisableForcePushing {
 		return BranchPushPlan{}, fmt.Errorf("force pushing is disabled in lazygit configuration")
 	}
@@ -290,12 +279,12 @@ func (self *SyncCommands) BranchPushCommand(plan BranchPushPlan, task gocui.Task
 	if len(plan.ConfiguredPushURLs()) > 1 && !approval {
 		return nil, ErrBranchPushMultipleURLs
 	}
-	recurse := "no"
-	if plan.options.Submodules == BranchPushCheckSubmodules {
-		recurse = "check"
-	}
+	// --recurse-submodules=check is not optional: a push never publishes a
+	// parent that needs unpublished submodule commits. The push flow offers to
+	// push them first (InspectSubmodulePush); Git's own check is the last guard
+	// against what changed since, and never pushes a submodule itself.
 	args := NewGitCmd("push").Config("push.autoSetupRemote=false").
-		Arg("--porcelain", "--no-follow-tags", "--recurse-submodules="+recurse).
+		Arg("--porcelain", "--no-follow-tags", "--recurse-submodules=check").
 		ArgIf(plan.options.ForceWithLease, "--force-with-lease="+plan.options.DestinationRef+":"+plan.leaseOID).
 		ArgIf(plan.options.SetUpstream, "--set-upstream").
 		Arg("--", plan.options.Remote, plan.sourceRef+":"+plan.options.DestinationRef)

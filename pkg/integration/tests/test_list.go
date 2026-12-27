@@ -867,6 +867,8 @@ var tests = []*components.IntegrationTest{
 	sync.PushStackedBranchesCurrentWithoutUpstream,
 	sync.PushStackedBranchesNoForce,
 	sync.PushStackedBranchesOnlyCurrent,
+	sync.PushSubmoduleCommitsBlocked,
+	sync.PushSubmoduleCommitsFirst,
 	sync.PushTag,
 	sync.PushWithCredentialPrompt,
 	sync.RenameBranchAndPull,

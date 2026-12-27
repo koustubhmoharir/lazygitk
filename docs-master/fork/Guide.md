@@ -1233,6 +1233,25 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   `remote.pushDefault`): that is a triangular setup, where the branch pulls
   from one place and pushes to another, so the push destination should not
   become its upstream.
+- **Submodule commits are pushed first.** Every branch push checks that the
+  submodule commits it needs are on a remote of the submodule. No option turns
+  this off. The check covers the commits that the chosen remote does not have,
+  as last fetched. It reads local repositories only, and skips submodules that
+  are not checked out and commits that a submodule does not have. When commits
+  are missing, a menu lists each submodule with their count, the branch and the
+  destination:
+  - **Push submodules, then** the branch (the default) pushes each submodule's
+    branch, without force, and then goes on with the push you chose. If a
+    submodule push fails, the parent is not pushed.
+  - **Enter** a submodule.
+  - **Fetch submodules and check again**.
+
+  There is no way to push only the parent. A submodule's branch is its
+  checked-out branch if that has the commits, else the only other local branch
+  that does. **Push submodules** is crossed out, with the reason, when there is
+  no such branch, when the branch has no push destination with a tracking
+  branch, or when it has diverged from that destination. Tag pushes are not
+  checked.
 - In Commits, with one commit selected, push, update and pull act on the local branch
   whose tip is that commit, as if it were selected in Branches. When several
   branches point at it, a menu asks which: the checked-out branch is listed
