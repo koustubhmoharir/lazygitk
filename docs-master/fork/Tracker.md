@@ -1,6 +1,38 @@
-# Current work
+# Current work: comparing directories, files and typed text
 
-None. New work starts by writing its section here.
+From Status, `n` offers a directory diff, a file diff and a scratch diff. They compare things on disk,
+or typed text, and need no repository: they also work in the empty workspace.
+
+## Agreed behaviour
+
+- **Entry.** With Status focused: `n d` directory diff, `n f` file diff, `n s` scratch diff. The first two
+  ask for the left and then the right path, with the completion of `s n` (files too, for the file diff).
+  A wrong path keeps the prompt open.
+- **A workspace of its own.** While one is open, only its panes are shown: Files and pane 0 for a
+  directory diff, pane 0 alone for the others. The repository underneath stays as it was; its refreshes
+  draw nothing here, and commands that act on it are unavailable. Escape from the outermost pane goes
+  back to Status. Unsaved repository edits are asked about before entering.
+- **The editor.** A file or scratch diff opens in the diff editor, side by side. Both sides can be edited
+  in all three, F6 switches, Ctrl+S saves the active side. Escape goes to the reviewed diff, as for a
+  working file. A save checks that the file did not change on disk, and keeps its mode.
+- **Files the built-in view can't show** (binary, too large) show Git's `--no-index` diff.
+- **Directory diff.** The Files pane lists the paths that differ, as a tree, with the states added, deleted
+  and modified. Renames are not detected, and modes are not compared. The selected file is in pane 0.
+  `.git` is never listed.
+- **Ignored files.** Each directory's `.gitignore` files apply to it; inside a repository Git's other
+  exclude rules apply too, and tracked files are never ignored. A path in both directories is left out only
+  when both ignore it. A path in one directory is left out when that one ignores it.
+- **Whole files.** The selected files or folders can be copied to the other side, or deleted from one, each
+  after a confirmation that names the direction, the count and what is overwritten.
+- **Scratch.** Both sides start empty. Ctrl+S asks for a file name; the side then belongs to that file.
+  Leaving with unsaved text asks for each side: save, discard or stay.
+
+## Tasks
+
+- [ ] The workspace, the session for two files on disk, and the file diff.
+- [ ] The scratch diff.
+- [ ] The directory diff: listing, tree and the selected file.
+- [ ] Copying and deleting whole files.
 
 ## Open follow-ups
 
