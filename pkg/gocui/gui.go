@@ -1265,6 +1265,12 @@ func (g *Gui) processEvent() error {
 	}
 	contentOnly = contentOnly && remainingContentOnly
 
+	// Fork: a paste comes in key by key, and redrawing between them makes a long one take seconds.
+	// The end of the paste draws it all.
+	if g.IsPasting {
+		return nil
+	}
+
 	if contentOnly {
 		g.flushContentOnly(g.views)
 		return nil

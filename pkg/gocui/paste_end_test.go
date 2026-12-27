@@ -28,3 +28,24 @@ func TestPasteEventEndsWithOnPasteEnd(t *testing.T) {
 	assert.Equal(t, 1, ends)
 	assert.False(t, pastingAtEnd, "the handler runs after the paste is cleared")
 }
+
+// TestPasteIsDrawnAtItsEnd: nothing is laid out or drawn between the keys of a paste.
+func TestPasteIsDrawnAtItsEnd(t *testing.T) {
+	g := newTestGui(t)
+	layouts := 0
+	g.SetManagerFunc(func(*Gui) error {
+		layouts++
+		return nil
+	})
+	process := func(ev GocuiEvent) {
+		g.gEvents <- ev
+		assert.NoError(t, g.processEvent())
+	}
+
+	process(GocuiEvent{Type: eventPaste, Start: true})
+	process(GocuiEvent{Type: eventKey, Key: NewKeyRune('a')})
+	assert.Equal(t, 0, layouts)
+
+	process(GocuiEvent{Type: eventPaste, Start: false})
+	assert.Positive(t, layouts)
+}
