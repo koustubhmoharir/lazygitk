@@ -39,6 +39,12 @@ type ForkTranslationSet struct {
 	CommitViewCopied            string
 	CommitViewRenamed           string
 	CommitViewNoPatchReason     string
+	// What Enter does in the page (see gui/fork_commit_view_review.go).
+	CommitViewEnter              string
+	CommitViewGoToDiffHint       string
+	CommitViewOpenFileHint       string
+	CommitViewSubmoduleNotOpened string
+	CommitViewFileNotListed      string
 
 	// Blame view: its title is "Blame: path (version)", and its version is the working file, the index,
 	// or a commit.
@@ -1254,6 +1260,11 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CommitViewCopied:                      "Copied without changes",
 		CommitViewRenamed:                     "Renamed without changes",
 		CommitViewNoPatchReason:               "Lines can't be added to the custom patch from the commit view; use Enter on the commit to open its files",
+		CommitViewEnter:                       "Go to the diff, or open the file, under the cursor",
+		CommitViewGoToDiffHint:                "Go to diff",
+		CommitViewOpenFileHint:                "Open file",
+		CommitViewSubmoduleNotOpened:          "A submodule has no file diff to open",
+		CommitViewFileNotListed:               "The commit's file list doesn't have this file",
 		MultipleBaseCommitsFound:              "Multiple base commits found",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.

@@ -43,6 +43,23 @@ type CommitFilesState struct {
 	Filter    string
 }
 
+// SetGlobAside lifts a glob that hides a file that is opened directly, until PutGlobBack.
+func (self *CommitFilesContext) SetGlobAside() {
+	self.asideGlob = self.Glob()
+	self.SetGlob(nil)
+	self.SetTree()
+}
+
+// PutGlobBack restores the glob that SetGlobAside lifted, if any.
+func (self *CommitFilesContext) PutGlobBack() {
+	if self.asideGlob == nil {
+		return
+	}
+	self.SetGlob(self.asideGlob)
+	self.asideGlob = nil
+	self.SetTree()
+}
+
 // HasCommit reports whether the list has a commit to show, which the first entry into it gives.
 func (self *CommitFilesContext) HasCommit() bool {
 	return self.GetRef() != nil

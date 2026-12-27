@@ -50,6 +50,8 @@ func NewMainViewController(
 		controller.canDragAutoscroll,
 		controller.handleDragAutoscroll,
 	)
+	// Fork: for Ctrl+C on a range of rows of a commit's page.
+	context.CopySelection = controller.copySelection
 	return controller
 }
 
@@ -438,6 +440,12 @@ func (self *MainViewController) escape() error {
 		return nil
 	}
 
+	// Fork: a file opened from a commit's page returns to the page (fork_commit_view_open.go).
+	if back := self.context.CommitViewReturn; back != nil {
+		self.returnToCommitView(back)
+		return nil
+	}
+
 	// Fork: a direct file comparison skips the temporary file list on return.
 	if r := self.c.Contexts().CommitFiles.Comparison; r != nil {
 		self.c.Contexts().Files.GuardLeaving(func() {
@@ -645,6 +653,10 @@ func (self *MainViewController) textOfSelection() string {
 	first, last, ok := view.SelectedBufferLineRange()
 	if !ok {
 		return ""
+	}
+	// Fork: a commit's page holds text and several files' diffs, which its review tells apart.
+	if review := self.context.Review; review != nil && review.CopySpans != nil {
+		return self.textOfSpans(review.CopySpans(first, last), source)
 	}
 	aboveDiff, fromDiff := self.c.Helpers().DiffLine.PlainDiffOfSelection(view, first, last,
 		func(paths []string) string { return source.PlainDiff(self.context, paths) })
@@ -867,6 +879,8 @@ func (self *MainViewController) onDragRelease(gocui.ViewMouseBindingOpts) error 
 // otherwise the pointer would keep driving a view that no longer has focus.
 func (self *MainViewController) GetOnFocusLost() func(types.OnFocusLostOpts) {
 	return func(opts types.OnFocusLostOpts) {
+		// Fork: leaving a file opened from a commit's page forgets the way back to the page.
+		self.forgetCommitViewReturn(opts.NewContextKey)
 		// Fork: leaving a working file's comparison with unsaved edits asks first, once the focus has
 		// moved (fork_working_file_edit.go). The question is asked on the UI thread, as menus are.
 		// Fork: the move to the diff editor is not a leaving, which asks nothing.

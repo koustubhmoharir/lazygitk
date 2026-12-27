@@ -31,43 +31,29 @@ func TestReviewNumberRanges(t *testing.T) {
 			t.Fatalf("layout %v: got %d rows want %d", tc.layout, len(r.rows), len(tc.want))
 		}
 		for i, want := range tc.want {
-			if got := r.decoration(i, 0).Numbers; got != want {
+			if got := r.decoration(i, 0, gocui.LineWrapping{}).Numbers; got != want {
 				t.Errorf("layout %v row %d: got %v want %v", tc.layout, i, got, want)
 			}
 		}
 	}
 }
 
-func TestReviewWalkTabsWideAndWrap(t *testing.T) {
-	for _, tc := range []struct {
-		layout config.DiffLayout
-		width  int
-		want   [][2]int
-	}{
-		{config.DiffLayoutInline, 10, [][2]int{{0, 6}, {0, 7}, {0, 8}, {0, 9}, {1, 0}, {1, 2}}},
-		{config.DiffLayoutSideBySide, 15, [][2]int{{0, 10}, {0, 11}, {0, 12}, {0, 13}, {1, 10}, {1, 12}}},
-	} {
-		opts := testDiffOptions(filediff.WholeFile)
-		opts.Layout = tc.layout
-		opts.WrapLines = true
-		opts.TabWidth = 4
-		_, r := renderReview("file.txt", "a\t界b\n", "a\t界b\n", opts, indexedAppearance, tc.width, 0)
-		var got [][2]int
-		r.walk(filediff.SideNew, 0, func(segment, x int, c editCell) bool {
-			if len(got) < 6 {
-				got = append(got, [2]int{segment, x})
-			}
-			return true
-		})
-		if len(got) != len(tc.want) {
-			t.Fatalf("layout %v: got %v", tc.layout, got)
+// The renderer wraps the rows of two columns itself. Rows that the view wraps are in
+// fork_diff_review_wrap_test.go.
+func TestReviewWalkTabsWideAndSplitWrap(t *testing.T) {
+	opts := testDiffOptions(filediff.WholeFile)
+	opts.Layout = config.DiffLayoutSideBySide
+	opts.WrapLines = true
+	opts.TabWidth = 4
+	_, r := renderReview("file.txt", "a\t界b\n", "a\t界b\n", opts, indexedAppearance, 15, 0)
+	var got [][2]int
+	r.walk(filediff.SideNew, 0, gocui.LineWrapping{}, func(segment, x int, c editCell) bool {
+		if len(got) < 6 {
+			got = append(got, [2]int{segment, x})
 		}
-		for i := range got {
-			if got[i] != tc.want[i] {
-				t.Errorf("layout %v cell %d: got %v want %v", tc.layout, i, got[i], tc.want[i])
-			}
-		}
-	}
+		return true
+	})
+	assert.Equal(t, [][2]int{{0, 10}, {0, 11}, {0, 12}, {0, 13}, {1, 10}, {1, 12}}, got)
 }
 
 func TestScrolledRunsWideRune(t *testing.T) {
@@ -121,11 +107,11 @@ func TestReviewSwitchSideSplit(t *testing.T) {
 	rendered, r := renderReview("file.txt", "old\n", "new\n", opts, indexedAppearance, 80, 0)
 	r.view = renderedView(t, rendered)
 	r.Text = true
-	r.wantX, r.Column = 3, 3
+	r.Column = 3
 	r.pending = &filediff.Caret{}
 	r.lastY = 0
 	r.switchSide()
-	if r.Side != filediff.SideOld || r.wantX != 3 || r.Column != 3 || r.pending != nil || r.lastY != -1 || r.view.SelectedLineIdx() != 0 {
+	if r.Side != filediff.SideOld || r.Column != 3 || r.pending != nil || r.lastY != -1 || r.view.SelectedLineIdx() != 0 {
 		t.Errorf("unexpected state after switch: %+v", r)
 	}
 }

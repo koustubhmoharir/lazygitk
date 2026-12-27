@@ -145,7 +145,7 @@ func (r *blameReview) Click(x, y int, extend, double bool) {
 	r.reveal(x < r.numbers.End)
 }
 
-func (r *blameReview) decoration(line, _ int) gocui.ReviewLine {
+func (r *blameReview) decoration(line, _ int, _ gocui.LineWrapping) gocui.ReviewLine {
 	d := gocui.ReviewLine{}
 	start, end, ok := r.editor.Caret().Range()
 	if !ok || line < start.Line || line > end.Line {

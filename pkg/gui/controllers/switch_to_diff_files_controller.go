@@ -74,11 +74,16 @@ func (self *SwitchToDiffFilesController) diffTarget() *commitDiffTarget {
 // and in diffing mode what the main view shows is a diff against another ref rather
 // than the commit itself, unless that other ref is the selected commit.
 func (self *SwitchToDiffFilesController) canRebase(ref models.Ref, refRange *types.RefRange) bool {
-	if !self.context.CanRebase() {
+	return canRebaseDiffFiles(self.c, self.context, ref, refRange)
+}
+
+// Fork: split from canRebase for the other way into the files, from a commit's page.
+func canRebaseDiffFiles(c *ControllerCommon, context CanSwitchToDiffFiles, ref models.Ref, refRange *types.RefRange) bool {
+	if !context.CanRebase() {
 		return false
 	}
-	if self.c.Modes().Diffing.Active() {
-		return self.c.Modes().Diffing.Ref == ref.RefName()
+	if c.Modes().Diffing.Active() {
+		return c.Modes().Diffing.Ref == ref.RefName()
 	}
 	return refRange == nil
 }
@@ -146,6 +151,8 @@ func (self *SwitchToDiffFilesController) enterListing(fullListing bool) error {
 	commitFilesContext := self.c.Contexts().CommitFiles
 
 	canRebase := self.canRebase(ref, refsRange)
+	// Fork: see CommitFilesContext.SetGlobAside.
+	commitFilesContext.PutGlobBack()
 
 	commitFilesContext.Enter(context.CommitFilesEntry{
 		Ref:         ref,

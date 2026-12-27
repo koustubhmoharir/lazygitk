@@ -13,18 +13,23 @@ func (r *diffReview) editor() *filediff.TextEditor { return r.editors[r.Side] }
 // at maps a screen line to the displayed source row and its wrapped segment.
 func (r *diffReview) at(y int) (reviewRow, bool) {
 	i, ok := r.view.BufferLineForViewLine(y)
+	i -= r.first
 	if !ok || i < 0 || i >= len(r.rows) {
 		return reviewRow{}, false
 	}
 	row := r.rows[i]
-	if !r.Split {
-		first, _ := r.view.ViewLineForBufferLine(i)
+	if !r.split() {
+		first, _ := r.view.ViewLineForBufferLine(r.first + i)
 		row.segment = y - first
 	}
 	return row, row.Kind != filediff.RowFold
 }
 
 func (r *diffReview) place(y, x int, extend bool) bool {
+	if textY := r.textRow(y); textY != y {
+		y = textY
+		r.gui.helpers.DiffLine.ShowSelectionAtLine(r.view, y, false)
+	}
 	row, ok := r.at(y)
 	if !ok {
 		return false
@@ -34,7 +39,7 @@ func (r *diffReview) place(y, x int, extend bool) bool {
 		return false
 	}
 	p := filediff.Position{Line: line}
-	r.walk(r.Side, line, func(k, col int, c editCell) bool {
+	r.walk(r.Side, line, r.wrapping(r.Side, line), func(k, col int, c editCell) bool {
 		if k > row.segment {
 			return false
 		}
@@ -57,11 +62,11 @@ func (r *diffReview) position() (filediff.Position, bool) {
 }
 
 func (r *diffReview) targetColumn(y int) int {
-	if row, ok := r.at(y); ok && !r.Split && row.segment > 0 {
-		return r.wantX
+	if row, ok := r.at(y); ok && !r.split() && row.segment > 0 {
+		return r.Column
 	}
 	start, _ := r.textBounds(r.Side)
-	return start + r.wantX
+	return start + r.Column
 }
 
 func (r *diffReview) caret() (filediff.Caret, bool) {
@@ -85,11 +90,11 @@ func (r *diffReview) coords(p filediff.Position) (y, x int, ok bool) {
 	if buffer < 0 {
 		return 0, 0, false
 	}
-	first, found := r.view.ViewLineForBufferLine(buffer)
+	first, found := r.view.ViewLineForBufferLine(r.first + buffer)
 	if !found {
 		return 0, 0, false
 	}
-	r.walk(r.Side, p.Line, func(k, col int, c editCell) bool {
+	r.walk(r.Side, p.Line, r.wrapping(r.Side, p.Line), func(k, col int, c editCell) bool {
 		if c.offset != p.Offset {
 			return true
 		}
@@ -127,20 +132,33 @@ func (r *diffReview) reveal() {
 		return
 	}
 	start, end := r.textBounds(r.Side)
-	if row, ok := r.at(y); ok && !r.Split && row.segment > 0 {
+	if row, ok := r.at(y); ok && !r.split() && row.segment > 0 {
 		start = 0
 	}
-	r.wantX = max(0, x-start)
-	r.Column = r.wantX
+	r.Column = max(0, x-start)
 	r.lastY, r.lastSide = y, r.Side
 	r.gui.helpers.DiffLine.ShowSelectionAtLine(r.view, y, true)
-	if !r.wrap && (x < start || x >= end-1 && (!r.Split || r.offset < r.limit)) {
+	if !r.wrap && (x < start || x >= end-1 && (!r.split() || r.offset < r.limit)) {
 		if x < start {
 			r.scroll(x - start)
 		} else {
 			r.scroll(x - end + 2)
 		}
 	}
+}
+
+// moveTo puts the text cursor on the view line y, in the review whose rows are there, which it
+// returns, or nil when the cursor can't go there. A line with none of its row's text is passed over.
+func (r *diffReview) moveTo(y int, extend bool) *diffReview {
+	target := r
+	if r.owner != nil {
+		target = r.owner(y, extend)
+	}
+	if target == nil || target.textRow(y) != y || !target.place(y, target.targetColumn(y), extend) {
+		return nil
+	}
+	r.gui.helpers.DiffLine.ShowSelectionAtLine(r.view, y, true)
+	return target
 }
 
 func (r *diffReview) restore(side filediff.Side, p filediff.Position) {
@@ -184,10 +202,11 @@ func (r *diffReview) switchSide() {
 	y := r.view.SelectedLineIdx()
 	side := 1 - r.Side
 	first, last := r.view.SelectedLineRange()
-	if !r.Split && (r.Text || first == last) {
+	if !r.split() && (r.Text || first == last) {
 		if i, ok := r.view.BufferLineForViewLine(y); ok {
+			i -= r.first
 			paired := r.pairedRow(i, side)
-			if target, found := r.view.ViewLineForBufferLine(paired); paired != i && found {
+			if target, found := r.view.ViewLineForBufferLine(r.first + paired); paired != i && found {
 				r.gui.helpers.DiffLine.ShowSelectionAtLine(r.view, target, true)
 			}
 		}
@@ -255,11 +274,11 @@ func (r *diffReview) click(x, y int, extend, double bool) bool {
 	}
 	x -= r.gutter
 	// Mouse positions include the origin. walk returns viewport columns.
-	if !r.Split && !r.wrap {
+	if !r.split() && !r.wrap {
 		x -= r.view.OriginX()
 	}
 	side := r.Side
-	if r.Split {
+	if r.split() {
 		var ok bool
 		side, ok = types.SideAtColumn(x, r.width)
 		if !ok {
@@ -275,10 +294,10 @@ func (r *diffReview) click(x, y int, extend, double bool) bool {
 	}
 	r.Side = side
 	start, _ := r.textBounds(side)
-	if !r.Split && !r.wrap {
+	if !r.split() && !r.wrap {
 		start -= r.view.OriginX()
 	}
-	gutter := x >= 0 && x < start && (r.Split || row.segment == 0)
+	gutter := x >= 0 && x < start && (r.split() || row.segment == 0)
 	if !extend && gutter && row.Kind == filediff.RowChange {
 		r.clear()
 		r.Text = false
@@ -288,11 +307,10 @@ func (r *diffReview) click(x, y int, extend, double bool) bool {
 	if double && !r.Text {
 		r.toggle()
 	}
-	if !r.Split && row.segment > 0 {
+	if !r.split() && row.segment > 0 {
 		start = 0
 	}
-	r.wantX = max(0, x-start)
-	r.Column = r.wantX
+	r.Column = max(0, x-start)
 	r.lastY = -1
 	if r.place(y, x, extend) && double {
 		r.editor().SelectWordAt(r.editor().Caret().Cursor)
@@ -309,7 +327,11 @@ func (r *diffReview) scroll(delta int) {
 		r.view.SetOriginX(max(0, r.view.OriginX()+delta))
 		return
 	}
-	next := min(max(0, r.Scroll+delta), r.limit)
+	limit := r.limit
+	if r.scrollLimit != nil {
+		limit = *r.scrollLimit
+	}
+	next := min(max(0, r.Scroll+delta), limit)
 	if next == r.Scroll {
 		return
 	}
@@ -350,8 +372,7 @@ func (r *diffReview) key(key gocui.Key) bool {
 			step = -1
 		}
 		for ; y >= 0 && y < r.view.ViewLinesHeight(); y += step {
-			if r.place(y, r.targetColumn(y), op.extend && placed) {
-				r.gui.helpers.DiffLine.ShowSelectionAtLine(r.view, y, true)
+			if r.moveTo(y, op.extend && placed) != nil {
 				break
 			}
 		}
@@ -366,8 +387,9 @@ func (r *diffReview) key(key gocui.Key) bool {
 				step = -1
 			}
 			for y := r.view.SelectedLineIdx() + step; y >= 0 && y < r.view.ViewLinesHeight(); y += step {
-				if r.place(y, r.targetColumn(y), false) {
-					r.reveal()
+				if target := r.moveTo(y, false); target != nil {
+					// The column follows the cursor, and the view scrolls to it.
+					target.reveal()
 					break
 				}
 			}

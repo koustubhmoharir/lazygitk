@@ -19,13 +19,26 @@ func (self *MainViewController) openDiffEditorBinding() *types.Binding {
 		Verb:              "edit",
 		Handler:           self.openDiffEditor,
 		Description:       self.c.Tr.EditWorkingFile,
+		DescriptionFunc:   self.openDiffEditorDescription,
 		GetDisabledReason: self.openDiffEditorDisabledReason,
 	}
+}
+
+// openDiffEditorDescription is what Enter does in the pane, which in a commit's page is another
+// thing.
+func (self *MainViewController) openDiffEditorDescription() string {
+	if self.commitViewPageReview() != nil {
+		return self.c.Tr.CommitViewEnter
+	}
+	return self.c.Tr.EditWorkingFile
 }
 
 // openDiffEditorDisabledReason says why Enter does not open the editor: the pane does not show a working
 // file's comparison, or the file can't be typed into, or the rows are not the file's as they are now.
 func (self *MainViewController) openDiffEditorDisabledReason() *types.DisabledReason {
+	if self.commitViewPageReview() != nil {
+		return nil
+	}
 	if !showsWorkingFileIn(self.c, self.context) {
 		return &types.DisabledReason{Inapplicable: true}
 	}
@@ -45,6 +58,9 @@ func (self *MainViewController) openDiffEditorDisabledReason() *types.DisabledRe
 // openDiffEditor opens the diff editor on the active side, with its caret on the first character of the
 // selected row's line. It declines where the file can't be typed into, so that the view keeps its keys.
 func (self *MainViewController) openDiffEditor() error {
+	if review := self.commitViewPageReview(); review != nil {
+		return self.enterCommitView(review)
+	}
 	session := newWorkingFileEditor(self.c).editableIn(self.context)
 	if session == nil {
 		return gocui.ErrKeybindingNotHandled

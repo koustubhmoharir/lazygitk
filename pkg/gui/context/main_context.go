@@ -9,6 +9,12 @@ type MainContext struct {
 	// Fork: only a rendered built-in text comparison has a review cursor.
 	Review     *DiffReview
 	PreferText bool
+	// Fork: CommitViewReturn is set while the pane shows a file opened from a commit's page, and
+	// RestorePlace while the page is being shown again where it was left.
+	CommitViewReturn *CommitViewReturn
+	RestorePlace     CommitViewPlace
+	// Fork: CopySelection copies the selection, for Ctrl+C on a range of rows of a commit's page.
+	CopySelection func() error
 	*SimpleContext
 	*SearchTrait
 

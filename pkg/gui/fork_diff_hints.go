@@ -1,6 +1,8 @@
 package gui
 
 import (
+	"slices"
+
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -61,6 +63,18 @@ func (self *OptionsMapMgr) diffHints(current types.Context) bool {
 			hints = append(hints, reviewHint("<enter>", "Edit"))
 		} else {
 			mode += " · Read only"
+		}
+		// A commit's page says what Enter does on the row under the cursor, next to Space so that
+		// a narrow bar keeps both.
+		if review.Enter != nil {
+			space := slices.IndexFunc(hints, func(hint bindingInfo) bool { return hint.key == "<space>" })
+			switch review.Enter() {
+			case context.CommitViewEnterDiff:
+				hints = slices.Insert(hints, space+1, reviewHint("<enter>", self.c.Tr.CommitViewGoToDiffHint))
+			case context.CommitViewEnterFile:
+				hints = slices.Insert(hints, space+1, reviewHint("<enter>", self.c.Tr.CommitViewOpenFileHint))
+			case context.CommitViewEnterNothing:
+			}
 		}
 		bindings, _ := self.c.GetInitialKeybindingsWithCustomCommands()
 		for _, b := range bindings {

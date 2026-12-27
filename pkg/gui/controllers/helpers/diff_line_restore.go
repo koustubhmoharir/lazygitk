@@ -265,6 +265,29 @@ func (self *DiffLineHelper) restoreDiffLinePositionOnRerender(
 	)
 }
 
+// Fork: RevealDiffLineOnRerender arranges for view's next render to be shown with the row of the
+// given line of a file placed by place. The line is one that a rendering states, as the built-in
+// view's rows do. place is not called when the rendering doesn't show the line.
+func (self *DiffLineHelper) RevealDiffLineOnRerender(view *gocui.View, line types.DiffLineInfo, place func(viewLine int)) {
+	worktreePath := self.c.Git().RepoPaths.WorktreePath()
+	self.installDiffLineRestore(view,
+		func(rows []gocui.DiffLineContent, offset int) (int, bool) {
+			for i, row := range rows {
+				if rowShowsDiffLine(row, worktreePath, line) {
+					return offset + i, true
+				}
+			}
+			return 0, false
+		},
+		func(contents []gocui.DiffLineContent) (int, bool) {
+			bufferLine, ok := self.patchLineRows(contents)[patchLineOf(line)]
+			return bufferLine, ok
+		},
+		place,
+		nil,
+	)
+}
+
 // ChangeLineOrdinal returns how many change lines of view's rendered diff come before
 // the given buffer line — that line's place in the sequence of changes.
 //

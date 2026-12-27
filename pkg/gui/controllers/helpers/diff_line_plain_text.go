@@ -39,14 +39,49 @@ import (
 func (self *DiffLineHelper) PlainDiffOfSelection(
 	view *gocui.View, first int, last int, plainDiff func(paths []string) string,
 ) (aboveDiff string, fromDiff string) {
-	worktreePath := self.c.Git().RepoPaths.WorktreePath()
 	aboveDiff = self.textAboveDiff(view, first, last)
+
+	paths, runs := self.plainDiffRuns(self.DiffLinesInBufferRange(view, first, last), plainDiff)
+	text := strings.Builder{}
+	for _, path := range paths {
+		text.WriteString(runs[path])
+	}
+	return aboveDiff, text.String()
+}
+
+// Fork: PlainDiffsOfRanges returns, for each of the buffer-line ranges, each within one file's diff,
+// the run of the diff that it covers, asking for the diff of all the files once. A commit's page
+// copies text between its files' diffs.
+func (self *DiffLineHelper) PlainDiffsOfRanges(view *gocui.View, ranges [][2]int, plainDiff func(paths []string) string) []string {
+	var infos []types.DiffLineInfo
+	rangePaths := make([]string, len(ranges))
+	for i, r := range ranges {
+		covered := self.DiffLinesInBufferRange(view, r[0], r[1])
+		if len(covered) > 0 {
+			rangePaths[i] = covered[0].Path
+		}
+		infos = append(infos, covered...)
+	}
+	_, runs := self.plainDiffRuns(infos, plainDiff)
+	result := make([]string, len(ranges))
+	for i, path := range rangePaths {
+		result[i] = runs[path]
+	}
+	return result
+}
+
+// plainDiffRuns returns the files of the given diff lines, in their order, and per file the run of
+// its diff that covers its lines.
+func (self *DiffLineHelper) plainDiffRuns(
+	infos []types.DiffLineInfo, plainDiff func(paths []string) string,
+) ([]string, map[string]string) {
+	worktreePath := self.c.Git().RepoPaths.WorktreePath()
 
 	// The files in the order they are shown, and per file what the selection covers of
 	// its diff.
 	paths := []string{}
 	selection := map[string]*selectedDiffLines{}
-	for _, info := range self.DiffLinesInBufferRange(view, first, last) {
+	for _, info := range infos {
 		// A row that is neither a line of the file nor a header — the "\ No newline at
 		// end of file" marker — names nothing to look for. It comes along anyway when it
 		// falls within a run.
@@ -68,7 +103,7 @@ func (self *DiffLineHelper) PlainDiffOfSelection(
 
 	relPaths := repoRelativePaths(worktreePath, paths)
 	if len(relPaths) == 0 {
-		return aboveDiff, ""
+		return paths, nil
 	}
 
 	diffLines := strings.Split(strings.TrimSuffix(plainDiff(relPaths), "\n"), "\n")
@@ -90,18 +125,11 @@ func (self *DiffLineHelper) PlainDiffOfSelection(
 		}
 	}
 
-	text := strings.Builder{}
-	for _, path := range paths {
-		run, ok := runs[path]
-		if !ok {
-			continue
-		}
-		for _, line := range diffLines[run[0] : run[1]+1] {
-			text.WriteString(line)
-			text.WriteString("\n")
-		}
+	texts := map[string]string{}
+	for path, run := range runs {
+		texts[path] = strings.Join(diffLines[run[0]:run[1]+1], "\n") + "\n"
 	}
-	return aboveDiff, text.String()
+	return paths, texts
 }
 
 // textAboveDiff returns the text of the selected rows that sit above the diff, as they

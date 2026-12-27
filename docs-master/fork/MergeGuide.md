@@ -1676,7 +1676,28 @@ The commit view (the built-in view's page of a whole commit):
   `renderReview` also uses.
 - The git reads are in `git_commands/fork_commit_overview.go`.
 - `context/fork_commit_view.go` `ShowsBuiltinDiff` on the three commit contexts
-  turns Space off and the layout and whole-file commands on.
+  turns the patch toggle's Space off, leaving Space to Row and Text, and the
+  layout and whole-file commands on.
+- `gui/fork_commit_view_review.go` is the page's review: a `diffReview` per
+  block of rows, delegated to by the row under the cursor, with the state they
+  share in the pane's `context.DiffReview`. `diffReview` knows of it only its
+  first buffer line, plain (unnumbered) rows, and the `owner` and `scrollLimit`
+  hooks. `gocui.ReviewLine.Plain` (`fork_review.go`, `view.go` `setCharacter`)
+  keeps the view's own highlight on text rows. Where the view wraps a reviewed
+  row, the caret goes by the view's own segments: `gocui.LineWrapping`
+  (`fork_review.go`), read from `lineWrap`'s slices, cached in `lineType`'s
+  `wrappedStarts` (cleared where `refreshViewLinesIfNeeded` wraps) and passed to
+  `ReviewLine` by `draw`, which holds the lock. `main_panels.go` leaves the
+  review in place for `CommitViewTask`, which replaces it at first paint and
+  restores the place on a re-render (`fork_commit_view_task.go`).
+- Enter and the way back are in `controllers/fork_commit_view_open.go`.
+  Upstream files carry: in `main_view_controller.go`, Escape's return, the
+  focus-lost forgetting, `CopySelection` and copying by the review's spans; in
+  `switch_to_diff_files_controller.go`, `canRebaseDiffFiles` and putting back a
+  lifted glob (`commit_files_context.go` `asideGlob`); in
+  `diff_line_plain_text.go`, `PlainDiffsOfRanges`; in `diff_line_restore.go`,
+  `RevealDiffLineOnRerender`; `MainContext`'s `CommitViewReturn`,
+  `RestorePlace` and `CopySelection`.
 - The view's options moved from `controllers` to `controllers/helpers`. The page
   has its own file reader over batched git reads (`gui/fork_commit_view_files.go`).
 - Both built-in diff views draw through an `escapeMemo` and highlight a side only

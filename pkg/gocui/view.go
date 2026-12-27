@@ -54,7 +54,7 @@ type View struct {
 	// Fork: optional review decorations replace the generic edge highlight.
 	BarCaret    bool
 	ReviewKey   func(Key) bool
-	ReviewLine  func(bufferLine, segment int) ReviewLine
+	ReviewLine  func(bufferLine, segment int, wrapping LineWrapping) ReviewLine
 	reviewLine  ReviewLine
 	ReviewCaret func() (int, bool)
 
@@ -786,6 +786,8 @@ type lineType struct {
 	// matches the current width; nil means nothing is cached yet.
 	wrappedCells   [][]cell
 	wrappedColumns int
+	// Fork: wrappedStarts caches the columns wrappedCells start at (see LineWrapping).
+	wrappedStarts []int
 
 	// asWritten is the text of the line as its writer wrote it, escape sequences
 	// left out, kept from the first character on that the cells spell differently:
@@ -1031,7 +1033,7 @@ func (v *View) setCharacter(x, y int, ch string, width int, fgColor, bgColor Att
 		// Fork: a block has colors of its own, which the highlight's background and text
 		// color don't alter. A search match below still wins.
 		fgColor, bgColor = lineBlockColors(fgColor, bgColor, v.outMode)
-	} else if v.Highlight && v.ReviewLine != nil {
+	} else if v.Highlight && v.ReviewLine != nil && !v.reviewLine.Plain {
 		ch, fgColor, bgColor = v.reviewLine.paint(x-v.inclusionGutterWidth(), ch, fgColor, bgColor, v.reviewLine.current && isWindowFocused, v.reviewLine.selected)
 	} else if v.Highlight {
 		rangeSelectStart := v.cy
@@ -1946,7 +1948,7 @@ func (v *View) draw(isWindowFocused bool) {
 		}
 
 		if v.Highlight && v.ReviewLine != nil {
-			v.reviewLine = v.ReviewLine(vline.linesY, vline.linesX)
+			v.reviewLine = v.ReviewLine(vline.linesY, vline.linesX, v.lineWrapping(vline.linesY))
 			// Fork: wrapped inline continuations share their first line's numbers.
 			first, last := v.SelectedLineRange()
 			cursor := v.cy + v.oy
@@ -2048,6 +2050,7 @@ func (v *View) refreshViewLinesIfNeeded() {
 		if line.wrappedCells == nil || line.wrappedColumns != wrap || i >= v.firstDirtyLine {
 			line.wrappedCells = lineWrap(line.cells, wrap)
 			line.wrappedColumns = wrap
+			line.wrappedStarts = nil
 		}
 		ls := line.wrappedCells
 

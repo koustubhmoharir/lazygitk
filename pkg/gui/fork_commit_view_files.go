@@ -166,10 +166,11 @@ func (p *commitViewPage) noteWithoutReading(file git_commands.ChangedFile) strin
 	return ""
 }
 
-// fileLines returns the lines under a file's heading.
-func (p *commitViewPage) fileLines(file git_commands.ChangedFile) []string {
-	if note := p.noteWithoutReading(file); note != "" {
-		return []string{p.layout.note(note)}
+// fileLines returns the lines under a file's heading, and the drawn rows when they are its diff.
+func (p *commitViewPage) fileLines(file git_commands.ChangedFile) ([]string, *drawnRows) {
+	note := func(text string) ([]string, *drawnRows) { return []string{p.layout.note(text)}, nil }
+	if reason := p.noteWithoutReading(file); reason != "" {
+		return note(reason)
 	}
 
 	// A side is named by its object, which is what the reader reads.
@@ -189,21 +190,22 @@ func (p *commitViewPage) fileLines(file git_commands.ChangedFile) []string {
 
 	sides, err := loadFileDiffSides(task)
 	if err != nil {
-		return p.layout.failure(err)
+		return p.layout.failure(err), nil
 	}
 	tr := p.layout.tr
 	switch sides.reason {
 	case noFallback:
 	case fallbackNotRegular:
-		return []string{p.layout.note(tr.CommitViewNotAFile)}
+		return note(tr.CommitViewNotAFile)
 	case fallbackTooLarge:
-		return []string{p.layout.note(tr.CommitViewTooLarge)}
+		return note(tr.CommitViewTooLarge)
 	case fallbackFiltered:
-		return []string{p.layout.note(tr.CommitViewFiltered)}
+		return note(tr.CommitViewFiltered)
 	case fallbackBinary:
-		return []string{p.layout.note(tr.CommitViewBinaryFile)}
+		return note(tr.CommitViewBinaryFile)
 	case fallbackNoRows:
-		return []string{p.layout.note(p.unchangedNote(file))}
+		return note(p.unchangedNote(file))
 	}
-	return drawFileRows(file.Path, sides.old, sides.new, p.task.Options, p.appearance, p.layout.width, 0, p.escapes).lines
+	drawn := drawFileRows(file.Path, sides.old, sides.new, p.task.Options, p.appearance, p.layout.width, p.offset, p.escapes)
+	return drawn.lines, &drawn
 }

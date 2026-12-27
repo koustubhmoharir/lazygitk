@@ -16,8 +16,19 @@ type reviewRow struct {
 	segment int
 }
 
+// diffReview is the review of one file's diff, or of a block of plain text. Its DiffReview is what
+// the controllers see; in a commit's page every block shares the page's (see pageReview).
 type diffReview struct {
-	context.DiffReview
+	*context.DiffReview
+	// first is the buffer line of the view that rows[0] is on.
+	first int
+	// plain says that the rows are text without line numbers and sides.
+	plain bool
+	// owner returns the review whose rows the view line y is among, for a move to it, and nil when
+	// the cursor can't go there. It is nil for a review that has the whole view.
+	owner func(y int, extend bool) *diffReview
+	// scrollLimit is how far the columns can be scrolled sideways, when that is more than limit.
+	scrollLimit        *int
 	gui                *Gui
 	pane               *context.MainContext
 	view               *gocui.View
@@ -28,7 +39,6 @@ type diffReview struct {
 	width, tab, gutter int
 	wrap               bool
 	digits             [2]int
-	wantX              int
 	lastY              int
 	lastSide           filediff.Side
 	pending            *filediff.Caret
@@ -93,9 +103,19 @@ func drawFileRows(path, old, newText string, opts types.FileDiffOptions, appeara
 
 func renderReview(path, old, newText string, opts types.FileDiffOptions, appearance fileHighlightAppearance, width, offset int) (string, *diffReview) {
 	drawn := drawFileRows(path, old, newText, opts, appearance, width, offset, newEscapeMemo())
+	state := &context.DiffReview{Split: drawn.split, Path: path, Side: filediff.SideNew}
+	if opts.ActiveSide != nil {
+		state.Side = *opts.ActiveSide
+	}
+	return strings.Join(drawn.lines, "\n"), newDiffReview(state, drawn, opts, width)
+}
+
+// newDiffReview returns the review of the drawn rows.
+func newDiffReview(state *context.DiffReview, drawn drawnRows, opts types.FileDiffOptions, width int) *diffReview {
 	d := drawn.diff
 	r := &diffReview{
-		width: width, tab: max(1, d.tabWidth), wrap: opts.WrapLines,
+		DiffReview: state,
+		width:      width, tab: max(1, d.tabWidth), wrap: opts.WrapLines,
 
 		digits:  [2]int{d.oldWidth, d.newWidth},
 		lines:   [2][]filediff.Line{d.old.lines, d.new.lines},
@@ -105,17 +125,18 @@ func renderReview(path, old, newText string, opts types.FileDiffOptions, appeara
 		limit:   drawn.limit,
 		lastY:   -1,
 	}
-	r.Split = drawn.split
-	r.Path = path
-	r.Side = filediff.SideNew
-	if opts.ActiveSide != nil {
-		r.Side = *opts.ActiveSide
-	}
+	r.makeEditors()
+	return r
+}
+
+func (r *diffReview) makeEditors() {
 	for i, lines := range r.lines {
 		r.editors[i] = filediff.NewTextEditor(filediff.NewBuffer(filediff.Document{Lines: lines, Exists: true}), r.tab)
 	}
-	return strings.Join(drawn.lines, "\n"), r
 }
+
+// split reports whether the rows are in two columns.
+func (r *diffReview) split() bool { return r.Split && !r.plain }
 
 func (gui *Gui) installReview(view *gocui.View, r *diffReview) {
 	pane := gui.mainContextForView(view)
@@ -147,7 +168,7 @@ func (gui *Gui) installReview(view *gocui.View, r *diffReview) {
 	r.Scroll = r.offset
 	if old != nil && old.Path == r.Path && old.Comparison == r.Comparison {
 		r.Side = old.Side
-		r.wantX, r.Column = old.Column, old.Column
+		r.Column = old.Column
 		r.BlockAnchor = old.BlockAnchor
 		// Screen rows may move when switching layouts or wrapping. Preserve the
 		// source positions and map them only once the new view lines exist.
@@ -157,7 +178,7 @@ func (gui *Gui) installReview(view *gocui.View, r *diffReview) {
 			}
 		}
 	}
-	pane.Review = &r.DiffReview
+	pane.Review = r.DiffReview
 	view.ReviewLine, view.ReviewKey, view.ReviewCaret = r.decoration, r.key, r.cursor
 }
 
@@ -173,6 +194,9 @@ func (r *diffReview) number(s filediff.Side) gocui.ColumnRange {
 }
 
 func (r *diffReview) textBounds(s filediff.Side) (int, int) {
+	if r.plain {
+		return 0, r.width
+	}
 	if !r.Split {
 		return r.digits[0] + r.digits[1] + 4, r.width
 	}
@@ -186,26 +210,31 @@ func (r *diffReview) textBounds(s filediff.Side) (int, int) {
 
 // walk lays out the source graphemes just as the editor does. The inline view
 // wraps the entire row, whereas each split column repeats its own gutter.
-func (r *diffReview) walk(s filediff.Side, line int, fn func(segment, x int, c editCell) bool) {
+func (r *diffReview) walk(s filediff.Side, line int, wrapping gocui.LineWrapping, fn func(segment, x int, c editCell) bool) {
 	if line < 0 || line >= len(r.lines[s]) {
 		return
 	}
 	src := lineSource{text: r.lines[s][line].Text, tabWidth: r.tab}
+	if r.wrap && !r.split() {
+		start, _ := r.textBounds(s)
+		walkViewWrapped(src, start, wrapping, fn)
+		return
+	}
 	start, end := r.textBounds(s)
 	x, segment := start, 0
 	src.walkCells(func(c editCell) bool {
 		if r.wrap && x+c.width > end && c.kind != cellBreak {
 			segment++
 			x = 0
-			if r.Split {
+			if r.split() {
 				x = start
 			}
 		}
 		pos := x - r.offset
-		if !r.Split && !r.wrap {
+		if !r.split() && !r.wrap {
 			pos -= r.view.OriginX()
 		}
-		if c.kind == cellBreak && (r.wrap || r.Split && r.offset >= r.limit) {
+		if c.kind == cellBreak && (r.wrap || r.split() && r.offset >= r.limit) {
 			pos = min(pos, end-1)
 		}
 		if !fn(segment, pos, c) {
@@ -216,8 +245,9 @@ func (r *diffReview) walk(s filediff.Side, line int, fn func(segment, x int, c e
 	})
 }
 
-func (r *diffReview) decoration(buffer, segment int) gocui.ReviewLine {
+func (r *diffReview) decoration(buffer, segment int, wrapping gocui.LineWrapping) gocui.ReviewLine {
 	d := gocui.ReviewLine{Marker: -1}
+	buffer -= r.first
 	if buffer < 0 || buffer >= len(r.rows) {
 		return d
 	}
@@ -225,7 +255,9 @@ func (r *diffReview) decoration(buffer, segment int) gocui.ReviewLine {
 	if row.Kind == filediff.RowFold {
 		return d
 	}
-	if segment == 0 {
+	// Text without numbers has the view's own highlight for its row.
+	d.Plain = r.plain && !r.Text
+	if segment == 0 && !r.plain {
 		for _, s := range []filediff.Side{filediff.SideOld, filediff.SideNew} {
 			if lineOfSide(row.Row, s) < 0 || r.Split && !numbersFit(types.ColumnWidthOf(r.width), r.digits[s]) {
 				continue
@@ -250,13 +282,13 @@ func (r *diffReview) decoration(buffer, segment int) gocui.ReviewLine {
 		return d
 	}
 	left, right := r.textBounds(r.Side)
-	if !r.Split && !r.wrap {
+	if !r.split() && !r.wrap {
 		left -= r.view.OriginX()
 	}
-	if !r.Split && segment > 0 {
+	if !r.split() && segment > 0 {
 		left = 0
 	}
-	r.walk(r.Side, line, func(k, x int, c editCell) bool {
+	r.walk(r.Side, line, wrapping, func(k, x int, c editCell) bool {
 		if k > segment+row.segment {
 			return false
 		}
@@ -269,4 +301,52 @@ func (r *diffReview) decoration(buffer, segment int) gocui.ReviewLine {
 		return true
 	})
 	return d
+}
+
+// walkViewWrapped is walk for a row that the view wraps: src is what follows the column start of
+// the row. A cell of a space that the view dropped is at the end of the segment before it, within
+// the view's width.
+func walkViewWrapped(src lineSource, start int, wrapping gocui.LineWrapping, fn func(segment, x int, c editCell) bool) {
+	column, segment := start, 0
+	src.walkCells(func(c editCell) bool {
+		for segment+1 < len(wrapping.Starts) && column >= wrapping.Starts[segment+1] {
+			segment++
+		}
+		x := column
+		if segment < len(wrapping.Starts) {
+			x -= wrapping.Starts[segment]
+		}
+		if wrapping.Width > 0 {
+			x = min(x, wrapping.Width-1)
+		}
+		column += c.width
+		return fn(segment, x, c)
+	})
+}
+
+// wrapping returns how the view wraps the row of the side's source line, when walk goes by it.
+func (r *diffReview) wrapping(s filediff.Side, line int) gocui.LineWrapping {
+	if !r.wrap || r.split() || line < 0 || line >= len(r.buffers[s]) || r.buffers[s][line] < 0 {
+		return gocui.LineWrapping{}
+	}
+	return r.view.LineWrapping(r.first + r.buffers[s][line])
+}
+
+// textRow returns the view line to put the text cursor on for the view line y. The view may break a
+// row within its numbers and sign, which leaves a line with none of the row's text on it.
+func (r *diffReview) textRow(y int) int {
+	if !r.wrap || r.split() {
+		return y
+	}
+	buffer, ok := r.view.BufferLineForViewLine(y)
+	if !ok || buffer < r.first || buffer >= r.first+len(r.rows) {
+		return y
+	}
+	first, _ := r.view.ViewLineForBufferLine(buffer)
+	starts := r.view.LineWrapping(buffer).Starts
+	start, _ := r.textBounds(r.Side)
+	for segment := y - first; segment+1 < len(starts) && starts[segment+1] <= start; segment++ {
+		y++
+	}
+	return y
 }

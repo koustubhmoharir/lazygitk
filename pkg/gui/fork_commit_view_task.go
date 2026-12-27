@@ -13,6 +13,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/tasks"
 )
@@ -40,17 +41,100 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 	}
 	// The command is never run: it names the render in the log.
 	cmd := exec.Command("git", "show", task.Commit, task.From, task.To)
+	identity := strings.Join(append([]string{task.Commit, task.From, task.To}, task.Paths...), "\x00")
+	// The pane's review is for the main view alone.
+	pane := gui.mainContextForView(view)
+	if view != gui.Views.Main {
+		pane = nil
+	}
+	var place *pagePlace
+	scroll := 0
+	if pane != nil {
+		place, scroll = gui.commitViewPlaceToRestore(view, pane, identity)
+	}
 	run := func(spec renderSpec) (startRender, onCloseRender) {
 		layout.width = spec.width
-		page := &commitViewPage{task: task, layout: layout, appearance: appearance, escapes: newEscapeMemo()}
+		page := &commitViewPage{task: task, layout: layout, appearance: appearance, escapes: newEscapeMemo(), offset: scroll}
+		var review *pageReview
+		if pane != nil {
+			split := types.SplitDiff(task.Options.Layout, spec.width, task.Options.WrapLines)
+			review = newPageReview(gui, pane, view, identity, split, scroll)
+			page.add = func(b *pageBlock) {
+				if err := gui.g.OnUIThreadAndWaitBackground(func() { review.add(b) }); err != nil {
+					gui.c.Log.Error(err)
+				}
+			}
+			if place != nil {
+				gui.restoreCommitViewPlace(view, pane, review, page, place)
+			}
+		}
 		start := func() (tasks.Cmd, io.Reader) {
 			// The view wraps to this width, as a plain render does (see plainRender).
 			spec.view.SetContentWidth(spec.width)
+			if review != nil {
+				err := gui.g.OnUIThreadAndWaitBackground(func() {
+					if spec.isSuperseded == nil || !spec.isSuperseded() {
+						gui.getManager(view).AddPaintHookForNextTask(task.Key, func() { gui.installPageReview(view, review) }, func() {})
+					}
+				})
+				if err != nil {
+					gui.c.Log.Error(err)
+				}
+			}
 			return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, &chunkReader{next: page.next, closed: &page.closed}
 		}
 		return start, func() { page.closed.Store(true) }
 	}
 	return gui.newCmdTaskWithRenderKeyed(view, cmd, nil, task.Key, run)
+}
+
+// commitViewPlaceToRestore returns where to show the page of the identity, and how far its columns
+// are scrolled: where the page was left for a file of it, or where it is now when this is a
+// re-render of it.
+func (gui *Gui) commitViewPlaceToRestore(view *gocui.View, pane *context.MainContext, identity string) (*pagePlace, int) {
+	old := pane.Review
+	samePage := old != nil && old.Place != nil && old.Comparison == identity
+	place, ok := pane.RestorePlace.(*pagePlace)
+	if !ok || place.identity != identity {
+		place = nil
+		if samePage && view.Highlight {
+			place, _ = old.Place().(*pagePlace)
+		}
+	}
+	pane.RestorePlace = nil
+	if place != nil {
+		// Kept until it is shown, for a render that replaces this one.
+		pane.RestorePlace = place
+		return place, place.scroll
+	}
+	if samePage {
+		return nil, old.Scroll
+	}
+	return nil, 0
+}
+
+// restoreCommitViewPlace has the render read the page as far as the place, and show it there.
+func (gui *Gui) restoreCommitViewPlace(view *gocui.View, pane *context.MainContext, review *pageReview, page *commitViewPage, place *pagePlace) {
+	page.wanted = []pageRowRef{place.cursor}
+	if place.far != nil {
+		page.wanted = append(page.wanted, *place.far)
+	}
+	height := view.InnerHeight()
+	gui.getManager(view).SetRestoreForNextTask(&tasks.RenderRestore{
+		FirstPaintReady: func() bool {
+			line := int(page.reached.Load())
+			return line > 0 && view.OffscreenLineCount() >= line+height
+		},
+		Apply: func(swapIn func()) {
+			swapIn()
+			review.show(place)
+		},
+		Done: func() {
+			if pane.RestorePlace == place {
+				pane.RestorePlace = nil
+			}
+		},
+	})
 }
 
 // commitViewPage produces the page, a part at a time.
@@ -77,6 +161,20 @@ type commitViewPage struct {
 
 	// escapes are shared by the drawing of the page's files, all on the render's goroutine.
 	escapes *escapeMemo
+
+	// add, unless nil, gives the page's review the blocks of a part before the part is shown.
+	add func(*pageBlock)
+	// lines is the number of lines of the parts so far.
+	lines int
+	// offset is how far the files' columns are scrolled sideways.
+	offset int
+	// links are the files that lines of the top go to, by line.
+	links map[int]string
+	// wanted are the rows of the place to restore that no part has had yet, and reached is how far
+	// down the page the parts with the others go, once all have been found.
+	wanted  []pageRowRef
+	found   int
+	reached atomic.Int64
 }
 
 // next returns the next part of the page, which ends in a newline, and false after the last.
@@ -86,7 +184,9 @@ func (p *commitViewPage) next() (string, bool) {
 	}
 	if !p.started {
 		p.started = true
-		return joinLines(p.top()), true
+		lines := p.top()
+		p.addBlock(&pageBlock{links: p.links}, lines, nil)
+		return joinLines(lines), true
 	}
 	if p.drawn >= len(p.files) {
 		return "", false
@@ -101,8 +201,48 @@ func (p *commitViewPage) next() (string, bool) {
 	}
 	file := p.files[p.drawn]
 	p.drawn++
-	lines := append([]string{"", p.layout.heading(file)}, p.fileLines(file)...)
+	lines := []string{"", p.layout.heading(file)}
+	body, drawn := p.fileLines(file)
+	key := pageKey{path: file.Path}
+	if drawn == nil {
+		lines = append(lines, body...)
+		p.addBlock(&pageBlock{key: key, file: &file}, lines, nil)
+	} else {
+		p.addBlock(&pageBlock{key: key, file: &file}, lines, nil)
+		key.diff = true
+		p.addBlock(&pageBlock{key: key, file: &file}, body, drawn)
+		lines = append(lines, body...)
+	}
 	return joinLines(lines), !p.closed.Load()
+}
+
+// addBlock gives the next lines of the page, which are text unless drawn is given, to the page's
+// review.
+func (p *commitViewPage) addBlock(b *pageBlock, lines []string, drawn *drawnRows) {
+	first := p.lines
+	p.lines += len(lines)
+	if p.add == nil || len(lines) == 0 || p.closed.Load() {
+		return
+	}
+	// The review's state is the page's, which add gives the block.
+	state := &context.DiffReview{}
+	if drawn == nil {
+		b.review = newTextReview(state, lines, p.layout.width, p.layout.tabWidth, p.layout.wrapLines)
+	} else {
+		b.review = newDiffReview(state, *drawn, p.task.Options, p.layout.width)
+	}
+	b.review.first = first
+	p.wanted = slices.DeleteFunc(p.wanted, func(ref pageRowRef) bool {
+		if ref.key != b.key {
+			return false
+		}
+		p.found = max(p.found, ref.bufferIn(b.review)+1)
+		return true
+	})
+	p.add(b)
+	if len(p.wanted) == 0 {
+		p.reached.Store(int64(p.found))
+	}
 }
 
 // top returns the lines above the first file's diff: the header and the list of files.
@@ -134,6 +274,13 @@ func (p *commitViewPage) top() []string {
 		return append(lines, p.layout.failure(err)...)
 	}
 	p.files = files
+	// A line for each file follows the list's totals.
+	p.links = map[int]string{}
+	for i, file := range files {
+		if statablePath(file.Path) {
+			p.links[len(lines)+1+i] = file.Path
+		}
+	}
 	return append(lines, p.layout.fileList(files)...)
 }
 

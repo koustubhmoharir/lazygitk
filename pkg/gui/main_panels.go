@@ -90,7 +90,13 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 
 	if mainContext := gui.mainContextForView(view); mainContext != nil {
 		// Fork: release review callbacks before another renderer owns the view.
-		if _, builtin := opts.Task.(*types.FileDiffTask); !builtin {
+		switch opts.Task.(type) {
+		case *types.FileDiffTask:
+			mainContext.RestorePlace = nil
+		case *types.CommitViewTask:
+			// Fork: the page reads its place from the review it is about to replace.
+		default:
+			mainContext.RestorePlace = nil
 			gui.installReview(view, nil)
 		}
 		mainContext.SetContentIsDiff(types.ContentIsDiff(opts.Task))

@@ -172,8 +172,8 @@ moved), and, as before, when more than one changed item is selected.
 
 ### Diff views
 
-In the main view of a working file (staging), of a commit (patch building) or
-of a stash entry:
+In the main view of a working file (staging), of a commit (patch building, or
+[the commit view](#the-commit-view)) or of a stash entry:
 
 | Keys | Action |
 | --- | --- |
@@ -182,7 +182,7 @@ of a stash entry:
 | `]`, `[` | Next, previous hunk |
 | `}`, `{` | Next, previous file |
 | `e e` | Edit the file |
-| Enter | In the built-in view of a working file, open the diff editor on the selected line (see below). In a commit's diff it does nothing |
+| Enter | In the built-in view of a working file, open the diff editor on the selected line (see below). In [the commit view](#the-commit-view), go to the file's diff or open the file. In another diff of a commit it does nothing |
 | `g h s`, `g h u`, `g h t` | Stage, unstage, toggle in patch. Use `g h t` in a file's diff to toggle lines from a commit; the commit view has no `g h t` |
 | `e h` | Edit the hunk in the external editor |
 | `e c`, `g e n` | Commit with the Git editor; without hooks |
@@ -202,6 +202,10 @@ of a stash entry:
 | Escape | Clear a selection first, then return to the side pane |
 
 #### Reviewing a built-in diff
+
+This applies to the built-in view of one file and to
+[the commit view](#the-commit-view), where each file of the page is reviewed as
+it is on its own.
 
 Keyboard entry starts on the right. Press F6 or click either side to inspect it.
 The hints bar shows the focused side and whether it is read-only. F6 stays
@@ -750,8 +754,29 @@ and a range of commits show a page of their own instead of a patch, titled
   counts), a binary file, a file over 1 MiB, a symlink, a file with a Git filter,
   a file of which only the name or mode changed. A submodule shows its old and
   new commit. A path with control characters is listed, without a link or diff.
-- The page is read-only: Space does nothing and `g h t` is crossed out. To work
-  with a commit's lines, open its files with Enter on the commit.
+- The focused page is reviewed as [a built-in diff](#reviewing-a-built-in-diff)
+  is: Space switches between Row and Text, and the caret, Shift, the mouse, F6,
+  `b`, `h` and `l`, Ctrl+A, Ctrl+C and `y d` work in each file as in its own
+  view. With wrapping off, `h` and `l` scroll the columns of all files at once.
+- The header, message, list, headings and notes are text too: the cursor moves
+  over them by line in Row, and they can be selected and copied in Text.
+- A Text selection stays within one file's diff, or within one such block (the
+  lines above the first file; one file's heading with its notes). A range of
+  rows may reach across files: `y d` and Ctrl+C copy all of it in page order,
+  the text as shown and each file's lines as from its own diff, keeping the
+  `+` and `-` when anything besides one file's diff is selected. While such a
+  range is selected, Ctrl+C copies it in Row instead of quitting.
+- Enter on a line of the file list goes to the file's diff. Enter in a file's
+  diff, on its heading or on a note opens the commit's files (of both ends'
+  commits, for a range) with that file selected and its diff focused, on the
+  same line and side, in the same mode; a folded file opens at its first change.
+  A filter that hides the file is lifted while it is open. A submodule has no
+  file diff to open, and a notice says so. The hints bar shows what Enter does.
+- Escape in a file opened this way returns to the page at the row, scroll
+  position and mode you left. Leaving the file's diff otherwise (a pane number,
+  a tab) forgets the way back.
+- The page is read-only: nothing stages, discards or edits from it, and `g h t`
+  is crossed out. To work with a commit's lines, open the file with Enter.
 - `t d n` switches between this page, delta and Git's diff.
 
 ### Blame

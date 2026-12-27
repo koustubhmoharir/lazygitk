@@ -411,6 +411,8 @@ var tests = []*components.IntegrationTest{
 	diff.BuiltinDiffWorkingFileAutocrlf,
 	diff.CommitView,
 	diff.CommitViewMerge,
+	diff.CommitViewOpenFile,
+	diff.CommitViewReview,
 	diff.ComparisonFileRevision,
 	diff.ComparisonRevisions,
 	diff.ComparisonWorking,

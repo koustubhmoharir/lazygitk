@@ -26,6 +26,9 @@ type CommitFilesContext struct {
 	// Fork: whether the built-in diff view is the diff renderer that is current (see
 	// fork_commit_file_content.go).
 	builtinDiffSelected func() bool
+
+	// Fork: see SetGlobAside.
+	asideGlob *filetree.Glob
 }
 
 var (
