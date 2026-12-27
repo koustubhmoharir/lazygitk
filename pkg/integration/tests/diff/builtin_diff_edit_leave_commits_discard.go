@@ -53,7 +53,11 @@ var BuiltinDiffEditLeaveCommitsDiscard = NewIntegrationTest(NewIntegrationTestAr
 			Select(Contains("Discard")).
 			Confirm()
 		t.Views().Commits().IsFocused()
-		t.Views().Main().Content(Contains("+committed five")).Content(DoesNotContain("unstaged fifteen"))
+		t.Views().Main().
+			Title(Equals("Commit")).
+			Content(Contains("1 file changed +1 -1")).
+			Content(Contains("committed five")).
+			Content(DoesNotContain("unstaged fifteen"))
 
 		// Nothing was written, and the index still has the staged version of the commit's line.
 		t.FileSystem().FileContent("notes.txt", Equals(savedWorking))

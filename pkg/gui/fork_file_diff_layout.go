@@ -27,7 +27,9 @@ func (gui *Gui) rerenderDiffLayoutOnWidthChange() {
 	}
 	layout := gui.stateAccessor.GetDiffRendererConfigManager().Layout()
 	wrap := gui.UserConfig().Gui.WrapLinesInDiffView
-	if !types.SplitDiff(layout, width, wrap) && !types.SplitDiff(layout, oldWidth, wrap) {
+	// A commit's page is laid out to the width in either layout.
+	showsCommitView := gui.State.Contexts.Normal.ShowsCommitView()
+	if !showsCommitView && !types.SplitDiff(layout, width, wrap) && !types.SplitDiff(layout, oldWidth, wrap) {
 		// Inline rows wrap in gocui. Updating the caret geometry locally avoids
 		// launching another Git task when the patch inclusion gutter appears.
 		if review := gui.State.Contexts.Normal.Review; review != nil {

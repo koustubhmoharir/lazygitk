@@ -64,27 +64,18 @@ func (self *DiffHelper) DiffArgs() []string {
 // either there's no range, or it can't be diffed for some reason), then we want
 // to fall back to rendering the diff for the single commit.
 func (self *DiffHelper) GetUpdateTaskForRenderingCommitsDiff(commit *models.Commit, refRange *types.RefRange) types.UpdateTask {
+	// Fork: the built-in view shows a page of its own in place of the patch.
+	if task := self.commitViewTask(commit, refRange); task != nil {
+		return task
+	}
+
 	mode := self.diffLineHelper.MainViewDiffMode()
 
 	if refRange != nil {
 		from, to := refRange.From, refRange.To
-		args := []string{from.ParentRefName(), to.RefName(), "--stat", "-p"}
-		args = append(args, "--")
-		if filterPath := self.c.Modes().Filtering.GetPath(); filterPath != "" {
-			// If both refs are commits, filter by the union of their paths. This is useful for
-			// example when diffing a range of commits in filter-by-path mode across a rename.
-			fromCommit, ok1 := from.(*models.Commit)
-			toCommit, ok2 := to.(*models.Commit)
-			if ok1 && ok2 {
-				paths := append(self.FilterPathsForCommit(fromCommit), self.FilterPathsForCommit(toCommit)...)
-				args = append(args, lo.Uniq(paths)...)
-			} else {
-				// If either ref is not a commit (which is possible in sticky diff mode, when
-				// diffing against a branch or tag), we just filter by the filter path; that's the
-				// best we can do in this case.
-				args = append(args, filterPath)
-			}
-		}
+		// Fork: the paths are shared with the commit view (see fork_commit_view.go).
+		args := append([]string{from.ParentRefName(), to.RefName(), "--stat", "-p", "--"},
+			self.filterPathsForRange(from, to)...)
 		cmdObj := self.c.Git().Diff.DiffCmdObj(args, mode)
 		prefix := style.FgYellow.Sprintf("%s %s-%s\n\n", self.c.Tr.ShowingDiffForRange, from.ShortRefName(), to.ShortRefName())
 		return types.NewMainViewDiffTaskWithPrefix(cmdObj.GetCmd(), types.StaticPrefix(prefix), mode)
@@ -92,6 +83,26 @@ func (self *DiffHelper) GetUpdateTaskForRenderingCommitsDiff(commit *models.Comm
 
 	cmdObj := self.c.Git().Commit.ShowCmdObj(commit.Hash(), self.FilterPathsForCommit(commit), mode)
 	return types.NewMainViewDiffTask(cmdObj.GetCmd(), mode)
+}
+
+// filterPathsForRange returns the paths a path filter limits the diff of a range to.
+func (self *DiffHelper) filterPathsForRange(from models.Ref, to models.Ref) []string {
+	filterPath := self.c.Modes().Filtering.GetPath()
+	if filterPath == "" {
+		return nil
+	}
+	// If both refs are commits, filter by the union of their paths. This is useful for
+	// example when diffing a range of commits in filter-by-path mode across a rename.
+	fromCommit, ok1 := from.(*models.Commit)
+	toCommit, ok2 := to.(*models.Commit)
+	if ok1 && ok2 {
+		paths := append(self.FilterPathsForCommit(fromCommit), self.FilterPathsForCommit(toCommit)...)
+		return lo.Uniq(paths)
+	}
+	// If either ref is not a commit (which is possible in sticky diff mode, when
+	// diffing against a branch or tag), we just filter by the filter path; that's the
+	// best we can do in this case.
+	return []string{filterPath}
 }
 
 // PlainDiffBetweenRefs returns the diff of the given files between two refs as git

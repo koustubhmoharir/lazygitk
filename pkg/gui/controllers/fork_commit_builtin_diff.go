@@ -2,11 +2,9 @@ package controllers
 
 import (
 	"fmt"
-	"math"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
-	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -96,27 +94,9 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 	return true
 }
 
-// builtinDiffOptions returns how the built-in view lays out a diff now: the whole file when the
-// user has chosen it, otherwise the configured context size, and whitespace as the user has set it.
-// The notes are the interface's text, as the view shows them.
+// builtinDiffOptions returns how the built-in view lays out a diff now.
 func builtinDiffOptions(c *ControllerCommon) types.FileDiffOptions {
-	contextLines := filediff.WholeFile
-	if !c.State().GetDiffRendererConfigManager().ShowsWholeFile() {
-		contextLines = int(min(c.UserConfig().Git.DiffContextSize, math.MaxInt32))
-	}
-	tr := c.Tr
-	return types.FileDiffOptions{
-		Context:            contextLines,
-		IgnoreWhitespace:   c.UserConfig().Git.IgnoreWhitespaceInDiffView,
-		FoldFormat:         tr.DiffFoldedLines,
-		NoFinalNewlineNote: tr.DiffNoFinalNewlineNote,
-		CarriageReturnNote: tr.DiffCarriageReturnNote,
-		LargeSubtitle:      tr.DiffNotBuiltinLargeSubtitle,
-		Subtitle:           c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
-		Layout:             c.State().GetDiffRendererConfigManager().Layout(),
-		TabWidth:           c.UserConfig().Gui.TabWidth,
-		WrapLines:          c.UserConfig().Gui.WrapLinesInDiffView,
-	}
+	return c.Helpers().Diff.BuiltinDiffOptions()
 }
 
 // fileDiffRevisions returns the two versions of a changed file that its diff compares: the file

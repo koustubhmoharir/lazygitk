@@ -6,6 +6,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/formatters"
@@ -106,6 +107,34 @@ func tokeniseFileLines(path string, text string, numLines int) ([][]chroma.Token
 	return tokeniseWithLexer(lexer, text, numLines)
 }
 
+// tokeniseFirstLines is tokeniseWithLexer for a drawing that shows none of the file past line
+// upTo: the lines after it have no tokens. The lexer is given the whole text, so that it sees as
+// far ahead as it looks (a comment or a string that ends further down), and is read only until
+// that line is complete, so the tokens are the ones tokeniseFileLines gives.
+func tokeniseFirstLines(lexer chroma.Lexer, text string, numLines int, upTo int) ([][]chroma.Token, error) {
+	iterator, err := chroma.Coalesce(lexer).Tokenise(nil, text)
+	if err != nil {
+		return nil, err
+	}
+
+	lines := [][]chroma.Token{{}}
+	complete := false
+	for !complete {
+		token := iterator()
+		if token == chroma.EOF {
+			break
+		}
+		lines = appendTokenToLines(lines, token)
+		complete = len(lines) > upTo
+	}
+	if !complete && len(lines) < numLines {
+		return nil, fmt.Errorf("chroma gave %d lines for %d", len(lines), numLines)
+	}
+	result := make([][]chroma.Token, numLines)
+	copy(result, lines[:upTo])
+	return result, nil
+}
+
 // tokeniseWithLexer is tokeniseFileLines for a lexer that is already known. The editor keeps its
 // file's lexer, so that a line tokenised alone does not look the lexer up again.
 func tokeniseWithLexer(lexer chroma.Lexer, text string, numLines int) ([][]chroma.Token, error) {
@@ -126,14 +155,20 @@ func tokeniseWithLexer(lexer chroma.Lexer, text string, numLines int) ([][]chrom
 func splitTokensIntoLines(tokens []chroma.Token) [][]chroma.Token {
 	lines := [][]chroma.Token{{}}
 	for _, token := range tokens {
-		for i, part := range strings.Split(token.Value, "\n") {
-			if i > 0 {
-				lines = append(lines, []chroma.Token{})
-			}
-			if part != "" {
-				last := len(lines) - 1
-				lines[last] = append(lines[last], chroma.Token{Type: token.Type, Value: part})
-			}
+		lines = appendTokenToLines(lines, token)
+	}
+	return lines
+}
+
+// appendTokenToLines adds a token to the lines of tokens, cut at its newlines.
+func appendTokenToLines(lines [][]chroma.Token, token chroma.Token) [][]chroma.Token {
+	for i, part := range strings.Split(token.Value, "\n") {
+		if i > 0 {
+			lines = append(lines, []chroma.Token{})
+		}
+		if part != "" {
+			last := len(lines) - 1
+			lines[last] = append(lines[last], chroma.Token{Type: token.Type, Value: part})
 		}
 	}
 	return lines
@@ -156,14 +191,29 @@ func forkFileHighlightFormatter(trueColor bool) chroma.Formatter {
 	return formatters.Get("terminal256")
 }
 
+// The styles of the text that is not a file's are made once for each appearance, since an
+// escapeMemo knows a style by its pointer.
+var (
+	forkLineNumberStyles = stylesByBackground("fork-line-numbers", config.ForkPaletteSubtext)
+	forkFaintStyles      = stylesByBackground("fork-faint", config.ForkPaletteFaint)
+)
+
+func stylesByBackground(name string, colour func(lightBackground bool) string) map[bool]func() *chroma.Style {
+	result := map[bool]func() *chroma.Style{}
+	for _, light := range []bool{false, true} {
+		result[light] = sync.OnceValue(func() *chroma.Style { return forkLineNumberStyleOf(name, colour(light)) })
+	}
+	return result
+}
+
 // forkLineNumberStyle colours line numbers with the palette's subdued text colour.
 func forkLineNumberStyle(lightBackground bool) *chroma.Style {
-	return forkLineNumberStyleOf("fork-line-numbers", config.ForkPaletteSubtext(lightBackground))
+	return forkLineNumberStyles[lightBackground]()
 }
 
 // forkFaintStyle colours what only fills space, such as a column that has no line.
 func forkFaintStyle(lightBackground bool) *chroma.Style {
-	return forkLineNumberStyleOf("fork-faint", config.ForkPaletteFaint(lightBackground))
+	return forkFaintStyles[lightBackground]()
 }
 
 // forkLineNumberStyleOf returns a style that draws the text of line-number tokens in colour.

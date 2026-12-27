@@ -27,7 +27,6 @@ similar: hash, bold subject and message, then the files with their counts.
 
 ## Tasks
 
-- [ ] Read the data and draw the page, with the diffs on demand.
 - [ ] Row and Text, copying, the file list's jumps, and the single-file view.
 - [ ] "Nuke working tree" stashes submodule changes without saying so, and can
   leave submodule commits on no branch or a submodule out of step. Separate fix.

@@ -40,6 +40,16 @@ func (gui *Gui) linesToReadFromCmdTask(v *gocui.View) tasks.LinesToRead {
 		}
 	}
 
+	// Fork: each part of a commit's page costs git commands, so it is read no further than a
+	// screen past the view, and the scrollbar is approximate (see fork_commit_view_task.go).
+	if pane := gui.mainContextForView(v); pane != nil && pane.ShowsCommitView() {
+		return tasks.LinesToRead{
+			Total:               linesForFirstRefresh + height,
+			InitialRefreshAfter: linesForFirstRefresh,
+			LinesAboveView:      linesAboveView,
+		}
+	}
+
 	// We want to read as many lines initially as necessary to let the
 	// scrollbar go to its minimum height, so that the scrollbar thumb doesn't
 	// change size as you scroll down.

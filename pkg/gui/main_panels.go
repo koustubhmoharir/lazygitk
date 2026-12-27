@@ -34,6 +34,10 @@ func (gui *Gui) runTaskForView(view *gocui.View, task types.UpdateTask) error {
 	case *types.LoadedStringTask:
 		return gui.newLoadedStringTask(view, v)
 
+	// Fork: the built-in view's page of a commit, see fork_commit_view_task.go.
+	case *types.CommitViewTask:
+		return gui.newCommitViewTask(view, v)
+
 	// Fork: the built-in view of one file's inline diff, see fork_file_diff_task.go.
 	case *types.FileDiffTask:
 		return gui.newFileDiffTask(view, v)
@@ -101,13 +105,17 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 		// A diff is wrapped as the user asks; anything else a main pane shows is prose
 		// or a log, and reads as badly cut off at the edge of the pane as it would
 		// anywhere else.
+		// Fork: a commit's page has its own read-ahead, links and layout (see fork_commit_view_task.go).
+		_, showsCommitView := opts.Task.(*types.CommitViewTask)
+		mainContext.SetShowsCommitView(showsCommitView)
 		view.Wrap = !mainContext.ContentIsDiff() || gui.c.UserConfig().Gui.WrapLinesInDiffView
 		// The files named in the diffstat are linked to where their diff begins, over a
 		// render that has both: the panel's own diff, and rows that can be placed in the
 		// files they show. The writer is told here, on the UI thread, since it is asked
 		// on the one reading the command's output.
 		gui.diffStatLinkWriter(view).BeginRender(
-			mainContext.ContentIsDiff() && gui.helpers.DiffLine.PaneRowsCanBePlaced(mainContext))
+			// Fork: a commit's page links its file names itself.
+			!showsCommitView && mainContext.ContentIsDiff() && gui.helpers.DiffLine.PaneRowsCanBePlaced(mainContext))
 	}
 
 	// Fork: the tabs of the view are those of its render, if any: the comparisons of a working file.
@@ -352,6 +360,8 @@ func diffTaskCommandKey(task types.UpdateTask) (string, bool) {
 	// Fork: the built-in view's key says which file's diff it is (see fork_file_diff_task.go).
 	case *types.FileDiffTask:
 		return task.Key, true
+	case *types.CommitViewTask:
+		return task.Key, true
 	}
 	return "", false
 }
@@ -422,6 +432,7 @@ func (gui *Gui) clearMainView(mainContext types.Context) {
 		pane.SetRowsCanBePlaced(false)
 		pane.SetShowsWorkingFileComparison(false)
 		pane.SetShowsCommitFileDiff(false)
+		pane.SetShowsCommitView(false)
 	}
 	// Fork: nothing is shown in the view, so it has no tabs (fork_working_file_tabs.go).
 	setTabsOfTask(view, nil)

@@ -70,16 +70,15 @@ func (self *ReflogCommitsController) GetOnRenderToMain() func() {
 			if commit == nil {
 				task = types.NewRenderStringTask("No reflog history")
 			} else {
-				mode := self.c.Helpers().DiffLine.MainViewDiffMode()
-				cmdObj := self.c.Git().Commit.ShowCmdObj(commit.Hash(), self.c.Helpers().Diff.FilterPathsForCommit(commit), mode)
-
-				task = types.NewMainViewDiffTask(cmdObj.GetCmd(), mode)
+				// Fork: the same task as Commits shows, which may be the built-in view's page
+				// of the commit.
+				task = self.c.Helpers().Diff.GetUpdateTaskForRenderingCommitsDiff(commit, nil)
 			}
 
 			self.c.RenderToMainViews(types.RefreshMainOpts{
 				Pair: self.c.MainViewPairs().Normal,
 				Main: &types.ViewUpdateOpts{
-					Title: "Reflog Entry",
+					Title: self.c.Helpers().Diff.MainViewTitle(task, "Reflog Entry"),
 					Task:  task,
 				},
 				Secondary: secondaryPatchPanelUpdateOpts(self.c),

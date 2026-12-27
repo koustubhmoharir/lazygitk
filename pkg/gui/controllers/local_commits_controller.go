@@ -745,7 +745,8 @@ func (self *LocalCommitsController) GetOnRenderToMain() func() {
 			self.c.RenderToMainViews(types.RefreshMainOpts{
 				Pair: self.c.MainViewPairs().Normal,
 				Main: &types.ViewUpdateOpts{
-					Title:    "Patch",
+					// Fork: the built-in view's page is titled for what it is.
+					Title:    self.c.Helpers().Diff.MainViewTitle(task, "Patch"),
 					SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
 					Task:     task,
 				},

@@ -35,53 +35,86 @@ type diffReview struct {
 	offset, limit      int
 }
 
-func renderReview(path, old, newText string, opts types.FileDiffOptions, appearance fileHighlightAppearance, width, offset int) (string, *diffReview) {
+// drawnRows is one file's diff drawn as lines of text, with what each line shows, so that a review
+// can be attached to it: the single-file view attaches one to the whole buffer, and a commit's page
+// draws a file's rows among others.
+type drawnRows struct {
+	// lines are the screen lines, each starting with its records.
+	lines []string
+	// rows is what each of lines shows.
+	rows []reviewRow
+	// buffers is the first of lines that shows each source line of each side, -1 if folded.
+	buffers [2][]int
+	diff    *inlineDiff
+	split   bool
+	// offset and limit are the horizontal scroll of the columns, and its largest value.
+	offset, limit int
+}
+
+// drawFileRows draws the rows of the diff of two contents, laid out to width. The escapes are the
+// caller's, so that the files of one page share them, and belong to the goroutine drawing.
+func drawFileRows(path, old, newText string, opts types.FileDiffOptions, appearance fileHighlightAppearance, width, offset int, escapes *escapeMemo) drawnRows {
 	d, blocks := newFileDiff(path, old, newText, opts, appearance)
+	d.escapes = escapes
+	drawn := drawnRows{diff: d, split: types.SplitDiff(opts.Layout, width, opts.WrapLines)}
+	for i, lines := range [2][]filediff.Line{d.old.lines, d.new.lines} {
+		drawn.buffers[i] = filledInts(len(lines), -1)
+	}
+	if drawn.split {
+		d.columnWidth = types.ColumnWidthOf(width)
+		if !opts.WrapLines {
+			d.scroll = offset
+			drawn.offset = offset
+		}
+	}
+	rows := filediff.BuildRows(blocks, len(d.old.lines), len(d.new.lines), filediff.RowOptions{SideBySide: drawn.split, Context: opts.Context})
+	d.highlightShown(rows, drawn.split)
+	drawn.lines = make([]string, 0, len(rows))
+	for _, row := range rows {
+		if row.Old >= 0 {
+			drawn.buffers[0][row.Old] = len(drawn.lines)
+		}
+		if row.New >= 0 {
+			drawn.buffers[1][row.New] = len(drawn.lines)
+		}
+		if drawn.split {
+			for i, s := range d.drawSideBySideRow(row) {
+				drawn.lines = append(drawn.lines, s)
+				drawn.rows = append(drawn.rows, reviewRow{row, i})
+			}
+		} else {
+			drawn.lines = append(drawn.lines, d.drawRow(row))
+			drawn.rows = append(drawn.rows, reviewRow{row, 0})
+		}
+	}
+	drawn.limit = d.maxScroll
+	return drawn
+}
+
+func renderReview(path, old, newText string, opts types.FileDiffOptions, appearance fileHighlightAppearance, width, offset int) (string, *diffReview) {
+	drawn := drawFileRows(path, old, newText, opts, appearance, width, offset, newEscapeMemo())
+	d := drawn.diff
 	r := &diffReview{
 		width: width, tab: max(1, d.tabWidth), wrap: opts.WrapLines,
 
-		digits: [2]int{d.oldWidth, d.newWidth},
-		lines:  [2][]filediff.Line{d.old.lines, d.new.lines},
-		lastY:  -1,
+		digits:  [2]int{d.oldWidth, d.newWidth},
+		lines:   [2][]filediff.Line{d.old.lines, d.new.lines},
+		rows:    drawn.rows,
+		buffers: drawn.buffers,
+		offset:  drawn.offset,
+		limit:   drawn.limit,
+		lastY:   -1,
 	}
-	r.Split = types.SplitDiff(opts.Layout, width, opts.WrapLines)
+	r.Split = drawn.split
 	r.Path = path
 	r.Side = filediff.SideNew
 	if opts.ActiveSide != nil {
 		r.Side = *opts.ActiveSide
 	}
 	for i, lines := range r.lines {
-		r.buffers[i] = filledInts(len(lines), -1)
 		r.editors[i] = filediff.NewTextEditor(filediff.NewBuffer(filediff.Document{Lines: lines, Exists: true}), r.tab)
 	}
-	if r.Split {
-		d.columnWidth = types.ColumnWidthOf(width)
-		if !r.wrap {
-			d.scroll = offset
-			r.offset = offset
-		}
-	}
-	rows := filediff.BuildRows(blocks, len(d.old.lines), len(d.new.lines), filediff.RowOptions{SideBySide: r.Split, Context: opts.Context})
-	out := make([]string, 0, len(rows))
-	for _, row := range rows {
-		if row.Old >= 0 {
-			r.buffers[0][row.Old] = len(out)
-		}
-		if row.New >= 0 {
-			r.buffers[1][row.New] = len(out)
-		}
-		if r.Split {
-			for i, s := range d.drawSideBySideRow(row) {
-				out = append(out, s)
-				r.rows = append(r.rows, reviewRow{row, i})
-			}
-		} else {
-			out = append(out, d.drawRow(row))
-			r.rows = append(r.rows, reviewRow{row, 0})
-		}
-	}
-	r.limit = d.maxScroll
-	return strings.Join(out, "\n"), r
+	return strings.Join(drawn.lines, "\n"), r
 }
 
 func (gui *Gui) installReview(view *gocui.View, r *diffReview) {

@@ -4,12 +4,15 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/alecthomas/chroma/v2"
+	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // Fork: renders the inline diff of one file as text for the diff view. The rows are laid out
@@ -64,8 +67,8 @@ type inlineDiff struct {
 	// deletedAt is, for each old line, the new-file line that a record states for its
 	// deletion (see deletionNewLine).
 	deletedAt []int
-	// escapes, when set, formats the tokens of the drawing from the escapes of their styles (see
-	// formatText). The editor sets it; the read views leave it nil.
+	// escapes formats the tokens of the drawing from the escapes of their styles (see formatText).
+	// It belongs to one goroutine. With none, each token is formatted directly.
 	escapes *escapeMemo
 	// columnWidth is the width of each column of a side-by-side row, and tabWidth the width a tab
 	// stops at. wrapLines says whether a line too long for its column wraps, rather than being cut.
@@ -84,8 +87,8 @@ func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []fil
 	notes := diffNotes{noFinalNewline: opts.NoFinalNewlineNote, carriageReturn: opts.CarriageReturnNote}
 	d := &inlineDiff{
 		path:         path,
-		old:          newFileSide(path, oldLines, notes, appearance),
-		new:          newFileSide(path, newLines, notes, appearance),
+		old:          newPlainFileSide(oldLines, notes, appearance),
+		new:          newPlainFileSide(newLines, notes, appearance),
 		formatter:    forkFileHighlightFormatter(appearance.trueColor),
 		subduedStyle: forkLineNumberStyle(appearance.lightBackground),
 		faintStyle:   forkFaintStyle(appearance.lightBackground),
@@ -183,7 +186,7 @@ func (d *inlineDiff) drawLine(record string, oldNumber, newNumber int, shown lin
 		if r.emph {
 			bg = shown.wordBg
 		}
-		paint(&b, bg, formatToken(d.formatter, side.style, r.token))
+		paint(&b, bg, d.formatText(side.style, r.token))
 	}
 	if mark.note != "" {
 		paint(&b, shown.lineBg, " "+d.subdued(mark.note))
@@ -242,40 +245,93 @@ type lineMarks struct {
 	note string
 }
 
-// newFileSide prepares one version of the file. The whole file is highlighted at once, so
-// that a token which spans lines, such as a comment, is coloured correctly on every line of
-// it. A file that can't be highlighted is shown as plain text.
+// newFileSide prepares one version of the file, all of it highlighted.
 func newFileSide(path string, lines []filediff.Line, notes diffNotes, appearance fileHighlightAppearance) fileSide {
+	side := newPlainFileSide(lines, notes, appearance)
+	side.highlight(lexers.Match(path), len(lines))
+	return side
+}
+
+// newPlainFileSide prepares one version of the file, to be highlighted once it is known how much
+// of it is shown.
+func newPlainFileSide(lines []filediff.Line, notes diffNotes, appearance fileHighlightAppearance) fileSide {
 	side := fileSide{
 		lines: lines,
 		shown: make([]string, len(lines)),
 		marks: make([]lineMarks, len(lines)),
 		style: forkFileHighlightStyle(appearance.lightBackground),
 	}
-	var text strings.Builder
 	for i, line := range lines {
 		side.shown[i] = showControlCharacters(line.Text)
+		if line.Ending == "" {
+			side.marks[i].note = notes.noFinalNewline
+		}
+	}
+	return side
+}
+
+// highlight gives the first upTo lines their tokens. The file is highlighted from its start, so
+// that a token which spans lines, such as a comment, is coloured correctly on every line of it.
+// A file that can't be highlighted is shown as plain text. A side of which no line is shown is
+// not highlighted. The lexer is the one for the file's path, or nil for none.
+func (side *fileSide) highlight(lexer chroma.Lexer, upTo int) {
+	side.tokens = make([][]chroma.Token, len(side.lines))
+	if upTo == 0 {
+		return
+	}
+	var text strings.Builder
+	for i, line := range side.lines {
 		text.WriteString(side.shown[i])
 		// The carriage return of a CRLF ending is not part of the text, and the last line
 		// may have no ending at all.
 		if line.Ending != "" {
 			text.WriteString("\n")
 		}
-		if line.Ending == "" {
-			side.marks[i].note = notes.noFinalNewline
-		}
 	}
 
-	tokens, err := tokeniseFileLines(path, text.String(), len(lines))
-	if err != nil {
+	var tokens [][]chroma.Token
+	var err error
+	if lexer != nil {
+		tokens, err = tokeniseFirstLines(lexer, text.String(), len(side.lines), upTo)
+	}
+	if lexer == nil || err != nil {
 		side.style = plainStyle
-		tokens = make([][]chroma.Token, len(lines))
 		for i, shown := range side.shown {
-			tokens[i] = []chroma.Token{{Type: chroma.Text, Value: shown}}
+			side.tokens[i] = []chroma.Token{{Type: chroma.Text, Value: shown}}
 		}
+		return
 	}
 	side.tokens = tokens
-	return side
+}
+
+// highlightShown highlights each side as far as the rows show it. Side by side, a row shows the
+// line of each side; inline, a context row shows the new side's line alone.
+func (d *inlineDiff) highlightShown(rows []filediff.Row, split bool) {
+	oldUpTo, newUpTo := 0, 0
+	for _, row := range rows {
+		switch {
+		case row.Kind == filediff.RowFold:
+			continue
+		case split:
+			oldUpTo, newUpTo = max(oldUpTo, row.Old+1), max(newUpTo, row.New+1)
+		case row.Kind == filediff.RowContext || row.New >= 0:
+			newUpTo = max(newUpTo, row.New+1)
+		default:
+			oldUpTo = max(oldUpTo, row.Old+1)
+		}
+	}
+	// Finding the lexer of a name takes milliseconds, so it is done once for the two sides.
+	lexer := lexers.Match(d.path)
+	// Lexing is most of the time it takes to draw a file, so the two sides are lexed at once.
+	// Each writes only its own side, and chroma's lexers may be used by several goroutines.
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go utils.Safe(func() {
+		defer wg.Done()
+		d.old.highlight(lexer, oldUpTo)
+	})
+	d.new.highlight(lexer, newUpTo)
+	wg.Wait()
 }
 
 // markPairedLines marks the lines of each block that pair up by position, as a side-by-side

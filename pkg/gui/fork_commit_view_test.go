@@ -1,0 +1,412 @@
+package gui
+
+import (
+	"errors"
+	"io"
+	"regexp"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/alecthomas/chroma/v2/lexers"
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
+	"github.com/jesseduffield/lazygit/pkg/config"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
+	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/rivo/uniseg"
+	"github.com/stretchr/testify/assert"
+)
+
+var commitViewRecord = regexp.MustCompile("\x1b\\]1717;[^\x07]*\x07")
+
+// plainPage is the page as it reads on screen.
+func plainPage(text string) string {
+	text = commitViewRecord.ReplaceAllString(text, "")
+	text = strings.ReplaceAll(text, "\x1b[K", "")
+	return utils.Decolorise(text)
+}
+
+// fakeCommitViewSource answers for git and records what is asked of it. An object is named by a
+// digit, which says whether it is the old or the new one, and the file's path.
+type fakeCommitViewSource struct {
+	header    git_commands.CommitHeader
+	files     []git_commands.ChangedFile
+	generated map[string]bool
+
+	headerErr, filesErr, attributesErr, contentsErr error
+
+	// from and to are the revisions whose files were asked for.
+	from, to string
+	// attributes and sizes count the calls, and read the files whose contents were asked for.
+	attributes, sizes int
+	read              []string
+}
+
+func (s *fakeCommitViewSource) CommitHeader(string) (git_commands.CommitHeader, error) {
+	return s.header, s.headerErr
+}
+
+func (s *fakeCommitViewSource) ChangedFilesBetween(from string, to string, _ []string) ([]git_commands.ChangedFile, error) {
+	s.from, s.to = from, to
+	return s.files, s.filesErr
+}
+
+func (s *fakeCommitViewSource) FileAttributes([]string) (map[string]bool, map[string]bool, error) {
+	s.attributes++
+	return nil, s.generated, s.attributesErr
+}
+
+func (s *fakeCommitViewSource) ObjectSizes(objects []string) (map[string]int64, error) {
+	s.sizes++
+	sizes := map[string]int64{}
+	for _, object := range objects {
+		sizes[object] = 10
+	}
+	return sizes, nil
+}
+
+func (s *fakeCommitViewSource) ObjectContents(objects []string) (map[string]string, error) {
+	contents := map[string]string{}
+	for _, object := range objects {
+		path := object[1:]
+		if object[0] == '1' {
+			contents[object] = "old of " + path + "\n"
+		} else {
+			contents[object] = "new of " + path + "\n"
+			s.read = append(s.read, path)
+		}
+	}
+	return contents, s.contentsErr
+}
+
+func modified(path string, added, deleted int) git_commands.ChangedFile {
+	return git_commands.ChangedFile{
+		Status: "M", Path: path, OldPath: path, OldMode: "100644", NewMode: "100644",
+		OldObject: "1" + path, NewObject: "2" + path, Added: added, Deleted: deleted,
+	}
+}
+
+func newTestCommitViewPage(source types.CommitViewSource, width int) *commitViewPage {
+	task := &types.CommitViewTask{
+		Commit: "abc", Source: source,
+		Options: types.FileDiffOptions{Context: 3, FoldFormat: "%d lines", WrapLines: true, TabWidth: 4},
+	}
+	layout := commitViewLayout{
+		width: width, wrapLines: true, tabWidth: 4, tr: i18n.EnglishTranslationSet(),
+		styles: newCommitViewStyles(false), timeFormat: "2006-01-02", shortTimeFormat: "15:04",
+		now: time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC),
+	}
+	return &commitViewPage{task: task, layout: layout, escapes: newEscapeMemo()}
+}
+
+func readPage(t *testing.T, page *commitViewPage) string {
+	t.Helper()
+	content, err := io.ReadAll(&chunkReader{next: page.next, closed: &page.closed})
+	assert.NoError(t, err)
+	return string(content)
+}
+
+func testHeader() git_commands.CommitHeader {
+	return git_commands.CommitHeader{
+		Hash: "abc0000", ShortHash: "abc0000", Parents: []string{"p"},
+		AuthorName: "Ann Author", AuthorEmail: "ann@example.com", AuthorTime: time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC).Unix(),
+		CommitterName: "Carl", CommitterTime: time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC).Unix(),
+		Refs: "HEAD -> master, tag: v1", Subject: "Do a thing", Body: "Because of\ta reason.\n\nAnd \x1b[31manother\x07.",
+		Notes: "reviewed",
+	}
+}
+
+func testFiles() []git_commands.ChangedFile {
+	renamed := git_commands.ChangedFile{
+		Status: "R", OldPath: "pkg/gui/controllers/helpers/the_old_name_of_the_file.go",
+		Path:    "pkg/gui/controllers/helpers/the_new_name_of_the_file.go",
+		OldMode: "100644", NewMode: "100644", OldObject: "3", NewObject: "3",
+	}
+	binary := modified("image.png", 0, 0)
+	binary.Binary = true
+	mode := modified("script.sh", 0, 0)
+	mode.NewMode, mode.NewObject = "100755", mode.OldObject
+	submodule := modified("lib", 1, 1)
+	submodule.OldMode, submodule.NewMode = "160000", "160000"
+	submodule.OldObject, submodule.NewObject = "1111111111111111", "2222222222222222"
+	link := modified("link", 1, 1)
+	link.OldMode, link.NewMode = "120000", "120000"
+	return []git_commands.ChangedFile{
+		modified("main.go", 1, 1),
+		modified("very/deeply/nested/folder/structure/that/goes/on/and/on/file_with_a_long_name.go", 300, 100),
+		renamed, binary, mode, submodule, link,
+		modified("huge.txt", 1500, 2),
+		modified("yarn.lock", 3, 1),
+		modified("api.pb.go", 2, 0),
+	}
+}
+
+func TestCommitViewPageLayout(t *testing.T) {
+	for _, width := range []int{60, 100, 160} {
+		source := &fakeCommitViewSource{header: testHeader(), files: testFiles(), generated: map[string]bool{"api.pb.go": true}}
+		page := newTestCommitViewPage(source, width)
+		text := plainPage(readPage(t, page))
+		t.Log("\n" + text)
+
+		lines := strings.Split(text, "\n")
+		assert.Equal(t, []string{
+			"Do a thing",
+			"Ann Author <ann@example.com>, 2026-03-07 (3d ago)",
+			"Committed by Carl, 2026-03-09 (1d ago)",
+			"abc0000 (HEAD -> master, tag: v1)",
+			"",
+			"Because of\ta reason.",
+			"",
+			"And ^[[31manother^G.",
+			"",
+			"Notes:",
+			"reviewed",
+			"",
+			"10 files changed +1808 -106",
+		}, lines[:13])
+		// The list and the headings are laid out to the width; the view wraps what else is long.
+		headings := 0
+		for i, line := range lines[12:] {
+			if i >= 11 && !strings.Contains(line, "──") {
+				continue
+			}
+			headings++
+			assert.LessOrEqual(t, uniseg.StringWidth(line), width, line)
+		}
+		assert.Greater(t, headings, 11)
+		// Every file with changed lines has a bar, however small its change.
+		for _, line := range lines[13:23] {
+			if strings.Contains(line, "Bin") || strings.Contains(line, "+0") && strings.Contains(line, "-0") {
+				continue
+			}
+			fields := strings.Fields(line)
+			assert.Regexp(t, `^\+*-*$`, fields[len(fields)-1], line)
+		}
+		assert.Contains(t, lines[14], "file_with_a_long_name.go")
+		for _, note := range []string{
+			"Renamed without changes", "Binary file", "Mode changed from 100644 to 100755",
+			"Submodule 11111111 → 22222222", "Symbolic link, not shown",
+			"Large change, not shown: +1500 -2", "Lock file, not shown: +3 -1",
+			"Generated file, not shown: +2 -0", "old of main.go", "new of main.go",
+		} {
+			assert.Contains(t, text, note)
+		}
+		assert.Equal(t, "p^", strings.Replace(source.from, "abc", "p", 1))
+		assert.Equal(t, [2]int{1, 1}, [2]int{source.attributes, source.sizes})
+		assert.Equal(t, []string{"main.go", "very/deeply/nested/folder/structure/that/goes/on/and/on/file_with_a_long_name.go"}, source.read)
+	}
+
+	source := &fakeCommitViewSource{header: testHeader(), files: testFiles()}
+	page := newTestCommitViewPage(source, 100)
+	raw := readPage(t, page)
+	// The list links each name to its file by its whole path, and each heading states the file.
+	long := testFiles()[1].Path
+	assert.Contains(t, raw, "\x1b]8;;lazygit-diff-file://"+long+"\x1b\\")
+	assert.Contains(t, raw, "\x1b]1717;1;f;;;"+long+"\x07")
+	assert.Contains(t, raw, "\x1b]1717;1;a;1;;main.go\x07")
+}
+
+func TestCommitViewStatBar(t *testing.T) {
+	scenarios := []struct {
+		added, deleted, width, largest int
+		plus, minus                    int
+	}{
+		{3, 2, 10, 5, 3, 2},
+		{0, 0, 10, 100, 0, 0},
+		{1, 0, 10, 1000, 1, 0},
+		{0, 1, 10, 1000, 0, 1},
+		{1, 1, 10, 1000, 1, 1},
+		{1000, 0, 10, 1000, 10, 0},
+		{500, 500, 10, 1000, 5, 5},
+		{300, 100, 20, 400, 15, 5},
+	}
+	for _, s := range scenarios {
+		plus, minus := statBar(s.added, s.deleted, s.width, s.largest)
+		assert.Equal(t, [2]int{s.plus, s.minus}, [2]int{plus, minus}, "%+v", s)
+	}
+}
+
+func TestCommitViewShortensPaths(t *testing.T) {
+	assert.Equal(t, "a/b/c.go", shortenLeft("a/b/c.go", 8))
+	assert.Equal(t, "…/c.go", shortenLeft("aaaa/bbbb/c.go", 8))
+	assert.Equal(t, "…/bbbb/c.go", shortenLeft("aaaa/bbbb/c.go", 12))
+	assert.Equal(t, "…name.go", shortenLeft("dir/long_name.go", 8))
+	file := git_commands.ChangedFile{OldPath: "aaaaaaaaaa/old.go", Path: "bbbbbbbbbb/new.go"}
+	assert.Equal(t, "…/old.go → …/new.go", fileName(file, 20))
+}
+
+// Nothing is asked of git about a file before the page is read as far as it, nor once the render
+// is stopped.
+func TestCommitViewPageIsLazy(t *testing.T) {
+	files := []git_commands.ChangedFile{modified("a", 1, 1), modified("b", 1, 1), modified("c", 1, 1)}
+	source := &fakeCommitViewSource{header: testHeader(), files: files}
+	page := newTestCommitViewPage(source, 100)
+	r := &chunkReader{next: page.next, closed: &page.closed}
+
+	readUntil := func(marker string) {
+		content := ""
+		buffer := make([]byte, 16)
+		for !strings.Contains(plainPage(content), marker) {
+			n, err := r.Read(buffer)
+			if !assert.NoError(t, err) {
+				return
+			}
+			content += string(buffer[:n])
+		}
+	}
+
+	readUntil("3 files changed")
+	assert.Empty(t, source.read)
+	assert.Zero(t, source.attributes+source.sizes)
+
+	readUntil("new of a")
+	assert.Equal(t, []string{"a"}, source.read)
+
+	page.closed.Store(true)
+	_, err := io.ReadAll(r)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"a"}, source.read)
+}
+
+func TestCommitViewStoppedReaderAsksNothing(t *testing.T) {
+	closed := &atomic.Bool{}
+	closed.Store(true)
+	source := &fakeCommitViewSource{}
+	page := newTestCommitViewPage(source, 100)
+	reader := stoppableReader{FileReader: &commitFileReader{page: page, file: modified("a", 1, 1)}, closed: closed}
+	_, statErr := reader.Stat(types.FileRevision{Path: "a"})
+	_, readErr := reader.Read(types.FileRevision{Path: "a"}, types.FileStat{})
+	_, filterErr := reader.HasFilter([]string{"a"})
+	assert.ErrorIs(t, statErr, errRenderStopped)
+	assert.ErrorIs(t, readErr, errRenderStopped)
+	assert.ErrorIs(t, filterErr, errRenderStopped)
+	assert.Empty(t, source.read)
+}
+
+// A git error is shown where the part it failed to give would be, and the rest of the page follows.
+func TestCommitViewPageErrors(t *testing.T) {
+	files := []git_commands.ChangedFile{modified("a", 1, 1), modified("b", 1, 1)}
+	boom := errors.New("fatal: \x1b boom")
+
+	source := &fakeCommitViewSource{headerErr: boom, files: files}
+	text := plainPage(readPage(t, newTestCommitViewPage(source, 100)))
+	assert.True(t, strings.HasPrefix(text, "fatal: ^[ boom\n\n2 files changed"), text)
+	assert.Equal(t, "abc^", source.from)
+
+	source = &fakeCommitViewSource{header: testHeader(), filesErr: boom}
+	text = plainPage(readPage(t, newTestCommitViewPage(source, 100)))
+	assert.Contains(t, text, "Do a thing")
+	assert.Contains(t, text, "fatal: ^[ boom")
+
+	source = &fakeCommitViewSource{header: testHeader(), files: files, attributesErr: boom}
+	text = plainPage(readPage(t, newTestCommitViewPage(source, 100)))
+	assert.Equal(t, 2, strings.Count(text, "boom"))
+
+	source = &fakeCommitViewSource{header: testHeader(), files: files, contentsErr: errors.New("no blob")}
+	text = plainPage(readPage(t, newTestCommitViewPage(source, 100)))
+	assert.Equal(t, 2, strings.Count(text, "no blob"))
+}
+
+// The read views format through an escapeMemo and highlight only what they show, and give the
+// same bytes as formatting each token and highlighting everything.
+func TestCommitViewDrawingIsByteIdentical(t *testing.T) {
+	block := func(first string) string {
+		return first + "\nx := `a raw string\nthat goes on` // and\n/* a comment\nthat ends\nfar below */\n" +
+			strings.Repeat("y := 1\n", 30) + "s := `open\n" + strings.Repeat("text\n", 30) + "`\n"
+	}
+	fence := func(first string) string {
+		return first + "\n\n```go\nfunc a() {}\n" + strings.Repeat("\n", 20) + "```\n\n# Title\n"
+	}
+	cases := []struct{ path, old, new string }{
+		{"a.go", block("package a"), block("package b")},
+		{"a.go", block("package a"), block("package a") + "var z = 2\n"},
+		{"a.md", fence("one"), fence("two")},
+		{"a.go", "package a\n", ""},
+		{"notes.unknown", "a\tb\r\n", "a\tc"},
+	}
+	for _, trueColor := range []bool{true, false} {
+		for _, light := range []bool{true, false} {
+			appearance := fileHighlightAppearance{trueColor: trueColor, lightBackground: light}
+			memo := newEscapeMemo()
+			for _, layout := range []config.DiffLayout{config.DiffLayoutInline, config.DiffLayoutSideBySide} {
+				for _, c := range cases {
+					opts := types.FileDiffOptions{Context: 3, FoldFormat: "%d lines", Layout: layout, TabWidth: 4, WrapLines: true}
+					drawn := drawFileRows(c.path, c.old, c.new, opts, appearance, 120, 0, memo)
+
+					direct := func() []string {
+						d, blocks := newFileDiff(c.path, c.old, c.new, opts, appearance)
+						d.old.highlight(lexers.Match(c.path), len(d.old.lines))
+						d.new.highlight(lexers.Match(c.path), len(d.new.lines))
+						split := types.SplitDiff(layout, 120, true)
+						d.columnWidth = types.ColumnWidthOf(120)
+						var want []string
+						for _, row := range filediff.BuildRows(blocks, len(d.old.lines), len(d.new.lines), filediff.RowOptions{SideBySide: split, Context: 3}) {
+							if split {
+								want = append(want, d.drawSideBySideRow(row)...)
+							} else {
+								want = append(want, d.drawRow(row))
+							}
+						}
+						return want
+					}
+					want := direct()
+					// chroma picks one of two equally near entries of the 256-colour palette at random
+					// on each call, so a line may take some draws to come out as the memo's did.
+					matched := make([]bool, len(want))
+					for range 1000 {
+						for i := range min(len(want), len(drawn.lines)) {
+							matched[i] = matched[i] || want[i] == drawn.lines[i]
+						}
+						if trueColor || !slices.Contains(matched, false) {
+							break
+						}
+						want = direct()
+					}
+					for i := range min(len(want), len(drawn.lines)) {
+						if matched[i] {
+							want[i] = drawn.lines[i]
+						}
+					}
+					assert.Equal(t, want, drawn.lines, "%s true colour %t light %t layout %v", c.path, trueColor, light, layout)
+				}
+			}
+		}
+	}
+}
+
+func TestCommitViewRootAndRange(t *testing.T) {
+	header := testHeader()
+	header.Parents = nil
+	source := &fakeCommitViewSource{header: header}
+	text := plainPage(readPage(t, newTestCommitViewPage(source, 100)))
+	assert.Equal(t, "4b825dc642cb6eb9a060e54bf8d69288fbee4904", source.from)
+	assert.Contains(t, text, "0 files changed +0 -0")
+
+	source = &fakeCommitViewSource{}
+	page := newTestCommitViewPage(source, 100)
+	page.task.Commit, page.task.From, page.task.To, page.task.RangeTitle = "", "x^", "y", "Showing diff for range x-y"
+	text = plainPage(readPage(t, page))
+	assert.True(t, strings.HasPrefix(text, "Showing diff for range x-y\n\n"), text)
+	assert.Equal(t, [2]string{"x^", "y"}, [2]string{source.from, source.to})
+}
+
+func TestChunkReaderEndsPartAtTheLastLineOfEachChunk(t *testing.T) {
+	chunks := []string{"header\nlist\n", "file\n"}
+	r := &chunkReader{closed: &atomic.Bool{}, next: func() (string, bool) {
+		if len(chunks) == 0 {
+			return "", false
+		}
+		chunk := chunks[0]
+		chunks = chunks[1:]
+		return chunk, true
+	}}
+	_, err := io.ReadAll(r)
+	assert.NoError(t, err)
+	for line, ends := range []bool{false, false, true, true, false} {
+		assert.Equal(t, ends, r.EndsPart(line), "line %d", line)
+	}
+}

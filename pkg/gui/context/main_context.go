@@ -34,6 +34,8 @@ type MainContext struct {
 	// showsCommitFileDiff says the render this pane was last given is a commit's or stash entry's
 	// changed file in the built-in view, which is read-only (see fork_command_projection.go).
 	showsCommitFileDiff bool
+	// Fork: see ShowsCommitView.
+	showsCommitView bool
 	// rowsCanBePlaced says the render this pane was last given has rows that state the line
 	// and file each shows, so that they can be placed (see types.ShowsPlaceableRows).
 	rowsCanBePlaced bool
@@ -113,6 +115,16 @@ func (self *MainContext) ShowsCommitFileDiff() bool {
 // SetShowsCommitFileDiff records whether the render the pane is being given is one.
 func (self *MainContext) SetShowsCommitFileDiff(value bool) {
 	self.showsCommitFileDiff = value
+}
+
+// ShowsCommitView reports whether the pane is showing the built-in view's page of a commit.
+func (self *MainContext) ShowsCommitView() bool {
+	return self.showsCommitView
+}
+
+// SetShowsCommitView records whether the render the pane is being given is one.
+func (self *MainContext) SetShowsCommitView(value bool) {
+	self.showsCommitView = value
 }
 
 // RowsCanBePlaced reports whether the render this pane was last given has rows that can be

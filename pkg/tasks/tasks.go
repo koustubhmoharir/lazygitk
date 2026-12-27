@@ -470,6 +470,12 @@ func (self *ViewBufferManager) ReadToEnd(then func()) {
 	self.readHoldingATask(-1, then)
 }
 
+// Fork: ReadLinesThen is ReadLinesAndWait that calls then once the lines have been read, for a jump
+// that reads on a step at a time (see DiffLineHelper.ReadOnToFind).
+func (self *ViewBufferManager) ReadLinesThen(totalLines int, then func()) {
+	self.readHoldingATask(totalLines, then)
+}
+
 // ReadLinesAndWait is ReadLines for lines lazygit is itself waiting on, rather than
 // reading ahead of the user. It holds a gocui task until they have been read, so
 // lazygit doesn't count as idle in the meantime (docs/dev/Busy.md).
@@ -526,6 +532,14 @@ func answerReadRequests(requests []LinesToRead) {
 			request.Then()
 		}
 	}
+}
+
+// Fork: partedReader is a reader that produces its content in parts, such as one file of a
+// commit at a time.
+type partedReader interface {
+	// EndsPart reports whether the line-th line read, counting from 1, is the last of a part.
+	// It is called while another goroutine reads.
+	EndsPart(line int) bool
 }
 
 // NewCmdTask returns a task that renders the output of the command that start
@@ -890,6 +904,24 @@ func (self *ViewBufferManager) NewCmdTask(start func() (Cmd, io.Reader), prefix 
 							}
 							if ready {
 								_ = self.onUIThread(firstPaint)
+								refreshViewIfStale()
+							}
+						}
+
+						// Fork: each part of a reader that produces its content in parts is shown
+						// as soon as it has been read, as the next one may take a while. Content the
+						// view already shows is left to the paint above, which reads far enough to
+						// keep the scroll position.
+						if p, ok := r.(partedReader); ok && p.EndsPart(linesRead) &&
+							(painted || (restore == nil && self.newContentPending.Load())) {
+							if !painted {
+								_ = self.onUIThread(func() {
+									if !stopped() {
+										firstPaint()
+									}
+								})
+							}
+							if !stopped() {
 								refreshViewIfStale()
 							}
 						}

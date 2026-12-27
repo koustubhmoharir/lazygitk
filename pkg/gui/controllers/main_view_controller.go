@@ -965,6 +965,14 @@ func (self *MainViewController) navigate(find findDiffRowFn, forward bool, align
 		anchor = v.SelectedLineIdx()
 	}
 
+	// Fork: a commit's page is read on a step at a time (see DiffLineHelper.ReadOnToFind).
+	if forward && self.context.ShowsCommitView() {
+		self.c.Helpers().DiffLine.ReadOnToFind(v,
+			func() (int, bool) { return find(v, anchor, forward) },
+			func(target int) { self.placeNavigationTarget(target, alignTop) })
+		return
+	}
+
 	if target, ok := find(v, anchor, forward); ok {
 		self.placeNavigationTarget(target, alignTop)
 		return

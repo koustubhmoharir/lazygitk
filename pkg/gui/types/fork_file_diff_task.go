@@ -172,6 +172,9 @@ func ShowsCommitFileDiff(task UpdateTask) bool {
 // which line of which file each row shows. The built-in view's rows do so whatever renderer
 // would show them otherwise, so the line actions work on them (see DiffRowsCanBePlaced).
 func ShowsPlaceableRows(task UpdateTask) bool {
-	_, ok := task.(*FileDiffTask)
-	return ok
+	switch task.(type) {
+	case *FileDiffTask, *CommitViewTask:
+		return true
+	}
+	return false
 }

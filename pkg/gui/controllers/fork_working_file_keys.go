@@ -64,6 +64,10 @@ func (self *MainViewController) workingFileReadOnlyReason() *types.DisabledReaso
 // working file's comparison they are read-only, and the menus show them crossed out with the way
 // out as the reason. Space belongs to review mode in the built-in view.
 func (self *MainViewController) stagingDisabledReason() *types.DisabledReason {
+	// A commit's page is read-only, so no line goes into the custom patch from it.
+	if self.context.ShowsCommitView() {
+		return &types.DisabledReason{Text: self.c.Tr.CommitViewNoPatchReason}
+	}
 	if ctx := self.c.Contexts().CommitFiles; ctx != nil && ctx.Comparison != nil {
 		return &types.DisabledReason{Text: "Unavailable in a revision comparison"}
 	}

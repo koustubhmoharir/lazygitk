@@ -23,10 +23,32 @@ type fileDiffSides struct {
 	oldStat, newStat types.FileStat
 	// fallback says that the view can't show the file, so git's own diff is shown.
 	fallback bool
-	// tooLarge says that the fallback is because a side is over maxHighlightedFileSize.
-	tooLarge bool
+	// reason says why, for a fallback.
+	reason fallbackReason
 	// hiddenStaged says that the comparison hides staged changes (see hiddenStagedChanges).
 	hiddenStaged bool
+}
+
+// fallbackReason is why the built-in view can't show a file. The view of one file shows git's
+// diff then, and a commit's page says the reason (see fork_commit_view_files.go).
+type fallbackReason int
+
+const (
+	noFallback fallbackReason = iota
+	// fallbackNotRegular: a side is a symlink, a submodule or another thing that is not a file.
+	fallbackNotRegular
+	// fallbackTooLarge: a side is over maxHighlightedFileSize.
+	fallbackTooLarge
+	// fallbackFiltered: the path has a filter.
+	fallbackFiltered
+	// fallbackBinary: a side is binary.
+	fallbackBinary
+	// fallbackNoRows: the contents are equal, and the mode or the name changed.
+	fallbackNoRows
+)
+
+func fallBack(reason fallbackReason) fileDiffSides {
+	return fileDiffSides{fallback: true, reason: reason}
 }
 
 // loadFileDiffSides reads the two sides of the task's file. A side that is edited is not read: its
@@ -42,15 +64,15 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 	}
 
 	if !oldStat.IsRegularFile() || !newStat.IsRegularFile() {
-		return fileDiffSides{fallback: true}, nil
+		return fallBack(fallbackNotRegular), nil
 	}
 	if oldStat.Size > maxHighlightedFileSize || newStat.Size > maxHighlightedFileSize {
-		return fileDiffSides{fallback: true, tooLarge: true}, nil
+		return fallBack(fallbackTooLarge), nil
 	}
 
 	filtered, err := hasFilter(task)
 	if err != nil || filtered {
-		return fileDiffSides{fallback: true}, err
+		return fallBack(fallbackFiltered), err
 	}
 
 	oldContent, err := readFileDiffSide(task, task.Old, oldStat, task.Edits[filediff.SideOld])
@@ -62,14 +84,14 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 		return fileDiffSides{}, err
 	}
 	if looksBinary(oldContent) || looksBinary(newContent) {
-		return fileDiffSides{fallback: true}, nil
+		return fallBack(fallbackBinary), nil
 	}
 
 	// Equal contents have no rows, so a change of mode or name is shown as git says it. An edited side
 	// has no such change to show: its rows say what is equal, and an edit can be undone from them.
 	edited := task.Edits[filediff.SideOld] != nil || task.Edits[filediff.SideNew] != nil
 	if !edited && oldContent == newContent && (oldStat.Mode != newStat.Mode || task.Old.Path != task.New.Path) {
-		return fileDiffSides{fallback: true}, nil
+		return fallBack(fallbackNoRows), nil
 	}
 
 	sides := fileDiffSides{old: oldContent, new: newContent, oldStat: oldStat, newStat: newStat}

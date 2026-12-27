@@ -14,6 +14,32 @@ import "github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 // ForkTranslationSet holds the strings the fork adds to TranslationSet. Its
 // fields are promoted, so callers use them as if they were on TranslationSet.
 type ForkTranslationSet struct {
+	// The built-in view's page of a commit (see gui/fork_commit_view_task.go).
+	CommitViewTitle             string
+	CommitViewDate              string
+	CommitViewCommittedBy       string
+	CommitViewNotes             string
+	CommitViewOneFileChanged    string
+	CommitViewFilesChanged      string
+	CommitViewBinaryCount       string
+	CommitViewLargeFile         string
+	CommitViewLockFile          string
+	CommitViewGeneratedFile     string
+	CommitViewSubmoduleMoved    string
+	CommitViewSubmoduleAdded    string
+	CommitViewSubmoduleRemoved  string
+	CommitViewSymlink           string
+	CommitViewBinaryFile        string
+	CommitViewTooLarge          string
+	CommitViewFiltered          string
+	CommitViewNotAFile          string
+	CommitViewControlCharacters string
+	CommitViewEmptyFile         string
+	CommitViewModeChanged       string
+	CommitViewCopied            string
+	CommitViewRenamed           string
+	CommitViewNoPatchReason     string
+
 	// Blame view: its title is "Blame: path (version)", and its version is the working file, the index,
 	// or a commit.
 	BlameLoading                         string
@@ -1204,6 +1230,30 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		SelectBranchCommitsNotInReflog:        "The reflog has no branch, so it has no branch commits to select",
 		ReadingReflog:                         "Reading the reflog",
 		BaseCommitNotInCheckedOutBranch:       "The base commit for this change is not in the history of the checked-out branch",
+		CommitViewTitle:                       "Commit",
+		CommitViewDate:                        "%s (%s ago)",
+		CommitViewCommittedBy:                 "Committed by %s, %s",
+		CommitViewNotes:                       "Notes:",
+		CommitViewOneFileChanged:              "1 file changed",
+		CommitViewFilesChanged:                "%d files changed",
+		CommitViewBinaryCount:                 "Bin",
+		CommitViewLargeFile:                   "Large change, not shown: +%d -%d",
+		CommitViewLockFile:                    "Lock file, not shown: +%d -%d",
+		CommitViewGeneratedFile:               "Generated file, not shown: +%d -%d",
+		CommitViewSubmoduleMoved:              "Submodule %s → %s",
+		CommitViewSubmoduleAdded:              "Submodule added at %s",
+		CommitViewSubmoduleRemoved:            "Submodule removed, was at %s",
+		CommitViewSymlink:                     "Symbolic link, not shown",
+		CommitViewBinaryFile:                  "Binary file",
+		CommitViewTooLarge:                    "Too large to show",
+		CommitViewFiltered:                    "A Git filter applies to the file, so it is not shown",
+		CommitViewNotAFile:                    "Not a regular file",
+		CommitViewControlCharacters:           "Not shown: the path has control characters",
+		CommitViewEmptyFile:                   "Empty file",
+		CommitViewModeChanged:                 "Mode changed from %s to %s",
+		CommitViewCopied:                      "Copied without changes",
+		CommitViewRenamed:                     "Renamed without changes",
+		CommitViewNoPatchReason:               "Lines can't be added to the custom patch from the commit view; use Enter on the commit to open its files",
 		MultipleBaseCommitsFound:              "Multiple base commits found",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.

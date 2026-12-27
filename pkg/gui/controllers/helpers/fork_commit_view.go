@@ -1,0 +1,73 @@
+package helpers
+
+import (
+	"fmt"
+	"math"
+	"strings"
+
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
+)
+
+// Fork: the task that shows a commit, or a range, as the built-in view's page of it (see
+// gui/fork_commit_view_task.go), which GetUpdateTaskForRenderingCommitsDiff returns in place of
+// git's or delta's patch while the built-in view is the current renderer.
+
+// BuiltinDiffOptions returns how the built-in view lays out a diff now: the whole file when the
+// user has chosen it, otherwise the configured context size, and whitespace as the user has set
+// it. The notes are the interface's text, as the view shows them.
+func (self *DiffHelper) BuiltinDiffOptions() types.FileDiffOptions {
+	contextLines := filediff.WholeFile
+	if !self.c.State().GetDiffRendererConfigManager().ShowsWholeFile() {
+		contextLines = int(min(self.c.UserConfig().Git.DiffContextSize, math.MaxInt32))
+	}
+	tr := self.c.Tr
+	return types.FileDiffOptions{
+		Context:            contextLines,
+		IgnoreWhitespace:   self.c.UserConfig().Git.IgnoreWhitespaceInDiffView,
+		FoldFormat:         tr.DiffFoldedLines,
+		NoFinalNewlineNote: tr.DiffNoFinalNewlineNote,
+		CarriageReturnNote: tr.DiffCarriageReturnNote,
+		LargeSubtitle:      tr.DiffNotBuiltinLargeSubtitle,
+		Subtitle:           self.IgnoringWhitespaceSubTitle(),
+		Layout:             self.c.State().GetDiffRendererConfigManager().Layout(),
+		TabWidth:           self.c.UserConfig().Gui.TabWidth,
+		WrapLines:          self.c.UserConfig().Gui.WrapLinesInDiffView,
+	}
+}
+
+// commitViewTask returns the page of the commit, or of the range when there is one, or nil when
+// the main view shows the commit as a patch.
+func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.RefRange) types.UpdateTask {
+	if !context.ShowsCommitView(self.c.IGuiCommon, commit) {
+		return nil
+	}
+	options := self.BuiltinDiffOptions()
+	task := &types.CommitViewTask{
+		Source:  self.c.Git().Commit,
+		Options: options,
+	}
+	if refRange != nil {
+		from, to := refRange.From, refRange.To
+		task.From, task.To = from.ParentRefName(), to.RefName()
+		task.RangeTitle = fmt.Sprintf("%s %s-%s", self.c.Tr.ShowingDiffForRange, from.ShortRefName(), to.ShortRefName())
+		task.Paths = self.filterPathsForRange(from, to)
+	} else {
+		task.Commit = commit.Hash()
+		task.Paths = self.FilterPathsForCommit(commit)
+	}
+	task.Key = fmt.Sprintf("commit-view\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t",
+		task.Commit, task.From, task.To, strings.Join(task.Paths, "\x00"), options.Context, options.IgnoreWhitespace)
+	return task
+}
+
+// MainViewTitle is the main view's title over a commit's diff: the panel's own, or the commit
+// view's for its page.
+func (self *DiffHelper) MainViewTitle(task types.UpdateTask, otherwise string) string {
+	if _, ok := task.(*types.CommitViewTask); ok {
+		return self.c.Tr.CommitViewTitle
+	}
+	return otherwise
+}

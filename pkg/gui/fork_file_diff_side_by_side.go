@@ -189,7 +189,7 @@ func (d *inlineDiff) fillColumn(c column, text []string, n int) []string {
 // hatchedColumn returns a column's width of faint hatching, which stands for no line at all. It is
 // fainter than the line numbers, since a long insertion or deletion fills much of a column with it.
 func (d *inlineDiff) hatchedColumn() string {
-	return formatToken(d.formatter, d.faintStyle, chroma.Token{Type: chroma.LineNumbers, Value: strings.Repeat(hatchMark, d.columnWidth)})
+	return d.formatText(d.faintStyle, chroma.Token{Type: chroma.LineNumbers, Value: strings.Repeat(hatchMark, d.columnWidth)})
 }
 
 // blankColumn returns a column's width of background, with nothing drawn in it.
@@ -201,7 +201,7 @@ func (d *inlineDiff) blankColumn(bg string) string {
 }
 
 // formatText returns a token formatted in style. A drawing that sets escapes formats it from the escapes
-// its style writes for the token's type; the read views format each token directly.
+// its style writes for the token's type.
 func (d *inlineDiff) formatText(style *chroma.Style, token chroma.Token) string {
 	if d.escapes == nil {
 		return formatToken(d.formatter, style, token)

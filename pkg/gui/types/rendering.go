@@ -193,6 +193,9 @@ func ContentIsDiff(task UpdateTask) bool {
 	// Fork: the built-in view's rows are a diff (see fork_file_diff_task.go).
 	case *FileDiffTask:
 		return true
+	// Fork: and so are those of a commit's page (see fork_commit_view_task.go).
+	case *CommitViewTask:
+		return true
 	}
 	return false
 }

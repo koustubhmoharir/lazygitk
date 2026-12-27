@@ -83,7 +83,7 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 			task.Loaded(sides.load())
 		}
 		if sides.fallback {
-			if sides.tooLarge {
+			if sides.reason == fallbackTooLarge {
 				gui.setSubtitleIfCurrent(spec, task.Options.LargeSubtitle)
 			}
 			return fallbackStart()

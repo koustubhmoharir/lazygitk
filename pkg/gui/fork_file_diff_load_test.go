@@ -168,7 +168,7 @@ func TestLoadFileDiffSidesShowsGitsDiffForABinaryFile(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.True(t, sides.fallback)
-	assert.False(t, sides.tooLarge)
+	assert.NotEqual(t, fallbackTooLarge, sides.reason)
 }
 
 func TestLoadFileDiffSidesShowsGitsDiffForAFileThatIsTooLargeWithoutReadingIt(t *testing.T) {
@@ -180,7 +180,7 @@ func TestLoadFileDiffSidesShowsGitsDiffForAFileThatIsTooLargeWithoutReadingIt(t 
 
 	assert.NoError(t, err)
 	assert.True(t, sides.fallback)
-	assert.True(t, sides.tooLarge)
+	assert.Equal(t, fallbackTooLarge, sides.reason)
 	assert.Empty(t, r.reads, "a large file is decided by its size, before any of it is read")
 }
 

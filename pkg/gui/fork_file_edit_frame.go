@@ -7,8 +7,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 )
 
-// escapeMemo formats tokens from the escapes that a style writes for each token type. A frame formats the
-// same few types again and again, and chroma looks up every colour in its palette on each call, which is most
+// escapeMemo formats tokens from the escapes that a style writes for each token type, for one goroutine's
+// drawing. A frame, or the rows of a diff, format the same few types again and again, and chroma looks up every colour in its palette on each call, which is most
 // of the cost of drawing a frame. The escapes are taken from a probe token, so the text is the formatter's own,
 // and a token whose type has none is written as it is.
 type escapeMemo struct {

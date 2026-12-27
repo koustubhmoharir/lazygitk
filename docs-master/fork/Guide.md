@@ -183,7 +183,7 @@ of a stash entry:
 | `}`, `{` | Next, previous file |
 | `e e` | Edit the file |
 | Enter | In the built-in view of a working file, open the diff editor on the selected line (see below). In a commit's diff it does nothing |
-| `g h s`, `g h u`, `g h t` | Stage, unstage, toggle in patch. Use `g h t` in Row to toggle lines from a commit |
+| `g h s`, `g h u`, `g h t` | Stage, unstage, toggle in patch. Use `g h t` in a file's diff to toggle lines from a commit; the commit view has no `g h t` |
 | `e h` | Edit the hunk in the external editor |
 | `e c`, `g e n` | Commit with the Git editor; without hooks |
 | `e p v` | Open the pull request at this line |
@@ -229,7 +229,8 @@ a diff renderer that says which line each row is. Delta doesn't, so focusing
 keeps delta's view with those actions crossed out, and `t d n` switches to
 Git's diff. The built-in view does say which line each row is.
 
-To take lines out of a commit, put them in the custom patch with `g h t`, then
+To take lines out of a commit, open its files (Enter on the commit), put the
+lines in the custom patch with `g h t` in a file's diff, then
 open the patch's menu (`g h o`) and choose Remove patch from original commit
 (`d`). Removing a commit's lines by `x` is not offered: a commit's diff is
 read-only.
@@ -709,9 +710,9 @@ asks first.
   commit's diff is read-only, so `x` does nothing on its rows. `g h t`
   still toggles the lines in the custom patch, which changes nothing in the
   commit until the patch is removed from it. While the built-in view is
-  selected, folders, submodules and whole commits are shown by the first
+  selected, folders and submodules are shown by the first
   renderer that isn't the built-in view (delta, or Git's diff when delta is
-  missing). `v f` keeps showing each file's contents, changed or
+  missing), and whole commits by the commit view (below). `v f` keeps showing each file's contents, changed or
   not, whichever renderer is selected.
 - In the full listing, `d w`, `d c`, `g v f`, `y c`, `e e`, `e o` and `w p` work
   on any file. `d p`, `e d d` and the custom-patch toggles (`g h t`,
@@ -719,6 +720,39 @@ asks first.
   crossed out with the reason, and on a folder they act only on the changed
   files under it (crossed out when there are none).
 - `w p` filters Commits to the commits that changed the selected file.
+
+### The commit view
+
+While the built-in view is the current renderer, Commits, Sub-commits, Reflog
+and a range of commits show a page of their own instead of a patch, titled
+`Commit`. Stash, branches and tags show Git's or delta's diff as before.
+
+- At the top: the subject in bold, the author with their e-mail address and the date
+  (with the committer when it is someone else), the short hash and refs, the rest of the message, and the
+  notes. A range has a line naming its two ends instead. Dates use
+  `gui.timeFormat` and `gui.shortTimeFormat`, followed by the age.
+- Then the totals and one line per changed file: its status letter, its path
+  (both paths for a rename), the lines added and removed, and a bar of `+` and
+  `-` scaled as in Git's diffstat. A long path is cut on the left. Click a line
+  to go to the file's diff.
+- Then every file under a heading, drawn as the built-in view draws one file,
+  with the same context, layout, whole-file and whitespace settings
+  (`t d +`, `t d -`, `t d s`, `t d a`, `t d w`). A file is read only when you
+  scroll near it, so the scrollbar is approximate until all is read. The header
+  and the list appear first, then each file as it is ready. Search and jumps read
+  what they need. Going far down a large commit takes a few seconds, mostly to
+  highlight its long files.
+- `}` and `{` move between files, `]` and `[` between changes, and `e e`, `y d`,
+  `v b` and `t n j` act on the file under the cursor.
+- A merge is compared with its first parent. A path filter limits the files.
+- Instead of a diff, one line says why: a file with more than 1000 changed lines,
+  a lock file, a file marked `linguist-generated` (these three with their
+  counts), a binary file, a file over 1 MiB, a symlink, a file with a Git filter,
+  a file of which only the name or mode changed. A submodule shows its old and
+  new commit. A path with control characters is listed, without a link or diff.
+- The page is read-only: Space does nothing and `g h t` is crossed out. To work
+  with a commit's lines, open its files with Enter on the commit.
+- `t d n` switches between this page, delta and Git's diff.
 
 ### Blame
 
@@ -1427,10 +1461,11 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   titles and tabs of the other panes have the default colour, the active tab
   included; popups and menus keep the frame's colour for theirs. No theme field
   changes the title yellow.
-- A single file's diff opens in the built-in view. Folders and whole commits
+- A single file's diff and a whole commit open in the built-in view (for a
+  commit, the commit view). Folders, stashes, branches and tags
   are shown by delta when it is on `PATH`, and by Git's own diff otherwise.
   `t d n` cycles through the built-in view, delta and Git's own diff. Without
-  delta, folders and whole commits use Git's own diff, and a notice says so
+  delta, folders use Git's own diff, and a notice says so
   once. Notices appear one at a time, each for two seconds, in this order:
   unreadable usage counts, ignored key settings, then missing delta.
   The default delta command draws file names, hunk headers and line-number

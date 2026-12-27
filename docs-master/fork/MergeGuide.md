@@ -1655,6 +1655,37 @@ unreachable` marker that names its replacement. Do not reconnect them.
 
 ### Diff rendering
 
+The commit view (the built-in view's page of a whole commit):
+
+- `controllers/helpers/diff_helper.go` `GetUpdateTaskForRenderingCommitsDiff`
+  returns the page before upstream's patch (`helpers/fork_commit_view.go`), and
+  its range filter paths moved to `filterPathsForRange`, which both use.
+  `controllers/reflog_commits_controller.go` calls it in place of its own
+  `ShowCmdObj`. Local, sub- and reflog commits controllers title the main view
+  through `DiffHelper.MainViewTitle`.
+- `gui/main_panels.go`: the `runTaskForView` and `diffTaskCommandKey` cases,
+  `SetShowsCommitView` in `RefreshMainView` and `clearMainView`, and no diffstat
+  links of upstream's over the page. `gui/context/main_context.go` holds the flag;
+  `types/rendering.go` `ContentIsDiff` counts the task.
+- `gui/view_helpers.go` `linesToReadFromCmdTask`: the page reads one screen past
+  the view. `controllers/main_view_controller.go` `navigate` and the link handler
+  in `gui/gui.go` read on a step at a time instead of to the end
+  (`helpers/fork_commit_view_jump.go`, `tasks.go` `ReadLinesThen`).
+- `gui/fork_commit_view_task.go` and its `page` and `files` files produce the
+  page lazily from a reader. A file's rows come from `drawFileRows`, which
+  `renderReview` also uses.
+- The git reads are in `git_commands/fork_commit_overview.go`.
+- `context/fork_commit_view.go` `ShowsBuiltinDiff` on the three commit contexts
+  turns Space off and the layout and whole-file commands on.
+- The view's options moved from `controllers` to `controllers/helpers`. The page
+  has its own file reader over batched git reads (`gui/fork_commit_view_files.go`).
+- Both built-in diff views draw through an `escapeMemo` and highlight a side only
+  as far as a row shows it (`drawFileRows`, `inlineDiff.highlightShown`), the two
+  sides of a file in two goroutines.
+- `tasks.go` `NewCmdTask` paints at the end of each part of a reader that has an
+  `EndsPart` method (`partedReader`), when the content is new or already painted.
+  The page's reader is one (`chunkReader`).
+
 - Built-in file titles pass HeaderPath through FileDiffTask and DiffEditorHeader.
   Keep gocui drawTitle and GetClickedTabIndex on the shared fork_diff_header.go
   layout. The task prepares revision IDs on the worker before reading sides.
