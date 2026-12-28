@@ -69,5 +69,13 @@ var Diff = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Diffing")).Select(Contains("Reverse diff direction")).Confirm()
 		t.Views().Information().Content(Contains("Showing output for: git diff --stat -p branch-a branch-b -R"))
 		t.Views().Main().Content(Contains("-second line"))
+
+		// Escape leaves the diffing mode after a confirmation.
+		t.Views().Branches().IsFocused().PressEscape()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("branch-a")).Cancel()
+		t.Views().Information().Content(Contains("Showing output for:"))
+		t.Views().Branches().IsFocused().PressEscape()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("branch-a")).Confirm()
+		t.Views().Information().Content(DoesNotContain("Showing output for:"))
 	},
 })

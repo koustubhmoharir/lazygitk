@@ -24,7 +24,9 @@ var ComparisonWorking = NewIntegrationTest(NewIntegrationTestArgs{
 		t.FileSystem().FileContent("notes.txt", Equals("committed\n"))
 		dumpToFile(t, "git show :notes.txt", "index-notes.txt")
 		t.FileSystem().FileContent("index-notes.txt", Equals("staged\n"))
+		hash := t.Git().GetCommitHash("HEAD")
 		t.Views().CommitFiles().PressEscape()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals(hash[:8] + " ↔ Work")).Confirm()
 		t.Views().Commits().IsFocused()
 	},
 })

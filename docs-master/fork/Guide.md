@@ -95,7 +95,7 @@ in the [design principles](Design.md). The generated per-pane reference is
 | `:` | Run a shell command |
 | `=` or `+`, `-` | Next, previous screen mode (normal, half, full) of the focused area: the side panels, or the main views |
 | `q` | Quit |
-| Escape | Leave the current layer, mode or menu |
+| Escape | Leave the current layer, mode or menu. It [asks first](#escape-asks-before-it-closes-a-comparison) where that would close a comparison |
 | Enter | Run the selected menu item (Space does not) |
 
 Full gives the focused pane the entire workspace. The title and tabs stay
@@ -104,6 +104,23 @@ on a single header row. The outer border and command log disappear.
 In pane 0, half hides the command log and keeps the file list. Full also hides
 the side panes. With the log already hidden, the keys skip half. Edit fills
 the workspace temporarily. Escape restores the layout you came from.
+
+#### Escape asks before it closes a comparison
+
+One Escape too many doesn't close work that takes effort to set up again. A
+question names it, and a second Escape cancels the question. It is asked before
+Escape
+
+- leaves a [comparison of revisions](#comparing-versions), [two files or
+  texts](#comparing-two-files) or [directories](#comparing-directories), or the
+  sticky diffing mode;
+- leaves a [merge review](#reviewing-a-merge);
+- discards the custom patch, at the top level.
+
+Escape doesn't ask while it clears a selection, search or filter, or goes from a
+file back to its list. Where unsaved edits are asked about, that is the only
+question. Other ways out, such as quitting or going to another pane, don't ask to
+confirm, and neither does the patch's reset button.
 
 ### Moving around
 
@@ -483,7 +500,8 @@ with `\` stays in use across files in that category. Returning to All files
 restores the layout from before filtering.
 
 In the list, Escape clears text search first, then the category and glob
-in reverse order of application. Another Escape returns to the commit.
+in reverse order of application. Another Escape returns to the commit, after a
+confirmation.
 When a filter hides the selected file, the first visible file is previewed.
 
 With another Final, `r m` compares against the recorded merge and `\ 7`
@@ -933,8 +951,8 @@ It needs no repository and also works in the empty workspace.
   and Enter back into the editor as for a
   [working file](#editing-a-working-file-in-the-built-in-view). Equal files say
   that they have the same content.
-- Escape in the diff asks about unsaved sides and returns to Status. Quitting
-  asks too.
+- Escape in the diff asks about unsaved sides, or else to confirm, and returns to
+  Status. Quitting asks about unsaved sides too.
 - Binary files and files over the size limit show Git's `diff --no-index` and
   cannot be edited.
 - Commands that act on the repository or go to a side pane are unavailable until
@@ -1011,8 +1029,7 @@ also works in the empty workspace.
   list it first clears a range, search, glob or filter, and leaving the
   comparison is then confirmed. Leaving a file's diff with unsaved
   edits asks about them; Cancel stays on the file. Where unsaved edits are asked
-  about, that is the only question. Quitting, `n f` and `n s` don't ask to
-  confirm.
+  about, that is the only question. Quitting doesn't ask to confirm.
 
 #### Copying and deleting files
 

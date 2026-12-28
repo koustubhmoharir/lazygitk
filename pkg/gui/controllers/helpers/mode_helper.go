@@ -40,7 +40,18 @@ func NewModeHelper(
 	}
 }
 
+// Fork: ModeKind tells apart the modes that Escape asks about before it resets them (see
+// controllers/fork_leave_confirm.go).
+type ModeKind int
+
+const (
+	ModeOther ModeKind = iota
+	ModeDiffing
+	ModeCustomPatch
+)
+
 type ModeStatus struct {
+	Kind        ModeKind
 	IsActive    func() bool
 	InfoLabel   func() string
 	CancelLabel func() string
@@ -54,6 +65,7 @@ func (self *ModeHelper) Statuses() []ModeStatus {
 	}
 	return []ModeStatus{
 		{
+			Kind:     ModeDiffing,
 			IsActive: self.c.Modes().Diffing.Active,
 			InfoLabel: func() string {
 				return self.withResetButton(
@@ -71,6 +83,7 @@ func (self *ModeHelper) Statuses() []ModeStatus {
 			Reset: self.diffHelper.ExitDiffMode,
 		},
 		{
+			Kind:     ModeCustomPatch,
 			IsActive: self.c.Git().Patch.PatchBuilder.Active,
 			InfoLabel: func() string {
 				return self.withResetButton(self.c.Tr.BuildingPatch, style.FgYellow.SetBold())

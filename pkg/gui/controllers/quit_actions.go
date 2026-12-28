@@ -116,9 +116,11 @@ func (self *QuitActions) Escape() error {
 		return nil
 	}
 
-	// Fork: Escape restores the listing a temporary comparison borrowed.
-	if currentContext == self.c.Contexts().CommitFiles && self.c.Contexts().CommitFiles.Comparison != nil {
-		self.c.Contexts().Files.GuardLeaving(func() { leaveComparison(self.c, true) })
+	// Fork: Escape restores the listing a temporary comparison borrowed, after a confirmation.
+	if r := self.c.Contexts().CommitFiles.Comparison; r != nil && currentContext == self.c.Contexts().CommitFiles {
+		leaveRevisionComparisonByEscape(self.c, r, func() {
+			self.c.Contexts().Files.GuardLeaving(func() { leaveComparison(self.c, true) })
+		})
 		return nil
 	}
 	parentContext := currentContext.GetParentContext()
@@ -130,7 +132,8 @@ func (self *QuitActions) Escape() error {
 
 	for _, mode := range self.c.Helpers().Mode.Statuses() {
 		if mode.IsActive() {
-			return mode.Reset()
+			// Fork: the sticky diffing mode and the custom patch are confirmed first.
+			return resetModeByEscape(self.c, mode)
 		}
 	}
 

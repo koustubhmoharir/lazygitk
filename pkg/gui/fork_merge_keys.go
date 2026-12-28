@@ -376,6 +376,9 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 			m.layout(layout)
 		case m.session.Buffer.Modified():
 			m.show("leave")
+		// Fork: a review of a single file has no list to go back to, so leaving it is confirmed.
+		case m.set != nil && gui.reviewListing(m.set) == nil:
+			controllers.ConfirmLeaveMergeReview(controllers.NewControllerCommon(gui.c, gui), m.set.Merge, gui.exitMerge)
 		default:
 			gui.exitMerge()
 			return nil

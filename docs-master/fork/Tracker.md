@@ -1,29 +1,30 @@
 # Current work
 
-## Escape doesn't close a comparison by accident
+## Starting without questions, and a Status page of its own
 
-Escape that would close one of these asks "Leave the comparison?" first, as it
-does for two directories, naming what is compared. Agreed behaviour:
+Agreed behaviour:
 
-- It asks before leaving the list of a comparison of revisions (`d w`, `d s`,
-  `d p`, `d c`), a merge review's file list, a comparison or review opened on a
-  single file, which has no list, a comparison of two files or texts (`n f`,
-  `n s`), and the sticky diffing mode.
-- Escape that would clear the custom patch being built asks too, in its own
-  words, saying how many files the patch has. The reset button and the patch
-  menu's reset don't ask: they are chosen on purpose.
-- It asks only at the step that closes the comparison. Clearing a selection, a
-  search or a filter, and going from a file back to the list, don't ask.
-- Where unsaved edits are asked about, that is the only question.
-- Other ways out (quitting, going to another pane, starting another comparison)
-  don't ask. Nor does Escape in a live conflict, in blame or in a commit's
-  files, which are opened again with one key.
+- Starting lazygitk never asks anything, in the terminal or in a popup. Outside
+  a repository it opens the most recent repository that can be opened, without
+  the menu of recent repositories. `s r` and `s n` switch from there. Without
+  such a repository it shows the "No repository open" screen, where `i`
+  initializes the launch directory.
+- Starting in a bare repository does the same as starting outside a repository.
+- `notARepository: create` and `quit` still take effect. The default is `skip`,
+  and `prompt` in an existing config means the same.
+- The first-run message and the release notes are gone. Upstream's setting that
+  hides them, `disableStartupPopups`, is still accepted and does nothing.
+- Status in pane 0 describes this fork instead of upstream: its name and version,
+  that it is a fork of Jesse Duffield's lazygit, with a link, the keys to start
+  with, and where the guide is. The keys are read from the key bindings, so they
+  can't go stale, and those of switching repository come first. They include `h`
+  and `l` for the tabs of a pane, and a line says that the mouse works too.
 
 Remaining tasks:
 
-- [ ] One helper for the question, used by all of these and by the directory
-  comparison, with integration tests, and the guide and design principles.
-- [ ] The question before Escape clears the custom patch, in the same way.
+- [ ] Start without questions, with tests; guide, merge guide and config docs.
+- [ ] Remove the first-run message and the release notes.
+- [ ] The Status page, with tests.
 
 ## Open follow-ups
 

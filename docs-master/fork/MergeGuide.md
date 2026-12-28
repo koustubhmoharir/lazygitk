@@ -200,8 +200,7 @@ shared.
   `CommitFileTreeViewModel`; `presentation/fork_dir_diff.go` draws it.
   `StartComparing` records which context owns the workspace.
 - `controllers/fork_dir_comparison.go` has the prompts, the worker, the drawing
-  and the list's keys, and the confirmation that `quit_actions.go` asks before
-  Escape leaves the list. An entry's `FileRevision` has a `Root`, below which no
+  and the list's keys. An entry's `FileRevision` has a `Root`, below which no
   link is followed, and is saved with `SaveDiskFileInPlace`.
 - `controllers/fork_dir_file_actions.go` has the `x` menu, the confirmations
   and the workers. A comparison's list keeps all its bindings in the gate.
@@ -942,6 +941,12 @@ re-apply it if upstream changes that code.
   falls through while a set exists. `pkg/gui/global_handlers.go`
   `getCopySelectedSideContextItemToClipboardDisabledReason` disables `y i`
   then.
+- Escape asks before it closes a comparison, a merge review, the diffing mode or
+  the custom patch (`controllers/fork_leave_confirm.go`). `quit_actions.go`
+  `Escape` and `main_view_controller.go` `escape` call it, and
+  `helpers/mode_helper.go` `ModeStatus` has a `Kind` for the two modes. A mode's
+  `Reset` doesn't ask, as the reset button uses it. A new upstream mode that is
+  hard to set up again needs a `Kind` too.
 - `controllers/quit_actions.go`: `Escape`, `EscapeEnabled` and
   `EscapeDescription` first try the Commits steps (filter, then selection;
   `forkCommitSelectionEscape`).

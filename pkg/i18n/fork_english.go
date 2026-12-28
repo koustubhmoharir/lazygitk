@@ -53,6 +53,12 @@ type ForkTranslationSet struct {
 	WholeFileNeedsFileReason     string
 	LeaveComparisonConfirmTitle  string
 
+	// The other questions Escape asks before it closes something.
+	LeaveMergeReviewConfirmTitle   string
+	DiscardCustomPatchConfirmTitle string
+	CustomPatchHasOneFile          string
+	CustomPatchHasFiles            string
+
 	// Blame view: its title is "Blame: path (version)", and its version is the working file, the index,
 	// or a commit.
 	BlameLoading                         string
@@ -1437,6 +1443,10 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BackToFileList:                        "Back to the file list",
 		WholeFileNeedsFileReason:              "Put the cursor on a file of the focused commit view",
 		LeaveComparisonConfirmTitle:           "Leave the comparison?",
+		LeaveMergeReviewConfirmTitle:          "Leave the merge review?",
+		DiscardCustomPatchConfirmTitle:        "Discard the custom patch?",
+		CustomPatchHasOneFile:                 "The patch has " + promptmark.Count("1") + " file.",
+		CustomPatchHasFiles:                   "The patch has " + promptmark.Count("%d") + " files.",
 		MultipleBaseCommitsFound:              "Multiple base commits found",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.

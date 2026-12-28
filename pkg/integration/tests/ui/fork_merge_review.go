@@ -12,18 +12,40 @@ var ForkMergeReview = NewIntegrationTest(NewIntegrationTestArgs{
 	SetupConfig: shared.UseDefaultKeymap,
 	SetupRepo:   shared.CreateMergeCommit,
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
+		merge := t.Git().GetCommitHash("HEAD")[:8]
 		press := func(keys ...string) {
 			for _, k := range keys {
 				t.GlobalPress(config.Keybinding{k})
 			}
 		}
 		commits := t.Views().Commits().Focus()
+		view := t.Views().MergeWorkspace()
+
+		// A review opened on a single file has no list, so leaving it is confirmed.
+		commits.PressEnter()
+		t.Views().CommitFiles().IsFocused().NavigateToLine(Contains("file"))
+		press("d", "m")
+		t.ExpectPopup().Menu().Title(Equals("Choose Final"))
+		press("m")
+		view.IsFocused().Content(Contains("Final"))
+		press("<esc>")
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the merge review?")).Content(Contains(merge)).Cancel()
+		view.IsFocused()
+		press("<esc>")
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the merge review?")).Content(Contains(merge)).Confirm()
+		t.Views().CommitFiles().IsFocused()
+		// With unsaved edits, their question is the only one.
+		press("d", "m", "w", "<enter>", "T", "<esc>", "<esc>")
+		t.ExpectPopup().Menu().Title(Equals("Unsaved edits")).Select(Contains("Discard")).Confirm()
+		t.Views().CommitFiles().IsFocused().PressEscape()
+
+		commits.IsFocused()
 		press("d", "m")
 		t.ExpectPopup().Menu().Title(Equals("Choose Final"))
 		press("m")
 		t.Views().CommitFiles().IsFocused().SelectedLine(Contains("file"))
 		t.Views().Options().Content(Contains("Category").Contains("Glob"))
-		view := t.Views().MergeWorkspace().IsVisible().Content(Contains("Final"))
+		view.IsVisible().Content(Contains("Final"))
 		t.ClickHint("Enter Open")
 		view.IsFocused().Title(Contains("Review"))
 		t.ExpectScreenMode(types.SCREEN_FULL, types.SCREEN_AREA_MAIN)
@@ -52,7 +74,12 @@ var ForkMergeReview = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().CommitFiles().Title(Contains("file")).PressEscape()
 		press("w", "s")
 		t.ExpectPopup().Menu().Title(Equals("Filter merge files")).Cancel()
+		// Leaving the list is confirmed too.
 		press("<esc>")
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the merge review?")).Content(Contains(merge)).Cancel()
+		t.Views().CommitFiles().IsFocused()
+		press("<esc>")
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the merge review?")).Content(Contains(merge)).Confirm()
 		commits.IsFocused()
 		press("d", "m", "w", "<enter>")
 		view.IsVisible().Content(Contains("Final Work"))

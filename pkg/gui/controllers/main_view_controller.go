@@ -460,22 +460,30 @@ func (self *MainViewController) escape() error {
 		return nil
 	}
 
-	// Fork: leaving the diff of two files leaves their comparison.
+	// Fork: leaving the diff of two files leaves their comparison, after a confirmation.
 	if self.c.Contexts().Status.Comparing() {
-		LeaveFileComparison(self.c, self.c.Context().Pop)
+		leaveFileComparisonByEscape(self.c, self.c.Context().Pop)
 		return nil
 	}
 
-	// Fork: a direct file comparison skips the temporary file list on return.
+	// Fork: a direct file comparison skips the temporary file list on return. That closes the
+	// comparison, so it is confirmed; going back to a list is not.
 	if r := self.c.Contexts().CommitFiles.Comparison; r != nil {
-		self.c.Contexts().Files.GuardLeaving(func() {
-			self.c.Context().Pop()
-			if r.Single {
-				leaveComparison(self.c, true)
-			} else if r.Right == "" {
-				self.c.Refresh(types.RefreshOptions{Scope: []types.RefreshableView{types.COMMIT_FILES}})
-			}
-		})
+		back := func() {
+			self.c.Contexts().Files.GuardLeaving(func() {
+				self.c.Context().Pop()
+				if r.Single {
+					leaveComparison(self.c, true)
+				} else if r.Right == "" {
+					self.c.Refresh(types.RefreshOptions{Scope: []types.RefreshableView{types.COMMIT_FILES}})
+				}
+			})
+		}
+		if r.Single {
+			leaveRevisionComparisonByEscape(self.c, r, back)
+		} else {
+			back()
+		}
 		return nil
 	}
 	self.c.Context().Pop()

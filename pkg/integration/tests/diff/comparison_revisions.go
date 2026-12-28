@@ -34,8 +34,9 @@ var ComparisonRevisions = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().IsFocused().Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"r"})
 		t.Views().CommitFiles().Title(Contains(first[:8] + " vs " + second[:8]))
+		// Going back to the list doesn't ask.
 		t.Views().Main().PressEscape()
-		t.Views().CommitFiles().Press(config.Keybinding{"g"})
+		t.Views().CommitFiles().IsFocused().Press(config.Keybinding{"g"})
 		t.GlobalPress(config.Keybinding{"v"})
 		t.GlobalPress(config.Keybinding{"f"})
 		t.ExpectPopup().Menu().Title(Equals("Choose restore source"))
@@ -47,10 +48,19 @@ var ComparisonRevisions = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"r"})
 		t.ExpectPopup().Confirmation().Title(Contains("Restore")).Content(Contains("second subject")).Confirm()
 		t.FileSystem().FileContent("notes.txt", Equals("second\n"))
+		// Leaving the list is confirmed. A second Escape cancels the question.
+		sides := first[:8] + " ↔ " + second[:8]
 		t.Views().CommitFiles().PressEscape()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals(sides)).Cancel()
+		t.Views().CommitFiles().IsFocused().Title(Contains(first[:8] + " vs " + second[:8])).PressEscape()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals(sides)).Confirm()
 		t.Views().Commits().IsFocused().NavigateToLine(Contains("second subject")).PressEnter()
 		pressEditPath(t, t.Views().CommitFiles().IsFocused().NavigateToLine(Contains("notes.txt")), "d", "p")
 		t.Views().Main().IsFocused().Content(Contains("first")).Content(Contains("second")).PressEscape()
+		// A comparison opened on a single file has no list, so leaving its diff is confirmed.
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals(sides)).Cancel()
+		t.Views().Main().IsFocused().PressEscape()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals(sides)).Confirm()
 		t.Views().CommitFiles().IsFocused().Content(Contains("notes.txt")).PressEscape()
 		t.Views().Commits().IsFocused()
 	},

@@ -235,7 +235,9 @@ recorded here or in the user guide.
   - `/` opens the pane's text tool: search where the pane has search, filter
     where it has a filter.
   - Escape leaves the current layer or mode; it never aborts a Git operation
-    or discards files.
+    or discards files. Where leaving loses something that takes more than a key
+    to get back (a comparison, a merge review, a custom patch), it asks first,
+    once.
 - **Everything is discoverable.** Every action is in the `?` palette with its
   full key path, including actions without keys, whether or not it applies
   now. The palette is organized by pane and then by key group, so it teaches
