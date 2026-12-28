@@ -8,7 +8,7 @@ import (
 )
 
 var CompareFilesDirectories = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "n d compares two directories of a repository: their differing files are listed as a tree beside the diff, both sides of a file are edited and saved, a missing file is created, going back to the list with unsaved edits asks first, F5 compares again, the list is filtered, a link is shown as git's diff, and Escape goes back to Status",
+	Description:  "n d compares two directories of a repository: their differing files are listed as a tree beside the diff, both sides of a file are edited and saved, a missing file is created, going back to the list with unsaved edits asks first, F5 compares again, the list is filtered, a link is shown as git's diff, and Escape goes back to Status after a confirmation",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupCompareFilesConfig,
@@ -129,7 +129,11 @@ var CompareFilesDirectories = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().DirDiff().Lines(Contains("A new.txt")).PressEscape()
 		t.Views().DirDiff().IsFocused().Content(Contains("a.txt"))
 
+		// Leaving is confirmed, and Cancel stays.
 		t.Views().DirDiff().PressEscape()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("left ↔ right")).Cancel()
+		t.Views().DirDiff().IsFocused().Content(Contains("a.txt")).PressEscape()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("left ↔ right")).Confirm()
 		t.Views().Status().IsFocused().IsVisible()
 		t.Views().Files().IsVisible()
 		t.Views().DirDiff().IsInvisible()

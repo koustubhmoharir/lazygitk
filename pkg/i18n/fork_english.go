@@ -45,6 +45,7 @@ type ForkTranslationSet struct {
 	CommitViewOpenFileHint       string
 	CommitViewSubmoduleNotOpened string
 	CommitViewFileNotListed      string
+	LeaveComparisonConfirmTitle  string
 
 	// Blame view: its title is "Blame: path (version)", and its version is the working file, the index,
 	// or a commit.
@@ -1422,6 +1423,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CommitViewGoToDiffHint:                "Go to diff",
 		CommitViewOpenFileHint:                "Open file",
 		CommitViewSubmoduleNotOpened:          "A submodule has no file diff to open",
+		LeaveComparisonConfirmTitle:           "Leave the comparison?",
 		CommitViewFileNotListed:               "The commit's file list doesn't have this file",
 		MultipleBaseCommitsFound:              "Multiple base commits found",
 	}

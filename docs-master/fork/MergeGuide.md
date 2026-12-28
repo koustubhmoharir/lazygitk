@@ -200,7 +200,8 @@ shared.
   `CommitFileTreeViewModel`; `presentation/fork_dir_diff.go` draws it.
   `StartComparing` records which context owns the workspace.
 - `controllers/fork_dir_comparison.go` has the prompts, the worker, the drawing
-  and the list's keys. An entry's `FileRevision` has a `Root`, below which no
+  and the list's keys, and the confirmation that `quit_actions.go` asks before
+  Escape leaves the list. An entry's `FileRevision` has a `Root`, below which no
   link is followed, and is saved with `SaveDiskFileInPlace`.
 - `controllers/fork_dir_file_actions.go` has the `x` menu, the confirmations
   and the workers. A comparison's list keeps all its bindings in the gate.

@@ -68,7 +68,9 @@ var CompareFilesDirectoriesWithoutRepository = NewIntegrationTest(NewIntegration
 		t.Views().Main().IsFocused().PressEscape()
 		t.ExpectPopup().Menu().Title(Contains("Unsaved changes to two/file.txt")).
 			Select(Contains("→ Save")).Confirm()
+		// The edit was asked about on the way to the list, so leaving asks only to be confirmed.
 		t.Views().DirDiff().IsFocused().PressEscape()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("one ↔ two")).Confirm()
 		t.Views().Status().IsFocused().IsVisible()
 		t.Views().Main().Content(Contains("Compare two directories").DoesNotContain("Xtwo"))
 		t.FileSystem().FileContent("../plain/two/file.txt", Equals("XYtwo\n"))
@@ -79,6 +81,7 @@ var CompareFilesDirectoriesWithoutRepository = NewIntegrationTest(NewIntegration
 		t.Views().DirDiff().IsFocused().Content(Contains("No differences"))
 		t.Views().Main().Content(Contains("No differences"))
 		t.Views().DirDiff().PressEscape()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("one ↔ copy")).Confirm()
 		t.Views().Status().IsFocused()
 	},
 })

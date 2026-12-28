@@ -21,6 +21,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/samber/lo"
 )
 
@@ -152,6 +153,31 @@ func closeDirComparison(c *ControllerCommon) {
 	list.CancelRangeSelect()
 	list.SetTree()
 	list.SetSelection(0)
+}
+
+// leaveDirComparisonByEscape leaves the comparison for Status, after a confirmation: a press too
+// many would otherwise close it. Unsaved edits have their own question, with a Cancel, which is
+// then the only one.
+func leaveDirComparisonByEscape(c *ControllerCommon) {
+	leave := func() {
+		LeaveFileComparison(c, func() {
+			c.Context().Push(c.Contexts().Status, types.OnFocusOpts{})
+		})
+	}
+	if session := c.Contexts().Files.EditSession(); session != nil && session.AnyModified() {
+		leave()
+		return
+	}
+	roots := c.Contexts().DirDiff.Roots
+	leftName, rightName := shortPathNames(roots[0], roots[1])
+	c.Confirm(types.ConfirmOpts{
+		Title:  c.Tr.LeaveComparisonConfirmTitle,
+		Prompt: promptmark.Path(leftName) + " ↔ " + promptmark.Path(rightName),
+		HandleConfirm: func() error {
+			leave()
+			return nil
+		},
+	})
 }
 
 // RefreshComparison reads what is compared again: the directories when their list has the focus,

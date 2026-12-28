@@ -987,8 +987,11 @@ also works in the empty workspace.
   can't be edited. Showing a link that leads to a directory needs a recent Git.
   Git 2.51 works.
 - Escape goes from the editor to the diff, to the list and to Status. In the
-  list it first clears a range or filter. Leaving a file's diff with unsaved
-  edits asks about them; Cancel stays on the file.
+  list it first clears a range, search, glob or filter, and leaving the
+  comparison is then confirmed. Leaving a file's diff with unsaved
+  edits asks about them; Cancel stays on the file. Where unsaved edits are asked
+  about, that is the only question. Quitting, `n f` and `n s` don't ask to
+  confirm.
 
 #### Copying and deleting files
 

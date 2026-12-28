@@ -112,9 +112,7 @@ func (self *QuitActions) Escape() error {
 
 	// Fork: see above.
 	if inDirList {
-		LeaveFileComparison(self.c, func() {
-			self.c.Context().Push(self.c.Contexts().Status, types.OnFocusOpts{})
-		})
+		leaveDirComparisonByEscape(self.c)
 		return nil
 	}
 
