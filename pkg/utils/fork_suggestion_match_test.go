@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/samber/lo"
@@ -109,6 +110,82 @@ func TestMatchSuggestions(t *testing.T) {
 			})
 
 			assert.Equal(t, s.expected, matches)
+		})
+	}
+}
+
+func TestMatchPathSegment(t *testing.T) {
+	type scenario struct {
+		name      string
+		segment   string
+		names     []string
+		prefix    []string
+		substring []string
+		fuzzy     []string
+	}
+
+	scenarios := []scenario{
+		{
+			name:    "empty segment",
+			segment: "",
+			names:   []string{"b", "A", ".c"},
+			prefix:  []string{"b", "A", ".c"},
+		},
+		{
+			name:      "each group, with prefix and substring in the order of the names",
+			segment:   "ab",
+			names:     []string{"z-ab", "abz", "a-b", "y-ab", "aba", "none"},
+			prefix:    []string{"abz", "aba"},
+			substring: []string{"z-ab", "y-ab"},
+			fuzzy:     []string{"a-b"},
+		},
+		{
+			name:    "fuzzy matches are ordered by score",
+			segment: "fb",
+			names:   []string{"xxfxxbxx", "foo-bar"},
+			fuzzy:   []string{"foo-bar", "xxfxxbxx"},
+		},
+		{
+			name:      "lowercase ignores case",
+			segment:   "read",
+			names:     []string{"README", "my-Read", "R-e-a-d"},
+			prefix:    []string{"README"},
+			substring: []string{"my-Read"},
+			fuzzy:     []string{"R-e-a-d"},
+		},
+		{
+			name:      "uppercase makes case count in every group",
+			segment:   "Re",
+			names:     []string{"readme", "Readme", "my-re", "my-Re", "r-e", "R-e"},
+			prefix:    []string{"Readme"},
+			substring: []string{"my-Re"},
+			fuzzy:     []string{"R-e"},
+		},
+		{
+			name:      "spaces are literal",
+			segment:   "a b",
+			names:     []string{"ab", "b a", "a b c", "x a b", "a-x b"},
+			prefix:    []string{"a b c"},
+			substring: []string{"x a b"},
+			fuzzy:     []string{"a-x b"},
+		},
+	}
+
+	for _, s := range scenarios {
+		t.Run(s.name, func(t *testing.T) {
+			matches := MatchPathSegment(s.segment, s.names)
+			named := func(indexes []int) []string {
+				var result []string
+				for _, i := range indexes {
+					result = append(result, s.names[i])
+				}
+				return result
+			}
+
+			assert.Equal(t, s.prefix, named(matches.Prefix))
+			assert.Equal(t, s.substring, named(matches.Substring))
+			assert.Equal(t, s.fuzzy, named(matches.Fuzzy))
+			assert.Equal(t, slices.Concat(s.prefix, s.substring, s.fuzzy), named(matches.All()))
 		})
 	}
 }

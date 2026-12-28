@@ -80,11 +80,22 @@ func TestHistoricalWorkingFileSuggestions(t *testing.T) {
 	})
 
 	t.Run("prefix and nested directory browsing", func(t *testing.T) {
-		assert.Equal(t, []string{"ordinary.txt"}, values("ord"))
+		assert.Equal(t, []string{"ordinary.txt", "ignored.txt"}, values("ord"))
 		assert.Empty(t, values("missing"))
 		assert.Equal(t, []string{"nested/"}, values("nest"))
 		assert.Equal(t, []string{"nested/inside.txt"}, values("nested/in"))
 		assert.Equal(t, []string{"space name/file name.txt"}, values("space name/file"))
+	})
+
+	t.Run("fuzzy and case-insensitive matches", func(t *testing.T) {
+		assert.Equal(t, []string{"ordinary.txt"}, values("odry"))
+		assert.Equal(t, []string{"nested/inside.txt"}, values("nested/nsd"))
+		assert.Equal(t, []string{"space name/file name.txt"}, values("space name/e nam"))
+		assert.Equal(t, []string{"ignored.txt", ".gitignore"}, values("ignore"))
+		assert.Empty(t, values("Ord"))
+		// .git stays excluded
+		assert.Equal(t, []string{".gitignore"}, values("gi"))
+		assert.Equal(t, []string{".gitignore"}, values(".gt"))
 	})
 
 	t.Run("absolute paths inside worktree retain absolute form", func(t *testing.T) {
@@ -129,6 +140,8 @@ func TestHistoricalWorkingFileSuggestions(t *testing.T) {
 		assert.NotContains(t, values(""), "linked-file")
 		assert.NotContains(t, values(""), "linked-dir/")
 		assert.NotContains(t, values(""), "outside-link/")
+		assert.Empty(t, values("lnkd"))
+		assert.Empty(t, values("LINK"))
 		assert.Nil(t, find("linked-dir/"))
 		assert.Nil(t, find("outside-link/"))
 	})

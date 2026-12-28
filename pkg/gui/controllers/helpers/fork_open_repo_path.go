@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"sort"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -213,33 +213,88 @@ func userHomeDir() string {
 	return home
 }
 
-// matchRepoPathDirs returns the sorted names of the subdirectories of dir that
-// start with prefix. Hidden directories appear only when the prefix starts with
-// a dot. An unreadable dir gives no names.
-func matchRepoPathDirs(dir string, prefix string) []string {
-	return matchPathNames(dir, prefix, false)
+// pathListing holds the names in a directory that a typed segment may match. The
+// suggestions and Tab both start from it.
+type pathListing struct {
+	dir     string
+	segment string
+	// files is whether entries other than directories count
+	files bool
+	// names are sorted; entries[i] is the entry of names[i]
+	names   []string
+	entries []fs.DirEntry
+}
+
+// readPathListing reads dir. Hidden names are listed only when the segment starts
+// with a dot. An unreadable dir gives no names.
+func readPathListing(dir string, segment string, files bool) pathListing {
+	listing := pathListing{dir: dir, segment: segment, files: files}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return listing
+	}
+	showHidden := strings.HasPrefix(segment, ".")
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".") && !showHidden {
+			continue
+		}
+		listing.names = append(listing.names, entry.Name())
+		listing.entries = append(listing.entries, entry)
+	}
+	return listing
+}
+
+// take returns the first limit names at indexes, leaving out what is not a
+// directory unless files count. Only matched names are passed in, so that other
+// symlinks are not followed.
+func (self pathListing) take(indexes []int, limit int) []string {
+	var names []string
+	for _, i := range indexes {
+		if len(names) == limit {
+			break
+		}
+		if self.files || isRepoPathDir(self.dir, self.entries[i]) {
+			names = append(names, self.names[i])
+		}
+	}
+	return names
+}
+
+// tabNames are the names that Tab completes: those of the first of these steps
+// that has any. It takes all of them, not just the ones suggested, because the
+// common prefix must cover them all.
+func (self pathListing) tabNames() []string {
+	// Names that start with the segment as typed come first, so that names which
+	// differ in case don't stop the completion
+	asTyped := lo.Filter(lo.Range(len(self.names)), func(i int, _ int) bool {
+		return repoPathNameHasPrefix(self.names[i], self.segment)
+	})
+	if names := self.take(asTyped, len(asTyped)); len(names) > 0 {
+		return names
+	}
+
+	matches := utils.MatchPathSegment(self.segment, self.names)
+	if names := self.take(matches.Prefix, len(matches.Prefix)); len(names) > 0 {
+		return names
+	}
+
+	// Other matches replace what was typed, so only an unambiguous one is taken
+	if names := self.take(slices.Concat(matches.Substring, matches.Fuzzy), 2); len(names) == 1 {
+		return names
+	}
+	return nil
+}
+
+// matchRepoPathDirs returns the names of the subdirectories of dir to suggest
+// for segment, best first.
+func matchRepoPathDirs(dir string, segment string) []string {
+	return matchPathNames(dir, segment, false)
 }
 
 // matchPathNames is matchRepoPathDirs, with the names of the other entries too when files is set.
-func matchPathNames(dir string, prefix string, files bool) []string {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil
-	}
-	showHidden := strings.HasPrefix(prefix, ".")
-	var names []string
-	for _, entry := range entries {
-		name := entry.Name()
-		if strings.HasPrefix(name, ".") && !showHidden {
-			continue
-		}
-		if !repoPathNameHasPrefix(name, prefix) || !files && !isRepoPathDir(dir, entry) {
-			continue
-		}
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
+func matchPathNames(dir string, segment string, files bool) []string {
+	listing := readPathListing(dir, segment, files)
+	return listing.take(utils.MatchPathSegment(segment, listing.names).All(), repoPathSuggestionLimit)
 }
 
 func repoPathNameHasPrefix(name string, prefix string) bool {
@@ -291,21 +346,19 @@ func ColourPathSuggestions(find func(input string) []*types.Suggestion) func(inp
 }
 
 // completeRepoPathText returns the input after one Tab press, and whether Tab
-// can make progress. It reads every matching directory, not just the ones
-// suggested, because the common prefix must cover all of them.
+// can make progress.
 func completeRepoPathText(input string, repoRoot string, home string) (string, bool) {
 	dirText, prefix := splitRepoPathInput(input)
-	names := matchRepoPathDirs(resolveRepoPath(dirText, repoRoot, home), prefix)
-	return completeRepoPathMatches(dirText, prefix, names)
+	listing := readPathListing(resolveRepoPath(dirText, repoRoot, home), prefix, false)
+	return completeRepoPathMatches(dirText, prefix, listing.tabNames())
 }
 
 // repoPathSuggestions lists up to repoPathSuggestionLimit subdirectories of the
-// typed directory whose names start with the typed segment. Each value is the
+// typed directory whose names match the typed segment. Each value is the
 // full input with that name completed and a separator added.
 func repoPathSuggestions(input string, repoRoot string, home string) []*types.Suggestion {
 	dirText, prefix := splitRepoPathInput(normalizeRepoPathInput(input, repoRoot))
 	names := matchRepoPathDirs(resolveRepoPath(dirText, repoRoot, home), prefix)
-	names = names[:min(len(names), repoPathSuggestionLimit)]
 	return lo.Map(names, func(name string, _ int) *types.Suggestion {
 		return &types.Suggestion{
 			Value: dirText + name + string(filepath.Separator),

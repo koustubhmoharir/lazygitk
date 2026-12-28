@@ -6,11 +6,14 @@ import (
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/samber/lo"
 )
 
 // historicalWorkingFileSuggestions browses the filesystem, not the index: an
 // ignored or untracked file is just as useful a comparison target. Directories
 // are editable suggestions for further browsing, not valid file destinations.
+// The last segment of the input is matched as in the other path prompts.
 func historicalWorkingFileSuggestions(worktreeRoot string, gitDirs ...string) func(string) []*types.Suggestion {
 	metadataDirs := make([]string, 0, len(gitDirs))
 	for _, gitDir := range gitDirs {
@@ -41,7 +44,7 @@ func historicalWorkingFileSuggestions(worktreeRoot string, gitDirs ...string) fu
 		if err != nil || strings.ContainsRune(input, '\x00') {
 			return nil
 		}
-		dir, prefix := filepath.Split(input)
+		dir, segment := filepath.Split(input)
 		searchDir := dir
 		if !filepath.IsAbs(searchDir) {
 			searchDir = filepath.Join(root, searchDir)
@@ -70,12 +73,14 @@ func historicalWorkingFileSuggestions(worktreeRoot string, gitDirs ...string) fu
 		if err != nil {
 			return nil
 		}
+		names := lo.Map(entries, func(entry os.DirEntry, _ int) string { return entry.Name() })
 		var suggestions []*types.Suggestion
-		for _, entry := range entries {
+		for _, i := range utils.MatchPathSegment(segment, names).All() {
+			entry := entries[i]
 			if insideGitMetadata(filepath.Join(searchDir, entry.Name())) {
 				continue
 			}
-			if strings.EqualFold(entry.Name(), ".git") || !strings.HasPrefix(entry.Name(), prefix) || entry.Type()&os.ModeSymlink != 0 {
+			if strings.EqualFold(entry.Name(), ".git") || entry.Type()&os.ModeSymlink != 0 {
 				continue
 			}
 			info, err := entry.Info()

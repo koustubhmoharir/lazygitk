@@ -65,13 +65,12 @@ func isDirectory(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// filePathSuggestions lists the directories that complete the typed text, and the files too when
+// filePathSuggestions lists the directories that match the typed text, and the files too when
 // files is set. A directory has a separator added.
 func filePathSuggestions(input string, root string, home string, files bool) []*types.Suggestion {
 	dirText, prefix := splitRepoPathInput(input)
 	dir := resolveRepoPath(dirText, root, home)
 	names := matchPathNames(dir, prefix, files)
-	names = names[:min(len(names), repoPathSuggestionLimit)]
 	return lo.Map(names, func(name string, _ int) *types.Suggestion {
 		if isDirectory(filepath.Join(dir, name)) {
 			return &types.Suggestion{Value: dirText + name + string(filepath.Separator), Label: name + "/"}
@@ -85,7 +84,7 @@ func filePathSuggestions(input string, root string, home string, files bool) []*
 func completeFilePathText(input string, root string, home string) (string, bool) {
 	dirText, prefix := splitRepoPathInput(input)
 	dir := resolveRepoPath(dirText, root, home)
-	names := matchPathNames(dir, prefix, true)
+	names := readPathListing(dir, prefix, true).tabNames()
 	completed, ok := completeRepoPathMatches(dirText, prefix, names)
 	if ok && len(names) == 1 && !isDirectory(filepath.Join(dir, names[0])) {
 		completed = strings.TrimSuffix(completed, string(filepath.Separator))

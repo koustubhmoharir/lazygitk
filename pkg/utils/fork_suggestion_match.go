@@ -74,6 +74,47 @@ func MatchSuggestions(input string, candidates []string) []int {
 	return append(literal, fuzzyOnly...)
 }
 
+// SegmentMatches are the indexes of the names that match one segment of a path, by
+// the kind of match. No name is in more than one group.
+type SegmentMatches struct {
+	Prefix, Substring, Fuzzy []int
+}
+
+// All returns the indexes of all the matches, in display order.
+func (self SegmentMatches) All() []int {
+	return slices.Concat(self.Prefix, self.Substring, self.Fuzzy)
+}
+
+// MatchPathSegment matches one segment of a typed path against names. Unlike
+// MatchSuggestions it takes spaces literally, because names contain them, and it
+// ranks the names that start with the segment first. Case counts only if the
+// segment has an uppercase letter. Prefix and Substring keep the order of names;
+// Fuzzy is best first. An empty segment puts every name in Prefix.
+func MatchPathSegment(segment string, names []string) SegmentMatches {
+	caseSensitive := ContainsUppercase(segment)
+	var matches SegmentMatches
+	var notLiteral []int
+	for i, name := range names {
+		switch {
+		case caseSensitive && strings.HasPrefix(name, segment),
+			!caseSensitive && strings.HasPrefix(strings.ToLower(name), strings.ToLower(segment)):
+			matches.Prefix = append(matches.Prefix, i)
+		case CaseAwareContains(name, segment):
+			matches.Substring = append(matches.Substring, i)
+		default:
+			notLiteral = append(notLiteral, i)
+		}
+	}
+
+	fuzzyMatches := matchWordFuzzily(segment, names, notLiteral)
+	slices.SortStableFunc(fuzzyMatches, func(a, b fuzzy.Match) int { return cmp.Compare(b.Score, a.Score) })
+	for _, match := range fuzzyMatches {
+		matches.Fuzzy = append(matches.Fuzzy, match.Index)
+	}
+
+	return matches
+}
+
 // matchWordFuzzily returns the matches of word among the candidates at indexes, in
 // the order of indexes. A match's Index is its index in candidates. Spaces in word
 // are matched like any other character.

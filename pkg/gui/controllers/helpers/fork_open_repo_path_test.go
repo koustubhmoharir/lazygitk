@@ -3,6 +3,7 @@ package helpers
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
@@ -287,4 +288,91 @@ func TestFilePathCompletion(t *testing.T) {
 
 	values := lo.Map(filePathSuggestions("", root, "", true), func(s *types.Suggestion, _ int) string { return s.Value })
 	assert.Equal(t, []string{"notes-dir" + sep, "notes.txt", "other.txt"}, values)
+}
+
+func TestPathSuggestionsAreRankedBeforeTheCap(t *testing.T) {
+	// The fuzzy and substring matches sort before the prefix matches by name
+	dirs := []string{"a-p-r-o", "b-pro", ".pro-hidden"}
+	for i := range repoPathSuggestionLimit - 1 {
+		dirs = append(dirs, "pro"+string(rune('a'+i)))
+	}
+	root := makeRepoPathTree(t, dirs...)
+
+	names := matchRepoPathDirs(root, "pro")
+	assert.Len(t, names, repoPathSuggestionLimit)
+	assert.Equal(t, "proa", names[0])
+	assert.Equal(t, "b-pro", names[repoPathSuggestionLimit-1])
+	assert.Equal(t, []string{".pro-hidden"}, matchRepoPathDirs(root, ".pro"))
+}
+
+func TestPathSuggestionsMixedCaseAndFuzzy(t *testing.T) {
+	root := makeRepoPathTree(t, "Alpha", "beta-alpha", "a-l-p", "gamma")
+	assert.Equal(t, []string{"Alpha", "beta-alpha", "a-l-p"}, matchRepoPathDirs(root, "alp"))
+	assert.Equal(t, []string{"Alpha"}, matchRepoPathDirs(root, "Alp"))
+
+	values := lo.Map(filePathSuggestions("gma", root, "", true), func(s *types.Suggestion, _ int) string { return s.Value })
+	assert.Equal(t, []string{"gamma" + string(filepath.Separator)}, values)
+}
+
+// Names that differ only in case cannot all be created on every file system, so
+// the steps of Tab are tested without one
+func TestPathTabSteps(t *testing.T) {
+	sep := string(filepath.Separator)
+	type scenario struct {
+		name     string
+		segment  string
+		names    []string
+		expected string // empty when Tab leaves the text alone
+	}
+
+	scenarios := []scenario{
+		{name: "prefix with only another case", segment: "foo", names: []string{"Foo-b"}, expected: "Foo-b" + sep},
+		{name: "common prefix in another case", segment: "foo", names: []string{"Foo-a", "Foo-b"}, expected: "Foo-"},
+		{name: "cases that disagree don't shorten the text", segment: "fo", names: []string{"Foo-a", "fOo-b", "x-fo"}},
+		{name: "prefix wins over other matches", segment: "pro", names: []string{"a-pro", "project"}, expected: "project" + sep},
+		{name: "ambiguous prefix doesn't fall through", segment: "pro", names: []string{"pro-a", "proxy", "x-pro"}},
+		{name: "one substring match", segment: "ject", names: []string{"other", "project"}, expected: "project" + sep},
+		{name: "one fuzzy match", segment: "pjt", names: []string{"other", "project"}, expected: "project" + sep},
+		{name: "several fuzzy matches", segment: "pjt", names: []string{"project-a", "project-b"}},
+		{name: "a substring and a fuzzy match", segment: "ab", names: []string{"a-b", "x-ab"}},
+		{name: "uppercase doesn't match lowercase", segment: "Pro", names: []string{"a-pro", "p-r-o"}},
+	}
+	// On Windows the typed prefix ignores case anyway
+	if runtime.GOOS != "windows" {
+		scenarios = append(scenarios,
+			scenario{name: "prefix as typed wins over another case", segment: "foo", names: []string{"Foo-b", "foo-a"}, expected: "foo-a" + sep},
+			scenario{name: "uppercase prefix doesn't match lowercase", segment: "Pro", names: []string{"project"}},
+		)
+	}
+
+	for _, s := range scenarios {
+		t.Run(s.name, func(t *testing.T) {
+			listing := pathListing{segment: s.segment, files: true, names: s.names}
+			completed, ok := completeRepoPathMatches("", s.segment, listing.tabNames())
+			assert.Equal(t, s.expected != "", ok)
+			assert.Equal(t, s.expected, completed)
+		})
+	}
+}
+
+func TestPathTabCompletionOnDisk(t *testing.T) {
+	root := makeRepoPathTree(t, "project")
+	assert.NoError(t, os.WriteFile(filepath.Join(root, "pro-file.txt"), nil, 0o644))
+	assert.NoError(t, os.WriteFile(filepath.Join(root, "notes.txt"), nil, 0o644))
+	sep := string(filepath.Separator)
+
+	// Only directories count in a prompt for directories
+	completed, ok := completeRepoPathText("PRO", root, "")
+	assert.False(t, ok)
+	assert.Empty(t, completed)
+	completed, ok = completeRepoPathText("pro", root, "")
+	assert.True(t, ok)
+	assert.Equal(t, "project"+sep, completed)
+	completed, ok = completeRepoPathText("pjt", root, "")
+	assert.True(t, ok)
+	assert.Equal(t, "project"+sep, completed)
+
+	completed, ok = completeFilePathText("nts", root, "")
+	assert.True(t, ok)
+	assert.Equal(t, "notes.txt", completed, "a file gets no separator")
 }

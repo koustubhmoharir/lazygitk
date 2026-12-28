@@ -19,7 +19,6 @@ command palette and `/` stay as they are.
 
 Tasks:
 
-- Paths on disk, and Tab.
 - Integration scenarios for both.
 
 ## Next: a simplified commit graph
