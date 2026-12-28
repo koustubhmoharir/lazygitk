@@ -1,30 +1,7 @@
-# Current work: fuzzy suggestions
+# Current work: a simplified commit graph
 
-The suggestions under a prompt match the typed text fuzzily, whatever
-`gui.filterMode` says. That setting is only for filtering with `/`. Menus, the
-command palette and `/` stay as they are.
-
-- The typed text is split at spaces, and every word must match. A word matches
-  without regard to case, unless it has an uppercase letter; then its case counts.
-- Entries that contain every word come first, in the list's own order. Entries
-  that match only fuzzily follow, best match first.
-- Prompts that complete paths on disk (`s n`, `n f`, `n d`, "Save as", a
-  historical file against a working file) match the last segment of the path as
-  one word, spaces included. Names that start with it come first, then names that
-  contain it, then fuzzy matches. Hidden names still need a leading dot.
-- Tab in a path prompt completes the names that start with the segment as typed;
-  if there are none, those that start with it under the case rule above; if there
-  are none, a single fuzzy match. Otherwise it moves to the suggestions and
-  leaves the text alone.
-
-Tasks:
-
-- Integration scenarios for both.
-
-## Next: a simplified commit graph
-
-Requested, to be designed and reviewed with the user once the work above is
-done. An option shows the commit graph with each sequence of uninteresting
+Requested; the design is to be reviewed with the user before implementing. An
+option shows the commit graph with each sequence of uninteresting
 commits collapsed to one entry. A commit is uninteresting when it is not the tip
 of a local or tracking branch, has no tag, and has exactly one parent and exactly
 one child.

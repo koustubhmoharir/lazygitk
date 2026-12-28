@@ -36,7 +36,7 @@ var ForkGoToRefSuggestions = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Commits().Focus().Press(config.Keybinding{"#"})
 
-		t.ExpectPopup().Prompt().
+		prompt := t.ExpectPopup().Prompt().
 			Title(Equals("Go to branch, tag or commit")).
 			// The local branches come first, then the remote branches, then the tags.
 			SuggestionLines(
@@ -49,7 +49,19 @@ var ForkGoToRefSuggestions = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Type("topic").
 			SuggestionLines(Equals("origin/topic")).
-			Cancel()
+			// The letters need not be next to each other.
+			Clear().
+			Type("tpc").
+			SuggestionLines(Equals("origin/topic")).
+			// Every word must match.
+			Clear().
+			Type("origin feat").
+			SuggestionLines(Equals("origin/feat")).
+			// An uppercase letter in a word makes its case count.
+			Clear().
+			Type("Topic")
+		t.Views().Suggestions().LineCount(EqualsInt(0))
+		prompt.Cancel()
 
 		t.Views().Commits().IsFocused()
 	},

@@ -47,7 +47,17 @@ var ForkOpenRepoByPath = NewIntegrationTest(NewIntegrationTestArgs{
 			InitialText(Equals(prefilled))
 		t.Views().Suggestions().Content(Contains("other/").Contains("repo/").Contains("plain/"))
 
+		// A segment also matches fuzzily, and Tab completes the only such match.
+		t.ExpectPopup().Prompt().
+			Type("otr").
+			SuggestionLines(Equals("other/"))
+		t.Views().Prompt().PressTab()
+		t.Views().Prompt().Content(Equals(prefilled + "other/"))
+		t.Views().Prompt().IsFocused()
+		t.ExpectPopup().Prompt().Title(Equals("Repository path")).Cancel()
+
 		// Typing narrows the suggestions to the sibling.
+		openPathPrompt()
 		t.ExpectPopup().Prompt().Type("oth")
 		t.Views().Suggestions().Content(Contains("other/").DoesNotContain("plain/"))
 
