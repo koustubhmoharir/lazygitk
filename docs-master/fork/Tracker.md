@@ -1,10 +1,42 @@
 # Current work: a simplified commit graph
 
-Requested; the design is to be reviewed with the user before implementing. An
-option shows the commit graph with each sequence of uninteresting
-commits collapsed to one entry. A commit is uninteresting when it is not the tip
-of a local or tracking branch, has no tag, and has exactly one parent and exactly
-one child.
+`w s` in Commits switches the simplified graph on and off. It shows each sequence
+of uninteresting commits as one row that says how many there are. A setting under
+`git.log` gives the state at startup, off by default.
+
+- A commit is interesting, and always has its own row, when it is the tip of a
+  local or remote-tracking branch, has a tag, or doesn't have exactly one parent
+  and one child in the log. So are HEAD, a rebase's pending entries, bisect marks,
+  the marked rebase base, and commits being copied or compared.
+- A row is never partly selected, however the selection changes. Selected commits,
+  by Space or Shift, are interesting too: collapsing a sequence of which some are
+  selected leaves each of those on its own row, and collapses the stretches between
+  them separately. A sequence that is selected as a whole collapses to one row,
+  marked as selected.
+- Selecting a row, or clearing the selection, doesn't expand or collapse anything.
+- A row stands for all its commits. The cursor on it, a Shift range across it and
+  Space on it select them all. Commands for a range act on all of them and say how
+  many; commands for one commit are unavailable, as for any range.
+- Right expands a row in place and Left collapses it again. Expanded rows stay so
+  across refreshes. `w v`, `#` and search expand the row of the commit they go to.
+- Enter on a row lists only its commits, in a view like Sub-commits; Escape
+  returns. On other selections Enter shows the changed files as before.
+- Switching it on loads the whole log, in topological order whatever the sort
+  order is, because that keeps each sequence together. Commits of a sequence that
+  are not adjacent in the list are not collapsed together.
+- Path and author filters draw no graph and ignore it. `w a`, `w d` and `w b` work
+  with it. Sub-commits doesn't have it.
+
+Tasks:
+
+- Find the rows: a pure function from the commits and the interesting ones, with
+  tests.
+- Show them: the list renderer, the cursor, the graph through a row, `w s`, the
+  setting, loading and order.
+- Select them: the cursor, Shift, Space, and each command that takes a range.
+- Left and Right, and going to a hidden commit.
+- The list of a row's commits on Enter.
+- Integration scenarios, including drop, squash and copy across a row.
 
 ## Open follow-ups
 
