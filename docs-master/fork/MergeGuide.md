@@ -436,6 +436,11 @@ re-apply it if upstream changes that code.
     one commit must refuse a range (`singleItemSelected`) or use
     `GetSelectedUnlessCollapsed`, as the diffing menu, the author filters, new worktree
     and the custom commands' `SelectedCommit` do. Check new upstream commands for this.
+  - `SelectCommitByHash` expands the row that hides the commit; `RestoreCursorByHash`
+    puts the cursor back on a row without that.
+  - `gocui/view.go` counts one search match per model result when
+    `SearchCountsModelResults` is set, as it is for Commits (`gocui/fork_search.go`,
+    `context/fork_simplified_search.go`).
 - Suggestion matching (replacement): `utils.MatchSuggestions`
   (`utils/fork_suggestion_match.go`) replaces `utils.FilterStrings` and
   `gui.filterMode` in `helpers/suggestions_helper.go`, so `FilterFunc` has no

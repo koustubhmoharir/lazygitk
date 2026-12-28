@@ -580,6 +580,7 @@ Commits only:
 | `e p v` | Open the pull request |
 | `t l o` | Log options |
 | `w s` | Switch the [simplified graph](#the-simplified-graph) on or off |
+| Right, Left | Expand a row of the simplified graph, or collapse it again |
 | `w a`, `w d` | Show only the selected commits and their ancestors, or their descendants |
 | `w b` | Show branch / tag: only a branch or tag at this commit and its history (a menu asks which when several are here) |
 | `#` | Go to a branch, tag or commit: a prompt lists local branches, remote branches and tags, filtered as you type, and accepts any revision |
@@ -1406,6 +1407,13 @@ that way.
 - Commands for several commits act on all commits of a row, and drop, revert, amend
   attributes and `g i` say how many. Commands for one commit, such as reword or reset,
   are unavailable on a row, as on a range.
+- Right expands the row under the cursor, and Left collapses the whole sequence of the
+  commit under it again. Selected commits of a partly selected sequence keep their own
+  rows. Expanded commits stay expanded across refreshes and when history above or at
+  them is rewritten.
+- `w v`, `#` and search go to the commit itself and expand the row that hides it. The
+  "n of m" of a search in Commits counts commits, including hidden ones, whether the
+  graph is simplified or not.
 - Commits that are selected when you switch it on keep their own rows, and the
   stretches between them collapse separately. A sequence that is selected as a whole
   becomes one selected row.

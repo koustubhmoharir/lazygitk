@@ -241,6 +241,9 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("commits.go-to-ref", "#")
 	// Fork: w s in Commits switches the simplified graph (fork_simplified_graph.go).
 	add("history.toggle-simplified-graph", "w s")
+	// Fork: Right and Left in Commits expand and collapse rows of the simplified graph.
+	add("history.expand-commit-row", "<right>")
+	add("history.collapse-commit-row", "<left>")
 	add("file.filter-menu", "w s")
 	add("file.filter-glob", "w g")
 	// Fork: w p, w u and w c are flat filter keys (fork_flat_filter_keys.go); w o loses its key.

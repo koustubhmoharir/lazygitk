@@ -47,6 +47,8 @@ func TestDefaultPathsUserRoutes(t *testing.T) {
 		{"branch.copy-pull-request-url", "y r"},
 		{"clipboard.copy-confirmation", "y y"},
 		{"history.toggle-simplified-graph", "w s"},
+		{"history.expand-commit-row", "right"},
+		{"history.collapse-commit-row", "left"},
 		{"file.filter-menu", "w s"},
 		{"ui.screen.next-mode", "="},
 		{"ui.screen.previous-mode", "-"},

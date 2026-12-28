@@ -155,6 +155,10 @@ func (self *LocalCommitsViewModel) simplifiedRows() []commitrows.Span {
 
 	commits := inputs.commits
 	sameList := graph.commits != nil && sameCommitList(graph.commits, commits)
+	if !sameList {
+		// graph.commits is the last list that had rows, which a filtered list never replaces
+		self.carryExpandedOver(graph.commits, commits)
+	}
 	recompute := false
 	if graph.stale || !sameList || graph.marks != inputs.marks {
 		graph.sequences = commitrows.FindSequences(commits, self.interestingCommit(inputs.marks))
@@ -321,7 +325,10 @@ func (self *LocalCommitsViewModel) SelectionHidesCommits() bool {
 // render draws the list, and notes which rows are on screen.
 func (self *LocalCommitsContext) render() {
 	self.ListContextTrait.HandleRender()
-	self.simplified.renderedGen = self.simplified.generation
+	if self.simplified.renderedGen != self.simplified.generation {
+		self.simplified.renderedGen = self.simplified.generation
+		self.moveSearchMatches()
+	}
 }
 
 // renderChangedRows draws the whole list again when its rows have changed since the

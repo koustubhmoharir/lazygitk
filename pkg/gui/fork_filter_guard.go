@@ -56,11 +56,6 @@ func (gui *Gui) askRemoveFilterAndRun(run func() error) error {
 						if ranged || commits.GetSelectedCommitHash() != hash {
 							return
 						}
-						// In the whole log the commit can be the newest of a collapsed row,
-						// which the command must not take for one commit.
-						if !commits.HasCommitSet() && commits.CursorOnCollapsedRow() {
-							return
-						}
 						if err := checkRepository(); err != nil {
 							gui.c.ErrorToast(err.Error())
 							return

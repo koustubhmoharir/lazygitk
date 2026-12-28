@@ -253,6 +253,10 @@ type View struct {
 	// upstream behaviour.
 	KeepOriginXOnSearch bool
 
+	// Fork: with model search results, count each result as one match, however often its
+	// line shows the search string. See fork_search.go.
+	SearchCountsModelResults bool
+
 	// If Frame is true, Title allows to configure a title for the view.
 	Title string
 
@@ -463,6 +467,8 @@ type searcher struct {
 	searchString       string
 	searchPositions    []SearchPosition
 	modelSearchResults []SearchPosition
+	// Fork: what to highlight when the positions are one per model result
+	highlights         []SearchPosition
 	currentSearchIndex int
 	onSelectItem       func(*View, int)
 	renderSearchStatus func(*View, int, int)
@@ -525,7 +531,8 @@ func (v *View) gotoNextMatch() error {
 	if len(v.searcher.searchPositions) == 0 {
 		return nil
 	}
-	if v.Highlight && v.oy+v.cy < v.searcher.searchPositions[v.searcher.currentSearchIndex].Y {
+	// Fork: with the cursor on a line that hides the match, the match is still to come.
+	if v.Highlight && v.cursorBeforeMatch(v.searcher.searchPositions[v.searcher.currentSearchIndex]) {
 		// If the selection is before the current match, just jump to the current match and return.
 		// This can only happen if the user has moved the cursor to before the first match.
 		v.SelectSearchResult(v.searcher.currentSearchIndex)
@@ -758,6 +765,9 @@ type SearchPosition struct {
 	XStart int
 	XEnd   int
 	Y      int
+	// Fork: set by the model when its line stands for several items and so does not show
+	// the one that matched.
+	Hidden bool
 }
 
 type viewLine struct {
@@ -1842,7 +1852,10 @@ func (v *View) updateSearchPositions() {
 			return result
 		}
 
-		if v.searcher.modelSearchResults != nil {
+		if v.searcher.modelSearchResults != nil && v.SearchCountsModelResults {
+			// Fork
+			v.updateCountedSearchPositions(searchPositionsForLine)
+		} else if v.searcher.modelSearchResults != nil {
 			for _, result := range v.searcher.modelSearchResults {
 				// This code only works when v.Wrap is false.
 
@@ -2125,6 +2138,10 @@ func (v *View) contentX(x int) int {
 }
 
 func (v *View) isPatternMatchedRune(x, y int) (bool, bool) {
+	// Fork
+	if v.SearchCountsModelResults && v.searcher.modelSearchResults != nil {
+		return v.isCountedSearchMatch(x, y)
+	}
 	for i, pos := range v.searcher.searchPositions {
 		adjustedY := y + v.oy
 		adjustedX := v.contentX(x)

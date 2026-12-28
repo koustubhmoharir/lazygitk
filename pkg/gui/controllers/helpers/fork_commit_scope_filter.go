@@ -20,6 +20,12 @@ import (
 // focused. Commits passes its own selection; Branches passes the branch's tip,
 // because its own selection is not a commit.
 func (self *ModeHelper) SetCommitScopeFilter(scope filtering.CommitScope, cursorHash string) error {
+	commits := self.c.Contexts().LocalCommits
+	// A cursor on a collapsed row stays on the row; on a commit it stays on that commit.
+	selectCursor := commits.SelectCommitByHash
+	if commits.CursorOnCollapsedRow() && commits.GetSelectedCommitHash() == cursorHash {
+		selectCursor = commits.RestoreCursorByHash
+	}
 	return self.changeFilteringWithLayout(
 		func() {
 			// As for path filters, the scope replaces whatever filter was set.
@@ -29,7 +35,7 @@ func (self *ModeHelper) SetCommitScopeFilter(scope filtering.CommitScope, cursor
 		},
 		func(land func()) {
 			// The cursor commit is one of the scope's commits, so it stays visible.
-			if !self.c.Contexts().LocalCommits.SelectCommitByHash(cursorHash) {
+			if !selectCursor(cursorHash) {
 				self.c.Contexts().LocalCommits.SetSelection(0)
 			}
 			land()

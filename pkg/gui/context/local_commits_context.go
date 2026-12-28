@@ -24,6 +24,8 @@ type LocalCommitsContext struct {
 	*SearchTrait
 
 	dropIndicator *commitDropIndicator
+	// Fork: the commits that the last search matched, one for each match
+	searchMatches []*models.Commit
 }
 
 type commitDropIndicator struct {
@@ -351,6 +353,10 @@ func NewLocalCommitsContext(c *ContextCommon) *LocalCommitsContext {
 			renderOnlyVisibleLines:  true,
 		},
 	}
+	// Fork: see fork_simplified_search.go.
+	if view := c.Views().Commits; view != nil {
+		view.SearchCountsModelResults = true
+	}
 	// Fork: the hash blocks of the multi-select mode follow the columns of each render.
 	ctx.afterViewportRefresh = func() { syncCommitSet(ctx, c.Tr) }
 
@@ -492,7 +498,9 @@ func (self *LocalCommitsContext) SelectCommitByHash(hash string) bool {
 	}
 
 	if _, idx, found := lo.FindIndexOf(self.GetItems(), func(c *models.Commit) bool { return c.Hash() == hash }); found {
-		self.SetSelection(idx)
+		// Fork: going to a commit that a collapsed row hides expands the row; see also
+		// RestoreCursorByHash.
+		self.selectCommitExpanded(idx)
 		return true
 	}
 
@@ -518,7 +526,8 @@ func (self *LocalCommitsContext) RefForAdjustingLineNumberInDiff() string {
 }
 
 func (self *LocalCommitsContext) ModelSearchResults(searchStr string, caseSensitive bool) []gocui.SearchPosition {
-	return searchModelCommits(caseSensitive, self.GetCommits(), self.ColumnPositions(), self.modelToViewIndexConverter(), searchStr)
+	// Fork: also notes the matched commits and the hidden ones; see fork_simplified_search.go.
+	return self.searchCommits(searchStr, caseSensitive)
 }
 
 func (self *LocalCommitsViewModel) SetLimitCommits(value bool) {
@@ -591,7 +600,8 @@ func searchModelCommits(caseSensitive bool, commits []*models.Commit, columnPosi
 		return []gocui.SearchPosition{}
 	}
 
-	normalize := lo.Ternary(caseSensitive, func(s string) string { return s }, strings.ToLower)
+	// Fork: the match is shared with Commits' own search
+	matches := commitSearchMatcher(caseSensitive, searchStr)
 	return lo.FilterMap(commits, func(commit *models.Commit, idx int) (gocui.SearchPosition, bool) {
 		// The XStart and XEnd values are only used if the search string can't
 		// be found in the view. This can really only happen if the user is
@@ -599,10 +609,17 @@ func searchModelCommits(caseSensitive bool, commits []*models.Commit, columnPosi
 		// that we render. So we just set the XStart and XEnd values to the
 		// start and end of the commit hash column, which is the second one.
 		result := gocui.SearchPosition{XStart: columnPositions[1], XEnd: columnPositions[2] - 1, Y: modelToViewIndex(idx)}
-		return result, strings.Contains(normalize(commit.Hash()), searchStr) ||
+		return result, matches(commit)
+	})
+}
+
+func commitSearchMatcher(caseSensitive bool, searchStr string) func(*models.Commit) bool {
+	normalize := lo.Ternary(caseSensitive, func(s string) string { return s }, strings.ToLower)
+	return func(commit *models.Commit) bool {
+		return strings.Contains(normalize(commit.Hash()), searchStr) ||
 			strings.Contains(normalize(commit.Name), searchStr) ||
 			strings.Contains(normalize(commit.ExtraInfo), searchStr) // allow searching for tags
-	})
+	}
 }
 
 func (self *LocalCommitsContext) IndexForGotoBottom() int {

@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -37,7 +38,36 @@ func (self *LocalCommitsController) titleWithHiddenCount(title string, count int
 
 // addSimplifiedGraphBinding is the integration point in LocalCommitsController.
 func (self *LocalCommitsController) addSimplifiedGraphBinding(bindings []*types.Binding) []*types.Binding {
-	return append(bindings, &types.Binding{
+	// Right and Left are quiet when they have nothing to do, as in the file trees
+	rowBinding := func(id string, description string, can func() bool, do func() bool) *types.Binding {
+		return &types.Binding{
+			CommandID:   id,
+			Verb:        strings.TrimPrefix(id, "history."),
+			Description: description,
+			Handler: func() error {
+				if do() {
+					self.c.PostRefreshUpdate(self.context())
+				}
+				return nil
+			},
+			GetDisabledReason: func() *types.DisabledReason {
+				if !can() {
+					return &types.DisabledReason{Text: self.c.Tr.NoApplicableCommandsInThisContext, Inapplicable: true}
+				}
+				return nil
+			},
+		}
+	}
+
+	return append(bindings, rowBinding(
+		"history.expand-commit-row", self.c.Tr.ExpandCommitRow,
+		func() bool { return self.context().CursorOnCollapsedRow() },
+		func() bool { return self.context().ExpandCursorRow() },
+	), rowBinding(
+		"history.collapse-commit-row", self.c.Tr.CollapseCommitRow,
+		func() bool { return self.context().CanCollapseCursorSequence() },
+		func() bool { return self.context().CollapseCursorSequence() },
+	), &types.Binding{
 		CommandID:   "history.toggle-simplified-graph",
 		Verb:        "toggle-simplified-graph",
 		Description: self.c.Tr.SimplifiedGraph,

@@ -261,6 +261,7 @@ func (self *ModeHelper) ClearFiltering() error {
 // the guard of commands that need the whole log; see fork_filter_guard.go.
 func (self *ModeHelper) ClearFilteringThen(then func()) error {
 	selectedCommitHash := self.c.Contexts().LocalCommits.GetSelectedCommitHash()
+	onRow := self.c.Contexts().LocalCommits.CursorOnCollapsedRow()
 
 	// Fork: clearing a commit scope keeps the screen mode and focuses Commits (see fork_commit_scope_filter.go).
 	layout := self.pathFilteringLayout
@@ -274,7 +275,7 @@ func (self *ModeHelper) ClearFilteringThen(then func()) error {
 			// Fork: find the commit that was last selected in filtering mode, or else the
 			// commit selected before filtering, and load the list further when it is outside
 			// the limited list. See fork_show_in_commits.go.
-			self.selectCommitAfterClearingFilter(selectedCommitHash, self.c.Modes().Filtering.GetSelectedCommitHash(), func() {
+			self.selectCommitAfterClearingFilter(selectedCommitHash, self.c.Modes().Filtering.GetSelectedCommitHash(), onRow, func() {
 				land()
 				if then != nil {
 					then()

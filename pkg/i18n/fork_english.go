@@ -18,6 +18,8 @@ type ForkTranslationSet struct {
 	CollapsedCommitCount         string
 	SimplifiedGraph              string
 	SimplifiedGraphWithLogFilter string
+	ExpandCommitRow              string
+	CollapseCommitRow            string
 
 	// The built-in view's page of a commit (see gui/fork_commit_view_task.go).
 	CommitViewTitle             string
@@ -1504,6 +1506,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CollapsedCommitCount:                  "%d commits",
 		SimplifiedGraph:                       "Simplified graph",
 		SimplifiedGraphWithLogFilter:          "A log filtered by path or author has no graph",
+		ExpandCommitRow:                       "Expand collapsed commits",
+		CollapseCommitRow:                     "Collapse commits",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"

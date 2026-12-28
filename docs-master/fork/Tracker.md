@@ -30,7 +30,6 @@ of uninteresting commits as one row that says how many there are. A setting unde
 
 Tasks:
 
-- Left and Right, and going to a hidden commit.
 - The list of a row's commits on Enter.
 - Integration scenarios, including drop, squash and copy across a row.
 

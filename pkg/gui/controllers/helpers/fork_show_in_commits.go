@@ -155,11 +155,19 @@ func (self *ModeHelper) reloadCommits(message string, then func() error) error {
 // is limited and holds neither commit, but the unfiltered log can contain one of them,
 // the limit is lifted and the list reloaded first, and the selection is tried again; the
 // explicit selection is not touched. Otherwise nothing is selected, as before.
-func (self *ModeHelper) selectCommitAfterClearingFilter(cursorHash string, preFilterHash string, land func()) {
+//
+// onRow says that the cursor was on a collapsed row, which then stays collapsed; a
+// cursor on a commit goes to the commit itself. preFilterHash only puts the cursor back
+// where it was: a commit that had its own row then has it still, so no row is expanded.
+func (self *ModeHelper) selectCommitAfterClearingFilter(cursorHash string, preFilterHash string, onRow bool, land func()) {
 	commits := self.c.Contexts().LocalCommits
 	candidates := lo.Filter([]string{cursorHash, preFilterHash}, func(hash string, _ int) bool { return hash != "" })
 	for _, hash := range candidates {
-		if commits.SelectCommitByHash(hash) {
+		selectCursor := commits.RestoreCursorByHash
+		if hash == cursorHash && !onRow {
+			selectCursor = commits.SelectCommitByHash
+		}
+		if selectCursor(hash) {
 			land()
 			return
 		}
@@ -179,7 +187,7 @@ func (self *ModeHelper) selectCommitAfterClearingFilter(cursorHash string, preFi
 			}
 			commits.SetLimitCommits(false)
 			return self.reloadCommits(self.c.Tr.LoadingCommitsStatus, func() error {
-				self.selectCommitAfterClearingFilter(cursorHash, preFilterHash, land)
+				self.selectCommitAfterClearingFilter(cursorHash, preFilterHash, onRow, land)
 				return nil
 			})
 		})
