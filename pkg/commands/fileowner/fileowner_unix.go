@@ -101,11 +101,16 @@ func RestoreSetID(file *os.File, before fs.FileInfo) error {
 // GiveNew gives the file, link or folder that this process has just made to the user that it
 // belongs to, when this process is root: see ownerForNewItem. It is done as well as it can be,
 // and otherwise the item stays root's.
-func GiveNew(path string) {
+func GiveNew(path string) { giveNew(path, os.Stat, os.Lchown) }
+
+// GiveNewIn is GiveNew for an item below root, which nothing outside root is touched for.
+func GiveNewIn(root *os.Root, name string) { giveNew(name, root.Stat, root.Lchown) }
+
+func giveNew(path string, stat func(string) (fs.FileInfo, error), lchown func(string, int, int) error) {
 	if !isRoot() {
 		return
 	}
-	parent, err := os.Stat(filepath.Dir(path))
+	parent, err := stat(filepath.Dir(path))
 	if err != nil {
 		return
 	}
@@ -115,7 +120,7 @@ func GiveNew(path string) {
 	}
 	owner := ownerForNewItem(parentIDs, parent.Mode()&fs.ModeSetgid != 0,
 		os.Getenv("SUDO_UID"), os.Getenv("SUDO_GID"))
-	_ = os.Lchown(path, int(owner.uid), int(owner.gid))
+	_ = lchown(path, int(owner.uid), int(owner.gid))
 }
 
 // ownerForNewItem picks the owner of what root makes in a folder: the user who ran sudo, or

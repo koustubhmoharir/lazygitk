@@ -893,6 +893,19 @@ It needs no repository and also works in the empty workspace.
 - Both files are read and written as they are, with no filters or line-ending
   conversion. A save keeps the file's mode and writes through a link to its
   target. It writes only if the file is as it was loaded or last saved;
+- A restored file keeps its permissions, with execute following the restored
+  version. It keeps its group, and as root its owner. Another user's file is
+  restored only if you can write it, and you become its owner (unless you are
+  root). As root, new files and folders go to the user who ran sudo, or without
+  sudo to the owner of the folder above.
+- The file is written beside the destination and renamed over it, so a restore
+  that fails leaves the old file whole. Where that is not possible (the group
+  can't be given, or the folder doesn't allow making or renaming a file), the
+  destination is written in place, and a failure part way leaves it partly
+  written. There the mode of another user's file can't change, so a restore that
+  needs that is refused.
+- Set-user-ID and set-group-ID bits go when a restore changes a file, as with
+  Git. A file that already has the content and mode isn't written.
   otherwise it asks whether to overwrite, reload or cancel. F5 reads both files
   again.
 - Escape in the editor shows the reviewed diff, with `x`, undo, redo, copying

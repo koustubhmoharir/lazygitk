@@ -3,10 +3,15 @@ package git_commands
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+
+	"github.com/jesseduffield/lazygit/pkg/commands/fileowner"
 )
 
 // FileRestore is a proposed restore, checked again before it is applied.
@@ -174,9 +179,6 @@ func (r *FileRestore) Apply() error {
 		}
 		return root.Remove(r.destination)
 	}
-	if err := root.MkdirAll(filepath.Dir(r.destination), 0o777); err != nil {
-		return err
-	}
 	perm, err := filePermOfGitMode(r.entry.Mode)
 	if err != nil {
 		return err
@@ -187,25 +189,181 @@ func (r *FileRestore) Apply() error {
 		if r.entry.Mode == "100755" {
 			perm |= (mode & 0o444) >> 2
 		}
+		// As in Git, a file that doesn't change isn't written, so it keeps its set-id bits.
+		if working == r.content && mode == perm {
+			return nil
+		}
 	}
+	return r.write(root, perm)
+}
+
+// unchanged checks that the destination is still as it was compared and, unless compared is nil,
+// that it is still that file.
+func (r *FileRestore) unchanged(root *os.Root, compared fs.FileInfo) error {
+	working, mode, err := restoreWorking(root, r.destination)
+	if err != nil {
+		return err
+	}
+	if working != r.working || mode != r.mode {
+		return ErrSideChanged
+	}
+	if compared != nil {
+		info, err := root.Lstat(r.destination)
+		if err != nil {
+			return err
+		}
+		if !os.SameFile(compared, info) {
+			return ErrSideChanged
+		}
+	}
+	return nil
+}
+
+// openCompared opens the destination for writing without changing it, and only if it is still the
+// file that was compared. A link that has taken its place leads to another file.
+func (r *FileRestore) openCompared(root *os.Root, compared fs.FileInfo) (*os.File, error) {
+	file, err := root.OpenFile(r.destination, os.O_WRONLY|fileowner.NoFollow, 0)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := file.Stat()
+	if err == nil && !os.SameFile(compared, opened) {
+		err = ErrSideChanged
+	}
+	if err != nil {
+		return nil, errors.Join(err, file.Close())
+	}
+	return file, nil
+}
+
+// write writes the content to the destination with the mode. It is written beside the file and
+// renamed over it, so that a restore that fails leaves the file whole. An existing file keeps its
+// group and, as root, its owner; where that can't be done, or a file can't be made or renamed
+// there, it is written in place. These are the rules of a copy between compared directories (see
+// dirdiff's copyFile).
+func (r *FileRestore) write(root *os.Root, perm fs.FileMode) (result error) {
+	// The file that is overwritten, or nil for a new one.
+	var old fs.FileInfo
+	if r.working.Exists {
+		var err error
+		if old, err = root.Lstat(r.destination); err != nil {
+			return err
+		}
+		// Renaming needs only the folder to be writable, so the file's own permission is asked for.
+		if fileowner.MustBeWritable(old) {
+			file, err := r.openCompared(root, old)
+			if err != nil {
+				return err
+			}
+			if err := file.Close(); err != nil {
+				return err
+			}
+		}
+	}
+
 	var random [16]byte
 	if _, err := rand.Read(random[:]); err != nil {
 		return err
 	}
 	tmp := filepath.Join(filepath.Dir(r.destination), ".lazygit-restore-"+hex.EncodeToString(random[:]))
-	f, err := root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
+
+	created, err := makeRestoreParents(root, r.destination)
+	defer func() {
+		if result == nil {
+			return
+		}
+		for _, dir := range slices.Backward(created) {
+			_ = root.Remove(dir)
+		}
+	}()
 	if err != nil {
 		return err
 	}
-	defer func() { _ = root.Remove(tmp) }()
-	if working.Exists {
-		if err := f.Chmod(perm); err != nil {
-			_ = f.Close()
+
+	replace := func() error {
+		createPerm := perm
+		if old != nil {
+			// Only its owner can open it until it has the group that its mode is meant for.
+			createPerm = 0o600
+		}
+		file, err := root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, createPerm)
+		if err != nil {
+			return fileowner.DeniedReplacement(err)
+		}
+		if old == nil {
+			// The umask has taken its share of the mode, as when Git creates a file.
+			fileowner.GiveNewIn(root, tmp)
+		} else {
+			if err := fileowner.Keep(file, old); err != nil {
+				return errors.Join(fileowner.Unreplaceable{Err: err}, file.Close())
+			}
+			if err := fileowner.Chmod(file, perm); err != nil {
+				return errors.Join(err, file.Close())
+			}
+		}
+		_, err = file.WriteString(r.content.Text)
+		if err == nil && old != nil {
+			err = file.Sync()
+		}
+		if err = errors.Join(err, file.Close()); err != nil {
 			return err
 		}
+		// The destination may have changed while the copy was written.
+		if err := r.unchanged(root, old); err != nil {
+			return err
+		}
+		return fileowner.DeniedReplacement(root.Rename(tmp, r.destination))
 	}
-	if err := writeAndClose(f, r.content.Text); err != nil {
+
+	err = replace()
+	// Gone already after a rename.
+	_ = root.Remove(tmp)
+	var denied fileowner.Unreplaceable
+	if old != nil && errors.As(err, &denied) {
+		return r.writeInPlace(root, old, perm)
+	}
+	return err
+}
+
+// writeInPlace writes the content into the destination itself, which keeps its owner and group.
+// The set-id bits go, as they do when the file is replaced. The mode is set first, so that nothing
+// is written where it can't be: only a file's owner, or root, can change it.
+func (r *FileRestore) writeInPlace(root *os.Root, compared fs.FileInfo, perm fs.FileMode) error {
+	if err := r.unchanged(root, compared); err != nil {
 		return err
 	}
-	return root.Rename(tmp, r.destination)
+	file, err := r.openCompared(root, compared)
+	if err != nil {
+		return err
+	}
+	info, err := file.Stat()
+	if err != nil {
+		return errors.Join(err, file.Close())
+	}
+	// A write by another user clears the set-id bits by itself.
+	setID := info.Mode()&(fs.ModeSetuid|fs.ModeSetgid) != 0
+	if info.Mode().Perm() != perm || setID && (fileowner.Owns(info) || os.Geteuid() == 0) {
+		if err := fileowner.Chmod(file, perm); err != nil {
+			return errors.Join(err, file.Close())
+		}
+	}
+	return fileowner.Overwrite(file, strings.NewReader(r.content.Text), nil)
+}
+
+// makeRestoreParents creates the missing folders above the path, and returns those that it made.
+func makeRestoreParents(root *os.Root, path string) ([]string, error) {
+	parts := strings.Split(filepath.ToSlash(path), "/")
+	var created []string
+	for n := 1; n < len(parts); n++ {
+		dir := strings.Join(parts[:n], "/")
+		err := root.Mkdir(dir, 0o777)
+		switch {
+		case err == nil:
+			fileowner.GiveNewIn(root, dir)
+			created = append(created, dir)
+		case !errors.Is(err, fs.ErrExist):
+			return created, err
+		}
+	}
+	return created, nil
 }

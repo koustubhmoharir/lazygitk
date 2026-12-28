@@ -30,5 +30,8 @@ func RestoreSetID(*os.File, fs.FileInfo) error { return nil }
 // GiveNew does nothing.
 func GiveNew(string) {}
 
+// GiveNewIn does nothing.
+func GiveNewIn(*os.Root, string) {}
+
 // MkdirAll is os.MkdirAll.
 func MkdirAll(path string, perm fs.FileMode) error { return os.MkdirAll(path, perm) }

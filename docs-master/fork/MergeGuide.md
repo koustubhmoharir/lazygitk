@@ -191,9 +191,11 @@ shared.
   asks Git for the candidates, with a temporary bare repository outside a work
   tree. `Lstat` and `EntryStatus` are what the view uses for an entry.
   `Prepare` and `Plan.Apply` (`apply.go`) copy and delete files.
-- `commands/fileowner` keeps the group, owner and set-id bits of a written file
-  and gives away what root creates. It does nothing on Windows. `apply.go` and
-  `git_commands/fork_working_file_save.go` use it; neither touches upstream code.
+- `commands/fileowner` keeps the group, owner and set-id bits of a written file,
+  gives away what root creates, and writes a file in place where it can't be
+  replaced. On Windows only the last does anything. `apply.go`,
+  `git_commands/fork_working_file_save.go` and `fork_restore_files.go` use it;
+  none touches upstream code.
 - `context/fork_dir_diff.go` is the list (view `dirDiff`), over
   `CommitFileTreeViewModel`; `presentation/fork_dir_diff.go` draws it.
   `StartComparing` records which context owns the workspace.

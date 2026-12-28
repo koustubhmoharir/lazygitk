@@ -3,7 +3,6 @@ package dirdiff
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
 	"math/rand/v2"
@@ -243,20 +242,6 @@ func (self Plan) unchangedBoth(file File) (source fs.FileInfo, target fs.FileInf
 	return source, target, err
 }
 
-// unreplaceable is why a file can't be replaced by another: its owner or group can't be given to
-// the new one, or making or renaming that one is denied. The file may still be written in place.
-type unreplaceable struct{ error }
-
-func (self unreplaceable) Unwrap() error { return self.error }
-
-// deniedReplacement marks an error of making or renaming the temporary file.
-func deniedReplacement(err error) error {
-	if errors.Is(err, fs.ErrPermission) {
-		return unreplaceable{err}
-	}
-	return err
-}
-
 // copyFile copies a file or a link beside its destination, and renames it into place, so that the
 // destination is either as it was or complete. A file that can't be replaced that way without
 // losing its owner or group, or at all, is written in place.
@@ -345,11 +330,11 @@ func (self Plan) copyFile(file File) (result error) {
 		if _, _, err := self.unchangedBoth(file); err != nil {
 			return err
 		}
-		return deniedReplacement(os.Rename(temp, targetPath))
+		return fileowner.DeniedReplacement(os.Rename(temp, targetPath))
 	}
 
 	err = replace()
-	var denied unreplaceable
+	var denied fileowner.Unreplaceable
 	if overwrites && content != nil && errors.As(err, &denied) {
 		removeTemp()
 		return self.writeInPlace(file, content)
@@ -375,8 +360,7 @@ func openChecked(path string, checked fs.FileInfo) (*os.File, error) {
 }
 
 // writeInPlace writes the source's content into the destination itself, which keeps its owner,
-// group and mode. This is not atomic: a failure part way leaves it partly written. It is not
-// truncated first, so it is never empty.
+// group and mode (see fileowner.Overwrite).
 func (self Plan) writeInPlace(file File, content io.ReadSeeker) error {
 	_, targetInfo, err := self.unchangedBoth(file)
 	if err != nil {
@@ -385,25 +369,13 @@ func (self Plan) writeInPlace(file File, content io.ReadSeeker) error {
 	if _, err := content.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
-	path := fullPath(self.Roots[self.Change.Side], file.Path)
-	target, err := openChecked(path, targetInfo)
+	target, err := openChecked(fullPath(self.Roots[self.Change.Side], file.Path), targetInfo)
 	if err != nil {
 		return err
 	}
-	written, err := io.Copy(target, content)
-	if err == nil {
-		err = target.Truncate(written)
-	}
-	if err == nil {
-		err = fileowner.RestoreSetID(target, targetInfo)
-	}
-	if err == nil {
-		err = target.Sync()
-	}
-	if err = errors.Join(err, target.Close()); err != nil {
-		return fmt.Errorf("%s may be partly written: %w", path, err)
-	}
-	return nil
+	return fileowner.Overwrite(target, content, func(written *os.File) error {
+		return fileowner.RestoreSetID(written, targetInfo)
+	})
 }
 
 // makeParents creates the missing directories above the path on the changed side, each with the
@@ -448,12 +420,12 @@ func tempCopy(dir string, content io.Reader, mode fs.FileMode, old fs.FileInfo) 
 	// Only its owner can open it until it has the group that its mode is meant for.
 	file, err := os.CreateTemp(dir, tempPrefix+"*")
 	if err != nil {
-		return "", deniedReplacement(err)
+		return "", fileowner.DeniedReplacement(err)
 	}
 	if old == nil {
 		fileowner.GiveNew(file.Name())
 	} else if err := fileowner.Keep(file, old); err != nil {
-		return file.Name(), errors.Join(unreplaceable{err}, file.Close())
+		return file.Name(), errors.Join(fileowner.Unreplaceable{Err: err}, file.Close())
 	}
 	err = fileowner.Chmod(file, mode)
 	if err == nil {
