@@ -3,13 +3,14 @@ package status
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var ClickToFocus = NewIntegrationTest(NewIntegrationTestArgs{
 	Description:  "Click in the status side panel to activate it",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
-	SetupConfig:  func(config *config.AppConfig) {},
+	SetupConfig:  shared.UseDefaultKeymap,
 	SetupRepo:    func(shell *Shell) {},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Files().Focus()
@@ -19,17 +20,28 @@ var ClickToFocus = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Status().Click(0, 0)
 		t.Views().Status().IsFocused()
+		// Fork: the page about this fork, with the keys taken from the bindings.
 		t.Views().Main().ContainsLines(
-			Contains(`   _`),
-			Contains(`  | |                     (_) |`),
-			Contains(`  | | __ _ _____   _  __ _ _| |_`),
-			Contains("  | |/ _` |_  / | | |/ _` | | __|"),
-			Contains(`  | | (_| |/ /| |_| | (_| | | |_`),
-			Contains(`  |_|\__,_/___|\__, |\__, |_|\__|`),
-			Contains(`                __/ | __/ |`),
-			Contains(`               |___/ |___/`),
-			Contains(``),
-			Contains(`Copyright `),
+			Contains("lazygitk "),
+			Equals("A fork of lazygit by Jesse Duffield: https://github.com/jesseduffield/lazygit"),
+			Equals(""),
+			Equals("Repositories   s r   recent repositories"),
+			Equals("               s n   open a repository by path"),
+			Equals("Find your way  ?     every command, with its keys"),
+			Equals("               1-5   side panes, 0 for the main view"),
+			Equals("               h l   previous, next tab of a side pane"),
+			Equals("               Enter goes in, Escape goes back"),
+			Equals("               = -   enlarge or shrink the pane"),
+			Equals("               The mouse works too: click to select,"),
+			Equals("               right-click for a menu, and click the"),
+			Equals("               keys in the bottom bar to run them"),
+			Equals("Everyday       f     fetch      u    update      p  push"),
+			Equals("               c     commit (in Files)"),
+			Equals("               z u   undo       z r  redo"),
+			Equals("Compare        n d   directories"),
+			Equals("               n f   files      n s  typed text"),
+			Equals(""),
+			Equals("Guide          https://github.com/koustubhmoharir/lazygitk/blob/master/docs-master/fork/Guide.md"),
 		)
 	},
 })

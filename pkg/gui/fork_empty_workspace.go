@@ -15,7 +15,11 @@ import (
 )
 
 // StartEmpty defers repository setup until the first successful s n or init.
-func (gui *Gui) StartEmpty() { gui.emptyStart = true }
+// A bare launch directory can't be initialized.
+func (gui *Gui) StartEmpty(bare bool) {
+	gui.emptyStart = true
+	gui.emptyStartInBare = bare
+}
 
 func (gui *Gui) startRepoRoutines() {
 	gui.waitForIntro.Add(1)
@@ -34,7 +38,7 @@ func (gui *Gui) setupEmptyWorkspace() error {
 		return err
 	}
 	// Keep normal layout and popup focus changes, but defer the two
-	// first-layout hooks (startup notices and repository load).
+	// first-layout hooks (app startup and repository load).
 	gui.ViewsSetup = true
 	gui.State.ViewsSetup = true
 	gui.c.Context().Push(status, types.OnFocusOpts{})
@@ -62,7 +66,7 @@ func (gui *Gui) emptyActions() []*types.Binding {
 	if err != nil {
 		panic(err)
 	}
-	if gui.UserConfig().NotARepository == "prompt" {
+	if !gui.emptyStartInBare {
 		projected = append(projected, &types.Binding{
 			ViewName: status, CommandID: "repo.initialize", Verb: "initialize", Description: "Initialize here",
 			Keys: []gocui.Key{gocui.NewKeyRune('i')}, DisplayOnScreen: true, Handler: gui.confirmEmptyInit,

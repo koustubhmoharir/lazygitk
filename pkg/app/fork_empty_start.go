@@ -1,74 +1,36 @@
 package app
 
 import (
-	"bufio"
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/direnv"
-	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 )
 
-// startOutsideRepo keeps the prompt and recent-repository flow when there
-// is a repository to fall back to. Otherwise show the empty screen first.
-func (app *App) startOutsideRepo() (bool, error) {
-	mode := app.UserConfig().NotARepository
-	switch mode {
+// startOutsideRepo decides how to start without a working tree, outside a
+// repository or in a bare one. It asks nothing: it opens the most recent
+// repository that opens, or else shows the empty screen.
+func (app *App) startOutsideRepo(bare bool) error {
+	switch app.UserConfig().NotARepository {
 	case "create":
-		return false, app.initStartupRepo("")
+		// git init would act on the bare repository itself, so go on as skip does.
+		if !bare {
+			return app.OSCommand.Cmd.New([]string{"git", "init"}).Run()
+		}
 	case "quit":
 		fmt.Fprintln(os.Stderr, app.Tr.NotARepository)
 		os.Exit(1)
-	case "prompt":
-		if app.hasRecentRepo() {
-			if init, err := app.promptInitRepo(); init || err != nil {
-				return false, err
-			}
-		}
-	case "skip":
+	case "skip", "prompt":
 	default:
 		fmt.Fprintln(os.Stderr, app.Tr.IncorrectNotARepository)
 		os.Exit(1)
 	}
 
-	if openRecentRepo(app) {
-		return true, nil
+	if !openRecentRepo(app) {
+		app.startEmpty = true
+		app.startInBare = bare
 	}
-	app.startEmpty = true
-	return false, nil
-}
-
-func (app *App) hasRecentRepo() bool {
-	for _, dir := range app.Config.GetAppState().RecentRepos {
-		if ok, _ := isDirectoryAGitRepository(dir); ok {
-			paths, err := git_commands.GetRepoPathsForDir(dir, app.OSCommand.Cmd)
-			if err == nil && !paths.IsBareRepo() {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func (app *App) promptInitRepo() (bool, error) {
-	fmt.Print(app.Tr.CreateRepo)
-	reader := bufio.NewReader(os.Stdin)
-	response, _ := reader.ReadString('\n')
-	if strings.TrimSpace(response) != "y" {
-		return false, nil
-	}
-	fmt.Print(app.Tr.InitialBranch)
-	branch, _ := reader.ReadString('\n')
-	return true, app.initStartupRepo(strings.TrimSpace(branch))
-}
-
-func (app *App) initStartupRepo(branch string) error {
-	args := []string{"git", "init"}
-	if branch != "" {
-		args = append(args, "--initial-branch="+branch)
-	}
-	return app.OSCommand.Cmd.New(args).Run()
+	return nil
 }
 
 func (app *App) enterStartupRepo(dir string) error {

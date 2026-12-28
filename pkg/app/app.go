@@ -1,13 +1,11 @@
 package app
 
 import (
-	"bufio"
 	"fmt"
 	"io"
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/go-errors/errors"
 	"github.com/sirupsen/logrus"
@@ -36,6 +34,8 @@ type App struct {
 	OSCommand  *oscommands.OSCommand
 	Gui        *gui.Gui
 	startEmpty bool
+	// Fork: the empty screen was reached from a bare repository.
+	startInBare bool
 }
 
 func Run(
@@ -122,22 +122,19 @@ func NewApp(config config.AppConfigurer, test integrationTypes.IntegrationTest, 
 		common.Log.Infof("Error getting repo paths: %v", err)
 	}
 
-	showRecentRepos, err := app.setupRepo(repoPaths)
-	if err != nil {
+	if err := app.setupRepo(repoPaths); err != nil {
 		return app, err
 	}
 
 	// used for testing purposes
-	if os.Getenv("SHOW_RECENT_REPOS") == "true" {
-		showRecentRepos = true
-	}
+	showRecentRepos := os.Getenv("SHOW_RECENT_REPOS") == "true"
 
 	app.Gui, err = gui.NewGui(common, config, gitVersion, updater, showRecentRepos, dirName, test)
 	if err != nil {
 		return app, err
 	}
 	if app.startEmpty {
-		app.Gui.StartEmpty()
+		app.Gui.StartEmpty(app.startInBare)
 	}
 	return app, nil
 }
@@ -185,47 +182,34 @@ func openRecentRepo(app *App) bool {
 
 func (app *App) setupRepo(
 	repoPaths *git_commands.RepoPaths,
-) (bool, error) {
+) error {
 	if env.GetGitDirEnv() != "" {
 		// we've been given the git dir directly. Skip setup
-		return false, nil
+		return nil
 	}
 
 	// Outside a working tree the startup policy determines what to offer.
 	if repoPaths == nil {
 		cwd, err := os.Getwd()
 		if err != nil {
-			return false, err
+			return err
 		}
 
 		if isRepo, err := isDirectoryAGitRepository(cwd); isRepo {
-			return false, err
+			return err
 		}
 
 		// Fork: replace the no-recent-repository exit with an empty workspace.
-		return app.startOutsideRepo()
+		return app.startOutsideRepo(false)
 	}
 
 	// Run this afterward so that the previous repo creation steps can run without this interfering
 	if repoPaths.IsBareRepo() {
-
-		fmt.Print(app.Tr.BareRepo)
-
-		response, _ := bufio.NewReader(os.Stdin).ReadString('\n')
-
-		if shouldOpenRecent := strings.Trim(response, " \r\n") == "y"; !shouldOpenRecent {
-			os.Exit(0)
-		}
-
-		if openRecentRepo(app) {
-			return true, nil
-		}
-
-		fmt.Println(app.Tr.NoRecentRepositories)
-		os.Exit(1)
+		// Fork: start as outside a repository, in place of upstream's question and exit.
+		return app.startOutsideRepo(true)
 	}
 
-	return false, nil
+	return nil
 }
 
 func (app *App) Run(startArgs appTypes.StartArgs) error {

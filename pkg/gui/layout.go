@@ -334,14 +334,8 @@ func (gui *Gui) onRepoViewReset() error {
 }
 
 func (gui *Gui) onInitialViewsCreation() error {
-	if !gui.c.UserConfig().DisableStartupPopups {
-		storedPopupVersion := gui.c.GetAppState().StartupPopupVersion
-		if storedPopupVersion < StartupPopupVersion {
-			gui.showIntroPopupMessage()
-		} else {
-			gui.showBreakingChangesMessage()
-		}
-	}
+	// Fork: upstream shows its first-run message or release notes here. Starting
+	// never asks anything, so neither is shown (fork_startup_notices.go).
 
 	gui.c.GetAppState().LastVersion = gui.Config.GetVersion()
 	gui.c.SaveAppStateAndLogError()
@@ -356,6 +350,7 @@ func (gui *Gui) onInitialViewsCreation() error {
 	gui.helpers.Update.CheckForUpdateInBackground()
 
 	// Fork: the startup notices are queued in onNewRepo, which runs before this.
+	// This releases the background routines.
 	gui.waitForIntro.Done()
 
 	return nil

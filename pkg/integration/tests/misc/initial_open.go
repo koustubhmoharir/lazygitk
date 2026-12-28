@@ -6,7 +6,7 @@ import (
 )
 
 var InitialOpen = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Confirms a popup appears on first opening Lazygit",
+	Description:  "Confirms no popup appears on first opening Lazygit",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
@@ -14,12 +14,8 @@ var InitialOpen = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	SetupRepo: func(shell *Shell) {},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		t.ExpectPopup().Confirmation().
-			Title(Equals("")).
-			// Fork: the popup names the fork and keeps the note on thanking lazygit's author.
-			Content(Contains("lazygitk is a fork of lazygit").Contains("donate button")).
-			Confirm()
-
+		// Fork: neither upstream's first-run message nor its release notes are shown.
 		t.Views().Files().IsFocused()
+		t.Views().Confirmation().IsInvisible()
 	},
 })

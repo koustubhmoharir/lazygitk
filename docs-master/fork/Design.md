@@ -238,6 +238,8 @@ recorded here or in the user guide.
     or discards files. Where leaving loses something that takes more than a key
     to get back (a comparison, a merge review, a custom patch), it asks first,
     once.
+- **Starting asks nothing.** lazygitk is a terminal UI, not a command that
+  asks questions: it opens what it can, and offers the rest inside the UI.
 - **Everything is discoverable.** Every action is in the `?` palette with its
   full key path, including actions without keys, whether or not it applies
   now. The palette is organized by pane and then by key group, so it teaches

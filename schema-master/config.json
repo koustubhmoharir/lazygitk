@@ -4287,7 +4287,7 @@
         },
         "disableStartupPopups": {
           "type": "boolean",
-          "description": "If true, don't display introductory popups upon opening Lazygit.",
+          "description": "Does nothing: lazygitk never shows introductory popups or release notes. It is\naccepted so that configs written for upstream lazygit still load.",
           "default": false
         },
         "customCommands": {
@@ -4320,8 +4320,8 @@
             "skip",
             "quit"
           ],
-          "description": "What to do when opening Lazygit outside of a git repo.\n- 'prompt': (default) ask whether to initialize a new repo or open in the most recent repo\n- 'create': initialize a new repo\n- 'skip': open most recent repo\n- 'quit': exit Lazygit",
-          "default": "prompt"
+          "description": "What to do when opening Lazygit outside of a git repo, or in a bare repo.\n- 'skip': (default) open the most recent repo, or else show the \"No repository open\" screen\n- 'prompt': the same as 'skip'\n- 'create': initialize a new repo (in a bare repo, the same as 'skip')\n- 'quit': exit Lazygit",
+          "default": "skip"
         },
         "promptToReturnFromSubprocess": {
           "type": "boolean",

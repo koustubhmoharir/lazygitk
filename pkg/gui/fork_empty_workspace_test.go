@@ -19,7 +19,7 @@ func newEmptyWorkspaceForTest(t *testing.T) *Gui {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gui.StartEmpty()
+	gui.StartEmpty(false)
 	gui.g, err = gocui.NewGui(gocui.NewGuiOpts{OutputMode: gocui.OutputTrue, Headless: true, Width: 120, Height: 36})
 	if err != nil {
 		t.Fatal(err)
@@ -58,4 +58,13 @@ func TestEmptyWorkspace(t *testing.T) {
 		}
 	}
 	assert.ElementsMatch(t, []string{"repo.open-path", "repo.initialize", "app.quit", "diff.compare-directories", "diff.compare-files", "diff.scratch"}, commands)
+}
+
+func TestEmptyWorkspaceFromABareRepositoryDoesNotOfferInit(t *testing.T) {
+	gui := newEmptyWorkspaceForTest(t)
+	defer gui.g.Close()
+	gui.StartEmpty(true)
+	for _, action := range gui.emptyActions() {
+		assert.NotEqual(t, "repo.initialize", action.CommandID)
+	}
 }

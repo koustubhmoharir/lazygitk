@@ -284,7 +284,7 @@ rarely touch them:
 Fork strings live only in `pkg/i18n/fork_english.go`: fields of
 `ForkTranslationSet`, which `TranslationSet` embeds, with values set by
 `forkEnglishTranslationSet`. That function also applies the fork's changed
-English values (`MustExitFilterModePrompt`, `IntroPopupMessage` and others). `english.go`
+English values (`MustExitFilterModePrompt` and others). `english.go`
 differs from upstream only by the embed and that call, and the translation
 files match upstream. Add new fork strings there, never to `english.go`.
 
@@ -325,8 +325,18 @@ re-apply it if upstream changes that code.
 ### Startup outside a repository
 
 - `pkg/app/app.go` and `fork_empty_start.go` call `Gui.StartEmpty` when
-  startup outside a repository finds no usable recent worktree. Keep the
-  explicit startup policies and the normal recent repository flow.
+  startup outside a repository, or in a bare one, finds no usable recent
+  worktree. Nothing is asked in the terminal, and the recent repositories menu
+  isn't shown: keep upstream's questions and exits out of `setupRepo`, which
+  returns only an error. `SHOW_RECENT_REPOS` still shows the menu for tests.
+  `create` must not run `git init` in a bare repository.
+- `pkg/gui/layout.go` `onInitialViewsCreation` doesn't call upstream's
+  `showIntroPopupMessage` and `showBreakingChangesMessage`. Both stay as upstream
+  has them; `fork_startup_notices.go` names them for the `unused` check.
+  `pkg/integration/tests/misc/initial_open.go` checks that no popup appears.
+- `controllers/status_controller.go` `showDashboard` draws the fork's page
+  (`controllers/fork_status_page.go`, links in `pkg/constants/fork_links.go`).
+  Drop upstream's changes to its own page.
 - `pkg/gui/gui.go` and `fork_empty_workspace.go` use the regular views,
   theme and event loop. The temporary state has no Git backend or cache
   entry. The first successful switch starts the usual initial layout,
@@ -2155,12 +2165,6 @@ The commit view (the built-in view's page of a whole commit):
   `GuiDriver.TerminalTitle` and `TestDriver.ExpectTerminalTitle`.
 
 - `pkg/app/daemon/daemon.go`: registers `DaemonKindCombineRebase`.
-- `pkg/i18n/fork_english.go` `forkIntroPopupMessage`: the first-run popup only
-  names the fork and keeps the note on donating to lazygit's author. It is set
-  by `forkEnglishTranslationSet`, and `pkg/i18n/i18n.go` `newTranslationSet`
-  sets it again after merging a translation, whose intro text is upstream's
-  `englishIntroPopupMessage` in `english.go`. `pkg/integration/tests/misc/initial_open.go` checks the
-  fork text.
 - `AGENTS.md`: replaced by the fork's short version; expect a conflict on
   every merge and keep the fork's file, folding in relevant upstream technical
   constraints deliberately.

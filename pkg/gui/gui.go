@@ -104,6 +104,8 @@ type Gui struct {
 	// recent repo with the recent repos popup showing
 	showRecentRepos bool
 	emptyStart      bool // Fork: show the regular workspace before the first repository opens.
+	// Fork: the empty workspace was launched in a bare repository.
+	emptyStartInBare bool
 	// Fork: n f's prompts, n s, and leaving their comparison; all set with the controllers.
 	promptForFileComparison func() error
 	openScratchComparison   func() error

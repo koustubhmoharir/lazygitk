@@ -84,3 +84,8 @@ func (gui *Gui) queueForkUsageResetNotice() {
 	gui.forkUsageReset = false
 	gui.enqueueForkNotices(gui.Tr.CommandUsageReset)
 }
+
+// Fork: upstream's first-run message and release notes are never shown (see
+// onInitialViewsCreation). Their functions stay as upstream has them, so that merges
+// don't conflict; naming them here keeps the unused check quiet.
+var _ = []func(*Gui){(*Gui).showIntroPopupMessage, (*Gui).showBreakingChangesMessage}

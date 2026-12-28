@@ -27,7 +27,8 @@ type UserConfig struct {
 	QuitOnTopLevelReturn bool `yaml:"quitOnTopLevelReturn"`
 	// Config relating to things outside of Lazygit like how files are opened, copying to clipboard, etc
 	OS OSConfig `yaml:"os,omitempty"`
-	// If true, don't display introductory popups upon opening Lazygit.
+	// Does nothing: lazygitk never shows introductory popups or release notes. It is
+	// accepted so that configs written for upstream lazygit still load.
 	DisableStartupPopups bool `yaml:"disableStartupPopups"`
 	// User-configured commands that can be invoked from within Lazygit
 	// See https://github.com/jesseduffield/lazygit/blob/master/docs/Custom_Command_Keybindings.md
@@ -38,10 +39,10 @@ type UserConfig struct {
 	CommandBindings map[string]CommandBindingPaths `yaml:"commandBindings,omitempty"`
 	// See https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md#custom-pull-request-urls
 	Services map[string]string `yaml:"services"`
-	// What to do when opening Lazygit outside of a git repo.
-	// - 'prompt': (default) ask whether to initialize a new repo or open in the most recent repo
-	// - 'create': initialize a new repo
-	// - 'skip': open most recent repo
+	// What to do when opening Lazygit outside of a git repo, or in a bare repo.
+	// - 'skip': (default) open the most recent repo, or else show the "No repository open" screen
+	// - 'prompt': the same as 'skip'
+	// - 'create': initialize a new repo (in a bare repo, the same as 'skip')
 	// - 'quit': exit Lazygit
 	NotARepository string `yaml:"notARepository" jsonschema:"enum=prompt,enum=create,enum=skip,enum=quit"`
 	// If true, display a confirmation when subprocess terminates. This allows you to view the output of the subprocess before returning to Lazygit.
@@ -1070,7 +1071,7 @@ func GetDefaultConfigForPlatform(platform string) *UserConfig {
 		DisableStartupPopups:         false,
 		CustomCommands:               []CustomCommand(nil),
 		Services:                     map[string]string(nil),
-		NotARepository:               "prompt",
+		NotARepository:               "skip",
 		PromptToReturnFromSubprocess: true,
 		Keybinding: KeybindingConfig{
 			Universal: KeybindingUniversalConfig{

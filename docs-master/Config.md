@@ -689,7 +689,8 @@ os:
   # See https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md#using-aliases-or-functions-in-shell-commands
   shellFunctionsFile: ""
 
-# If true, don't display introductory popups upon opening Lazygit.
+# Does nothing: lazygitk never shows introductory popups or release notes. It is
+# accepted so that configs written for upstream lazygit still load.
 disableStartupPopups: false
 
 # User-configured commands that can be invoked from within Lazygit
@@ -705,13 +706,13 @@ commandBindings: {}
 # See https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md#custom-pull-request-urls
 services: {}
 
-# What to do when opening Lazygit outside of a git repo.
-# - 'prompt': (default) ask whether to initialize a new repo or open in the most
-# recent repo
-# - 'create': initialize a new repo
-# - 'skip': open most recent repo
+# What to do when opening Lazygit outside of a git repo, or in a bare repo.
+# - 'skip': (default) open the most recent repo, or else show the "No repository
+# open" screen
+# - 'prompt': the same as 'skip'
+# - 'create': initialize a new repo (in a bare repo, the same as 'skip')
 # - 'quit': exit Lazygit
-notARepository: prompt
+notARepository: skip
 
 # If true, display a confirmation when subprocess terminates. This allows you to
 # view the output of the subprocess before returning to Lazygit.
@@ -1343,21 +1344,21 @@ Result:
 
 ## Launching not in a repository behaviour
 
-By default, when launching lazygit from a directory that is not a repository, you will be prompted to choose if you would like to initialize a repo. You can override this behaviour in the config with one of the following:
+Starting lazygitk never asks anything. By default, when launched from a directory that is not a repository, or from a bare repository, it opens the most recent repository that can be opened. Without one, it shows the "No repository open" screen, where `i` initializes the launch directory (not offered in a bare repository). You can override this behaviour in the config with one of the following:
 
 ```yaml
-# for default prompting behaviour
+# the default: open the most recent repository
+notARepository: 'skip'
+```
+
+```yaml
+# the same as 'skip'
 notARepository: 'prompt'
 ```
 
 ```yaml
-# to skip and initialize a new repo
+# initialize a new repository (in a bare repository, the same as 'skip')
 notARepository: 'create'
-```
-
-```yaml
-# to skip without creating a new repo
-notARepository: 'skip'
 ```
 
 ```yaml

@@ -730,19 +730,34 @@ type ForkTranslationSet struct {
 	// The commit finder (commit.find-fixup-target) finds the commit and stages nothing.
 	BaseCommitNotInCheckedOutBranch string
 	MultipleBaseCommitsFound        string
+
+	// The Status page in the main view (controllers/fork_status_page.go).
+	StatusPageForkOf             string
+	StatusPageRepositories       string
+	StatusPageRecentRepositories string
+	StatusPageOpenByPath         string
+	StatusPageFindYourWay        string
+	StatusPageEveryCommand       string
+	StatusPageSidePanes          string
+	StatusPageMainView           string
+	StatusPageSideTabs           string
+	StatusPageGoesIn             string
+	StatusPageGoesBack           string
+	StatusPageScreenModes        string
+	StatusPageMouse              string
+	StatusPageEveryday           string
+	StatusPageFetch              string
+	StatusPageUpdate             string
+	StatusPagePush               string
+	StatusPageCommit             string
+	StatusPageUndo               string
+	StatusPageRedo               string
+	StatusPageCompare            string
+	StatusPageDirectories        string
+	StatusPageFiles              string
+	StatusPageTypedText          string
+	StatusPageGuide              string
 }
-
-// forkIntroPopupMessage is the fork's first-run popup. It only says that this is
-// a fork, and keeps upstream's note on thanking lazygit's author.
-const forkIntroPopupMessage = `
-lazygitk is a fork of lazygit: https://github.com/jesseduffield/lazygit
-
-If lazygit has made your life easier, you can say thanks to its author by
-clicking the donate button at the bottom right. Donation does not grant
-priority support, but it is much appreciated.
-
-Press {{confirmationKey}} to get started.
-`
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
 // to upstream English values. It runs after EnglishTranslationSet has built the
@@ -1448,11 +1463,35 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CustomPatchHasOneFile:                 "The patch has " + promptmark.Count("1") + " file.",
 		CustomPatchHasFiles:                   "The patch has " + promptmark.Count("%d") + " files.",
 		MultipleBaseCommitsFound:              "Multiple base commits found",
+		StatusPageForkOf:                      "A fork of lazygit by Jesse Duffield: %s",
+		StatusPageRepositories:                "Repositories",
+		StatusPageRecentRepositories:          "recent repositories",
+		StatusPageOpenByPath:                  "open a repository by path",
+		StatusPageFindYourWay:                 "Find your way",
+		StatusPageEveryCommand:                "every command, with its keys",
+		StatusPageSidePanes:                   "side panes",
+		StatusPageMainView:                    ", %s for the main view",
+		StatusPageSideTabs:                    "previous, next tab of a side pane",
+		StatusPageGoesIn:                      "%s goes in",
+		StatusPageGoesBack:                    "%s goes back",
+		StatusPageScreenModes:                 "enlarge or shrink the pane",
+		StatusPageMouse:                       "The mouse works too: click to select,\nright-click for a menu, and click the\nkeys in the bottom bar to run them",
+		StatusPageEveryday:                    "Everyday",
+		StatusPageFetch:                       "fetch",
+		StatusPageUpdate:                      "update",
+		StatusPagePush:                        "push",
+		StatusPageCommit:                      "commit (in Files)",
+		StatusPageUndo:                        "undo",
+		StatusPageRedo:                        "redo",
+		StatusPageCompare:                     "Compare",
+		StatusPageDirectories:                 "directories",
+		StatusPageFiles:                       "files",
+		StatusPageTypedText:                   "typed text",
+		StatusPageGuide:                       "Guide",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"
-	set.IntroPopupMessage = forkIntroPopupMessage
 	// "Nuke working tree" stashes in submodules and updates them without force.
 	set.AndResetSubmodules = "And update submodules"
 	set.NukeDescription = "If you want to make all the changes in the worktree go away, this is the way to do it. Uncommitted changes in submodules are stashed there, and the submodules return to the commits that HEAD records. The confirmation lists what is affected."

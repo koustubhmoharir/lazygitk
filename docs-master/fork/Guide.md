@@ -1710,8 +1710,11 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 
 ### Repositories
 
-- When you start lazygitk outside a repository and no recent repository
-  can be opened, Status has focus and says **No repository open**. The
+- Starting lazygitk never asks anything. Outside a repository, or in a bare one,
+  it opens the most recent repository that can be opened. Switch from there with
+  `s r` or `s n`.
+- When no recent repository can be opened, Status has focus and says
+  **No repository open**. The
   main pane and hints bar list the available actions. Repository commands
   and background refreshes become available after you open a working tree.
 - [Comparing two files](#comparing-two-files) with `n f` and
@@ -1722,11 +1725,12 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   type. Tab completes their common prefix and Down focuses the suggestions.
   `~` and relative paths work. An invalid path stays editable. Escape
   returns to Status. In a repository, `s r` lists recent repositories.
-- With the default `notARepository: prompt`, `i` in an empty workspace
-  asks whether to initialize the launch directory, then prompts for the
-  initial branch. Leave it blank for Git's default. If a recent repository
-  is available, the usual startup question still appears. `skip` leaves
-  out initialization. Explicit `create` and `quit` settings still take effect.
+- `i` in an empty workspace asks whether to initialize the launch directory,
+  then prompts for the initial branch. Leave it blank for Git's default. It isn't
+  offered in a bare repository.
+- `notARepository` is `skip` by default, which is the above, and `prompt` means
+  the same. `create` initializes the launch directory without asking (in a bare
+  repository it does what `skip` does), and `quit` exits.
 - The terminal title shows the top-level folder of the repository or worktree
   you are looking at (a submodule's own folder inside it), with your home
   folder as `~`. It changes with every repository switch, and your terminal's
@@ -1797,8 +1801,10 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   another lane is it drawn over that lane. Where a line comes in from above
   and another leaves below, both bending to the same side, the cell is drawn
   `┤` or `├` rather than `│`, so it does not look like a lane passing through.
-- The popup on first run only says that lazygitk is a fork of lazygit, and
-  how to thank lazygit's author through the donate link.
+- There is no popup on first run and there are no release notes;
+  `disableStartupPopups` is accepted and does nothing. With Status focused, the
+  main view says that lazygitk is a fork of lazygit and shows its version, the
+  keys to start with and a link to this guide.
 
 ### Configuration and installation
 
