@@ -397,6 +397,14 @@ re-apply it if upstream changes that code.
   one, where upstream joins them. `RenderCommitFileTree` takes the submodules, to
   draw them as folders. An upstream change to `nameColor` must keep the names
   out of it.
+- Paths elsewhere (replacements): `presentation/submodules.go`,
+  `presentation/worktrees.go`, the details in `submodules_controller.go` and
+  `worktrees_controller.go`, and `helpers/repos_helper.go` `recentRepoMenuItem`
+  use `theme.Paths` where upstream has a colour of its own.
+  `helpers/suggestions_helper.go` keeps the repository's paths in `repoPaths`,
+  which also says which are folders, in place of upstream's `filesTrie`; the
+  trie is built by `newRepoPaths`. Prompt marks: `promptmark.Folder` marks a
+  folder, `Path` a file and `QuotedPath` a quoted file.
 - Active tab title (replacement): `gocui/gui.go` `drawTitle` and
   `gocui/fork_diff_header.go` `drawDiffHeader` use `Gui.SelTabFgColor` where
   upstream uses `View.SelFgColor`, and use it also for the title of a view

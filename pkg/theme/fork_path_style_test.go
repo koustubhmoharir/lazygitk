@@ -39,6 +39,7 @@ func TestPathStylesFile(t *testing.T) {
 		{"src/.gitignore", base.Sprint("src/") + file.Sprint(".gitignore")},
 		{"v1.2/README", base.Sprint("v1.2/") + file.Sprint("README")},
 		{"données/été.go", base.Sprint("données/") + file.Sprint("été") + code.Sprint(".go")},
+		{"src/nested.d/", base.Sprint("src/") + base.MergeStyle(rgbStyle("#a6cfa4")).Sprint("nested.d/")},
 		{"", ""},
 	} {
 		actual := NewPathStyles(false).File(tc.path, base)

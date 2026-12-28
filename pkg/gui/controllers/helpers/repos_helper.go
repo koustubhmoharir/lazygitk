@@ -17,6 +17,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation/icons"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/theme"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 )
@@ -258,10 +259,12 @@ func (self *ReposHelper) recentRepoMenuItem(entry recentRepoEntry, widths recent
 	return &types.MenuItem{
 		CommandID: "repo.switch",
 		Verb:      "switch-repository",
+		// Fork: the name and the directory have the colour of a folder; upstream shows the
+		// name plain and the directory in magenta. They are styled after truncation.
 		LabelColumns: []string{
-			displayedName,
+			theme.Paths.Folder(displayedName, theme.DefaultTextColor),
 			style.FgCyan.Sprint(displayedBranch),
-			style.FgMagenta.Sprint(displayedDir),
+			theme.Paths.Folder(displayedDir, theme.DefaultTextColor),
 		},
 		// Filtering matches the full text, including the parts that the columns
 		// above truncate or leave out.

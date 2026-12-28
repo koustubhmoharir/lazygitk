@@ -160,7 +160,7 @@ func TestCommitFileLineColours(t *testing.T) {
 				if node.Raw().File == nil {
 					depth = 0
 				}
-				return getCommitFileLine(false, depth, 0, node.Raw(), status, isSubmoduleInCommit(node.Raw().File, submodules), false, &config.CustomIconsConfig{})
+				return getCommitFileLine(false, depth, 0, node.Raw(), status, IsSubmoduleInCommit(node.Raw().File, submodules), false, &config.CustomIconsConfig{})
 			}
 		}
 		t.Fatalf("no node at %q", internalPath)

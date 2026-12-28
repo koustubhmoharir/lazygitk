@@ -3,6 +3,8 @@ package controllers
 import (
 	"fmt"
 
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
@@ -13,17 +15,22 @@ type FilteringMenuAction struct {
 
 func (self *FilteringMenuAction) Call() error {
 	fileName := ""
+	isFolder := false
 	author := ""
 	switch self.c.Context().CurrentSide() {
 	case self.c.Contexts().Files:
 		node := self.c.Contexts().Files.GetSelected()
 		if node != nil {
 			fileName = node.GetPath()
+			file := node.File
+			isFolder = file == nil || file.DirectoryKind != models.NotADirectory || file.IsWorktree ||
+				file.IsSubmodule(self.c.Model().Submodules)
 		}
 	case self.c.Contexts().CommitFiles:
 		node := self.c.Contexts().CommitFiles.GetSelected()
 		if node != nil {
 			fileName = node.GetPath()
+			isFolder = node.File == nil || presentation.IsSubmoduleInCommit(node.File, self.c.Model().Submodules)
 		}
 	case self.c.Contexts().LocalCommits:
 		commit := self.c.Contexts().LocalCommits.GetSelected()
@@ -40,8 +47,12 @@ func (self *FilteringMenuAction) Call() error {
 
 	if fileName != "" {
 		// Fork: the path is marked and its quotes dropped (fork_prompt_marks.go).
+		markPath := promptmark.Path
+		if isFolder {
+			markPath = promptmark.Folder
+		}
 		menuItems = append(menuItems, &types.MenuItem{
-			Label:     fmt.Sprintf("%s %s", self.c.Tr.FilterBy, promptmark.Path(fileName)),
+			Label:     fmt.Sprintf("%s %s", self.c.Tr.FilterBy, markPath(fileName)),
 			CommandID: "filter.by-selected-path",
 			Verb:      "filter",
 			OnPress: func() error {

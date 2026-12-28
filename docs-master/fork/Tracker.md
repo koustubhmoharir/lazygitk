@@ -1,32 +1,35 @@
 # Current work
 
-## Colours of paths and file names
+## Escape doesn't close a comparison by accident
 
-Paths are coloured as termex, in the cmdr repository, colours them. Agreed
-behaviour:
+Escape that would close one of these asks "Leave the comparison?" first, as it
+does for two directories, naming what is compared. Agreed behaviour:
 
-- Only the last part of a path is coloured: pale yellow for a file and pale
-  green for a folder. The folders before it keep the colour of the text around
-  them. Both names of a rename are coloured.
-- The extension of a file, its last dot and what follows, has the colour of its
-  kind: scripts, code, project files, text, documents, data, media, archives and
-  generated files. An extension of no kind, and a name that is only an
-  extension (`.gitignore`), have the file colour. The colours and the lists are
-  cmdr's (`FileCategories`, `FileCategoryColors`, `PickerColors`), with a
-  variant for light backgrounds.
-- In the file trees, a name no longer shows what is staged or in the custom
-  patch. The status letters, the patch marks and the folder arrows do.
-- A missing worktree stays red. Pane titles, toasts, the command log, text
-  fields and the output of Git and delta are unchanged, and so is the highlight
-  of the current row.
+- It asks before leaving the list of a comparison of revisions (`d w`, `d s`,
+  `d p`, `d c`), a merge review's file list, a comparison or review opened on a
+  single file, which has no list, a comparison of two files or texts (`n f`,
+  `n s`), and the sticky diffing mode.
+- Escape that would clear the custom patch being built asks too, in its own
+  words, saying how many files the patch has. The reset button and the patch
+  menu's reset don't ask: they are chosen on purpose.
+- It asks only at the step that closes the comparison. Clearing a selection, a
+  search or a filter, and going from a file back to the list, don't ask.
+- Where unsaved edits are asked about, that is the only question.
+- Other ways out (quitting, going to another pane, starting another comparison)
+  don't ask. Nor does Escape in a live conflict, in blame or in a commit's
+  files, which are opened again with one key.
 
 Remaining tasks:
 
-- [ ] Submodules, Worktrees, recent repositories and their details; paths in
-  prompts and menus, with a prompt mark for folders; path suggestions.
+- [ ] One helper for the question, used by all of these and by the directory
+  comparison, with integration tests, and the guide and design principles.
+- [ ] The question before Escape clears the custom patch, in the same way.
 
 ## Open follow-ups
 
+- Path suggestions are drawn whole on each key: about 0.75s for 50,000 paths, of
+  which 0.3s are the colours. `renderOnlyVisibleLines` would fix it, but popups
+  are resized after their content is set, without a rerender.
 - Text typed into the diff editor past the size limit of the built-in view (1
   MiB) sends the reviewed diff to Git's, where Ctrl+S and undo are off. The text
   is kept, and can be saved from the question asked on leaving.

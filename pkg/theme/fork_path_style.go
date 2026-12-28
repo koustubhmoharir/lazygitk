@@ -51,8 +51,13 @@ func NewPathStyles(lightBackground bool) PathStyles {
 }
 
 // File styles the path of a file. base is the style of the text around it, which the folders
-// keep; the last part takes its colour over base, so that base's bold and the like survive.
+// keep; the last part takes its colour over base, so that base's bold and the like survive. A
+// path that ends in a separator can only be a folder's, and is styled as one.
 func (p PathStyles) File(path string, base style.TextStyle) string {
+	if path != "" && os.IsPathSeparator(path[len(path)-1]) {
+		return p.Folder(path, base)
+	}
+
 	folders, name := splitLastPart(path)
 	if name == "" {
 		return ""

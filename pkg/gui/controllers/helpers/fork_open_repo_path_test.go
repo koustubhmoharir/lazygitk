@@ -256,8 +256,8 @@ func TestRepoPathStartupSuggestions(t *testing.T) {
 	root := makeRepoPathTree(t, "launch/project", "other")
 	cwd := filepath.Join(root, "launch")
 	suggestions := repoPathSuggestionsFunc(cwd, cwd+string(filepath.Separator))
-	assert.Equal(t, []string{"project/"}, suggestionLabels(suggestions("")))
-	assert.Equal(t, []string{"other/"}, suggestionLabels(suggestions("../ot")))
+	assert.Equal(t, []string{folderLabel("project/")}, suggestionLabels(suggestions("")))
+	assert.Equal(t, []string{folderLabel("other/")}, suggestionLabels(suggestions("../ot")))
 }
 
 func TestFilePathCompletion(t *testing.T) {

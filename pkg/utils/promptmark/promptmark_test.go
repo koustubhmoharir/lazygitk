@@ -13,7 +13,7 @@ import (
 func brackets(role Role) func(string) string {
 	switch role {
 	case RoleBranch, RoleRemoteBranch, RoleRemote, RoleTag, RoleHash,
-		RolePath, RoleKey, RoleCount, RoleWarn, RoleLabel:
+		RolePath, RoleFolder, RoleKey, RoleCount, RoleWarn, RoleLabel:
 		return func(s string) string { return "<" + string(rune(role)) + ":" + s + ">" }
 	}
 	return nil
@@ -30,6 +30,7 @@ func TestConstructorsAddTheirRole(t *testing.T) {
 		"tag":           {Tag("x"), 't'},
 		"hash":          {Hash("x"), 'h'},
 		"path":          {Path("x"), 'p'},
+		"folder":        {Folder("x"), 'd'},
 		"key":           {Key("x"), 'k'},
 		"count":         {Count("x"), 'n'},
 		"warn":          {Warn("x"), 'w'},
@@ -42,6 +43,11 @@ func TestConstructorsAddTheirRole(t *testing.T) {
 			assert.Equal(t, "<"+string(c.role)+":x>", Resolve(c.marked, brackets))
 		})
 	}
+}
+
+func TestQuotedPathMarksInsideTheQuotes(t *testing.T) {
+	assert.Equal(t, `"<p:a\tb.go>"`, Resolve(QuotedPath("a\tb.go"), brackets))
+	assert.Equal(t, `""`, QuotedPath(""))
 }
 
 func TestEmptySpanVanishes(t *testing.T) {

@@ -139,7 +139,7 @@ func (self *SubmoduleFollow) fail(err error) {
 // SubmoduleFailure is the line of an alert for a submodule that was not
 // updated.
 func SubmoduleFailure(path string, err error) string {
-	return promptmark.Path(path) + ": " + indentError(err)
+	return promptmark.Folder(path) + ": " + indentError(err)
 }
 
 // indentError keeps the layout of Git's error under the line that it follows.

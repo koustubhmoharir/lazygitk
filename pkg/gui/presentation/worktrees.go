@@ -44,7 +44,12 @@ func GetWorktreeDisplayString(tr *i18n.TranslationSet, worktree *models.Worktree
 	if worktree.IsPathMissing && !icons.IsIconEnabled() {
 		name += " " + tr.MissingWorktree
 	}
-	res = append(res, textStyle.Sprint(name))
+	// Fork: the name has the colour of a folder. A missing worktree stays red.
+	if worktree.IsPathMissing {
+		res = append(res, textStyle.Sprint(name))
+	} else {
+		res = append(res, theme.Paths.Folder(name, textStyle))
+	}
 	var branch string
 	if worktree.Branch != "" {
 		branch = style.FgCyan.Sprint(worktree.Branch)

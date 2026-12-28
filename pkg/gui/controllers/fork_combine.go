@@ -126,7 +126,7 @@ func (flow *forkCombineFlow) review(plan git_commands.CapturedCombinePlan, chang
 	if len(paths) > 0 {
 		quoted := make([]string, len(paths))
 		for i, path := range paths {
-			quoted[i] = promptmark.Path(fmt.Sprintf("%q", path))
+			quoted[i] = promptmark.QuotedPath(path)
 		}
 		flow.c.Confirm(types.ConfirmOpts{
 			Title:         flow.c.Tr.CombineIgnoredTitle,

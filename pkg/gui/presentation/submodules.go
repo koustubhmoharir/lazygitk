@@ -15,15 +15,15 @@ func GetSubmoduleListDisplayStrings(submodules []*models.SubmoduleConfig) [][]st
 }
 
 func getSubmoduleDisplayStrings(s *models.SubmoduleConfig) []string {
-	name := s.Name
+	indentation := ""
 	if s.ParentModule != nil {
 		count := 0
 		for p := s.ParentModule; p != nil; p = p.ParentModule {
 			count++
 		}
-		indentation := strings.Repeat("  ", count)
-		name = indentation + "- " + s.Name
+		indentation = theme.DefaultTextColor.Sprint(strings.Repeat("  ", count) + "- ")
 	}
 
-	return []string{theme.DefaultTextColor.Sprint(name)}
+	// Fork: the name has the colour of a folder; upstream shows it in the default text.
+	return []string{indentation + theme.Paths.Folder(s.Name, theme.DefaultTextColor)}
 }

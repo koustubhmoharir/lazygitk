@@ -83,8 +83,8 @@ func createDirFileMenu(c *ControllerCommon) error {
 		default:
 			disabled = &types.DisabledReason{Text: c.Tr.DirActionNoneOnRight}
 		}
-		label = fill(label, "left", promptmark.Path(leftName), "right", promptmark.Path(rightName),
-			"name", promptmark.Path(names[change.Side]))
+		label = fill(label, "left", promptmark.Folder(leftName), "right", promptmark.Folder(rightName),
+			"name", promptmark.Folder(names[change.Side]))
 		return &types.MenuItem{
 			Label:          label,
 			CommandID:      id,
@@ -102,8 +102,8 @@ func createDirFileMenu(c *ControllerCommon) error {
 	return c.Menu(types.CreateMenuOptions{
 		Title: c.Tr.DirActionMenuTitle,
 		Prompt: fmt.Sprintf("%s %s\n%s %s",
-			promptmark.Label(c.Tr.DirActionLeftLabel), promptmark.Path(roots[0]),
-			promptmark.Label(c.Tr.DirActionRightLabel), promptmark.Path(roots[1])),
+			promptmark.Label(c.Tr.DirActionLeftLabel), promptmark.Folder(roots[0]),
+			promptmark.Label(c.Tr.DirActionRightLabel), promptmark.Folder(roots[1])),
 		Items: []*types.MenuItem{
 			item("diff.directory.copy-to-right", "copy", 'r', c.Tr.DirActionCopyToRight, dirdiff.Change{Side: 1}),
 			item("diff.directory.copy-to-left", "copy", 'l', c.Tr.DirActionCopyToLeft, dirdiff.Change{Side: 0}),
@@ -166,7 +166,7 @@ func dirChangePrompt(tr *i18n.TranslationSet, plan dirdiff.Plan, folder bool) st
 	name := func(file dirdiff.File) string {
 		// Characters that don't show, or that reorder the text, would name another file.
 		if strings.ContainsFunc(file.Path, func(r rune) bool { return !strconv.IsPrint(r) }) {
-			return promptmark.Path(strconv.Quote(file.Path))
+			return promptmark.QuotedPath(file.Path)
 		}
 		return promptmark.Path(file.Path)
 	}
@@ -179,7 +179,7 @@ func dirChangePrompt(tr *i18n.TranslationSet, plan dirdiff.Plan, folder bool) st
 		question = tr.DirActionConfirmDelete
 	}
 	lines := []string{fill(question, "what", what,
-		"target", promptmark.Path(plan.Roots[side]), "source", promptmark.Path(plan.Roots[1-side]))}
+		"target", promptmark.Folder(plan.Roots[side]), "source", promptmark.Folder(plan.Roots[1-side]))}
 
 	if len(plan.Files) > 1 {
 		lines = append(lines, "")
@@ -233,7 +233,6 @@ func dirChangeReason(tr *i18n.TranslationSet, err error) string {
 	if !errors.As(err, &refusal) {
 		return err.Error()
 	}
-	path := promptmark.Path(filepath.Clean(refusal.Path))
 	for reason, format := range map[error]string{
 		dirdiff.ErrChanged:   tr.DirActionChanged,
 		dirdiff.ErrBlocked:   tr.DirActionBlocked,
@@ -241,7 +240,11 @@ func dirChangeReason(tr *i18n.TranslationSet, err error) string {
 		dirdiff.ErrSpecial:   tr.DirActionSpecial,
 	} {
 		if errors.Is(err, reason) {
-			return fill(format, "path", path)
+			mark := promptmark.Path
+			if reason == dirdiff.ErrDirectory {
+				mark = promptmark.Folder
+			}
+			return fill(format, "path", mark(filepath.Clean(refusal.Path)))
 		}
 	}
 	return err.Error()

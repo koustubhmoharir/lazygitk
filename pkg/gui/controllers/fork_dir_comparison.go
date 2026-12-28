@@ -172,7 +172,7 @@ func leaveDirComparisonByEscape(c *ControllerCommon) {
 	leftName, rightName := shortPathNames(roots[0], roots[1])
 	c.Confirm(types.ConfirmOpts{
 		Title:  c.Tr.LeaveComparisonConfirmTitle,
-		Prompt: promptmark.Path(leftName) + " ↔ " + promptmark.Path(rightName),
+		Prompt: promptmark.Folder(leftName) + " ↔ " + promptmark.Folder(rightName),
 		HandleConfirm: func() error {
 			leave()
 			return nil

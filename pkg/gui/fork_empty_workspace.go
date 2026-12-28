@@ -145,7 +145,7 @@ func (gui *Gui) emptyWorkspaceText() string {
 func (gui *Gui) confirmEmptyInit() error {
 	gui.c.Confirm(types.ConfirmOpts{
 		Title:  "Initialize repository",
-		Prompt: "Create a Git repository in " + promptmark.Path(gui.InitialDir) + "?",
+		Prompt: "Create a Git repository in " + promptmark.Folder(gui.InitialDir) + "?",
 		HandleConfirm: func() error {
 			gui.c.Prompt(types.PromptOpts{
 				Title:           "Initial branch (blank for Git default)",

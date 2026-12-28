@@ -9,6 +9,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/theme"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
@@ -110,7 +111,13 @@ func (self *WorktreesController) GetOnRenderToMain() func() {
 				branch = style.FgYellow.Sprintf("HEAD detached at %s", utils.ShortHash(worktree.Head))
 			}
 			_, _ = fmt.Fprintf(w, "%s:\t%s\n", self.c.Tr.Branch, branch)
-			_, _ = fmt.Fprintf(w, "%s:\t%s%s\n", self.c.Tr.Path, style.FgCyan.Sprint(worktree.Path), missing)
+			// Fork: the path has the colour of a folder, or is red when missing; upstream
+			// shows it in cyan.
+			path := theme.Paths.Folder(worktree.Path, theme.DefaultTextColor)
+			if worktree.IsPathMissing {
+				path = style.FgRed.Sprint(worktree.Path)
+			}
+			_, _ = fmt.Fprintf(w, "%s:\t%s%s\n", self.c.Tr.Path, path, missing)
 			_ = w.Flush()
 
 			task = types.NewRenderStringTask(builder.String())

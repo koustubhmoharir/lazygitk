@@ -24,10 +24,10 @@ func styledTreeName(previousName string, name string, isFolder bool) string {
 	return styled(previousName) + theme.DefaultTextColor.Sprint(" → ") + styled(name)
 }
 
-// Fork: isSubmoduleInCommit reports whether a file of a commit is a submodule, as far as is known:
+// Fork: IsSubmoduleInCommit reports whether a file of a commit is a submodule, as far as is known:
 // the full listing marks submodules, and the listing of changed files is compared with the
 // submodules that the repository has now. file is nil for a folder.
-func isSubmoduleInCommit(file *models.CommitFile, configs []*models.SubmoduleConfig) bool {
+func IsSubmoduleInCommit(file *models.CommitFile, configs []*models.SubmoduleConfig) bool {
 	return file != nil && (file.Submodule || lo.ContainsBy(configs, func(config *models.SubmoduleConfig) bool {
 		return config.FullPath() == file.Path
 	}))

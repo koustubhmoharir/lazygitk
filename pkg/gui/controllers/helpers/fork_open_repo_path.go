@@ -13,6 +13,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/theme"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 )
@@ -264,13 +265,27 @@ func isRepoPathDir(dir string, entry fs.DirEntry) bool {
 // reads the directory again for each input.
 func repoPathSuggestionsFunc(repoRoot, initialContent string) func(string) []*types.Suggestion {
 	home := userHomeDir()
-	return func(input string) []*types.Suggestion {
+	return ColourPathSuggestions(func(input string) []*types.Suggestion {
 		// The prompt asks for suggestions with an empty string on creation,
 		// including when it reopens after a rejected path.
 		if input == "" {
 			input = initialContent
 		}
 		return repoPathSuggestions(input, repoRoot, home)
+	})
+}
+
+// ColourPathSuggestions gives the labels of find's suggestions the colours of paths. The label of a
+// folder ends in a separator. It is for the UI thread: the styles are copied here, because find
+// runs on a worker.
+func ColourPathSuggestions(find func(input string) []*types.Suggestion) func(input string) []*types.Suggestion {
+	paths, textStyle := theme.Paths, theme.DefaultTextColor
+	return func(input string) []*types.Suggestion {
+		suggestions := find(input)
+		for _, suggestion := range suggestions {
+			suggestion.Label = paths.File(suggestion.Label, textStyle)
+		}
+		return suggestions
 	}
 }
 

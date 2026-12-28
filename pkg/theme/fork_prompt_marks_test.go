@@ -14,6 +14,9 @@ import (
 var sgrPattern = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
 func TestResolvePromptMarksUsesPaneStyles(t *testing.T) {
+	forceColours(t)
+	bold := style.AttrBold
+
 	cases := map[string]struct {
 		marked   string
 		expected string
@@ -23,11 +26,19 @@ func TestResolvePromptMarksUsesPaneStyles(t *testing.T) {
 		"remote":        {promptmark.Remote("x"), style.FgYellow.Sprint("x")},
 		"tag":           {promptmark.Tag("x"), style.FgMagenta.SetBold().Sprint("x")},
 		"hash":          {promptmark.Hash("x"), style.FgYellow.Sprint("x")},
-		"path":          {promptmark.Path("x"), style.AttrBold.Sprint("x")},
-		"key":           {promptmark.Key("x"), OptionsFgColor.Sprint("x")},
-		"count":         {promptmark.Count("x"), style.AttrBold.Sprint("x")},
-		"warn":          {promptmark.Warn("x"), style.FgRed.SetBold().Sprint("x")},
-		"label":         {promptmark.Label("x"), OptionsFgColor.Sprint("x")},
+		"path": {
+			promptmark.Path("a/b.go"),
+			bold.Sprint("a/") + rgbStyle("#d6cc94").SetBold().Sprint("b") + rgbStyle("#61afef").SetBold().Sprint(".go"),
+		},
+		"quoted path": {
+			promptmark.QuotedPath("b.go"),
+			`"` + rgbStyle("#d6cc94").SetBold().Sprint("b") + rgbStyle("#61afef").SetBold().Sprint(".go") + `"`,
+		},
+		"folder": {promptmark.Folder("a/b.go"), bold.Sprint("a/") + rgbStyle("#a6cfa4").SetBold().Sprint("b.go")},
+		"key":    {promptmark.Key("x"), OptionsFgColor.Sprint("x")},
+		"count":  {promptmark.Count("x"), style.AttrBold.Sprint("x")},
+		"warn":   {promptmark.Warn("x"), style.FgRed.SetBold().Sprint("x")},
+		"label":  {promptmark.Label("x"), OptionsFgColor.Sprint("x")},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

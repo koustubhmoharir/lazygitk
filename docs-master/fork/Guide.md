@@ -1764,7 +1764,8 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   your git config (`[delta]` or a delta feature) wins.
 - Confirmation and menu prompts are regular weight, with their values in the
   colours the panes use: local branches cyan bold, remotes, remote branches
-  and hashes yellow, tags magenta bold, paths and counts bold, and keys in the
+  and hashes yellow, tags magenta bold, counts bold, paths bold with their last
+  part in the colours above, and keys in the
   options bar's colour. In summaries made of `name: value` lines, such as the
   push and pull menus, the names (Source:, Remote:, ...) are blue and the
   values have no quotes. Values inside menu items are coloured the same way

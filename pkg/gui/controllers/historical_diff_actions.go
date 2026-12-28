@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
@@ -257,7 +258,7 @@ func (self *CommitFilesController) promptHistoricalFileWorkingDiff() error {
 	self.c.Prompt(types.PromptOpts{
 		Title: title, InitialContent: selection.path, PreserveWhitespace: true,
 		AllowEditSuggestion: true,
-		FindSuggestionsFunc: historicalWorkingFileSuggestions(paths.WorktreePath(), paths.WorktreeGitDirPath(), paths.RepoGitDirPath()),
+		FindSuggestionsFunc: helpers.ColourPathSuggestions(historicalWorkingFileSuggestions(paths.WorktreePath(), paths.WorktreeGitDirPath(), paths.RepoGitDirPath())),
 		HandleConfirm: func(destination string) error {
 			prepared, err := self.c.Git().Diff.PrepareHistoricalFileDiff(selection.oid, selection.path, destination)
 			if err != nil {

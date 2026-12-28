@@ -56,10 +56,10 @@ func restoreComparisonFiles(c *ControllerCommon, left, right string, files []*mo
 				}
 				return c.Menu(types.CreateMenuOptions{
 					Title:  "Choose restore destination",
-					Prompt: fmt.Sprintf("Restore %s from %s to which path?", promptmark.Path(fmt.Sprintf("%q", src)), label),
+					Prompt: fmt.Sprintf("Restore %s from %s to which path?", promptmark.QuotedPath(src), label),
 					Items: []*types.MenuItem{
-						{CommandID: "restore.destination.previous", Verb: "restore", Label: fmt.Sprintf("%q", file.PreviousPath), OnPress: func() error { return destination(file.PreviousPath) }},
-						{CommandID: "restore.destination.current", Verb: "restore", Label: fmt.Sprintf("%q", file.Path), OnPress: func() error { return destination(file.Path) }},
+						{CommandID: "restore.destination.previous", Verb: "restore", Label: promptmark.QuotedPath(file.PreviousPath), OnPress: func() error { return destination(file.PreviousPath) }},
+						{CommandID: "restore.destination.current", Verb: "restore", Label: promptmark.QuotedPath(file.Path), OnPress: func() error { return destination(file.Path) }},
 					},
 				})
 			}

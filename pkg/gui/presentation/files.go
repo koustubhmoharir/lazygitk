@@ -49,7 +49,7 @@ func RenderCommitFileTree(
 	return renderAux(tree.GetRoot().Raw(), collapsedPaths, -1, -1, func(node *filetree.Node[models.CommitFile], treeDepth int, visualDepth int, isCollapsed bool) string {
 		status := commitFilePatchStatus(node, tree, patchBuilder)
 
-		return getCommitFileLine(isCollapsed, treeDepth, visualDepth, node, status, isSubmoduleInCommit(node.File, submoduleConfigs), showFileIcons, customIconsConfig)
+		return getCommitFileLine(isCollapsed, treeDepth, visualDepth, node, status, IsSubmoduleInCommit(node.File, submoduleConfigs), showFileIcons, customIconsConfig)
 	})
 }
 

@@ -38,9 +38,9 @@ func (self *ReposHelper) PromptForFilePath(prompt FilePathPrompt) {
 	self.c.Prompt(types.PromptOpts{
 		Title:          prompt.Title,
 		InitialContent: prompt.Input,
-		FindSuggestionsFunc: func(input string) []*types.Suggestion {
+		FindSuggestionsFunc: ColourPathSuggestions(func(input string) []*types.Suggestion {
 			return filePathSuggestions(typed(input), prompt.Root, home, !prompt.DirectoriesOnly)
-		},
+		}),
 		HandleConfirm: prompt.Confirm,
 		HandleClose:   prompt.Cancel,
 		HandleTab: func() (bool, error) {

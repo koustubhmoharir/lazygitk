@@ -168,7 +168,7 @@ func AlertSubmoduleFailures(c *HelperCommon, failures []string) {
 }
 
 func markedPaths(paths []string, separator string) string {
-	return strings.Join(lo.Map(paths, func(p string, _ int) string { return promptmark.Path(p) }), separator)
+	return strings.Join(lo.Map(paths, func(p string, _ int) string { return promptmark.Folder(p) }), separator)
 }
 
 // StashedSubmodulesWarning is "" when nothing is stashed.
@@ -195,8 +195,8 @@ func StagedCommitsWarning(tr *i18n.TranslationSet, staged []git_commands.Submodu
 	for _, entry := range staged {
 		for _, child := range entry.Submodules {
 			lines = append(lines, utils.ResolvePlaceholderString(tr.SubmoduleWillBeUnstaged, map[string]string{
-				"path":   promptmark.Path(path.Join(entry.Path, child)),
-				"parent": promptmark.Path(entry.Path),
+				"path":   promptmark.Folder(path.Join(entry.Path, child)),
+				"parent": promptmark.Folder(entry.Path),
 			}))
 		}
 	}

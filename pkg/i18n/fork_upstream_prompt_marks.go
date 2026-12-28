@@ -83,7 +83,7 @@ func (entry upstreamPromptMark) visible() string {
 }
 
 var upstreamPromptMarks = []upstreamPromptMark{
-	{func(s *TranslationSet) *string { return &s.AlreadyCheckedOutByWorktree }, "{{.worktreeName}}", promptmark.Path, "", false},
+	{func(s *TranslationSet) *string { return &s.AlreadyCheckedOutByWorktree }, "{{.worktreeName}}", promptmark.Folder, "", false},
 
 	{func(s *TranslationSet) *string { return &s.SureForceCheckout }, "You will lose all local changes", promptmark.Warn, "", false},
 
@@ -111,7 +111,7 @@ var upstreamPromptMarks = []upstreamPromptMark{
 
 	{func(s *TranslationSet) *string { return &s.ConfirmRevertCommit }, "{{.selectedCommit}}", promptmark.Hash, "", false},
 
-	{func(s *TranslationSet) *string { return &s.RemoveSubmodulePrompt }, "'%s'", promptmark.Path, "", false},
+	{func(s *TranslationSet) *string { return &s.RemoveSubmodulePrompt }, "'%s'", promptmark.Folder, "%s", false},
 	{func(s *TranslationSet) *string { return &s.RemoveSubmodulePrompt }, "This is irreversible", promptmark.Warn, "", false},
 
 	{func(s *TranslationSet) *string { return &s.ForceTagPrompt }, "{{.tagName}}", promptmark.Tag, "", false},
@@ -121,7 +121,7 @@ var upstreamPromptMarks = []upstreamPromptMark{
 
 	{func(s *TranslationSet) *string { return &s.SurePasteCommitMessage }, "Pasting will overwrite the current commit message", promptmark.Warn, "", false},
 
-	{func(s *TranslationSet) *string { return &s.ForceRemoveWorktreePrompt }, "{{.worktreeName}}", promptmark.Path, "", false},
+	{func(s *TranslationSet) *string { return &s.ForceRemoveWorktreePrompt }, "{{.worktreeName}}", promptmark.Folder, "", false},
 
 	{func(s *TranslationSet) *string { return &s.DirenvApprovalPrompt }, "{{.confirmKey}}", promptmark.Key, "", false},
 	{func(s *TranslationSet) *string { return &s.DirenvApprovalPrompt }, "{{.cancelKey}}", promptmark.Key, "", false},
@@ -139,7 +139,7 @@ var upstreamPromptMarks = []upstreamPromptMark{
 	{func(s *TranslationSet) *string { return &s.ForceDeleteBranchMessage }, "is not fully merged", promptmark.Warn, "", false},
 	{func(s *TranslationSet) *string { return &s.ForceDeleteBranchesMessage }, "are not fully merged", promptmark.Warn, "", false},
 
-	{func(s *TranslationSet) *string { return &s.SubmoduleMergeConflictDescription }, "{{.path}}", promptmark.Path, "", false},
+	{func(s *TranslationSet) *string { return &s.SubmoduleMergeConflictDescription }, "{{.path}}", promptmark.Folder, "", false},
 
 	{func(s *TranslationSet) *string { return &s.AmendCommitWithConflictsMenuPrompt }, "amend the last finished commit", promptmark.Warn, "", false},
 

@@ -12,6 +12,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/theme"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
@@ -132,10 +133,11 @@ func (self *SubmodulesController) GetOnRenderToMain() func() {
 			if submodule == nil {
 				task = types.NewRenderStringTask("No submodules")
 			} else {
+				// Fork: the path has the colour of a folder; upstream shows it in yellow.
 				prefix := fmt.Sprintf(
 					"Name: %s\nPath: %s\nUrl:  %s\n\n",
 					style.FgGreen.Sprint(submodule.FullName()),
-					style.FgYellow.Sprint(submodule.FullPath()),
+					theme.Paths.Folder(submodule.FullPath(), theme.DefaultTextColor),
 					style.FgCyan.Sprint(submodule.Url),
 				)
 

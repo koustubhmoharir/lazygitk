@@ -27,7 +27,11 @@ func promptMarkStyle(role promptmark.Role) func(string) string {
 		textStyle = style.FgMagenta.SetBold()
 	case promptmark.RoleHash:
 		textStyle = style.FgYellow
-	case promptmark.RolePath, promptmark.RoleCount:
+	case promptmark.RolePath:
+		return func(s string) string { return Paths.File(s, style.AttrBold) }
+	case promptmark.RoleFolder:
+		return func(s string) string { return Paths.Folder(s, style.AttrBold) }
+	case promptmark.RoleCount:
 		textStyle = style.AttrBold
 	case promptmark.RoleKey, promptmark.RoleLabel:
 		textStyle = OptionsFgColor

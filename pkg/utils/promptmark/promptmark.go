@@ -25,6 +25,7 @@
 package promptmark
 
 import (
+	"strconv"
 	"strings"
 )
 
@@ -38,7 +39,8 @@ const (
 	RoleRemote       Role = 'R' // remote name
 	RoleTag          Role = 't' // tag name
 	RoleHash         Role = 'h' // commit hash
-	RolePath         Role = 'p' // file or directory path
+	RolePath         Role = 'p' // file path, or a path of unknown kind
+	RoleFolder       Role = 'd' // folder path
 	RoleKey          Role = 'k' // key label, as shown in the options bar
 	RoleCount        Role = 'n' // count of items
 	RoleWarn         Role = 'w' // destructive or irreversible consequence
@@ -65,8 +67,18 @@ func Tag(s string) string { return mark(RoleTag, s) }
 // Hash marks s as a commit hash.
 func Hash(s string) string { return mark(RoleHash, s) }
 
-// Path marks s as a file or directory path.
+// Path marks s as a file path, or as a path that may be a file or a folder.
 func Path(s string) string { return mark(RolePath, s) }
+
+// QuotedPath quotes path as %q does and marks what is inside the quotes, so that the closing
+// quote is not taken as part of the file's extension.
+func QuotedPath(path string) string {
+	quoted := strconv.Quote(path)
+	return `"` + Path(quoted[1:len(quoted)-1]) + `"`
+}
+
+// Folder marks s as a folder path.
+func Folder(s string) string { return mark(RoleFolder, s) }
 
 // Key marks s as a key label.
 func Key(s string) string { return mark(RoleKey, s) }

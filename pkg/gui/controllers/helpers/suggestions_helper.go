@@ -11,6 +11,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/theme"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 	"golang.org/x/exp/slices"
@@ -30,18 +31,24 @@ import (
 type SuggestionsHelper struct {
 	c *HelperCommon
 
-	// filesTrie holds the repo's file paths for file-path suggestions. It's
-	// rebuilt asynchronously and read from the suggestions worker goroutine, so
-	// it lives here as an atomic pointer rather than in the (UI-thread-only)
-	// model.
-	filesTrie atomic.Pointer[patricia.Trie]
+	// files holds the repo's paths for file-path suggestions. It's rebuilt
+	// asynchronously and read from the suggestions worker goroutine, so it lives
+	// here as an atomic pointer rather than in the (UI-thread-only) model.
+	files atomic.Pointer[repoPaths]
+}
+
+// repoPaths are the files of a repository and their folders. Neither changes once stored.
+type repoPaths struct {
+	trie *patricia.Trie
+	// Fork: folders are the paths in trie that are folders, to colour them as such.
+	folders *set.Set[string]
 }
 
 func NewSuggestionsHelper(
 	c *HelperCommon,
 ) *SuggestionsHelper {
 	self := &SuggestionsHelper{c: c}
-	self.filesTrie.Store(patricia.NewTrie())
+	self.files.Store(&repoPaths{trie: patricia.NewTrie(), folders: set.New[string]()})
 	return self
 }
 
@@ -114,38 +121,41 @@ func (self *SuggestionsHelper) GetWorktreeBranchNameSuggestionsFunc() func(strin
 	return FilterFunc(append(localBranchNames, remoteBranchNames...), self.c.UserConfig().Gui.UseFuzzySearch())
 }
 
+// newRepoPaths puts files and their folders into a trie.
+func newRepoPaths(files []string) *repoPaths {
+	trie := patricia.NewTrie()
+	seen := set.New[string]()
+	for _, file := range files {
+		// For every file we also want to add its parent directories, but only once.
+		for i := range len(file) {
+			if file[i] == '/' {
+				dir := file[:i]
+				if !seen.Includes(dir) {
+					trie.Insert(patricia.Prefix(dir), dir)
+					seen.Add(dir)
+				}
+			}
+		}
+
+		trie.Insert(patricia.Prefix(file), file)
+	}
+	return &repoPaths{trie: trie, folders: seen}
+}
+
 // here we asynchronously fetch the latest set of paths in the repo and store in
 // self.c.Model().FilesTrie. On the main thread we'll be doing a fuzzy search via
 // self.c.Model().FilesTrie. So if we've looked for a file previously, we'll start with
 // the old trie and eventually it'll be swapped out for the new one.
 func (self *SuggestionsHelper) GetFilePathSuggestionsFunc() func(string) []*types.Suggestion {
 	_ = self.c.WithWaitingStatus(self.c.Tr.LoadingFileSuggestions, func(gocui.Task) error {
-		trie := patricia.NewTrie()
-
 		// load every file in the repo
 		files, err := self.c.Git().WorkingTree.AllRepoFiles()
 		if err != nil {
 			return err
 		}
 
-		seen := set.New[string]()
-		for _, file := range files {
-			// For every file we also want to add its parent directories, but only once.
-			for i := range len(file) {
-				if file[i] == '/' {
-					dir := file[:i]
-					if !seen.Includes(dir) {
-						trie.Insert(patricia.Prefix(dir), dir)
-						seen.Add(dir)
-					}
-				}
-			}
-
-			trie.Insert(patricia.Prefix(file), file)
-		}
-
 		// cache the trie for future use
-		self.filesTrie.Store(trie)
+		self.files.Store(newRepoPaths(files))
 		self.c.OnUIThread(func() error {
 			self.c.Contexts().Suggestions.RefreshSuggestions()
 			return nil
@@ -154,8 +164,16 @@ func (self *SuggestionsHelper) GetFilePathSuggestionsFunc() func(string) []*type
 		return err
 	})
 
+	// Fork: the labels have the colours of paths. The styles and the submodules, which Git
+	// lists as files, are copied here, on the UI thread.
+	paths, textStyle := theme.Paths, theme.DefaultTextColor
+	submodules := set.NewFromSlice(lo.Map(self.c.Model().Submodules, func(submodule *models.SubmoduleConfig, _ int) string {
+		return submodule.FullPath()
+	}))
+
 	return func(input string) []*types.Suggestion {
-		filesTrie := self.filesTrie.Load()
+		files := self.files.Load()
+		filesTrie := files.trie
 		matchingNames := []string{}
 		if self.c.UserConfig().Gui.UseFuzzySearch() {
 			_ = filesTrie.VisitFuzzy(patricia.Prefix(input), true, func(prefix patricia.Prefix, item patricia.Item, skipped int) error {
@@ -178,7 +196,13 @@ func (self *SuggestionsHelper) GetFilePathSuggestionsFunc() func(string) []*type
 			})
 		}
 
-		return matchesToSuggestions(matchingNames)
+		return lo.Map(matchingNames, func(name string, _ int) *types.Suggestion {
+			stylePath := paths.File
+			if files.folders.Includes(name) || submodules.Includes(name) {
+				stylePath = paths.Folder
+			}
+			return &types.Suggestion{Value: name, Label: stylePath(name, textStyle)}
+		})
 	}
 }
 
