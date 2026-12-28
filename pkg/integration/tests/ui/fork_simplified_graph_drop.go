@@ -11,7 +11,7 @@ var ForkSimplifiedGraphDrop = NewIntegrationTest(NewIntegrationTestArgs{
 	SetupRepo: func(shell *Shell) {
 		commitEach(shell, "root", "below")
 		shell.CreateLightweightTag("v1", "HEAD")
-		commitEach(shell, "d1", "d2", "d3", "head")
+		commitEach(shell, "k1", "k2", "k3", "head")
 		// The tag stays on a commit below the dropped ones, so nothing keeps them listed.
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
@@ -28,7 +28,7 @@ var ForkSimplifiedGraphDrop = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.IsFocused()
 		t.Views().CommitMessage().IsInvisible()
 		t.Views().Confirmation().IsInvisible()
-		expectGitSubjects(t, "HEAD", "head\nd3\nd2\nd1\nbelow\nroot\n")
+		expectGitSubjects(t, "HEAD", "head\nk3\nk2\nk1\nbelow\nroot\n")
 
 		commits.Press(config.Keybinding{"<delete>"})
 		t.ExpectPopup().Confirmation().
@@ -38,6 +38,6 @@ var ForkSimplifiedGraphDrop = NewIntegrationTest(NewIntegrationTestArgs{
 
 		commits.Lines(Contains("head"), Contains("below"), Contains("root"))
 		expectGitSubjects(t, "HEAD", "head\nbelow\nroot\n")
-		t.FileSystem().PathNotPresent("d1.txt").PathNotPresent("d2.txt").PathNotPresent("d3.txt")
+		t.FileSystem().PathNotPresent("k1.txt").PathNotPresent("k2.txt").PathNotPresent("k3.txt")
 	},
 })

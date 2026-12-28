@@ -737,6 +737,7 @@ type ForkTranslationSet struct {
 
 	// t l s (select commits of the current branch) is disabled in Reflog, which has no branch.
 	SelectBranchCommitsNotInReflog string
+	SelectBranchCommitsNotInRow    string
 	// Undo and redo read the reflog while the waiting status shows this.
 	ReadingReflog string
 
@@ -1438,6 +1439,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		StartInteractiveRebaseFirst:           "Start an interactive rebase first",
 		StartInteractiveRebaseFirstWithKey:    "Start an interactive rebase first (%s)",
 		SelectBranchCommitsNotInReflog:        "The reflog has no branch, so it has no branch commits to select",
+		SelectBranchCommitsNotInRow:           "This list is only a part of a branch; select the branch's commits in Commits",
 		ReadingReflog:                         "Reading the reflog",
 		BaseCommitNotInCheckedOutBranch:       "The base commit for this change is not in the history of the checked-out branch",
 		CommitViewTitle:                       "Commit",

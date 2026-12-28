@@ -11,7 +11,7 @@ var ForkSimplifiedGraphCombine = NewIntegrationTest(NewIntegrationTestArgs{
 	SetupRepo: func(shell *Shell) {
 		commitEach(shell, "root", "below")
 		shell.CreateLightweightTag("v1", "HEAD")
-		commitEach(shell, "c1", "c2", "c3", "head")
+		commitEach(shell, "k1", "k2", "k3", "head")
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
 		commits := t.Views().Commits().Focus()
@@ -33,11 +33,11 @@ var ForkSimplifiedGraphCombine = NewIntegrationTest(NewIntegrationTestArgs{
 			review.Content(Contains(hash))
 		}
 		review.Confirm()
-		t.ExpectPopup().CommitMessagePanel().InitialText(Equals("c1")).Confirm()
+		t.ExpectPopup().CommitMessagePanel().InitialText(Equals("k1")).Confirm()
 
-		commits.TopLines(Contains("c1"), Contains("below"), Contains("root"))
-		expectGitSubjects(t, "HEAD", "c1\nbelow\nroot\n")
+		commits.TopLines(Contains("k1"), Contains("below"), Contains("root"))
+		expectGitSubjects(t, "HEAD", "k1\nbelow\nroot\n")
 		t.Shell().RunCommand([]string{"git", "show", "--format=", "--name-only", "--output=.git/test-files", "HEAD"})
-		t.FileSystem().FileContent(".git/test-files", Equals("c1.txt\nc2.txt\nc3.txt\nhead.txt\n"))
+		t.FileSystem().FileContent(".git/test-files", Equals("head.txt\nk1.txt\nk2.txt\nk3.txt\n"))
 	},
 })

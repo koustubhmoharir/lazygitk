@@ -15,7 +15,8 @@ import (
 // commits are read from Git (see git_commands.CommitsOfBranchFrom):
 //   - Commits selects the checked-out branch's own commits.
 //   - Sub-commits selects the own commits of the ref the pane shows.
-//   - Reflog has no branch, so the command is disabled there.
+//   - Reflog has no branch, so the command is disabled there. So it is in the list of a
+//     collapsed row's commits, which is only a part of a branch.
 //
 // Commits that are consecutive rows of the list are selected as a range, with the cursor on
 // the newest. Otherwise they become the explicit set, which also holds commits that the
@@ -26,6 +27,9 @@ import (
 func (self *BasicCommitsController) canSelectCommitsOfCurrentBranch() *types.DisabledReason {
 	if _, isReflog := self.context.(*context.ReflogCommitsContext); isReflog {
 		return &types.DisabledReason{Text: self.c.Tr.SelectBranchCommitsNotInReflog}
+	}
+	if sub, isSubCommits := self.context.(*context.SubCommitsContext); isSubCommits && sub.GetOldestCommit() != "" {
+		return &types.DisabledReason{Text: self.c.Tr.SelectBranchCommitsNotInRow}
 	}
 	return nil
 }

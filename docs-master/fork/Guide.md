@@ -554,7 +554,7 @@ for live conflicts. Its keys are listed below.
 | `g c` | Combine the selected commits |
 | `n t`, `n w` | New tag here; new worktree |
 | `e b` | Open the commit in the browser |
-| `t l s` | Select the commits of the checked-out branch that no main branch has, down to its last merge; in Sub-commits, those of the branch shown. Not in Reflog |
+| `t l s` | Select the commits of the checked-out branch that no main branch has, down to its last merge; in Sub-commits, those of the branch shown. Not in Reflog, nor in the list of a collapsed row's commits |
 | `w v` | Show the commit in Commits (Reflog, Sub-commits) |
 | `t c` | Clear the selection, including commits that a filter hides; the cursor and any log filter stay |
 | `y h`, `y i`, `y s`, `y m`, `y b`, `y u`, `y a`, `y t`, `y d` | Copy full hash, short hash, subject, message, body, URL, author, tags, diff |

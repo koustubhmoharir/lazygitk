@@ -9,7 +9,7 @@ var ForkSimplifiedGraphEnter = NewIntegrationTest(NewIntegrationTestArgs{
 	Description: "Enter or a double click on a collapsed row lists only its commits, which stay so across a refresh; on a Shift range and a commit, and v d on a row, the changed files are listed",
 	SetupConfig: setupSimplifiedGraphConfig,
 	SetupRepo: func(shell *Shell) {
-		commitEach(shell, "root", "e1", "e2", "e3", "head")
+		commitEach(shell, "root", "r1", "r2", "r3", "head")
 		// The tag keeps head on a row of its own after another commit is made.
 		shell.CreateLightweightTag("v1", "HEAD")
 	},
@@ -30,9 +30,9 @@ var ForkSimplifiedGraphEnter = NewIntegrationTest(NewIntegrationTestArgs{
 
 		commits.Press(enter)
 		subCommits := t.Views().SubCommits().IsFocused()
-		rowCommits := []*TextMatcher{Contains("e3"), Contains("e2"), Contains("e1")}
+		rowCommits := []*TextMatcher{Contains("r3"), Contains("r2"), Contains("r1")}
 		subCommits.Title(Contains("Commits (3 commits)")).Lines(rowCommits...)
-		expectGitSubjects(t, "HEAD~3^..HEAD~1", "e3\ne2\ne1\n")
+		expectGitSubjects(t, "HEAD~3^..HEAD~1", "r3\nr2\nr1\n")
 
 		// A refresh keeps to the range, although HEAD has moved.
 		t.Shell().EmptyCommit("later")
@@ -46,6 +46,14 @@ var ForkSimplifiedGraphEnter = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().CommitMessage().IsInvisible()
 		subCommits.IsFocused().Lines(rowCommits...)
 
+		// t l s is refused, since the list is only a part of the branch.
+		subCommits.Press(config.Keybinding{"t"})
+		t.ExpectPopup().Menu().Title(Equals("t"))
+		t.Views().Menu().Press(config.Keybinding{"l"}).Press(config.Keybinding{"s"})
+		t.ExpectToast(Contains("only a part of a branch"))
+		t.Views().Menu().Press(esc).Press(esc)
+		subCommits.IsFocused().Subtitle(Equals("")).Lines(rowCommits...)
+
 		// Its own selection: Space, then Escape clears it, and Escape again returns to
 		// the row, still collapsed.
 		subCommits.Press(config.Keybinding{"<space>"}).Subtitle(Equals("1 selected"))
@@ -57,19 +65,19 @@ var ForkSimplifiedGraphEnter = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(enter)
 		subCommits.IsFocused()
 		pressPrefixed(t, subCommits, "w", "p")
-		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("e2.txt").Confirm()
-		commits.IsFocused().Lines(Contains("e2"))
+		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("r2.txt").Confirm()
+		commits.IsFocused().Lines(Contains("r2"))
 		pressPrefixed(t, commits, "w", "c")
 		// The cursor goes back to the commit it was on in the filtered log.
-		commits.SelectedLine(Contains("e2")).Press(config.Keybinding{"<left>"})
+		commits.SelectedLine(Contains("r2")).Press(config.Keybinding{"<left>"})
 		commits.Lines(Contains("later"), rows[0], rows[1], rows[2])
 
 		// w v from the list shows the commit in Commits, expanding its row.
 		commits.NavigateToLine(Contains("3 commits")).Press(enter)
-		subCommits.IsFocused().NavigateToLine(Contains("e2"))
+		subCommits.IsFocused().NavigateToLine(Contains("r2"))
 		pressPrefixed(t, subCommits, "w", "v")
-		commits.IsFocused().SelectedLine(Contains("e2"))
-		commits.ContainsLines(Contains("e3"), Contains("e2"), Contains("e1"))
+		commits.IsFocused().SelectedLine(Contains("r2"))
+		commits.ContainsLines(Contains("r3"), Contains("r2"), Contains("r1"))
 		commits.Press(config.Keybinding{"<left>"})
 		commits.ContainsLines(Contains("head"), Contains("3 commits"), Contains("root"))
 
@@ -77,14 +85,14 @@ var ForkSimplifiedGraphEnter = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.NavigateToLine(Contains("head")).Press(config.Keybinding{"J"})
 		commits.Press(enter)
 		files := t.Views().CommitFiles().IsFocused()
-		files.Content(Contains("e1.txt").Contains("e2.txt").Contains("e3.txt").Contains("head.txt"))
+		files.Content(Contains("r1.txt").Contains("r2.txt").Contains("r3.txt").Contains("head.txt"))
 		files.Press(esc)
 		commits.IsFocused().Press(esc)
 
 		// v d on the row lists the changed files of all its commits.
 		commits.NavigateToLine(Contains("3 commits"))
 		pressPrefixed(t, commits, "v", "d")
-		files.IsFocused().Content(Contains("e1.txt").Contains("e2.txt").Contains("e3.txt").DoesNotContain("head.txt"))
+		files.IsFocused().Content(Contains("r1.txt").Contains("r2.txt").Contains("r3.txt").DoesNotContain("head.txt"))
 		files.Press(esc)
 
 		// A double click does what Enter does.
@@ -94,13 +102,13 @@ var ForkSimplifiedGraphEnter = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// On a commit Enter lists its files.
 		commits.IsFocused().NavigateToLine(Contains("head")).Press(enter)
-		files.IsFocused().Content(Contains("head.txt").DoesNotContain("e1.txt"))
+		files.IsFocused().Content(Contains("head.txt").DoesNotContain("r1.txt"))
 		files.Press(esc)
 
 		// Sub-commits opened another way has no range left over.
 		t.Views().Branches().Focus().Press(enter)
-		subCommits.IsFocused().ContainsLines(Contains("head"), Contains("e3"), Contains("e2"), Contains("e1"), Contains("root"))
-		expectGitSubjects(t, "master", "later\nhead\ne3\ne2\ne1\nroot\n")
+		subCommits.IsFocused().ContainsLines(Contains("head"), Contains("r3"), Contains("r2"), Contains("r1"), Contains("root"))
+		expectGitSubjects(t, "master", "later\nhead\nr3\nr2\nr1\nroot\n")
 	},
 })
 
