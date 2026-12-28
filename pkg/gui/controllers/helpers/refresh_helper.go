@@ -915,6 +915,12 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 		// SelectHeadCommit falls back to keeping the selection when HEAD's commit is not in the list.
 		if commitSelection == types.KeepCommitSelectionByHash || commitSelection == types.SelectHeadCommit {
 			selectedIdx, rangeStartIdx, rangeSelectMode := self.c.Contexts().LocalCommits.GetSelectionRangeAndMode()
+			// Fork: as the simplified graph is switched off, a cursor alone stays on the commit that
+			// it was on, not on the newest of its row (the stored index can be any of them).
+			if !captured.simplifiedGraph && !self.c.Contexts().LocalCommits.IsSelectingRange() {
+				selectedIdx, _ = self.c.Contexts().LocalCommits.RawSelectionRange()
+				rangeStartIdx = selectedIdx
+			}
 			selectionRange = captureLocalCommitSelectionRange(self.c.Model().Commits, selectedIdx, rangeStartIdx, rangeSelectMode)
 			newConflictedCommitIdx = findNewConflictedCommit(self.c.Model().Commits, commits)
 		}
@@ -1082,6 +1088,8 @@ type capturedSubCommitState struct {
 	filterAuthor            string
 	mainBranches            *git_commands.MainBranches
 	hashPool                *utils.StringPool
+	// Fork: see ViewSubCommitsOpts.OldestCommit.
+	oldestCommit string
 }
 
 // captureSubCommitState reads the sub-commits refresh's inputs into an immutable
@@ -1095,6 +1103,7 @@ func (self *RefreshHelper) captureSubCommitState() capturedSubCommitState {
 		filterAuthor:            self.c.Modes().Filtering.GetAuthor(),
 		mainBranches:            self.c.Model().MainBranches,
 		hashPool:                self.c.Model().HashPool,
+		oldestCommit:            self.c.Contexts().SubCommits.GetOldestCommit(),
 	}
 }
 
@@ -1111,7 +1120,8 @@ func (self *RefreshHelper) refreshSubCommitsWithLimit(captured capturedSubCommit
 			IncludeRebaseCommits:    false,
 			RefName:                 captured.ref.FullRefName(),
 			RefToShowDivergenceFrom: captured.refToShowDivergenceFrom,
-			RefForPushedStatus:      captured.ref,
+			RefForPushedStatus:      self.subCommitsStatusRef(env, captured.ref, captured.oldestCommit),
+			OldestCommit:            captured.oldestCommit,
 			MainBranches:            captured.mainBranches,
 			HashPool:                captured.hashPool,
 		},

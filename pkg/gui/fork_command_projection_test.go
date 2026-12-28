@@ -294,7 +294,10 @@ func TestForkListingRoutesByPane(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assert.Equal(t, []string{"<enter>", "v d"}, bindings[0].KeyLabels())
+	// Commits' Enter is its own route, which steps aside on a collapsed row
+	assert.Equal(t, []string{"<enter>"}, bindings[0].KeyLabels())
+	assert.Equal(t, []string{"v d"}, bindings[1].KeyLabels())
+	bindings = bindings[1:]
 	assert.Equal(t, []string{"v f"}, bindings[1].KeyLabels())
 	assert.Equal(t, []string{"<space>"}, bindings[2].KeyLabels(), "Space keeps toggling the commit selection in Commits")
 	assert.Equal(t, []string{"<enter>", "v d"}, bindings[3].KeyLabels())
@@ -563,4 +566,17 @@ func TestForkSnakeKeysAreHAndLWithArrows(t *testing.T) {
 	// Snake steers with h and l, and their arrows, whatever the pane keys are.
 	assert.Equal(t, []string{"h", "<left>"}, forkDefaultBinding(t, bindings, "game.snake.left", "snake").KeyLabels())
 	assert.Equal(t, []string{"l", "<right>"}, forkDefaultBinding(t, bindings, "game.snake.right", "snake").KeyLabels())
+}
+
+// A user's keys for either command leave Commits' routes whole.
+func TestForkRowEnterRouteKeepsUserKeys(t *testing.T) {
+	for _, id := range []string{"navigation.open-diff-files", "history.list-row-commits"} {
+		gui := newForkKeymapTestGui(t)
+		gui.Config.GetUserConfig().CommandBindings = map[string]config.CommandBindingPaths{id: {{"o"}}}
+		bindings, err := gui.projectForkBindings([]*types.Binding{{CommandID: "navigation.open-diff-files", ViewName: "commits"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		assert.Len(t, bindings, 1, id)
+	}
 }

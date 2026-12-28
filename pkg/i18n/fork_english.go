@@ -16,6 +16,7 @@ import "github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 type ForkTranslationSet struct {
 	// The simplified commit graph (see gui/context/fork_simplified_graph.go).
 	CollapsedCommitCount         string
+	ListRowCommits               string
 	SimplifiedGraph              string
 	SimplifiedGraphWithLogFilter string
 	ExpandCommitRow              string
@@ -1504,6 +1505,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		StatusPageTypedText:                   "typed text",
 		StatusPageGuide:                       "Guide",
 		CollapsedCommitCount:                  "%d commits",
+		ListRowCommits:                        "List the row's commits",
 		SimplifiedGraph:                       "Simplified graph",
 		SimplifiedGraphWithLogFilter:          "A log filtered by path or author has no graph",
 		ExpandCommitRow:                       "Expand collapsed commits",

@@ -292,6 +292,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// every file of the commit. Commits, Sub-commits and Reflog keep it; the
 	// projection drops it elsewhere (forkListingPaths in fork_command_projection.go).
 	add("navigation.open-diff-files", "v d")
+	// On a collapsed row of the simplified graph Enter lists its commits instead
+	add("history.list-row-commits", "enter")
 	add("navigation.open-tree-files", "v f")
 	// 0 focuses the main view from any pane that has one, after the
 	// inspection keys so labels list enter first; Files uses the focus-only ID.

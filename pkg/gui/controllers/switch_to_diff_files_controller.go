@@ -121,6 +121,11 @@ func (self *SwitchToDiffFilesController) GetOnDoubleClick() func() error {
 		return nil
 	}
 	return func() error {
+		// Fork: a double click does what Enter does.
+		if EnterListsRowCommits(self.context) {
+			return listRowCommits(self.c)
+		}
+
 		if self.canEnter() == nil {
 			return self.enter()
 		}

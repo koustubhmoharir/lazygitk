@@ -29,17 +29,21 @@ type ViewSubCommitsOpts struct {
 	TitleRef                string
 	Context                 types.Context
 	ShowBranchHeads         bool
+	// Fork: when set, only the commits from this one up to Ref are listed, all of them.
+	OldestCommit string
 }
 
 func (self *SubCommitsHelper) ViewSubCommits(opts ViewSubCommitsOpts) error {
 	commits, err := self.c.Git().Loaders.CommitLoader.GetCommits(
 		git_commands.GetCommitsOptions{
-			Limit:                   true,
+			// Fork: a range is loaded whole.
+			Limit:                   opts.OldestCommit == "",
+			OldestCommit:            opts.OldestCommit,
 			FilterPath:              self.c.Modes().Filtering.GetPath(),
 			FilterAuthor:            self.c.Modes().Filtering.GetAuthor(),
 			IncludeRebaseCommits:    false,
 			RefName:                 opts.Ref.FullRefName(),
-			RefForPushedStatus:      opts.Ref,
+			RefForPushedStatus:      self.refreshHelper.subCommitsStatusRef(refreshEnv{git: self.c.Git()}, opts.Ref, opts.OldestCommit),
 			RefToShowDivergenceFrom: opts.RefToShowDivergenceFrom,
 			MainBranches:            self.c.Model().MainBranches,
 			HashPool:                self.c.Model().HashPool,
@@ -53,21 +57,14 @@ func (self *SubCommitsHelper) ViewSubCommits(opts ViewSubCommitsOpts) error {
 	self.refreshHelper.RefreshAuthors(commits)
 
 	subCommitsContext := self.c.Contexts().SubCommits
-	// Fork: a set belongs to the ref it was made on, so opening another ref clears it; opening
-	// the same ref keeps it, and only drops a run in progress, so that reopening adds nothing
-	// to the set (see fork_commit_multi_select.go). Escape clears it when it leaves the view.
-	if previous := subCommitsContext.GetRef(); previous == nil || previous.FullRefName() != opts.Ref.FullRefName() {
-		subCommitsContext.ClearMultiSelection()
-	} else {
-		subCommitsContext.DropRun()
-	}
+	// Fork: keeps or clears the selection, and notes the range.
+	subCommitsContext.SetRange(opts.Ref, opts.OldestCommit)
 	subCommitsContext.SetSelection(0)
 	subCommitsContext.SetParentContext(opts.Context)
 	subCommitsContext.SetWindowName(opts.Context.GetWindowName())
 	subCommitsContext.SetTitleRef(utils.TruncateWithEllipsis(opts.TitleRef, 50))
-	subCommitsContext.SetRef(opts.Ref)
 	subCommitsContext.SetRefToShowDivergenceFrom(opts.RefToShowDivergenceFrom)
-	subCommitsContext.SetLimitCommits(true)
+	subCommitsContext.SetLimitCommits(opts.OldestCommit == "")
 	subCommitsContext.SetShowBranchHeads(opts.ShowBranchHeads)
 	subCommitsContext.ClearSearchString()
 	subCommitsContext.GetView().ClearSearch()

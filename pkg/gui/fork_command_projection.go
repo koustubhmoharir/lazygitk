@@ -6,6 +6,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers"
 	"github.com/jesseduffield/lazygit/pkg/gui/keymap"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -67,6 +68,10 @@ func (gui *Gui) projectForkBindings(bindings []*types.Binding) ([]*types.Binding
 				return nil, err
 			}
 			output = append(output, &copy)
+			if enterRoute := gui.forkRowEnterRouteSplit(&copy); enterRoute != nil {
+				// Before the v route, so that labels name Enter first
+				output = slices.Insert(output, len(output)-1, enterRoute)
+			}
 			// Fork: an explicit legacy key of a listing command is its own explicit route,
 			// kept apart from the default listing routes (see forkListingLegacyRoutes).
 			if legacy := gui.forkListingLegacyRoutes(&copy); len(legacy) > 0 {
@@ -226,26 +231,10 @@ func forkShowWhileActive(binding *types.Binding) {
 // comparison can use it for review mode while other renderers retain selection.
 func (gui *Gui) forkSpaceRouteSplit(binding *types.Binding, view string) *types.Binding {
 	spaceKey, _ := config.KeyFromLabel("space")
-	spacePath := []gocui.Key{spaceKey}
-	routes := make([][]gocui.Key, 0, len(binding.Keys)+len(binding.CommandPaths))
-	for _, key := range binding.Keys {
-		routes = append(routes, []gocui.Key{key})
-	}
-	routes = append(routes, binding.CommandPaths...)
-
-	var space, others [][]gocui.Key
-	for _, path := range routes {
-		if slices.Equal(path, spacePath) {
-			space = append(space, path)
-		} else {
-			others = append(others, path)
-		}
-	}
-	if len(space) == 0 {
+	spaceRoute := forkSplitRoute(binding, spaceKey)
+	if spaceRoute == nil {
 		return nil
 	}
-	spaceRoute := *binding
-	spaceRoute.SetCommandPaths(space)
 	toggles := binding.CommandActive
 	spaceRoute.CommandActive = func() bool {
 		if !toggles() {
@@ -256,8 +245,52 @@ func (gui *Gui) forkSpaceRouteSplit(binding *types.Binding, view string) *types.
 		}
 		return true
 	}
+	return spaceRoute
+}
+
+// forkRowEnterRouteSplit separates Commits' Enter from the other routes to the changed
+// files, so that on a collapsed row Enter is history.list-row-commits' alone while v d
+// stays. Keys that the user set for either command are left as they are.
+func (gui *Gui) forkRowEnterRouteSplit(binding *types.Binding) *types.Binding {
+	if binding.CommandID != "navigation.open-diff-files" || binding.ViewName != "commits" ||
+		gui.forkCommandOverridden(binding.CommandID) || gui.forkCommandOverridden("history.list-row-commits") {
+		return nil
+	}
+	enterRoute := forkSplitRoute(binding, enterKey())
+	if enterRoute == nil {
+		return nil
+	}
+	enterRoute.CommandActive = func() bool {
+		return !controllers.EnterListsRowCommits(gui.State.Contexts.LocalCommits)
+	}
+	return enterRoute
+}
+
+// forkSplitRoute moves the single-key route of key to a copy of binding, which it returns,
+// or nil when binding has no such route.
+func forkSplitRoute(binding *types.Binding, key gocui.Key) *types.Binding {
+	keyPath := []gocui.Key{key}
+	routes := make([][]gocui.Key, 0, len(binding.Keys)+len(binding.CommandPaths))
+	for _, key := range binding.Keys {
+		routes = append(routes, []gocui.Key{key})
+	}
+	routes = append(routes, binding.CommandPaths...)
+
+	var split, others [][]gocui.Key
+	for _, path := range routes {
+		if slices.Equal(path, keyPath) {
+			split = append(split, path)
+		} else {
+			others = append(others, path)
+		}
+	}
+	if len(split) == 0 {
+		return nil
+	}
+	splitRoute := *binding
+	splitRoute.SetCommandPaths(split)
 	binding.SetCommandPaths(others)
-	return &spaceRoute
+	return &splitRoute
 }
 
 func forkSelectionSpaceAllowed(side any) bool {

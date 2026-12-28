@@ -1,37 +1,6 @@
-# Current work: a simplified commit graph
+# Current work
 
-`w s` in Commits switches the simplified graph on and off. It shows each sequence
-of uninteresting commits as one row that says how many there are. A setting under
-`git.log` gives the state at startup, off by default.
-
-- A commit is interesting, and always has its own row, when it is the tip of a
-  local or remote-tracking branch, has a tag, or doesn't have exactly one parent
-  and one child in the log. So are HEAD, a rebase's pending entries, bisect marks,
-  the marked rebase base, and a commit being compared.
-- A row is never partly selected, however the selection changes. Selected commits,
-  by Space or Shift, are interesting too: collapsing a sequence of which some are
-  selected leaves each of those on its own row, and collapses the stretches between
-  them separately. A sequence that is selected as a whole collapses to one row,
-  marked as selected.
-- Selecting a row, or clearing the selection, doesn't expand or collapse anything.
-- A row stands for all its commits. The cursor on it, a Shift range across it and
-  Space on it select them all. Commands for a range act on all of them and say how
-  many; commands for one commit are unavailable, as for any range.
-- Right expands a row in place and Left collapses it again. Expanded rows stay so
-  across refreshes, also when their commits are rewritten, as a reword does to those
-  above it. `w v`, `#` and search expand the row of the commit they go to.
-- Enter on a row lists only its commits, in a view like Sub-commits; Escape
-  returns. On other selections Enter shows the changed files as before.
-- Switching it on loads the whole log, in topological order whatever the sort
-  order is, because that keeps each sequence together. Commits of a sequence that
-  are not adjacent in the list are not collapsed together.
-- Path and author filters draw no graph and ignore it. `w a`, `w d` and `w b` work
-  with it. Sub-commits doesn't have it.
-
-Tasks:
-
-- The list of a row's commits on Enter.
-- Integration scenarios, including drop, squash and copy across a row.
+None. New work starts by writing its section here.
 
 ## Open follow-ups
 

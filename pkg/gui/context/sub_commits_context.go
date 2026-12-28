@@ -177,6 +177,9 @@ type SubCommitsViewModel struct {
 	*ListViewModel[*models.Commit]
 	// Fork: the multi-select set and run (see fork_commit_multi_select.go).
 	forkCommitSet
+	// Fork: when set, the list holds only the commits from this one up to ref (see
+	// fork_sub_commits_range.go).
+	oldestCommit string
 
 	limitCommits    bool
 	showBranchHeads bool

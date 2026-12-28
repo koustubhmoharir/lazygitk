@@ -438,6 +438,13 @@ re-apply it if upstream changes that code.
     and the custom commands' `SelectedCommit` do. Check new upstream commands for this.
   - `SelectCommitByHash` expands the row that hides the commit; `RestoreCursorByHash`
     puts the cursor back on a row without that.
+  - `refresh_helper.go` keeps the cursor on its own commit, not its row's newest, when
+    the graph is switched off.
+  - Enter on a row lists its commits in Sub-commits, which then holds only the range
+    from `OldestCommit` up to its ref: an option of `GetCommits` and `ViewSubCommits`,
+    kept across refreshes. `forkRowEnterRouteSplit` in `gui/fork_command_projection.go`
+    makes Commits' Enter a route of its own that steps aside there, and
+    `switch_to_diff_files_controller.go` does the same for the double click.
   - `gocui/view.go` counts one search match per model result when
     `SearchCountsModelResults` is set, as it is for Commits (`gocui/fork_search.go`,
     `context/fork_simplified_search.go`).

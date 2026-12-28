@@ -84,6 +84,10 @@ recorded here or in the user guide.
   In Commits, push and pull act on the branch at the selected commit, and ask
   which when several branches are there. Actions on the current branch say so
   in their label.
+- **A collapsed row stands for all its commits.** It is never partly selected: a
+  selected commit of a partly selected sequence has a row of its own. A command acts
+  on every commit of the row, and says how many when it changes them, or is
+  unavailable; it never acts on only the newest.
 - **A multi-selection is never narrowed silently.** While a commit list (Commits,
   Sub-commits, Reflog) holds an explicit selection, a command either acts on the whole set or is disabled
   with the reason "Clear the selection first (t c)"; it never falls back to

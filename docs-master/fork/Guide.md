@@ -581,6 +581,7 @@ Commits only:
 | `t l o` | Log options |
 | `w s` | Switch the [simplified graph](#the-simplified-graph) on or off |
 | Right, Left | Expand a row of the simplified graph, or collapse it again |
+| Enter on a row | List the commits of a row of the simplified graph |
 | `w a`, `w d` | Show only the selected commits and their ancestors, or their descendants |
 | `w b` | Show branch / tag: only a branch or tag at this commit and its history (a menu asks which when several are here) |
 | `#` | Go to a branch, tag or commit: a prompt lists local branches, remote branches and tags, filtered as you type, and accepts any revision |
@@ -1411,6 +1412,9 @@ that way.
   commit under it again. Selected commits of a partly selected sequence keep their own
   rows. Expanded commits stay expanded across refreshes and when history above or at
   them is rewritten.
+- Enter or a double click on a row lists only its commits, in a view like Sub-commits;
+  Escape returns to the row. `v d` lists the files that they change together. With a
+  Shift range Enter lists the changed files, as it does on a commit.
 - `w v`, `#` and search go to the commit itself and expand the row that hides it. The
   "n of m" of a search in Commits counts commits, including hidden ones, whether the
   graph is simplified or not.

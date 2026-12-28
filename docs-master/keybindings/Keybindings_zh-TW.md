@@ -270,6 +270,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` # `` | Go to branch, tag or commit |  |
 | `` <right> `` | Expand collapsed commits |  |
 | `` <left> `` | Collapse commits |  |
+| `` <enter> `` | List the row's commits |  |
 | `` w s `` | Simplified graph |  |
 | `` s d `` | Checkout detached HEAD |  |
 | `` s h `` | 強制重設 |  |
@@ -302,7 +303,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <space> `` | Toggle selection |  |
 | `` t c `` | Clear selection |  |
 | `` 0 `` | 聚焦主檢視 |  |
-| `` <enter>, v d `` | Changed files |  |
+| `` <enter> `` | Changed files |  |
+| `` v d `` | Changed files |  |
 | `` v f `` | All files |  |
 | `` / `` | 搜尋 |  |
 

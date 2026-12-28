@@ -67,7 +67,7 @@ func (self *LocalCommitsController) addSimplifiedGraphBinding(bindings []*types.
 		"history.collapse-commit-row", self.c.Tr.CollapseCommitRow,
 		func() bool { return self.context().CanCollapseCursorSequence() },
 		func() bool { return self.context().CollapseCursorSequence() },
-	), &types.Binding{
+	), self.listRowCommitsBinding(), &types.Binding{
 		CommandID:   "history.toggle-simplified-graph",
 		Verb:        "toggle-simplified-graph",
 		Description: self.c.Tr.SimplifiedGraph,

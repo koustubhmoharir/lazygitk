@@ -23,6 +23,7 @@ var itemHints = map[string]struct {
 	"diff.commit.review-merge":                   {2, "Review merge"},
 	"diff.history-file.review-merge":             {2, "Review merge"},
 	"navigation.open-diff-files":                 {3, "Changed files"},
+	"history.list-row-commits":                   {3, "Row commits"},
 	"navigation.open-history-file-diff":          {3, "Diff"},
 	"file.inspect.diff":                          {3, "Diff"},
 	"navigation.open-tree-files":                 {4, "All files"},

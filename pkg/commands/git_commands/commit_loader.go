@@ -81,6 +81,9 @@ type GetCommitsOptions struct {
 	// Fork: log in topological order whatever git.log.order says, scope walks
 	// included. The simplified graph needs it, as it keeps a sequence together.
 	TopoOrder bool
+	// Fork: when set, the list holds only the commits from this one up to RefName
+	// (see fork_commit_range.go).
+	OldestCommit string
 }
 
 // GetCommits obtains the commits of the current branch
@@ -645,7 +648,8 @@ func (self *CommitLoader) getLogCmd(opts GetCommitsOptions) *oscommands.CmdObj {
 		gitLogOrder = "topo-order"
 	}
 
-	refSpec := opts.RefName
+	// Fork: the range of OldestCommit, when set.
+	refSpec := opts.logRevision()
 	if opts.RefToShowDivergenceFrom != "" {
 		refSpec += "..." + opts.RefToShowDivergenceFrom
 	}
