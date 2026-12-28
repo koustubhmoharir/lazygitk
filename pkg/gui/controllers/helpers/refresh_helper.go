@@ -783,6 +783,10 @@ type capturedCommitState struct {
 	scopeRef         string
 	// Fork: whether to load for the simplified graph (see context/fork_simplified_graph.go).
 	simplifiedGraph bool
+	// Fork: whether w s was on, which a log filter overrides for simplifiedGraph.
+	simplifiedGraphToggle bool
+	// Fork: the diffing reference, which the simplified graph shows.
+	diffRef string
 }
 
 // captureCommitsState reads the commits refresh's model/context/mode inputs
@@ -807,6 +811,8 @@ func (self *RefreshHelper) captureCommitsState() capturedCommitState {
 		// Fork: a log filtered by path or author has no graph.
 		simplifiedGraph: self.c.Contexts().LocalCommits.GetSimplifiedGraph() &&
 			self.c.Modes().Filtering.GetPath() == "" && self.c.Modes().Filtering.GetAuthor() == "",
+		simplifiedGraphToggle: self.c.Contexts().LocalCommits.GetSimplifiedGraph(),
+		diffRef:               self.c.Modes().Diffing.Ref,
 	}
 }
 
@@ -900,28 +906,31 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 		return err
 	}
 	workingTreeState := env.git.Status.WorkingTreeState()
-	// Fork: where the branches and tags point, which the simplified graph shows.
-	var refTips []string
+	// Fork: where the branches and tags point, and the compared commit, which the
+	// simplified graph shows.
+	var interesting []string
 	if captured.simplifiedGraph {
-		refTips, err = env.git.Loaders.CommitLoader.GetRefTips()
+		interesting, err = env.git.Loaders.CommitLoader.GetRefTips()
 		if err != nil {
 			return err
+		}
+		if compared := env.git.Loaders.CommitLoader.ResolveCommit(captured.diffRef); compared != "" {
+			interesting = append(interesting, compared)
 		}
 	}
 
 	self.onUIThreadUnlessRepoChanged(env, func() {
+		// Fork: w s was pressed while this loaded, which started a newer load.
+		if captured.simplifiedGraphToggle != self.c.Contexts().LocalCommits.GetSimplifiedGraph() {
+			return
+		}
+
 		var selectionRange *localCommitSelectionRange
 		var newConflictedCommitIdx *int
 		// SelectHeadCommit falls back to keeping the selection when HEAD's commit is not in the list.
 		if commitSelection == types.KeepCommitSelectionByHash || commitSelection == types.SelectHeadCommit {
-			selectedIdx, rangeStartIdx, rangeSelectMode := self.c.Contexts().LocalCommits.GetSelectionRangeAndMode()
-			// Fork: as the simplified graph is switched off, a cursor alone stays on the commit that
-			// it was on, not on the newest of its row (the stored index can be any of them).
-			if !captured.simplifiedGraph && !self.c.Contexts().LocalCommits.IsSelectingRange() {
-				selectedIdx, _ = self.c.Contexts().LocalCommits.RawSelectionRange()
-				rangeStartIdx = selectedIdx
-			}
-			selectionRange = captureLocalCommitSelectionRange(self.c.Model().Commits, selectedIdx, rangeStartIdx, rangeSelectMode)
+			// Fork: see fork_refresh_selection.go.
+			selectionRange = captureCommitsSelection(self.c.Contexts().LocalCommits, self.c.Model().Commits)
 			newConflictedCommitIdx = findNewConflictedCommit(self.c.Model().Commits, commits)
 		}
 
@@ -936,6 +945,9 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 		} else {
 			self.c.Model().CheckedOutBranch = ""
 		}
+
+		// Fork: before any case below moves the cursor, which would end the run by its ends.
+		keepRunMembership(self.c.Contexts().LocalCommits, commits, selectionRange)
 
 		keepSelection := func() {
 			if newConflictedCommitIdx != nil {
@@ -969,7 +981,7 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 		}
 		// Fork: after the selection is restored, which is found by the commits it was on
 		// in the old list, so that switching the simplified graph on keeps them.
-		self.c.Contexts().LocalCommits.SetSimplifiedGraphLoad(captured.simplifiedGraph, refTips)
+		self.c.Contexts().LocalCommits.SetSimplifiedGraphLoad(captured.simplifiedGraph, interesting)
 		// Fork: the selected commits this list lacks are checked by Git (fork_commit_set_refresh.go).
 		self.checkSelectedCommitsAfterRefresh(env, self.c.Contexts().LocalCommits, commits)
 	})
@@ -995,6 +1007,8 @@ type localCommitSelectionRange struct {
 	rangeStartHash   string
 	rangeStartIsTODO bool
 	mode             traits.RangeSelectMode
+	// Fork: the commits of the run; see keepRunMembership.
+	run []*models.Commit
 }
 
 func captureLocalCommitSelectionRange(
@@ -1130,6 +1144,10 @@ func (self *RefreshHelper) refreshSubCommitsWithLimit(captured capturedSubCommit
 		return err
 	}
 	self.onUIThreadUnlessRepoChanged(env, func() {
+		// Fork: the view was opened on something else while this loaded.
+		if !self.subCommitsViewStillShows(captured.ref, captured.oldestCommit) {
+			return
+		}
 		self.c.Model().SubCommits = commits
 		self.RefreshAuthors(commits)
 		// Fork: the selected commits this list lacks are checked by Git (fork_commit_set_refresh.go).

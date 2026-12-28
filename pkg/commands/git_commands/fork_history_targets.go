@@ -156,8 +156,10 @@ func (self *RebaseCommands) ResolveHistoryTargets(oids []string) (HistoryTargets
 // historyTargetParents returns each selected commit's parents as Git sees them, which for a
 // shallow boundary commit has none.
 func (self *RebaseCommands) historyTargetParents(selected []string) (map[string][]string, error) {
-	args := NewGitCmd("rev-list").Arg("--no-walk", "--parents").Arg(selected...).Arg("--")
-	output, diagnostic, err := self.cmd.New(args.ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
+	// The IDs go to stdin: a selection can need more than a command line holds.
+	args := NewGitCmd("rev-list").Arg("--no-walk", "--parents", "--stdin").Arg("--")
+	output, diagnostic, err := self.cmd.New(args.ToArgv()).SetWd(self.repoPaths.WorktreePath()).
+		SetStdin(strings.Join(selected, "\n") + "\n").DontLog().RunWithOutputs()
 	if err != nil {
 		return nil, fmt.Errorf("read the selected commits: %w: %s", err, strings.TrimSpace(diagnostic))
 	}

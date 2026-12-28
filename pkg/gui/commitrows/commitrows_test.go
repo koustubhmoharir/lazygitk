@@ -125,6 +125,7 @@ func TestRows(t *testing.T) {
 		sequences []Span
 		selected  []int
 		expanded  []int
+		boundary  []int
 		expected  []Span
 	}{
 		{
@@ -166,11 +167,19 @@ func TestRows(t *testing.T) {
 			expanded:  []int{3},
 			expected:  []Span{{0, 0}, {1, 2}, {3, 3}, {4, 5}},
 		},
+		{
+			name:      "a boundary splits rows, selected or not",
+			count:     7,
+			sequences: []Span{{0, 6}},
+			selected:  []int{4, 5, 6},
+			boundary:  []int{2, 5},
+			expected:  []Span{{0, 1}, {2, 3}, {4, 4}, {5, 6}},
+		},
 	}
 
 	for _, s := range scenarios {
 		t.Run(s.name, func(t *testing.T) {
-			rows := Rows(s.count, s.sequences, contains(s.selected...), contains(s.expanded...))
+			rows := Rows(s.count, s.sequences, contains(s.selected...), contains(s.expanded...), contains(s.boundary...))
 			assert.Equal(t, s.expected, rows)
 		})
 	}
@@ -202,7 +211,16 @@ func TestCollapsingWithSelection(t *testing.T) {
 
 	assert.Equal(t,
 		[]Span{{0, 0}, {1, 2}, {3, 3}, {4, 4}, {5, 5}, {6, 6}, {7, 8}, {9, 9}},
-		Rows(10, []Span{sequence}, selected, expanded))
+		Rows(10, []Span{sequence}, selected, expanded, contains()))
+}
+
+func TestBoundaries(t *testing.T) {
+	sequences := []Span{{0, 6}, {7, 8}}
+	expanded := contains(2)
+	rows := []Span{{0, 1}, {2, 2}, {3, 3}, {4, 6}, {7, 8}}
+
+	// Not next to the expanded commit 2, nor where the second sequence starts
+	assert.Equal(t, []int{4}, Boundaries(rows, sequences, expanded))
 }
 
 func TestSequenceAt(t *testing.T) {
@@ -275,9 +293,19 @@ func TestRowsOfRandomHistories(t *testing.T) {
 			return interesting[slices.Index(commits, commit)]
 		}
 		sequences := FindSequences(commits, isInteresting)
-		rows := Rows(len(commits), sequences,
-			func(i int) bool { return selected[i] },
-			func(i int) bool { return expanded[i] })
+		boundary := randomSubset(random, len(commits), 8)
+		isSelected := func(i int) bool { return selected[i] }
+		isExpanded := func(i int) bool { return expanded[i] }
+		isBoundary := func(i int) bool { return boundary[i] }
+		rows := Rows(len(commits), sequences, isSelected, isExpanded, isBoundary)
+
+		// With its boundaries remembered, the rows don't change when the selection is cleared
+		found := Boundaries(rows, sequences, isExpanded)
+		assert.Equal(t, rows, Rows(len(commits), sequences, contains(), isExpanded,
+			func(i int) bool { return boundary[i] || slices.Contains(found, i) }), "iteration %d", iteration)
+		for _, i := range found {
+			assert.True(t, boundary[i] || selected[i] != selected[i-1], "iteration %d: no boundary at %d", iteration, i)
+		}
 
 		next := 0
 		for _, row := range rows {
@@ -298,6 +326,7 @@ func TestRowsOfRandomHistories(t *testing.T) {
 				assert.Equal(t, selected[row.Start], selected[i], "iteration %d: row %v is partly selected", iteration, row)
 				assert.False(t, interesting[i], "iteration %d: row %v holds an interesting commit", iteration, row)
 				assert.False(t, expanded[i], "iteration %d: row %v holds an expanded commit", iteration, row)
+				assert.False(t, i > row.Start && boundary[i], "iteration %d: row %v crosses a boundary", iteration, row)
 				assert.False(t, commits[i].IsTODO(), "iteration %d: row %v holds a TODO entry", iteration, row)
 			}
 		}

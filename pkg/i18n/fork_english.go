@@ -251,6 +251,7 @@ type ForkTranslationSet struct {
 	ClearCommitSelection                  string
 	NoCommitsSelected                     string
 	ClearCommitSelectionFirst             string
+	CommitSelectionNotOneRange            string
 	PrefixNothingAvailableNow             string
 	CommitSetCount                        string
 	CommitSetCountNotShown                string
@@ -956,6 +957,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ClearCommitSelection:                  "Clear selection",
 		NoCommitsSelected:                     "No commits selected",
 		ClearCommitSelectionFirst:             "Clear the selection first (t c)",
+		CommitSelectionNotOneRange:            "The selected commits are not one uninterrupted range",
 		PrefixNothingAvailableNow:             "Nothing here is available now",
 		CommitSetCount:                        "%d selected",
 		CommitSetCountNotShown:                "%d selected, %d not shown",

@@ -292,8 +292,8 @@ func (self *HandlerCreator) getResolveTemplateFn(form map[string]string, promptR
 	return func(templateStr string) (string, error) {
 		result, err := utils.ResolveTemplate(templateStr, objects, funcs)
 		if err != nil {
-			// Fork: see SessionState.collapsedRowReason.
-			return result, explainCollapsedRow(err, templateStr, sessionState)
+			// Fork: see SessionState.unavailable.
+			return result, explainMissingCommits(err, templateStr, sessionState)
 		}
 		return result, nil
 	}

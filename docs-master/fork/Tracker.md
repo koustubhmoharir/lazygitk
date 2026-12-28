@@ -4,6 +4,12 @@ None. New work starts by writing its section here.
 
 ## Open follow-ups
 
+- Commands that rewrite, copy or revert pass the hashes of all selected commits to Git
+  as arguments or in one environment variable (`LAZYGIT_DAEMON_INSTRUCTION`), so they
+  fail for very many commits: from some 800 on Windows, and from a few thousand
+  elsewhere. One collapsed row can hold that many. The places are
+  `historyTargetsBase`, `captured_cherry_pick.go`, `CherryPickCommits`, `Revert` and the
+  daemon's instructions.
 - The whole-graph toggle and the sort order in `t l o` call `Refresh` from a worker
   in `handleOpenLogMenu`, where `RefreshFromWorker` is meant; a test build panics on
   that.

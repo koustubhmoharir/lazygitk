@@ -124,7 +124,7 @@ func TestSimplifiedRowsFollowTheSetsAndTheList(t *testing.T) {
 	vm.SelectCommitHashes([]string{"h3"})
 	assert.Equal(t, split, rowsOf(vm))
 	vm.ClearMultiSelection()
-	assert.Equal(t, collapsed, rowsOf(vm))
+	assert.Equal(t, split, rowsOf(vm), "clearing collapses nothing")
 
 	vm.expandCommits([]string{"h3"})
 	assert.Equal(t, split, rowsOf(vm))

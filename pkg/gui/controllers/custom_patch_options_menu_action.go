@@ -114,11 +114,12 @@ func (self *CustomPatchOptionsMenuAction) Call() error {
 					append(
 						[]*types.MenuItem{
 							{
-								CommandID:      "patch.move-to-selected-commit",
-								Verb:           "move-patch",
-								Label:          fmt.Sprintf(self.c.Tr.MovePatchToSelectedCommit, selectedCommit.Hash()),
-								Tooltip:        self.c.Tr.MovePatchToSelectedCommitTooltip,
-								OnPress:        self.handleMovePatchToSelectedCommit,
+								CommandID: "patch.move-to-selected-commit",
+								Verb:      "move-patch",
+								Label:     fmt.Sprintf(self.c.Tr.MovePatchToSelectedCommit, selectedCommit.Hash()),
+								Tooltip:   self.c.Tr.MovePatchToSelectedCommitTooltip,
+								// Fork: the commit that the label names, whatever is selected by then.
+								OnPress:        func() error { return self.handleMovePatchToSelectedCommit(selectedCommit) },
 								Keys:           menuKey('m'),
 								DisabledReason: disabledReason,
 							},
@@ -159,14 +160,10 @@ func (self *CustomPatchOptionsMenuAction) handleDeletePatchFromCommit() error {
 	})
 }
 
-func (self *CustomPatchOptionsMenuAction) handleMovePatchToSelectedCommit() error {
+func (self *CustomPatchOptionsMenuAction) handleMovePatchToSelectedCommit(selected *models.Commit) error {
 	// The source is checked first, so that its refusal comes before the selection is needed.
 	if _, err := self.patchSourceTarget(); err != nil {
 		return err
-	}
-	selected := self.c.Contexts().LocalCommits.GetSelected()
-	if selected == nil {
-		return errors.New(self.c.Tr.NoItemSelected)
 	}
 	// Fork: the source and the destination are resolved together, so that their order is Git's.
 	source := self.c.Git().Patch.PatchBuilder.To

@@ -11,3 +11,11 @@ func (self *RefreshHelper) subCommitsStatusRef(env refreshEnv, ref models.Ref, o
 	}
 	return self.determineCheckedOutRef(env)
 }
+
+// subCommitsViewStillShows reports whether Sub-commits is still the view of ref and
+// oldestCommit, so that a load for them may be published. It runs on the UI thread.
+func (self *RefreshHelper) subCommitsViewStillShows(ref models.Ref, oldestCommit string) bool {
+	view := self.c.Contexts().SubCommits
+	current := view.GetRef()
+	return current != nil && current.FullRefName() == ref.FullRefName() && view.GetOldestCommit() == oldestCommit
+}

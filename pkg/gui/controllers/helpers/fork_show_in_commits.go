@@ -114,11 +114,22 @@ func (self *ModeHelper) askClearFilterForCommit(hash string, reach CommitReach, 
 			if err := checkRepository(); err != nil {
 				return err
 			}
+			self.endRunsBeforeFilterChange()
 			self.c.Modes().Filtering.Reset()
 			return self.reloadCommits(self.c.Tr.RemovingFilterStatus, func() error {
 				return self.showCommitInCommitsStep(hash, reach, checkRepository)
 			})
 		})
+}
+
+// endRunsBeforeFilterChange ends a run in progress in the lists that a log filter
+// reloads, while they still show the run's commits, which join the set. A filter can hide
+// the run's ends, and the indices of the run would then mean other commits.
+func (self *ModeHelper) endRunsBeforeFilterChange() {
+	contexts := self.c.Contexts()
+	contexts.LocalCommits.CancelRangeSelect()
+	contexts.SubCommits.CancelRangeSelect()
+	contexts.ReflogCommits.CancelRangeSelect()
 }
 
 // showInCommitsMenu asks a question about a change that showing a commit needs. The change

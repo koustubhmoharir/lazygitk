@@ -240,11 +240,12 @@ func (self *CommitLoader) existingCommitScopeHashes(hashes []string) ([]string, 
 			return nil, err
 		}
 	}
+	// The hashes go to stdin: a selection can need more than a command line holds.
 	output, err := self.cmd.New(NewGitCmd("rev-list").
-		Arg("--no-walk", "--ignore-missing").
-		Arg(hashes...).
+		Arg("--no-walk", "--ignore-missing", "--stdin").
 		ToArgv()).
 		DontLog().
+		SetStdin(strings.Join(hashes, "\n") + "\n").
 		RunWithOutput()
 	if err != nil {
 		return nil, err

@@ -8,19 +8,25 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestExplainCollapsedRow(t *testing.T) {
-	onRow := &SessionState{collapsedRowReason: "several commits"}
+func TestExplainMissingCommits(t *testing.T) {
 	failure := errors.New("nil pointer")
+	state := &SessionState{unavailable: map[string]string{
+		"SelectedCommit":      "several commits",
+		"SelectedLocalCommit": "clear first",
+		"SelectedCommitRange": "not a range",
+	}}
 
-	for _, templateStr := range []string{"git show {{.SelectedCommit.Hash}}", "{{ .SelectedLocalCommit.Hash }}"} {
-		_, err := utils.ResolveTemplate(templateStr, onRow, nil)
-		assert.Error(t, err, "there is no commit to name")
-		assert.EqualError(t, explainCollapsedRow(failure, templateStr, onRow), "several commits: nil pointer")
-		assert.Equal(t, failure, explainCollapsedRow(failure, templateStr, &SessionState{}))
+	for templateStr, reason := range map[string]string{
+		"git show {{.SelectedCommit.Hash}}": "several commits",
+		"{{ .SelectedLocalCommit.Hash }}":   "clear first",
+		"{{.SelectedCommitRange.From}}":     "not a range",
+	} {
+		_, err := utils.ResolveTemplate(templateStr, state, nil)
+		assert.Error(t, err, "there is nothing to name")
+		assert.EqualError(t, explainMissingCommits(failure, templateStr, state), reason+": nil pointer")
+		assert.Equal(t, failure, explainMissingCommits(failure, templateStr, &SessionState{}))
 	}
 
-	assert.Equal(t, failure, explainCollapsedRow(failure, "{{.SelectedCommitRange.From}}", onRow))
-	// In Sub-commits or Reflog, SelectedCommit is that list's
-	elsewhere := &SessionState{collapsedRowReason: "several commits", SelectedCommit: &Commit{}}
-	assert.Equal(t, failure, explainCollapsedRow(failure, "{{.SelectedCommit.Nope}}", elsewhere))
+	// The failure is about something else
+	assert.Equal(t, failure, explainMissingCommits(failure, "{{.SelectedCommitFile.Name}}", state))
 }

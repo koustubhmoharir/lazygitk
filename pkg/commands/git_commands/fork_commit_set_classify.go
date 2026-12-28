@@ -31,10 +31,9 @@ func (self *CommitCommands) ClassifySelectedCommits(hashes []string) (missing []
 	// One rev-list prints the objects that exist. --ignore-missing drops the others, so
 	// a hash that is not printed is missing.
 	output, err := self.cmd.New(NewGitCmd("rev-list").
-		Arg("--no-walk", "--ignore-missing").
-		Arg(hashes...).
+		Arg("--no-walk", "--ignore-missing", "--stdin").
 		Arg("--").
-		ToArgv()).DontLog().RunWithOutput()
+		ToArgv()).DontLog().SetStdin(strings.Join(hashes, "\n") + "\n").RunWithOutput()
 	if err != nil {
 		return nil, nil, err
 	}

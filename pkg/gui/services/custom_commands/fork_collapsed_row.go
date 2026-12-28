@@ -5,17 +5,17 @@ import (
 	"strings"
 )
 
-// Fork: explainCollapsedRow says why a template that names the selected commit failed while
-// the Commits cursor is on a collapsed row of the simplified graph, where there is none.
-func explainCollapsedRow(err error, templateStr string, state *SessionState) error {
-	if state == nil || state.collapsedRowReason == "" {
+// Fork: explainMissingCommits says why a template that names the selected commits failed
+// while the selection gives the placeholder no value: there is no one commit on a
+// collapsed row of the simplified graph, for one.
+func explainMissingCommits(err error, templateStr string, state *SessionState) error {
+	if state == nil {
 		return err
 	}
-	missing := func(name string, commit *Commit) bool {
-		return commit == nil && strings.Contains(templateStr, name+".")
+	for _, name := range []string{"SelectedCommit", "SelectedLocalCommit", "SelectedReflogCommit", "SelectedSubCommit", "SelectedCommitRange"} {
+		if reason := state.unavailable[name]; reason != "" && strings.Contains(templateStr, name+".") {
+			return fmt.Errorf("%s: %w", reason, err)
+		}
 	}
-	if !missing("SelectedCommit", state.SelectedCommit) && !missing("SelectedLocalCommit", state.SelectedLocalCommit) {
-		return err
-	}
-	return fmt.Errorf("%s: %w", state.collapsedRowReason, err)
+	return err
 }

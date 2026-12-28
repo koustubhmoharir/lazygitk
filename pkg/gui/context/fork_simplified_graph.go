@@ -15,9 +15,9 @@ import (
 // hidden commits (see fork_list_rows.go and traits/fork_row_spans.go).
 //
 // The rows are worked out lazily and cached, on the UI thread. They depend on the
-// commit list, on what is interesting, on the expanded commits, and on the explicit
-// set, which a row never holds only part of. They never depend on the run in progress,
-// which covers whole rows because of them.
+// commit list, on what is interesting, on the expanded commits, on the boundaries that
+// an earlier selection left, and on the explicit set, which a row never holds only part
+// of. They never depend on the run in progress, which covers whole rows because of them.
 
 // simplifiedGraphInputs is what the rows depend on outside the view model.
 type simplifiedGraphInputs struct {
@@ -43,11 +43,17 @@ type simplifiedGraph struct {
 	enabled bool
 	// loaded says whether the list on screen was loaded for it. The rows follow this,
 	// not enabled, so that they always match the list that is shown.
-	loaded  bool
-	refTips map[string]bool
+	loaded bool
+	// loadedInteresting holds what the load found to be interesting: where the branches
+	// and tags pointed, and the commit that was compared.
+	loadedInteresting map[string]bool
 	// expanded holds the commits that have rows of their own although they are part of
 	// a sequence, by hash, so that it lasts across refreshes.
 	expanded map[string]bool
+	// boundaries holds the commits that started a row where only the edge of the set
+	// separated it from the one above, by hash. They stay when the set changes, so that
+	// selecting and clearing don't collapse anything; Left forgets them.
+	boundaries map[string]bool
 	// expandSelection is set from switching on until the rows are first worked out,
 	// which is when the selected commits join expanded.
 	expandSelection bool
@@ -94,20 +100,26 @@ func (self *LocalCommitsViewModel) GetSimplifiedGraph() bool {
 // ToggleSimplifiedGraph switches the simplified graph for the next load of the commits.
 func (self *LocalCommitsViewModel) ToggleSimplifiedGraph() {
 	self.simplified.enabled = !self.simplified.enabled
+	self.simplified.boundaries = nil
 	if self.simplified.enabled {
+		// The new list has another order, so a run next to a set joins it while its
+		// commits are still the ones shown
+		if self.HasCommitSet() {
+			self.endRun(self.ListViewModel)
+		}
 		self.simplified.expanded = nil
 		self.simplified.expandSelection = true
 	}
 }
 
 // SetSimplifiedGraphLoad says how the commit list that was just published was loaded,
-// and where the branches and tags pointed then.
-func (self *LocalCommitsViewModel) SetSimplifiedGraphLoad(simplified bool, refTips []string) {
+// and which commits the load found to be interesting.
+func (self *LocalCommitsViewModel) SetSimplifiedGraphLoad(simplified bool, interesting []string) {
 	graph := &self.simplified
 	graph.loaded = simplified
-	graph.refTips = make(map[string]bool, len(refTips))
-	for _, hash := range refTips {
-		graph.refTips[hash] = true
+	graph.loadedInteresting = make(map[string]bool, len(interesting))
+	for _, hash := range interesting {
+		graph.loadedInteresting[hash] = true
 	}
 	graph.stale = true
 }
@@ -182,13 +194,22 @@ func (self *LocalCommitsViewModel) simplifiedRows() []commitrows.Span {
 	workOutRows := func() []commitrows.Span {
 		return commitrows.Rows(len(commits), graph.sequences,
 			func(i int) bool { return self.multiSelect.hashes[commits[i].Hash()] },
-			func(i int) bool { return graph.expanded[commits[i].Hash()] })
+			func(i int) bool { return graph.expanded[commits[i].Hash()] },
+			func(i int) bool { return graph.boundaries[commits[i].Hash()] })
 	}
 	rows := workOutRows()
 	if len(commits) > 0 && self.expandPartlyRangedRows(rows, commits) {
 		// expandCommits marked the rows as stale, but they are worked out here
 		graph.stale = false
 		rows = workOutRows()
+	}
+
+	for _, i := range commitrows.Boundaries(rows, graph.sequences,
+		func(i int) bool { return graph.expanded[commits[i].Hash()] }) {
+		if graph.boundaries == nil {
+			graph.boundaries = map[string]bool{}
+		}
+		graph.boundaries[commits[i].Hash()] = true
 	}
 
 	// The graph's pipes are cached by the identity of the list they are for, so the
@@ -220,7 +241,7 @@ func (self *LocalCommitsViewModel) interestingCommit(marks simplifiedGraphMarks)
 		default:
 		}
 
-		if self.simplified.refTips[hash] || len(commit.Tags) > 0 ||
+		if self.simplified.loadedInteresting[hash] || len(commit.Tags) > 0 ||
 			hash == marks.headHash || hash == marks.markedBase || hash == marks.diffName {
 			return true
 		}
@@ -230,7 +251,7 @@ func (self *LocalCommitsViewModel) interestingCommit(marks simplifiedGraphMarks)
 			return false
 		}
 		_, marked := bisect.Status(hash)
-		return marked || hash == bisect.GetCurrentHash() || hash == bisect.GetNewHash()
+		return marked || hash == bisect.GetCurrentHash()
 	}
 }
 

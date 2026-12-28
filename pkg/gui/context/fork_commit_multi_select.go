@@ -317,6 +317,13 @@ func (self *forkCommitSet) endRun(list *commitListModel) {
 	list.CancelRangeSelect()
 }
 
+// KeepRunInSet ends the run without reading it from the list, which a refresh has
+// replaced, and adds commits, those that the run held, to the set.
+func (self *LocalCommitsViewModel) KeepRunInSet(commits []*models.Commit) {
+	self.ListViewModel.CancelRangeSelect()
+	self.addToSet(commits)
+}
+
 // runCommits returns the commits of the run in progress, in list order, by the current
 // indices of the run. It returns nil when no run is in progress.
 func (self *forkCommitSet) runCommits(list *commitListModel) []*models.Commit {

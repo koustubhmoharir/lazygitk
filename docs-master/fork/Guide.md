@@ -1410,7 +1410,7 @@ that way.
   are unavailable on a row, as on a range.
 - Right expands the row under the cursor, and Left collapses the whole sequence of the
   commit under it again. Selected commits of a partly selected sequence keep their own
-  rows. Expanded commits stay expanded across refreshes and when history above or at
+  rows. Selecting or clearing a selection never expands or collapses anything. Expanded commits stay expanded across refreshes and when history above or at
   them is rewritten.
 - Enter or a double click on a row lists only its commits, in a view like Sub-commits;
   Escape returns to the row. `v d` lists the files that they change together. With a
@@ -1442,6 +1442,11 @@ that way.
   need one commit or a range (for example reword, drop, move, reset, copy,
   `w b`) are disabled until the selection is cleared; mouse drags do not move
   commits then.
+- A Shift range joins the selection when a log filter is set or removed, and when a
+  refresh or `w s` would put other commits between its ends.
+- Custom commands: with a selection made with Space, `SelectedCommit` has no value, and
+  `SelectedCommitRange` has one only if the selected commits are one uninterrupted
+  stretch of the log. A command that uses a missing value doesn't run and says why.
 - `t c` clears the whole selection, including hidden commits, and cancels a
   Shift run without adding it. The cursor and any log filter stay. Escape also
   clears the selection, but removes a log filter first. The hints bar shows

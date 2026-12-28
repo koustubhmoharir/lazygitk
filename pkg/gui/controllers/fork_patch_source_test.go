@@ -37,7 +37,9 @@ func TestPatchSourceEditingRefusesSourceOutsideHistory(t *testing.T) {
 		"move to index":      (*CustomPatchOptionsMenuAction).handleMovePatchIntoWorkingTree,
 		"move to new commit": (*CustomPatchOptionsMenuAction).handlePullPatchIntoNewCommit,
 		"move to new before": (*CustomPatchOptionsMenuAction).handlePullPatchIntoNewCommitBefore,
-		"move to selected":   (*CustomPatchOptionsMenuAction).handleMovePatchToSelectedCommit,
+		"move to selected": func(self *CustomPatchOptionsMenuAction) error {
+			return self.handleMovePatchToSelectedCommit(historicalTestCommit("0123456789abcdef0123456789abcdef01234567"))
+		},
 	}
 	for name, action := range actions {
 		t.Run(name, func(t *testing.T) {

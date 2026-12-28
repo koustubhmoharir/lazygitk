@@ -325,6 +325,8 @@ func (self *ModeHelper) pathFilteringLayout(filtering bool) {
 // selectCommit calls land once the selection is in place. Fork: it may first load
 // the commit list further, so land can run later, on the UI thread.
 func (self *ModeHelper) changeFilteringWithLayout(setFilter func(), selectCommit func(land func()), layout func(filtering bool)) error {
+	// Fork: see endRunsBeforeFilterChange.
+	self.endRunsBeforeFilterChange()
 	setFilter()
 
 	filtering := self.c.Modes().Filtering.Active()

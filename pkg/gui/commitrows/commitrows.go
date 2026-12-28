@@ -59,7 +59,8 @@ func FindSequences(commits []*models.Commit, interesting func(*models.Commit) bo
 
 // Rows returns one span per row of a list of count commits, covering all of them
 // in order. The sequences must be in list order, as FindSequences returns them.
-func Rows(count int, sequences []Span, selected, expanded func(index int) bool) []Span {
+// A commit for which boundary is true doesn't share a row with the one above it.
+func Rows(count int, sequences []Span, selected, expanded, boundary func(index int) bool) []Span {
 	rows := make([]Span, 0, count)
 	next := 0 // the first commit that has no row yet
 
@@ -77,7 +78,8 @@ func Rows(count int, sequences []Span, selected, expanded func(index int) bool) 
 			if !expanded(next) {
 				// A row is never partly selected, so it ends where the selection changes
 				isSelected := selected(next)
-				for row.End < sequence.End && !expanded(row.End+1) && selected(row.End+1) == isSelected {
+				for row.End < sequence.End && !expanded(row.End+1) && !boundary(row.End+1) &&
+					selected(row.End+1) == isSelected {
 					row.End++
 				}
 			}
@@ -88,6 +90,20 @@ func Rows(count int, sequences []Span, selected, expanded func(index int) bool) 
 	addSingleRowsUpTo(count)
 
 	return rows
+}
+
+// Boundaries returns the commits that start a row of their own only because the
+// selection changes there, or because they were a boundary already: the rows on
+// both sides are of one sequence, and neither neighbouring commit is expanded.
+func Boundaries(rows, sequences []Span, expanded func(index int) bool) []int {
+	var boundaries []int
+	for _, row := range rows {
+		sequence, found := SequenceAt(sequences, row.Start)
+		if found && row.Start > sequence.Start && !expanded(row.Start-1) && !expanded(row.Start) {
+			boundaries = append(boundaries, row.Start)
+		}
+	}
+	return boundaries
 }
 
 // IndexesToKeepExpanded returns the commits of a sequence that stay on rows of

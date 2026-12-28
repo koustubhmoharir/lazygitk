@@ -29,3 +29,18 @@ func (self *CommitLoader) GetRefTips() ([]string, error) {
 	}
 	return tips, nil
 }
+
+// ResolveCommit returns the ID of the commit that revision names, or "" when it names
+// none, as for a reference to compare with that is not a revision.
+func (self *CommitLoader) ResolveCommit(revision string) string {
+	if revision == "" {
+		return ""
+	}
+	output, err := self.cmd.New(NewGitCmd("rev-parse").
+		Arg("--verify", "--quiet", "--end-of-options", revision+"^{commit}").
+		ToArgv()).DontLog().RunWithOutput()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(output)
+}

@@ -211,29 +211,28 @@ type SessionState struct {
 	SelectedWorktree       *Worktree
 	CheckedOutBranch       *Branch
 
-	// Fork: set when the Commits cursor is on a collapsed row of the simplified graph, to
-	// say why a placeholder for its one commit has no value.
-	collapsedRowReason string
+	// Fork: why placeholders for the selected commits have no value, by their names.
+	unavailable map[string]string
 }
 
 func (self *SessionStateLoader) call() *SessionState {
-	// Fork: a collapsed row is not one commit, so it gives none.
-	selectedLocalCommit := commitShimFromModelCommit(self.c.Contexts().LocalCommits.GetSelectedUnlessCollapsed())
-	selectedLocalCommitRange := makeCommitRange(self.c.Contexts().LocalCommits.GetSelectedItems())
-	selectedReflogCommit := commitShimFromModelCommit(self.c.Contexts().ReflogCommits.GetSelected())
-	selectedReflogCommitRange := makeCommitRange(self.c.Contexts().ReflogCommits.GetSelectedItems())
-	selectedSubCommit := commitShimFromModelCommit(self.c.Contexts().SubCommits.GetSelected())
-	selectedSubCommitRange := makeCommitRange(self.c.Contexts().SubCommits.GetSelectedItems())
+	// Fork: a placeholder has a value only when it says what is selected; see
+	// fork_selected_commits.go. A collapsed row is not one commit, so it gives none.
+	local := self.c.Contexts().LocalCommits
+	selectedLocalCommit := commitShimFromModelCommit(singleCommit(local, local.GetSelectedUnlessCollapsed()))
+	selectedReflogCommit := commitShimFromModelCommit(singleCommit(self.c.Contexts().ReflogCommits, self.c.Contexts().ReflogCommits.GetSelected()))
+	selectedSubCommit := commitShimFromModelCommit(singleCommit(self.c.Contexts().SubCommits, self.c.Contexts().SubCommits.GetSelected()))
 
 	selectedCommit := selectedLocalCommit
-	selectedCommitRange := selectedLocalCommitRange
+	var selectedList commitSelectionList = local
 	if self.c.Context().IsCurrentOrParent(self.c.Contexts().ReflogCommits) {
 		selectedCommit = selectedReflogCommit
-		selectedCommitRange = selectedReflogCommitRange
+		selectedList = self.c.Contexts().ReflogCommits
 	} else if self.c.Context().IsCurrentOrParent(self.c.Contexts().SubCommits) {
 		selectedCommit = selectedSubCommit
-		selectedCommitRange = selectedSubCommitRange
+		selectedList = self.c.Contexts().SubCommits
 	}
+	selectedCommitRange, notARange := commitRangeOfSelection(selectedList)
 
 	selectedPath := self.c.Contexts().Files.GetSelectedPath()
 	selectedCommitFilePath := self.c.Contexts().CommitFiles.GetSelectedPath()
@@ -242,13 +241,24 @@ func (self *SessionStateLoader) call() *SessionState {
 		selectedPath = selectedCommitFilePath
 	}
 
-	collapsedRowReason := ""
-	if self.c.Contexts().LocalCommits.CursorOnCollapsedRow() {
-		collapsedRowReason = self.c.Tr.RangeSelectNotSupported
+	unavailable := map[string]string{}
+	singleReason := func(name string, list commitSelectionList, onRow bool) {
+		if list.HasCommitSet() {
+			unavailable[name] = self.c.Tr.ClearCommitSelectionFirst
+		} else if onRow {
+			unavailable[name] = self.c.Tr.RangeSelectNotSupported
+		}
+	}
+	singleReason("SelectedCommit", selectedList, selectedList == commitSelectionList(local) && local.CursorOnCollapsedRow())
+	singleReason("SelectedLocalCommit", local, local.CursorOnCollapsedRow())
+	singleReason("SelectedReflogCommit", self.c.Contexts().ReflogCommits, false)
+	singleReason("SelectedSubCommit", self.c.Contexts().SubCommits, false)
+	if notARange {
+		unavailable["SelectedCommitRange"] = self.c.Tr.CommitSelectionNotOneRange
 	}
 
 	return &SessionState{
-		collapsedRowReason:     collapsedRowReason,
+		unavailable:            unavailable,
 		SelectedFile:           fileShimFromModelFile(self.c.Contexts().Files.GetSelectedFile()),
 		SelectedSubmodule:      submoduleShimFromModelSubmodule(self.c.Contexts().Submodules.GetSelected()),
 		SelectedPath:           selectedPath,

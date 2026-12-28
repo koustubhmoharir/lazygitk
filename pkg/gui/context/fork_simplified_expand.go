@@ -1,8 +1,6 @@
 package context
 
 import (
-	"slices"
-
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/commitrows"
 	"github.com/samber/lo"
@@ -40,8 +38,8 @@ type collapsePlan struct {
 	sequence commitrows.Span
 	// keep holds the commits of the sequence that have rows of their own afterwards
 	keep []int
-	// whollySelected is set when the set and the run hold the whole sequence
-	whollySelected bool
+	// endRun is set when the set and the run hold the whole sequence between them
+	endRun bool
 }
 
 // planCollapse returns false when Left has nothing to do.
@@ -60,23 +58,36 @@ func (self *LocalCommitsViewModel) planCollapse() (collapsePlan, bool) {
 	if self.IsSelectingRange() {
 		runStart, runEnd = self.GetSelectionRange()
 	}
-	selected := func(i int) bool {
-		return (i >= runStart && i <= runEnd) || self.multiSelect.hashes[commits[i].Hash()]
-	}
+	inSet := func(i int) bool { return self.multiSelect.hashes[commits[i].Hash()] }
+	selected := func(i int) bool { return (i >= runStart && i <= runEnd) || inSet(i) }
 	plan := collapsePlan{
-		sequence:       sequence,
-		keep:           commitrows.IndexesToKeepExpanded(sequence, selected),
-		whollySelected: true,
+		sequence: sequence,
+		keep:     commitrows.IndexesToKeepExpanded(sequence, selected),
 	}
 
-	anyExpanded, changes := false, false
+	anyExpanded, changes, hasBoundary := false, false, false
+	whollySelected, setHoldsSome := true, false
+	kept := plan.keep // in order, like the walk
+	previousExpanded := false
 	for i := sequence.Start; i <= sequence.End; i++ {
-		expanded := self.simplified.expanded[commits[i].Hash()]
+		hash := commits[i].Hash()
+		expanded := self.simplified.expanded[hash]
+		keep := len(kept) > 0 && kept[0] == i
+		if keep {
+			kept = kept[1:]
+		}
 		anyExpanded = anyExpanded || expanded
-		changes = changes || expanded != slices.Contains(plan.keep, i)
-		plan.whollySelected = plan.whollySelected && selected(i)
+		changes = changes || expanded != keep
+		hasBoundary = hasBoundary ||
+			(i > sequence.Start && !expanded && !previousExpanded && self.simplified.boundaries[hash])
+		previousExpanded = expanded
+		whollySelected = whollySelected && selected(i)
+		setHoldsSome = setHoldsSome || inSet(i)
 	}
-	return plan, anyExpanded && changes
+	// A run that holds the whole sequence alone stays a run. With the set, the rows
+	// could only be one selected row if the run joins it.
+	plan.endRun = whollySelected && setHoldsSome && runStart <= sequence.End && runEnd >= sequence.Start
+	return plan, hasBoundary || (anyExpanded && changes)
 }
 
 // CanCollapseCursorSequence reports whether Left has something to do.
@@ -93,27 +104,16 @@ func (self *LocalCommitsViewModel) CollapseCursorSequence() bool {
 		return false
 	}
 
-	// A sequence that the set and the run hold between them becomes a selected row, so a
-	// run that ends inside it is widened to its end. That adds only commits of the set.
-	// Otherwise the rows would be expanded again for being partly in the run.
-	if plan.whollySelected && self.IsSelectingRange() {
-		cursor, anchor, mode := self.GetSelectionRangeAndMode()
-		start, end := self.GetSelectionRange()
-		if start >= plan.sequence.Start && start <= plan.sequence.End {
-			start = plan.sequence.Start
-		}
-		if end >= plan.sequence.Start && end <= plan.sequence.End {
-			end = plan.sequence.End
-		}
-		if cursor > anchor {
-			start, end = end, start
-		}
-		self.ListViewModel.SetSelectionRangeAndMode(start, end, mode)
+	// A sequence that the set and the run hold between them becomes one selected row,
+	// which the set then holds
+	if plan.endRun {
+		self.endRun(self.ListViewModel)
 	}
 
 	commits := self.simplified.commits
 	for i := plan.sequence.Start; i <= plan.sequence.End; i++ {
 		delete(self.simplified.expanded, commits[i].Hash())
+		delete(self.simplified.boundaries, commits[i].Hash())
 	}
 	self.expandCommits(lo.Map(plan.keep, func(i int, _ int) string { return commits[i].Hash() }))
 	return true

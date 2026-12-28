@@ -1,7 +1,9 @@
 package context
 
 import (
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
@@ -128,26 +130,134 @@ func TestSimplifiedLeftOnAWhollySelectedSequence(t *testing.T) {
 	start, end := vm.GetSelectionRange()
 	assert.Equal(t, [2]int{1, 6}, [2]int{start, end})
 
-	// By the set, with a run that ends inside the sequence: the run takes the whole row
-	vm = expandedModel(t)
-	vm.SelectCommitHashes(whole)
-	vm.ListViewModel.SetSelectionRangeAndMode(2, 0, traits.RangeSelectModeNonSticky)
-	assert.True(t, vm.CollapseCursorSequence())
-	assert.Equal(t, spans(allCollapsed), rowsOf(vm))
-	start, end = vm.GetSelectionRange()
-	assert.Equal(t, [2]int{0, 6}, [2]int{start, end})
+	// By the set and a run together: the run joins the set, and the sequence is one row
+	for name, run := range map[string][2]int{
+		"run that ends inside the sequence": {2, 0},
+		"run that holds the whole sequence": {6, 1},
+		"run of one commit":                 {3, 3},
+	} {
+		vm = expandedModel(t)
+		vm.SelectCommitHashes(whole)
+		vm.ListViewModel.SetSelectionRangeAndMode(run[0], run[1], traits.RangeSelectModeSticky)
+		assert.True(t, vm.CollapseCursorSequence(), name)
+		assert.Equal(t, spans(allCollapsed), rowsOf(vm), name)
+		assert.False(t, vm.IsSelectingRange(), name)
+		assert.Subset(t, setHashes(vm), whole, name)
+	}
 }
 
-func TestSimplifiedLeftWithAOneCommitRunInAWhollySelectedSequence(t *testing.T) {
+// Left is offered for a sequence that the set and a run hold between them, whether or
+// not its commits were expanded.
+func TestSimplifiedLeftWithTheSetAndARunHoldingASequence(t *testing.T) {
+	for _, expanded := range []bool{true, false} {
+		vm, _ := newSimplifiedModel(7)
+		if expanded {
+			vm = expandedModel(t)
+			vm.SetSelection(1)
+			vm.ToggleCommitSelection()
+			vm.MoveSelectedLine(1)
+		} else {
+			rowsOf(vm)
+			vm.SelectCommitHashes([]string{"h1"})
+			rowsOf(vm)
+			vm.SetSelection(2)
+		}
+		vm.ExpandNonStickyRange(4)
+		rowsOf(vm)
+
+		assert.True(t, vm.CollapseCursorSequence(), "expanded: %v", expanded)
+
+		assert.Equal(t, spans(allCollapsed), rowsOf(vm))
+		assert.False(t, vm.IsSelectingRange())
+		assert.Len(t, setHashes(vm), 6)
+	}
+}
+
+// Left on a commit of a sequence that the set holds only part of keeps the run.
+func TestSimplifiedLeftKeepsARunThatDoesNotCompleteTheSequence(t *testing.T) {
 	vm := expandedModel(t)
-	vm.SelectCommitHashes([]string{"h1", "h2", "h3", "h4", "h5", "h6"})
-	vm.ListViewModel.SetSelectionRangeAndMode(3, 3, traits.RangeSelectModeSticky)
-
+	vm.SelectCommitHashes([]string{"h1"})
+	vm.ListViewModel.SetSelectionRangeAndMode(4, 3, traits.RangeSelectModeSticky)
 	assert.True(t, vm.CollapseCursorSequence())
+	assert.True(t, vm.IsSelectingRange())
+	assert.Equal(t, []string{"h1"}, setHashes(vm))
+}
 
-	assert.Equal(t, spans(allCollapsed), rowsOf(vm))
-	start, end := vm.GetSelectionRange()
-	assert.Equal(t, [2]int{1, 6}, [2]int{start, end})
+func TestSimplifiedSwitchingOnEndsARunNextToASet(t *testing.T) {
+	vm, _ := newUnloadedSimplifiedModel(9)
+	vm.ToggleSimplifiedGraph()
+	vm.SelectCommitHashes([]string{"h3"})
+	vm.ListViewModel.SetSelection(5)
+	vm.ListViewModel.ExpandNonStickyRange(1)
+
+	vm.ToggleSimplifiedGraph()
+
+	assert.False(t, vm.IsSelectingRange())
+	assert.Equal(t, []string{"h3", "h5", "h6"}, setHashes(vm))
+}
+
+// Selecting and clearing don't collapse: the boundary that only the edge of the set made
+// stays until Left.
+func TestSimplifiedBoundariesStayUntilLeft(t *testing.T) {
+	vm, _ := newSimplifiedModel(8)
+	vm.SetSimplifiedGraphLoad(true, []string{"h4"})
+	vm.SetSelection(1)
+	vm.ToggleCommitSelection()
+	// The tag that kept h4 on its own row is removed
+	vm.SetSimplifiedGraphLoad(true, nil)
+	split := spans([][2]int{{0, 0}, {1, 3}, {4, 7}})
+	assert.Equal(t, split, rowsOf(vm))
+
+	vm.ToggleCommitSelection()
+	assert.Equal(t, split, rowsOf(vm))
+	vm.ToggleCommitSelection()
+	vm.ClearMultiSelection()
+	assert.Equal(t, split, rowsOf(vm))
+
+	assert.True(t, vm.CanCollapseCursorSequence())
+	assert.True(t, vm.CollapseCursorSequence())
+	assert.Equal(t, spans([][2]int{{0, 0}, {1, 7}}), rowsOf(vm))
+	assert.False(t, vm.CanCollapseCursorSequence())
+}
+
+func TestSimplifiedSwitchingForgetsBoundaries(t *testing.T) {
+	for _, toggles := range []int{1, 2} {
+		vm, _ := newSimplifiedModel(8)
+		rowsOf(vm) // the graph is on screen before the selection is made
+		vm.SelectCommitHashes([]string{"h3"})
+		rowsOf(vm)
+		vm.ClearMultiSelection()
+		assert.Len(t, rowsOf(vm), 4)
+
+		for range toggles {
+			vm.ToggleSimplifiedGraph()
+		}
+		if !vm.GetSimplifiedGraph() {
+			assert.Empty(t, vm.simplified.boundaries)
+			continue
+		}
+		vm.SetSimplifiedGraphLoad(true, nil)
+		assert.Equal(t, spans([][2]int{{0, 0}, {1, 7}}), rowsOf(vm))
+	}
+}
+
+// Telling whether Left has something to do takes time in proportion to the sequence.
+func TestSimplifiedLeftOnALongSequenceIsQuick(t *testing.T) {
+	const count = 100_000
+	vm, inputs := newSimplifiedModel(5)
+	ids := lo.Times(count, strconv.Itoa)
+	inputs.commits = timedHistory(ids...)
+	inputs.marks.headHash = "0"
+	vm.SetSelection(1)
+	vm.ExpandCursorRow()
+	vm.ExpandNonStickyRange(count - 3)
+	rowsOf(vm)
+
+	start := time.Now()
+	vm.CanCollapseCursorSequence()
+
+	// Quadratic in the sequence, this took seconds
+	assert.Less(t, time.Since(start), time.Second)
 }
 
 // timedHistory is a linear history whose commits have distinct author timestamps.
