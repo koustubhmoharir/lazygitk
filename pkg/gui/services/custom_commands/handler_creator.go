@@ -187,9 +187,14 @@ func (self *HandlerCreator) getCommandSuggestionsFn(command string) (func(string
 		return nil, err
 	}
 
+	// Fork: matched like the other suggestions, instead of by the whole input as a substring
+	values := lo.Map(lines, func(suggestion *types.Suggestion, _ int) string {
+		return suggestion.Value
+	})
+
 	return func(currentWord string) []*types.Suggestion {
-		return lo.Filter(lines, func(suggestion *types.Suggestion, _ int) bool {
-			return strings.Contains(strings.ToLower(suggestion.Value), strings.ToLower(currentWord))
+		return lo.Map(utils.MatchSuggestions(currentWord, values), func(i int, _ int) *types.Suggestion {
+			return lines[i]
 		})
 	}, nil
 }

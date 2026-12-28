@@ -3,7 +3,6 @@ package helpers
 import (
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 )
 
@@ -14,11 +13,7 @@ func (self *SuggestionsHelper) GetBranchNameSuggestionsAtCommitFunc(oid string) 
 	names := self.branchNamesAtCommitFirst(oid)
 
 	return func(input string) []*types.Suggestion {
-		matching := names
-		if input != "" {
-			matching = utils.FilterStrings(input, names, self.c.UserConfig().Gui.UseFuzzySearch())
-		}
-		return lo.Map(matching, func(branchName string, _ int) *types.Suggestion {
+		return lo.Map(matchSuggestionNames(input, names), func(branchName string, _ int) *types.Suggestion {
 			return &types.Suggestion{
 				Value: branchName,
 				Label: presentation.GetBranchTextStyle(branchName).Sprint(branchName),

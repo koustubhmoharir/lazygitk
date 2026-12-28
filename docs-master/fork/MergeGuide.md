@@ -418,6 +418,12 @@ re-apply it if upstream changes that code.
   Their view gets its size after its content, so `resizePromptPanel` in
   `helpers/confirmation_helper.go` renders again when the height changes. Colours
   are applied as a line is drawn, through `types.Suggestion.StyleLabel`.
+- Suggestion matching (replacement): `utils.MatchSuggestions`
+  (`utils/fork_suggestion_match.go`) replaces `utils.FilterStrings` and
+  `gui.filterMode` in `helpers/suggestions_helper.go`, so `FilterFunc` has no
+  `useFuzzySearch` parameter. It also replaces the substring filter in
+  `custom_commands/handler_creator.go` `getCommandSuggestionsFn`. A suggestion
+  list that upstream adds must use it too. `/` filtering is upstream's.
 - Active tab title (replacement): `gocui/gui.go` `drawTitle` and
   `gocui/fork_diff_header.go` `drawDiffHeader` use `Gui.SelTabFgColor` where
   upstream uses `View.SelFgColor`, and use it also for the title of a view

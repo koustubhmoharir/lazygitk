@@ -5,7 +5,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/theme"
 	"github.com/jesseduffield/lazygit/pkg/utils"
-	"github.com/sahilm/fuzzy"
 	"github.com/samber/lo"
 )
 
@@ -35,12 +34,7 @@ func (self *SuggestionsHelper) GetGoToRefSuggestionsFunc() func(string) []*types
 	values := lo.Map(entries, func(entry goToRefEntry, _ int) string { return entry.value })
 
 	return func(input string) []*types.Suggestion {
-		indexes := lo.Range(len(entries))
-		if input != "" {
-			indexes = lo.Map(utils.Find(input, values, self.c.UserConfig().Gui.UseFuzzySearch()),
-				func(match fuzzy.Match, _ int) int { return match.Index })
-		}
-		return lo.Map(indexes, func(i int, _ int) *types.Suggestion {
+		return lo.Map(utils.MatchSuggestions(input, values), func(i int, _ int) *types.Suggestion {
 			return &types.Suggestion{
 				Value: entries[i].value,
 				Label: entries[i].style(entries[i].value),

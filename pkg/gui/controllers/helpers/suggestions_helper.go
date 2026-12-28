@@ -70,7 +70,7 @@ func matchesToSuggestions(matches []string) []*types.Suggestion {
 func (self *SuggestionsHelper) GetRemoteSuggestionsFunc() func(string) []*types.Suggestion {
 	remoteNames := self.getRemoteNames()
 
-	return FilterFunc(remoteNames, self.c.UserConfig().Gui.UseFuzzySearch())
+	return FilterFunc(remoteNames)
 }
 
 func (self *SuggestionsHelper) getBranchNames() []string {
@@ -83,14 +83,8 @@ func (self *SuggestionsHelper) GetBranchNameSuggestionsFunc() func(string) []*ty
 	branchNames := self.getBranchNames()
 
 	return func(input string) []*types.Suggestion {
-		var matchingBranchNames []string
-		if input == "" {
-			matchingBranchNames = branchNames
-		} else {
-			matchingBranchNames = utils.FilterStrings(input, branchNames, self.c.UserConfig().Gui.UseFuzzySearch())
-		}
-
-		return lo.Map(matchingBranchNames, func(branchName string, _ int) *types.Suggestion {
+		// Fork: not matched as gui.filterMode says, see FilterFunc
+		return lo.Map(matchSuggestionNames(input, branchNames), func(branchName string, _ int) *types.Suggestion {
 			return &types.Suggestion{
 				Value: branchName,
 				Label: presentation.GetBranchTextStyle(branchName).Sprint(branchName),
@@ -118,7 +112,7 @@ func (self *SuggestionsHelper) GetWorktreeBranchNameSuggestionsFunc() func(strin
 		return !existingLocalBranches.Includes(branchName)
 	})
 
-	return FilterFunc(append(localBranchNames, remoteBranchNames...), self.c.UserConfig().Gui.UseFuzzySearch())
+	return FilterFunc(append(localBranchNames, remoteBranchNames...))
 }
 
 // newRepoPaths puts files and their folders into a trie.
@@ -174,27 +168,14 @@ func (self *SuggestionsHelper) GetFilePathSuggestionsFunc() func(string) []*type
 	return func(input string) []*types.Suggestion {
 		files := self.files.Load()
 		filesTrie := files.trie
-		matchingNames := []string{}
-		if self.c.UserConfig().Gui.UseFuzzySearch() {
-			_ = filesTrie.VisitFuzzy(patricia.Prefix(input), true, func(prefix patricia.Prefix, item patricia.Item, skipped int) error {
-				matchingNames = append(matchingNames, item.(string))
-				return nil
-			})
-
-			// doing another fuzzy search for good measure
-			matchingNames = utils.FilterStrings(input, matchingNames, true)
-		} else {
-			substrings := strings.Fields(input)
-			_ = filesTrie.Visit(func(prefix patricia.Prefix, item patricia.Item) error {
-				for _, sub := range substrings {
-					if !utils.CaseAwareContains(item.(string), sub) {
-						return nil
-					}
-				}
-				matchingNames = append(matchingNames, item.(string))
-				return nil
-			})
-		}
+		// Fork: the trie is only walked for its order. Matching the names all at once
+		// replaces upstream's choice by gui.filterMode, which is only for `/` here.
+		names := []string{}
+		_ = filesTrie.Visit(func(prefix patricia.Prefix, item patricia.Item) error {
+			names = append(names, item.(string))
+			return nil
+		})
+		matchingNames := matchSuggestionNames(input, names)
 
 		styleLabel := func(name string) string {
 			if files.folders.Includes(name) || submodules.Includes(name) {
@@ -229,11 +210,11 @@ func (self *SuggestionsHelper) getRemoteBranchNamesForRemote(remoteName string) 
 }
 
 func (self *SuggestionsHelper) GetRemoteBranchesSuggestionsFunc(separator string) func(string) []*types.Suggestion {
-	return FilterFunc(self.getRemoteBranchNames(separator), self.c.UserConfig().Gui.UseFuzzySearch())
+	return FilterFunc(self.getRemoteBranchNames(separator))
 }
 
 func (self *SuggestionsHelper) GetRemoteBranchesForRemoteSuggestionsFunc(remoteName string) func(string) []*types.Suggestion {
-	return FilterFunc(self.getRemoteBranchNamesForRemote(remoteName), self.c.UserConfig().Gui.UseFuzzySearch())
+	return FilterFunc(self.getRemoteBranchNamesForRemote(remoteName))
 }
 
 func (self *SuggestionsHelper) getTagNames() []string {
@@ -245,7 +226,7 @@ func (self *SuggestionsHelper) getTagNames() []string {
 func (self *SuggestionsHelper) GetTagsSuggestionsFunc() func(string) []*types.Suggestion {
 	tagNames := self.getTagNames()
 
-	return FilterFunc(tagNames, self.c.UserConfig().Gui.UseFuzzySearch())
+	return FilterFunc(tagNames)
 }
 
 func (self *SuggestionsHelper) GetRefsSuggestionsFunc() func(string) []*types.Suggestion {
@@ -256,7 +237,7 @@ func (self *SuggestionsHelper) GetRefsSuggestionsFunc() func(string) []*types.Su
 
 	refNames := append(append(append(remoteBranchNames, localBranchNames...), tagNames...), additionalRefNames...)
 
-	return FilterFunc(refNames, self.c.UserConfig().Gui.UseFuzzySearch())
+	return FilterFunc(refNames)
 }
 
 func (self *SuggestionsHelper) GetAuthorsSuggestionsFunc() func(string) []*types.Suggestion {
@@ -266,18 +247,20 @@ func (self *SuggestionsHelper) GetAuthorsSuggestionsFunc() func(string) []*types
 
 	slices.Sort(authors)
 
-	return FilterFunc(authors, self.c.UserConfig().Gui.UseFuzzySearch())
+	return FilterFunc(authors)
 }
 
-func FilterFunc(options []string, useFuzzySearch bool) func(string) []*types.Suggestion {
+// Fork: upstream matches as gui.filterMode says; suggestions here are always
+// matched by utils.MatchSuggestions.
+func FilterFunc(options []string) func(string) []*types.Suggestion {
 	return func(input string) []*types.Suggestion {
-		var matches []string
-		if input == "" {
-			matches = options
-		} else {
-			matches = utils.FilterStrings(input, options, useFuzzySearch)
-		}
-
-		return matchesToSuggestions(matches)
+		return matchesToSuggestions(matchSuggestionNames(input, options))
 	}
+}
+
+// matchSuggestionNames returns the names matching input, in display order
+func matchSuggestionNames(input string, names []string) []string {
+	return lo.Map(utils.MatchSuggestions(input, names), func(i int, _ int) string {
+		return names[i]
+	})
 }

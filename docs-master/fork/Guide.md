@@ -144,6 +144,12 @@ authors, paths), Down moves from the input to the first suggestion, and Up on
 the first suggestion returns to the input with its text unchanged. Tab also
 switches between them; in `s n` it first completes the path.
 
+Typing filters the suggestions fuzzily: `ftlg` finds `feature/login`. Every
+word you type must match, in any order. Case doesn't matter, unless a word has an
+uppercase letter; then its case counts. Entries that contain the words as typed
+come first, in the list's own order, and looser matches follow, best first. The
+`gui.filterMode` setting is only for filtering a list with `/`.
+
 Inspection opens a branch's or tag's commits, a commit's changed files (`v`
 opens a menu: `d` changed files, `f` all files), a stash entry's files, a file's diff, a remote's branches, a worktree's commits (without
 switching to it) or a submodule (Escape returns to the parent repository).

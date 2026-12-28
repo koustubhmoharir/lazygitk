@@ -99,3 +99,20 @@ func TestGoToRefSuggestionsFilterAsTyped(t *testing.T) {
 
 	assert.Equal(t, []string{"origin/topic"}, values)
 }
+
+func TestGoToRefSuggestionsFilterFuzzilyAfterLiteralMatches(t *testing.T) {
+	helper := goToRefFixture(t,
+		[]*models.Branch{
+			{Name: "main", CommitHash: forkTestTipOID},
+			{Name: "tpc-literal", CommitHash: forkTestOtherOID},
+		},
+		[]*models.Remote{
+			{Name: "origin", Branches: []*models.RemoteBranch{{Name: "topic", RemoteName: "origin"}}},
+		},
+		nil,
+	)
+
+	values := forkSuggestionValues(helper.GetGoToRefSuggestionsFunc()("tpc"))
+
+	assert.Equal(t, []string{"tpc-literal", "origin/topic"}, values)
+}
