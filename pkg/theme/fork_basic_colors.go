@@ -13,6 +13,8 @@ import (
 // blue, for one, is too dark to read on a black background in many terminal
 // palettes.
 //
+// It also sets the colours of paths and file names (Paths) for the background.
+//
 // style.ColorMap keeps its own copy of the basic colours, so "blue" and the
 // other names in the user's config still mean the terminal's colours.
 //
@@ -30,4 +32,5 @@ func UpdateBasicColors(lightBackground bool) {
 	style.FgCyan = rgb(config.ForkCatppuccinCyan(lightBackground))
 
 	DiffTerminalColor = style.FgMagenta
+	Paths = NewPathStyles(lightBackground)
 }

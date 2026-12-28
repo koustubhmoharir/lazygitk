@@ -384,6 +384,11 @@ re-apply it if upstream changes that code.
   `dimYellow` as a function instead of upstream's variable. Check new upstream
   package-level variables for such copies. `gocui.ColorRed` and the other
   `gocui` basic colours are not replaced.
+- Colours of paths (fork-owned): `pkg/theme/fork_path_style.go` styles the last
+  part of a path and `fork_file_kinds.go` says the kind of an extension. Their
+  colours are the `ForkPath` ones in `pkg/config/fork_theme_palette.go`, and
+  `UpdateBasicColors` sets `theme.Paths` for the background. Code that draws
+  away from the UI thread copies `theme.Paths` there first.
 - Active tab title (replacement): `gocui/gui.go` `drawTitle` and
   `gocui/fork_diff_header.go` `drawDiffHeader` use `Gui.SelTabFgColor` where
   upstream uses `View.SelFgColor`, and use it also for the title of a view

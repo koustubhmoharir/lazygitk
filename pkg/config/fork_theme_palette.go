@@ -111,6 +111,65 @@ func ForkPaletteRunBackground(lightBackground bool) string {
 	return lo.Ternary(lightBackground, "#ccd0da", "#313244")
 }
 
+// The ForkPath colours are those of the last part of a path and of a file's extension (see
+// pkg/theme/fork_path_style.go). They are termex's, from the cmdr repository: bright ones on a
+// dark background and dark ones on a light background.
+
+// ForkPathFile returns the pale yellow of a file name.
+func ForkPathFile(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#6b5e12", "#d6cc94")
+}
+
+// ForkPathFolder returns the pale green of a folder name.
+func ForkPathFolder(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#2b6633", "#a6cfa4")
+}
+
+// ForkPathScript returns the colour of the extensions of scripts and programs.
+func ForkPathScript(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#1a7f1a", "#5fd75f")
+}
+
+// ForkPathCode returns the colour of the extensions of source code and markup.
+func ForkPathCode(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#0b5cad", "#61afef")
+}
+
+// ForkPathProject returns the colour of the extensions of project and build files.
+func ForkPathProject(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#9b1fb0", "#e879f9")
+}
+
+// ForkPathText returns the colour of the extensions of text files.
+func ForkPathText(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#202020", "#f0f0f0")
+}
+
+// ForkPathDocument returns the colour of the extensions of binary documents.
+func ForkPathDocument(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#a8246e", "#f08cc0")
+}
+
+// ForkPathData returns the colour of the extensions of data and configuration files.
+func ForkPathData(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#00706c", "#3fd0c9")
+}
+
+// ForkPathMedia returns the colour of the extensions of images, audio, video and fonts.
+func ForkPathMedia(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#6b3fc0", "#b794f6")
+}
+
+// ForkPathArchive returns the colour of the extensions of archives and packages.
+func ForkPathArchive(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#84501f", "#c98f62")
+}
+
+// ForkPathGenerated returns the colour of the extensions of generated files.
+func ForkPathGenerated(lightBackground bool) string {
+	return lo.Ternary(lightBackground, "#666b73", "#8a8f98")
+}
+
 // ForkDiffTints are the backgrounds of the removed and added lines of a diff: the whole
 // line, and the words that changed within it, which are a little stronger.
 type ForkDiffTints struct {

@@ -19,6 +19,8 @@ func restoreBasicColors(t *testing.T) {
 		original := *target
 		t.Cleanup(func() { *target = original })
 	}
+	paths := Paths
+	t.Cleanup(func() { Paths = paths })
 }
 
 func rgbStyle(hex string) style.TextStyle {
@@ -75,4 +77,13 @@ func TestCopiesOfTheBasicColorsFollowThePalette(t *testing.T) {
 
 	UpdateBasicColors(true)
 	assert.Equal(t, rgbStyle("#8839ef"), DiffTerminalColor)
+}
+
+func TestUpdateBasicColorsSetsThePathStyles(t *testing.T) {
+	restoreBasicColors(t)
+
+	for _, lightBackground := range []bool{true, false} {
+		UpdateBasicColors(lightBackground)
+		assert.Equal(t, NewPathStyles(lightBackground), Paths)
+	}
 }

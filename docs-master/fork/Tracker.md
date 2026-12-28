@@ -1,6 +1,31 @@
 # Current work
 
-None. New work starts by writing its section here.
+## Colours of paths and file names
+
+Paths are coloured as termex, in the cmdr repository, colours them. Agreed
+behaviour:
+
+- Only the last part of a path is coloured: pale yellow for a file and pale
+  green for a folder. The folders before it keep the colour of the text around
+  them. Both names of a rename are coloured.
+- The extension of a file, its last dot and what follows, has the colour of its
+  kind: scripts, code, project files, text, documents, data, media, archives and
+  generated files. An extension of no kind, and a name that is only an
+  extension (`.gitignore`), have the file colour. The colours and the lists are
+  cmdr's (`FileCategories`, `FileCategoryColors`, `PickerColors`), with a
+  variant for light backgrounds.
+- In the file trees, a name no longer shows what is staged or in the custom
+  patch. The status letters, the patch marks and the folder arrows do.
+- A missing worktree stays red. Pane titles, toasts, the command log, text
+  fields and the output of Git and delta are unchanged, and so is the highlight
+  of the current row.
+
+Remaining tasks:
+
+- [ ] The file trees (Files, commit files, directory comparison) and the commit
+  view's file list and headings.
+- [ ] Submodules, Worktrees, recent repositories and their details; paths in
+  prompts and menus, with a prompt mark for folders; path suggestions.
 
 ## Open follow-ups
 

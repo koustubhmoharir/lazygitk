@@ -102,3 +102,26 @@ func TestForkThemePaletteFieldsHaveNoStaticDefaults(t *testing.T) {
 		}
 	}
 }
+
+func TestForkPathColours(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		colour      func(lightBackground bool) string
+		dark, light string
+	}{
+		{"file", ForkPathFile, "#d6cc94", "#6b5e12"},
+		{"folder", ForkPathFolder, "#a6cfa4", "#2b6633"},
+		{"script", ForkPathScript, "#5fd75f", "#1a7f1a"},
+		{"code", ForkPathCode, "#61afef", "#0b5cad"},
+		{"project", ForkPathProject, "#e879f9", "#9b1fb0"},
+		{"text", ForkPathText, "#f0f0f0", "#202020"},
+		{"document", ForkPathDocument, "#f08cc0", "#a8246e"},
+		{"data", ForkPathData, "#3fd0c9", "#00706c"},
+		{"media", ForkPathMedia, "#b794f6", "#6b3fc0"},
+		{"archive", ForkPathArchive, "#c98f62", "#84501f"},
+		{"generated", ForkPathGenerated, "#8a8f98", "#666b73"},
+	} {
+		assert.Equal(t, tc.dark, tc.colour(false), tc.name)
+		assert.Equal(t, tc.light, tc.colour(true), tc.name)
+	}
+}
