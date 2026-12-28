@@ -30,6 +30,8 @@ const (
 	// Fork: the pane 0 merge and diff editors.
 	MERGE_WORKSPACE_CONTEXT_KEY types.ContextKey = "forkMerge"
 	DIFF_EDITOR_CONTEXT_KEY     types.ContextKey = "diffEditor"
+	// Fork: the paths that differ between two directories.
+	DIR_DIFF_CONTEXT_KEY types.ContextKey = "dirDiff"
 
 	// these shouldn't really be needed for anything but I'm giving them unique keys nonetheless
 	OPTIONS_CONTEXT_KEY        types.ContextKey = "options"
@@ -51,6 +53,7 @@ const (
 	COMMAND_LOG_CONTEXT_KEY        types.ContextKey = "cmdLog"
 )
 
+// Fork: DIR_DIFF_CONTEXT_KEY is not here: custom commands are off while it is open.
 var AllContextKeys = []types.ContextKey{
 	GLOBAL_CONTEXT_KEY,
 	STATUS_CONTEXT_KEY,
@@ -124,6 +127,8 @@ type ContextTree struct {
 	// Fork: the pane 0 merge and diff editors.
 	MergeWorkspace types.Context
 	DiffEditor     *DiffEditorContext
+	// Fork: the list of n d, see fork_dir_diff.go.
+	DirDiff *DirDiffContext
 }
 
 // the order of this decides which context is initially at the top of its window
@@ -131,6 +136,7 @@ func (self *ContextTree) Flatten() []types.Context {
 	return []types.Context{
 		self.Global,
 		self.Status,
+		self.DirDiff,
 		self.Snake,
 		self.Submodules,
 		self.Worktrees,

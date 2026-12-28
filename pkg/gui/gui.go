@@ -108,6 +108,8 @@ type Gui struct {
 	promptForFileComparison func() error
 	openScratchComparison   func() error
 	leaveFileComparison     func(then func())
+	promptForDirComparison  func() error
+	refreshComparison       func()
 	testModeStarted         bool // Fork: see handleTestMode.
 
 	Mutexes types.Mutexes
@@ -1206,6 +1208,9 @@ func (gui *Gui) RunAndHandleError(startArgs appTypes.StartArgs) error {
 			oscommands.TerminateLivePtys()
 
 			close(gui.stopChan)
+
+			// Fork: a listing of compared directories removes its temporary repository.
+			gui.stopDirComparisonListing()
 
 			if errors.Is(err, gocui.ErrQuit) && !errors.As(err, &types.ErrQuitWithMessage{}) {
 				if gui.c.State().GetRetainOriginalDir() {

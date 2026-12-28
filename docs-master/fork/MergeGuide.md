@@ -181,6 +181,40 @@ Integration points in upstream files, each commented or described here:
 
 The scenarios are `tests/diff/compare_files*.go`.
 
+## Comparing directories
+
+`n d` uses the workspace above, with a side context of its own beside pane 0.
+The selected file is a two-file session, so the diff, editor and guard are
+shared.
+
+- `commands/dirdiff` lists the paths that differ, with no GUI dependency. It
+  asks Git for the candidates, with a temporary bare repository outside a work
+  tree. `Lstat` and `EntryStatus` are what the view uses for an entry.
+- `context/fork_dir_diff.go` is the list (view `dirDiff`), over
+  `CommitFileTreeViewModel`; `presentation/fork_dir_diff.go` draws it.
+  `StartComparing` records which context owns the workspace.
+- `controllers/fork_dir_comparison.go` has the prompts, the worker, the drawing
+  and the list's keys. An entry's `FileRevision` has a `Root`, below which no
+  link is followed, and is saved with `SaveDiskFileInPlace`.
+- Bulk copy and delete (not built) belong in that controller. A comparison's
+  list keeps all its bindings in the gate.
+
+Integration points in upstream files:
+
+- `context/context.go`, `setup.go`, `views.go`, `types/views.go`: the context
+  and its view.
+- `types/rendering.go` (`OfComparison`): the folder summary passes the main
+  panes' filter while comparing.
+- `controllers.go`, `gui.go`: the list's controllers and hooks. Quitting waits
+  for a listing to remove its temporary repository.
+- `keybindings.go`, `keymap/default_paths.go`: `n d`, and
+  `diff.directory.open`. `cheatsheet/generate.go`: the list's title.
+- `controllers/main_view_controller.go`: Escape and the focus moving to the list
+  ask about unsaved sides. `controllers/quit_actions.go`: Escape in the list.
+- `controllers/helpers/window_arrangement_helper.go`: `OnlySideWindow`.
+- `filetree/build_tree.go`: a file and a directory with the same path, as when
+  one side has a file where the other has a directory, stay two nodes.
+
 ## Baseline
 
 - Upstream: `https://github.com/jesseduffield/lazygit.git`, the remote

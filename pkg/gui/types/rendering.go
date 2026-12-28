@@ -54,6 +54,8 @@ type RefreshMainOpts struct {
 	Pair      MainContextPair
 	Main      *ViewUpdateOpts
 	Secondary *ViewUpdateOpts
+	// Fork: the render is a note of the open comparison, which other renders don't replace.
+	OfComparison bool
 }
 
 type UpdateTask interface {

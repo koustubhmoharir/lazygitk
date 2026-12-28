@@ -100,7 +100,9 @@ func BuildTreeFromCommitFiles(
 			path := join(splitPath[:i+1])
 
 			for _, existingChild := range curr.Children {
-				if existingChild.path == path {
+				// Fork: a file and a directory can have the same path, when one replaced the
+				// other; each gets its own node.
+				if existingChild.path == path && (existingChild.File != nil) == isFile {
 					curr = existingChild
 					continue outer
 				}

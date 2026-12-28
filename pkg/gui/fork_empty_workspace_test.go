@@ -57,5 +57,5 @@ func TestEmptyWorkspace(t *testing.T) {
 			commands = append(commands, b.CommandID)
 		}
 	}
-	assert.ElementsMatch(t, []string{"repo.open-path", "repo.initialize", "app.quit", "diff.compare-files", "diff.scratch"}, commands)
+	assert.ElementsMatch(t, []string{"repo.open-path", "repo.initialize", "app.quit", "diff.compare-directories", "diff.compare-files", "diff.scratch"}, commands)
 }

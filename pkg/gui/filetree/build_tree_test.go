@@ -468,6 +468,17 @@ func TestBuildTreeFromCommitFiles(t *testing.T) {
 		expected     *Node[models.CommitFile]
 	}{
 		{
+			name:  "a file replaced by a directory",
+			files: []*models.CommitFile{{Path: "p"}, {Path: "p/x"}},
+			expected: &Node[models.CommitFile]{
+				path: "",
+				Children: []*Node[models.CommitFile]{
+					{path: "p", File: &models.CommitFile{Path: "p"}},
+					{path: "p", Children: []*Node[models.CommitFile]{{path: "p/x", File: &models.CommitFile{Path: "p/x"}}}},
+				},
+			},
+		},
+		{
 			name:  "no files",
 			files: []*models.CommitFile{},
 			expected: &Node[models.CommitFile]{

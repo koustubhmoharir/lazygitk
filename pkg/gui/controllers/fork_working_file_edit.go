@@ -175,11 +175,23 @@ func (e workingFileEditor) writeSide(session *filediff.EditSession, side filedif
 	content := git_commands.SideContent{Exists: doc.Exists, Text: doc.Content()}
 	// A file of a comparison of two needs no repository, and no panel lists it.
 	if session.OfFiles() {
-		state, err := git_commands.SaveDiskFile(session.FilePath(side), content, session.DiskState(side), session.CreationMode(side), overwrite)
+		save := git_commands.SaveDiskFile
+		comparingDirectories := e.c.Contexts().Status.ComparingDirectories()
+		if comparingDirectories {
+			// An entry of a compared directory is never written through a link.
+			if err := checkDirEntryWritable(e.c, side); err != nil {
+				return err
+			}
+			save = git_commands.SaveDiskFileInPlace
+		}
+		state, err := save(session.FilePath(side), content, session.DiskState(side), session.CreationMode(side), overwrite)
 		if err != nil {
 			return err
 		}
 		session.Saved(side, git_commands.TreeEntry{}, state)
+		if comparingDirectories {
+			dirEntrySaved(e.c)
+		}
 		return nil
 	}
 	git := e.c.Git().WorkingTree
@@ -451,7 +463,7 @@ func (e workingFileEditor) restoreFocus(focus types.Context) {
 	}
 	if focus.GetKey() != e.c.Contexts().Files.GetKey() {
 		if session := e.session(); session != nil && session.OfFiles() {
-			e.c.Context().Push(e.c.Contexts().Status, types.OnFocusOpts{})
+			e.c.Context().Push(e.c.Contexts().Status.ComparisonPane(), types.OnFocusOpts{})
 		} else if e.c.Contexts().CommitFiles.Comparison != nil {
 			e.c.Context().Push(e.c.Contexts().CommitFiles, types.OnFocusOpts{})
 		} else {
@@ -512,7 +524,8 @@ func (l *workingFileLeave) guard(focus types.Context, then func()) {
 // the file: the diff editor when it is the static view, and otherwise the focused diff.
 func (l *workingFileLeave) viewLeft() types.Context {
 	current := l.c.Context().Current()
-	if current.GetKey() != l.c.Contexts().Files.GetKey() {
+	// The list of a directory comparison is to it what Files is to a working file.
+	if current.GetKey() != l.c.Contexts().Files.GetKey() && current.GetKey() != context.DIR_DIFF_CONTEXT_KEY {
 		return current
 	}
 	if l.c.Context().CurrentStatic().GetKey() == context.DIFF_EDITOR_CONTEXT_KEY {
@@ -575,6 +588,10 @@ func (l *workingFileLeave) cancel(snap leaveSnapshot) {
 // reselect selects the file at path in Files, when it is still listed. A file that is no longer
 // listed is drawn from the session, which keeps its edits.
 func (l *workingFileLeave) reselect(path string) {
+	if l.c.Contexts().Status.ComparingDirectories() {
+		reselectComparedEntry(l.c)
+		return
+	}
 	// Two files are not in the list.
 	if l.c.Contexts().Status.Comparing() {
 		return

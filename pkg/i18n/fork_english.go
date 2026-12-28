@@ -563,6 +563,19 @@ type ForkTranslationSet struct {
 	RedoRefuseTrackedChanges              string
 	RepoPathPrompt                        string
 	CompareFiles                          string
+	CompareDirectories                    string
+	DirDiffTitle                          string
+	DirDiffComparing                      string
+	DirDiffNoDifferences                  string
+	DirDiffSummary                        string
+	DirDiffUnreadable                     string
+	DirDiffLeftPrompt                     string
+	DirDiffRightPrompt                    string
+	DirDiffSameDirectory                  string
+	DirDiffNoSuchDirectory                string
+	DirDiffNotDirectory                   string
+	DirDiffOpen                           string
+	LeaveComparison                       string
 	FileComparisonLeftPrompt              string
 	FileComparisonRightPrompt             string
 	FileComparisonNoSuchFile              string
@@ -1203,6 +1216,19 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RedoRefuseTrackedChanges:              "Commit or discard the changes to tracked files first. Redo never stashes.",
 		RepoPathPrompt:                        "Repository path",
 		CompareFiles:                          "Compare two files",
+		CompareDirectories:                    "Compare two directories",
+		DirDiffTitle:                          "Compared directories",
+		DirDiffComparing:                      "Comparing…",
+		DirDiffNoDifferences:                  "No differences",
+		DirDiffSummary:                        "{{.name}}\n\n{{.added}} added, {{.deleted}} deleted, {{.modified}} modified",
+		DirDiffUnreadable:                     "{{.count}} could not be read. {{.reason}}",
+		DirDiffLeftPrompt:                     "Left directory",
+		DirDiffRightPrompt:                    "Right directory",
+		DirDiffSameDirectory:                  "Both are the same directory",
+		DirDiffNoSuchDirectory:                "No such directory: {{.path}}",
+		DirDiffNotDirectory:                   "Not a directory: {{.path}}",
+		DirDiffOpen:                           "Open folder or go to diff",
+		LeaveComparison:                       "Leave comparison",
 		FileComparisonLeftPrompt:              "Left file",
 		FileComparisonRightPrompt:             "Right file",
 		FileComparisonNoSuchFile:              "No such file: {{.path}}",

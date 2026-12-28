@@ -446,6 +446,12 @@ func (self *MainViewController) escape() error {
 		return nil
 	}
 
+	// Fork: leaving the diff of a file of two compared directories goes back to their list.
+	if self.c.Contexts().Status.ComparingDirectories() {
+		self.c.Contexts().Files.GuardLeaving(self.c.Context().Pop)
+		return nil
+	}
+
 	// Fork: leaving the diff of two files leaves their comparison.
 	if self.c.Contexts().Status.Comparing() {
 		LeaveFileComparison(self.c, self.c.Context().Pop)
@@ -890,9 +896,9 @@ func (self *MainViewController) GetOnFocusLost() func(types.OnFocusLostOpts) {
 		// Fork: leaving a working file's comparison with unsaved edits asks first, once the focus has
 		// moved (fork_working_file_edit.go). The question is asked on the UI thread, as menus are.
 		// Fork: the move to the diff editor is not a leaving, which asks nothing.
-		// A comparison of files stays open wherever the focus goes: it is left by Escape or quitting.
+		// Fork: see leavesEditedFile.
 		if showsWorkingFileIn(self.c, self.context) && opts.NewContextKey != self.c.Contexts().DiffEditor.GetKey() &&
-			!self.c.Contexts().Status.Comparing() {
+			leavesEditedFile(self.c, opts.NewContextKey) {
 			self.c.OnUIThread(func() error {
 				self.c.Contexts().Files.GuardLeavingFrom(self.context, func() {})
 				return nil

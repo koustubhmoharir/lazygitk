@@ -8,7 +8,8 @@ import (
 // Fork: while a comparison of files is open (see context/fork_file_comparison.go), a binding of a
 // pane or a global one is registered only when its command is listed here. So a new command is off
 // in a comparison until it is added: most act on the repository or go to a side panel. The gate is
-// applied where the bindings are made, so the keys, the palette and the hints agree.
+// applied where the bindings are made, so the keys, the palette and the hints agree. The list of
+// a directory comparison keeps all of its own bindings, which are made for it.
 var fileComparisonCommands = lo.Keyify([]string{
 	// In the command log only (see QuitActions.Escape).
 	"app.cancel",
@@ -39,11 +40,11 @@ var fileComparisonCommands = lo.Keyify([]string{
 })
 
 // gateForFileComparison returns the bindings that a comparison of files registers. The popups'
-// bindings are theirs alone, and are all kept.
+// bindings and the comparison's list's are theirs alone, and are all kept.
 func gateForFileComparison(bindings []*types.Binding) []*types.Binding {
 	return lo.Filter(bindings, func(binding *types.Binding, _ int) bool {
 		switch binding.ViewName {
-		case "menu", "confirmation", "prompt", "suggestions", "search":
+		case "menu", "confirmation", "prompt", "suggestions", "search", "dirDiff":
 			return true
 		}
 		_, allowed := fileComparisonCommands[binding.GetCommandID()]
@@ -58,9 +59,22 @@ func (gui *Gui) comparingFiles() bool {
 // showsFileComparison reports whether a render of the main panes is the comparison's own. Any
 // other, such as one that a background refresh asks for, is dropped while a comparison is open.
 func showsFileComparison(opts types.RefreshMainOpts) bool {
+	if opts.OfComparison {
+		return true
+	}
 	if opts.Main == nil {
 		return false
 	}
 	task, ok := opts.Main.Task.(*types.FileDiffTask)
 	return ok && task.Old.Source.OutsideRepository()
+}
+
+// stopDirComparisonListing ends a listing of compared directories before the program does.
+func (gui *Gui) stopDirComparisonListing() {
+	if gui.State == nil {
+		return
+	}
+	list := gui.State.Contexts.DirDiff
+	list.CancelListing()
+	list.Listings.Wait()
 }

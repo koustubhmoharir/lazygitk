@@ -5,8 +5,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
+	"unicode"
 
 	"github.com/jesseduffield/lazygit/pkg/commands"
+	"github.com/jesseduffield/lazygit/pkg/commands/dirdiff"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -37,6 +40,9 @@ func (self *fileSideReader) Stat(side types.FileRevision) (types.FileStat, error
 	case types.FileInWorkingTree:
 		return statFile(os.Lstat(filepath.Join(self.worktreePath, side.Path)))
 	case types.FileOnDisk:
+		if side.Root != "" {
+			return statDirEntry(side)
+		}
 		return statFile(os.Stat(side.Path))
 	case types.FileUntitled:
 		return types.FileStat{Exists: true, Mode: "100644"}, nil
@@ -62,6 +68,35 @@ func (self *fileSideReader) statCommitFile(rev string, path string) (types.FileS
 		}
 	}
 	return types.FileStat{}, nil
+}
+
+// statDirEntry describes an entry of a compared directory, following no link. Anything that the
+// built-in view must not read or write as a file has a mode that is not a regular file's: also a
+// path with control characters, which would break the rows that state it.
+func statDirEntry(side types.FileRevision) (types.FileStat, error) {
+	kind, info, err := lstatDirEntry(side)
+	if err != nil {
+		return types.FileStat{}, err
+	}
+	other := types.FileStat{Exists: true, Mode: "other"}
+	switch {
+	case strings.ContainsFunc(side.Path, unicode.IsControl):
+		return other, nil
+	case kind == dirdiff.Missing:
+		return types.FileStat{}, nil
+	case info == nil:
+		return other, nil
+	}
+	return statFile(info, nil)
+}
+
+// lstatDirEntry is dirdiff.Lstat of the side's path.
+func lstatDirEntry(side types.FileRevision) (dirdiff.Kind, fs.FileInfo, error) {
+	rel, err := filepath.Rel(side.Root, side.Path)
+	if err != nil {
+		return dirdiff.Missing, nil, err
+	}
+	return dirdiff.Lstat(side.Root, filepath.ToSlash(rel))
 }
 
 // statOfEntry describes a git entry, or nothing for the zero entry of a path git has no entry at.

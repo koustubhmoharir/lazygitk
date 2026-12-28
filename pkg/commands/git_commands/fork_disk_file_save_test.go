@@ -53,4 +53,13 @@ func TestSaveDiskFile(t *testing.T) {
 	// A directory is never written.
 	_, err = SaveDiskFile(dir, side("x"), SideContent{}, "100644", true)
 	assert.Error(t, err)
+
+	// In place, a link is not written through.
+	assert.NoError(t, os.Remove(path))
+	assert.NoError(t, os.WriteFile(path, []byte("four"), 0o644))
+	_, err = SaveDiskFileInPlace(link, side("five"), side("four"), "100644", false)
+	assert.ErrorIs(t, err, ErrSideChanged)
+	_, err = SaveDiskFileInPlace(link, side("five"), side("four"), "100644", true)
+	assert.Error(t, err)
+	assert.Equal(t, "four", read())
 }

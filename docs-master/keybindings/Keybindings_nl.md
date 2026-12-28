@@ -293,6 +293,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` v f `` | All files |  |
 | `` / `` | Start met zoeken |  |
 
+## Compared directories
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` / `` | Filter the current view by text |  |
+| `` 0 `` | Focus main view |  |
+| `` w g `` | Filter files by glob |  |
+| `` <enter> `` | Open folder or go to diff |  |
+| `` t t t `` | Toggle bestandsboom weergave | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
+| `` t t c `` | Collapse all files | Collapse all directories in the files tree |
+| `` t t e `` | Vouw alle bestanden uit | Vouw alle mappen in de bestandsstructuur uit |
+| `` <left> `` | Collapse directory or select parent |  |
+| `` <right> `` | Expand directory or select first child |  |
+
 ## Editing the file in the diff
 
 | Key | Action | Info |
@@ -514,6 +528,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
+| `` n d `` | Compare two directories |  |
 | `` n f `` | Compare two files |  |
 | `` n s `` | Compare typed text |  |
 | `` e a `` | Verander config bestand | Open bestand in externe editor. |

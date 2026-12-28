@@ -164,6 +164,12 @@ func (gui *Gui) resetHelpersAndControllers() {
 		return nil
 	}
 	gui.leaveFileComparison = func(then func()) { controllers.LeaveFileComparison(common, then) }
+	gui.promptForDirComparison = func() error { return controllers.PromptForDirComparison(common) }
+	gui.refreshComparison = func() { controllers.RefreshComparison(common) }
+	// Fork: the list of n d, which takes the list controllers below (see fork_dir_comparison.go).
+	controllers.AttachControllers(contexts.DirDiff,
+		controllers.NewDirDiffController(common),
+		controllers.NewSwitchToFocusedMainViewController(common, contexts.DirDiff))
 	if gui.emptyStart {
 		gui.attachWithoutRepository(common)
 		return

@@ -87,7 +87,8 @@ func (self *StatusController) GetMouseKeybindings(opts types.KeybindingsOpts) []
 
 func (self *StatusController) GetOnRenderToMain() func() {
 	return func() {
-		// Fork: the comparison of two files is the Status panel's content while it is open.
+		// Fork: the comparison of two files is the Status panel's content while it is open. One of
+		// two directories has its own list, and leaves this panel nothing to draw.
 		if self.c.Contexts().Status.Comparing() {
 			DrawFileComparison(self.c)
 			return

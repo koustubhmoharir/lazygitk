@@ -51,6 +51,11 @@ func (self *Views) DiffEditor() *ViewDriver {
 	return self.regularView("diffEditor")
 }
 
+// DirDiff is the list of the paths that differ between two compared directories.
+func (self *Views) DirDiff() *ViewDriver {
+	return self.regularView("dirDiff")
+}
+
 func (self *Views) Commits() *ViewDriver {
 	return self.regularView("commits")
 }

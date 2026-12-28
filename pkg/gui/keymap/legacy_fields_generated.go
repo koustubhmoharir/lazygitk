@@ -97,6 +97,7 @@ var legacyFields = map[string][]string{
 	"diff.commit.worktree":                       {"Universal.DiffWithWorkingTree"},
 	"diff.context.decrease":                      {"Universal.DecreaseContextInDiffView"},
 	"diff.context.increase":                      {"Universal.IncreaseContextInDiffView"},
+	"diff.directory.open":                        {"Universal.GoInto"},
 	"diff.discard-selection":                     {"Universal.Remove"},
 	"diff.edit-hunk":                             {"Main.EditSelectHunk"},
 	"diff.editor.back":                           {"Universal.Return"},

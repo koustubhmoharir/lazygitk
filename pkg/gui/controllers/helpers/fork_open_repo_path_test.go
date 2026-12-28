@@ -279,6 +279,6 @@ func TestFilePathCompletion(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, "notes-dir"+sep, completed)
 
-	values := lo.Map(filePathSuggestions("", root, ""), func(s *types.Suggestion, _ int) string { return s.Value })
+	values := lo.Map(filePathSuggestions("", root, "", true), func(s *types.Suggestion, _ int) string { return s.Value })
 	assert.Equal(t, []string{"notes-dir" + sep, "notes.txt", "other.txt"}, values)
 }

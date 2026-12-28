@@ -596,7 +596,7 @@ branches: `b t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 | Stash | Enter files; `v d`, `v f` changed or all files; `g s a` apply; `g s p` pop; Delete drop; F2 rename; `n w` new worktree |
 | Worktrees | Enter its commits; `s w` switch to it; `n w` new; `e w` open in editor; Delete remove |
 | Submodules | Enter enters it; `n s` new; F2 edit URL; Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
-| Status | `s r` recent repositories; `s n` open a repository by path; `n f` [compare two files](#comparing-two-files), `n s` [compare typed text](#comparing-typed-text); Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
+| Status | `s r` recent repositories; `s n` open a repository by path; `n d` [compare directories](#comparing-directories), `n f` [compare two files](#comparing-two-files), `n s` [compare typed text](#comparing-typed-text); Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
 
 `g u s`, here and in Files, checks out the commit that the parent's index
 records, in the submodule and those below it, initializing it if needed. It
@@ -613,7 +613,7 @@ asks first.
 | `e` external applications | `e` edit, `o` open, `b` browser, `w` worktree, `a` edit config, `m` merge tool, `d` difftool (`d` current diff, `f` chosen file, `w`/`p`/`s`/`c` like built-in comparisons), `c` commit, `r` reword, `h` edit hunk, `p c`/`p o`/`p v` create, manage or open pull request |
 | `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit, `r` reverse two commits, `m` review a merge |
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
-| `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `f` compare two files and `s` compare typed text |
+| `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `d` compare directories, `f` compare two files and `s` compare typed text |
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
 | `z` undo | `z` undo, `r` redo |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
@@ -931,6 +931,47 @@ opens the editor on two empty sides, and everything about
 - While a side has no file, Git has nothing to show for it. So the built-in
   view shows the comparison whatever its size. A file beside it that turns
   binary shows Git's diff, and the typed text is kept but not shown.
+
+### Comparing directories
+
+With Status focused, `n d` compares two directories. It needs no repository and
+also works in the empty workspace.
+
+- It asks for the left and then the right directory, as `n f` asks for files.
+  Completion lists directories only. A path that is not a readable directory
+  keeps the prompt open and says why, and the same directory twice, also through
+  a link, is refused.
+- The list of the paths that differ takes the place of the side panels, beside
+  pane 0. Its title names both directories.
+  `A` is only on the right, `D` only on the left, `M` differs. It says
+  "Comparing…" while the directories are read, and "No differences" when there
+  are none.
+- Files differ by their bytes. Modes are not compared and renames are not
+  detected. `.git` is never listed.
+- Ignored files are left out, by the rules of the repository that the directory
+  is in, and otherwise by its own `.gitignore` files. Tracked files are compared
+  even when a rule matches them. A path is left out only when every side that
+  has it ignores it. The directory that you chose is compared even when its
+  repository ignores it. Nested repositories and submodules are compared file by
+  file.
+- A file that can't be read is listed as modified, and a message says how many
+  there were. Sockets, pipes and devices are skipped. Nothing is written to the
+  directories except what you save.
+- The list moves, filters, searches, folds and switches between tree and flat
+  view as other file lists do. Enter opens or closes a folder, and on a file
+  focuses its diff. A folder shows how many files in it were added, deleted and
+  modified. F5 in the list compares again and keeps the selected path.
+- A file is shown, edited and saved as in
+  [comparing two files](#comparing-two-files). On the side where it is missing,
+  saving creates it and its folders. A saved entry gets its new letter at once.
+  One whose sides became equal loses its letter and stays until F5.
+- A symlink is compared by its target text and never followed. It, a file
+  against a directory and a path with control characters show Git's diff and
+  can't be edited. Showing a link that leads to a directory needs a recent Git.
+  Git 2.51 works.
+- Escape goes from the editor to the diff, to the list and to Status. In the
+  list it first clears a range or filter. Leaving a file's diff with unsaved
+  edits asks about them; Cancel stays on the file.
 
 ### External comparisons
 
@@ -1575,7 +1616,8 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   can be opened, Status has focus and says **No repository open**. The
   main pane and hints bar list the available actions. Repository commands
   and background refreshes become available after you open a working tree.
-- [Comparing two files](#comparing-two-files) with `n f` works here too.
+- [Comparing two files](#comparing-two-files) with `n f` and
+  [directories](#comparing-directories) with `n d` work here too.
 - Press `s n` to open the usual repository path prompt. It starts in the
   launch directory when the workspace is empty, and at the current
   repository's parent otherwise. It lists matching subdirectories as you

@@ -130,6 +130,12 @@ func SaveDiskFile(path string, content SideContent, loaded SideContent, newMode 
 	return saveFileSide(target, path, content, loaded, newMode, overwrite)
 }
 
+// SaveDiskFileInPlace is SaveDiskFile for a path that must be a file of its own: a symlink there
+// is not written through, but counts as a change.
+func SaveDiskFileInPlace(path string, content SideContent, loaded SideContent, newMode string, overwrite bool) (SideContent, error) {
+	return saveFileSide(path, path, content, loaded, newMode, overwrite)
+}
+
 // saveFileSide saves to fullPath; name is how an error names the file.
 func saveFileSide(fullPath string, name string, content SideContent, loaded SideContent, newMode string, overwrite bool) (SideContent, error) {
 	current, regular, err := readWorkingFileSide(fullPath)

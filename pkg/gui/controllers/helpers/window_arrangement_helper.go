@@ -76,6 +76,8 @@ type WindowArrangementArgs struct {
 	ShowExtrasWindow bool
 	// Fork: gives the whole width to the main section.
 	HideSidePanels bool
+	// Fork: when set, the one window of the side section.
+	OnlySideWindow string
 	// Whether we are in a demo (which is used for generating demo gifs for the
 	// repo's readme)
 	InDemo bool
@@ -120,8 +122,12 @@ func (self *WindowArrangementHelper) GetWindowDimensions(informationStr string, 
 		SearchPrefix:     searchPrefix,
 	}
 
-	// Fork: a comparison of files shows its own panes alone (see context/fork_file_comparison.go).
-	args.HideSidePanels = self.c.Contexts().Status.Comparing()
+	// Fork: a comparison shows its own panes alone (see context/fork_file_comparison.go).
+	if status := self.c.Contexts().Status; status.ComparingDirectories() {
+		args.OnlySideWindow = status.ComparisonPane().GetWindowName()
+	} else {
+		args.HideSidePanels = status.Comparing()
+	}
 
 	// Fork: editing temporarily fills the main area, including while a popup is open.
 	if self.c.Context().IsInStack(self.c.Contexts().DiffEditor) {
@@ -449,9 +455,12 @@ func getDefaultStashWindowBox(args WindowArrangementArgs, window string) *boxlay
 
 func sidePanelChildren(args WindowArrangementArgs) func(width int, height int) []*boxlayout.Box {
 	return func(width int, height int) []*boxlayout.Box {
-		// Fork: see HideSidePanels.
+		// Fork: see HideSidePanels and OnlySideWindow.
 		if args.HideSidePanels {
 			return nil
+		}
+		if args.OnlySideWindow != "" {
+			return []*boxlayout.Box{{Window: args.OnlySideWindow, Weight: 1}}
 		}
 
 		windows := sideWindowNames(args.UserConfig)

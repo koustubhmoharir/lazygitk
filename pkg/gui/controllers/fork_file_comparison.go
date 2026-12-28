@@ -19,8 +19,9 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
-// Fork: n f compares two files on disk, and n s two typed texts, in a workspace of their own
-// (see context/fork_file_comparison.go). The sides are edited, saved and left as a working file's
+// Fork: n f compares two files on disk, n s two typed texts and n d two directories, in a
+// workspace of their own (see context/fork_file_comparison.go, and fork_dir_comparison.go for
+// the directories). The sides are edited, saved and left as a working file's
 // sides are, by the same editor and questions; a typed side gets a file when it is first saved.
 // None of it needs a repository, so nothing here may use c.Git() without checking it.
 
@@ -31,13 +32,38 @@ func AttachFileComparison(c *ControllerCommon) {
 	c.Contexts().Files.SetLeaveGuard(newWorkingFileLeave(c).guard)
 }
 
-// DrawFileComparison draws the open comparison's diff.
+// DrawFileComparison draws the open comparison's diff, for the Status panel, which owns that of
+// two files. That of two directories draws its own.
 func DrawFileComparison(c *ControllerCommon) {
-	drawFileComparison(c, c.Contexts().Files.EditSession(), nil, nil, nil)
+	if session := c.Contexts().Files.EditSession(); session != nil && !c.Contexts().Status.ComparingDirectories() {
+		drawFileComparison(c, session, nil, nil, nil)
+	}
 }
 
 // PromptForFileComparison asks for the two files, and opens their comparison.
 func PromptForFileComparison(c *ControllerCommon) error {
+	return promptForComparedPaths(c, comparedPaths{
+		leftTitle:  c.Tr.FileComparisonLeftPrompt,
+		rightTitle: c.Tr.FileComparisonRightPrompt,
+		same:       c.Tr.FileComparisonSameFile,
+		unusable:   unusableFileReason,
+		open:       openFileComparison,
+	})
+}
+
+// comparedPaths is how the two paths of a comparison are asked for.
+type comparedPaths struct {
+	leftTitle, rightTitle string
+	// same says that the two paths are one.
+	same        string
+	directories bool
+	// unusable says why a path can't be compared, or "" when it can.
+	unusable func(c *ControllerCommon, path string) string
+	open     func(c *ControllerCommon, left string, right string)
+}
+
+// promptForComparedPaths asks for the left and the right path, and opens their comparison.
+func promptForComparedPaths(c *ControllerCommon, asked comparedPaths) error {
 	root, err := pathPromptRoot(c)
 	if err != nil {
 		return err
@@ -47,42 +73,45 @@ func PromptForFileComparison(c *ControllerCommon) error {
 	var askRight func(leftInput string, left string, input string)
 	askLeft = func(input string) {
 		c.Helpers().Repos.PromptForFilePath(helpers.FilePathPrompt{
-			Title: c.Tr.FileComparisonLeftPrompt,
-			Input: input,
-			Root:  root,
+			Title:           asked.leftTitle,
+			Input:           input,
+			Root:            root,
+			DirectoriesOnly: asked.directories,
 			Confirm: func(input string) error {
 				path := helpers.ResolvePromptPath(input, root)
-				if reason := unusableFileReason(c, path); reason != "" {
+				if reason := asked.unusable(c, path); reason != "" {
 					c.ErrorToast(reason)
 					askLeft(input)
 					return nil
 				}
-				askRight(input, path, filepath.Dir(path)+string(filepath.Separator))
+				parent := strings.TrimSuffix(filepath.Dir(path), string(filepath.Separator))
+				askRight(input, path, parent+string(filepath.Separator))
 				return nil
 			},
 		})
 	}
 	askRight = func(leftInput string, left string, input string) {
 		c.Helpers().Repos.PromptForFilePath(helpers.FilePathPrompt{
-			Title: c.Tr.FileComparisonRightPrompt,
-			Input: input,
-			Root:  root,
+			Title:           asked.rightTitle,
+			Input:           input,
+			Root:            root,
+			DirectoriesOnly: asked.directories,
 			Cancel: func() error {
 				askLeft(leftInput)
 				return nil
 			},
 			Confirm: func(input string) error {
 				path := helpers.ResolvePromptPath(input, root)
-				reason := unusableFileReason(c, path)
+				reason := asked.unusable(c, path)
 				if reason == "" && sameFile(left, path) {
-					reason = c.Tr.FileComparisonSameFile
+					reason = asked.same
 				}
 				if reason != "" {
 					c.ErrorToast(reason)
 					askRight(leftInput, left, input)
 					return nil
 				}
-				openFileComparison(c, left, path)
+				asked.open(c, left, path)
 				return nil
 			},
 		})
@@ -245,16 +274,7 @@ func sameFile(a string, b string) bool {
 // can be edited. An empty path is a side with no file.
 func openFileComparison(c *ControllerCommon, left string, right string) {
 	files := c.Contexts().Files
-	files.GuardLeaving(func() {
-		state := c.State().GetRepoState()
-		c.Contexts().Status.StartComparing(context.ScreenBeforeComparison{
-			ScreenMode:       state.GetScreenMode(),
-			ScreenModeArea:   state.GetScreenModeArea(),
-			ShowExtrasWindow: c.State().GetShowExtrasWindow(),
-		})
-		state.SetScreenModeInArea(types.SCREEN_NORMAL, types.SCREEN_AREA_MAIN)
-		c.State().SetShowExtrasWindow(false)
-
+	enterComparison(c, nil, func() {
 		session := filediff.NewFilePairSession(left, right)
 		files.SetEditSession(session)
 		c.Context().Push(c.Contexts().Normal, types.OnFocusOpts{})
@@ -262,6 +282,22 @@ func openFileComparison(c *ControllerCommon, left string, right string) {
 		// it is whichever render reads them first that opens it.
 		c.Contexts().Status.AwaitEditor()
 		drawFileComparison(c, session, nil, nil, nil)
+	})
+}
+
+// enterComparison takes the screen for a comparison that pane owns, or Status when pane is nil,
+// after the question about unsaved edits, and calls open to show it.
+func enterComparison(c *ControllerCommon, pane types.Context, open func()) {
+	c.Contexts().Files.GuardLeaving(func() {
+		state := c.State().GetRepoState()
+		c.Contexts().Status.StartComparing(context.ScreenBeforeComparison{
+			ScreenMode:       state.GetScreenMode(),
+			ScreenModeArea:   state.GetScreenModeArea(),
+			ShowExtrasWindow: c.State().GetShowExtrasWindow(),
+		}, pane)
+		state.SetScreenModeInArea(types.SCREEN_NORMAL, types.SCREEN_AREA_MAIN)
+		c.State().SetShowExtrasWindow(false)
+		open()
 	})
 }
 
@@ -282,6 +318,9 @@ func openEditorOnComparison(c *ControllerCommon, session *filediff.EditSession) 
 func LeaveFileComparison(c *ControllerCommon, then func()) {
 	files := c.Contexts().Files
 	files.GuardLeaving(func() {
+		if c.Contexts().Status.ComparingDirectories() {
+			closeDirComparison(c)
+		}
 		before := c.Contexts().Status.StopComparing()
 		files.SetEditSession(nil)
 		c.State().GetRepoState().SetScreenModeInArea(before.ScreenMode, before.ScreenModeArea)
@@ -293,7 +332,7 @@ func LeaveFileComparison(c *ControllerCommon, then func()) {
 // drawFileComparison draws the diff of the session's two sides, as drawWorkingFileThen draws a
 // working file's. git's diff of the two is shown for files that have no rows.
 func drawFileComparison(c *ControllerCommon, session *filediff.EditSession, done func(), place *viewPlace, afterPaint func(view *gocui.View)) {
-	oldSide, newSide := comparisonRevision(session, filediff.SideOld), comparisonRevision(session, filediff.SideNew)
+	oldSide, newSide := comparisonRevision(c, session, filediff.SideOld), comparisonRevision(c, session, filediff.SideNew)
 	options := builtinDiffOptions(c)
 	options.NoChangesNote = c.Tr.FileComparisonNoDifferences
 	if oldSide.Source == types.FileUntitled || newSide.Source == types.FileUntitled {
@@ -339,9 +378,13 @@ func drawFileComparison(c *ControllerCommon, session *filediff.EditSession, done
 }
 
 // comparisonRevision is what the render reads for a side.
-func comparisonRevision(session *filediff.EditSession, side filediff.Side) types.FileRevision {
+func comparisonRevision(c *ControllerCommon, session *filediff.EditSession, side filediff.Side) types.FileRevision {
 	if path := session.FilePath(side); path != "" {
-		return types.FileRevision{Source: types.FileOnDisk, Path: path}
+		revision := types.FileRevision{Source: types.FileOnDisk, Path: path}
+		if c.Contexts().Status.ComparingDirectories() {
+			revision.Root = c.Contexts().DirDiff.Roots[side]
+		}
+		return revision
 	}
 	return types.FileRevision{Source: types.FileUntitled}
 }
@@ -355,6 +398,13 @@ func comparisonRowsPath(session *filediff.EditSession) string {
 // fileComparisonCmd is git's own diff of the two files, which needs no repository. Its exit code
 // of 1 for files that differ is not looked at, as for any diff that is shown.
 func fileComparisonCmd(c *ControllerCommon, left types.FileRevision, right types.FileRevision, options types.FileDiffOptions) *oscommands.CmdObj {
+	args := git_commands.NewGitCmd("diff").
+		Arg("--no-index", "--no-ext-diff", "--no-textconv", "--color=always").
+		ArgIf(options.Context >= 0, fmt.Sprintf("--unified=%d", options.Context)).
+		ArgIf(options.IgnoreWhitespace, "--ignore-all-space")
+	if left.Root != "" {
+		return c.OS().Cmd.New(dirEntryDiffArgs(args, left, right)).DontLog()
+	}
 	// git compares links rather than what they point at. A side with no file is empty.
 	resolve := func(side types.FileRevision) string {
 		if side.Source == types.FileUntitled {
@@ -365,13 +415,7 @@ func fileComparisonCmd(c *ControllerCommon, left types.FileRevision, right types
 		}
 		return side.Path
 	}
-	args := git_commands.NewGitCmd("diff").
-		Arg("--no-index", "--no-ext-diff", "--no-textconv", "--color=always").
-		ArgIf(options.Context >= 0, fmt.Sprintf("--unified=%d", options.Context)).
-		ArgIf(options.IgnoreWhitespace, "--ignore-all-space").
-		Arg("--", resolve(left), resolve(right)).
-		ToArgv()
-	return c.OS().Cmd.New(args).DontLog()
+	return c.OS().Cmd.New(args.Arg("--", resolve(left), resolve(right)).ToArgv()).DontLog()
 }
 
 // fileComparisonTitle names both sides, each marked when it has unsaved edits.

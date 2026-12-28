@@ -88,6 +88,14 @@ func (gui *Gui) GetInitialKeybindings() ([]*types.Binding, []*gocui.ViewMouseBin
 			Description: gui.c.Tr.OpenRepoByPath,
 		},
 		{
+			// Fork: n d compares two directories (see controllers/fork_dir_comparison.go).
+			ViewName:    "status",
+			CommandID:   "diff.compare-directories",
+			Verb:        "compare-directories",
+			Handler:     opts.Guards.NoPopupPanel(gui.promptForDirComparison),
+			Description: gui.c.Tr.CompareDirectories,
+		},
+		{
 			// Fork: n f compares two files (see controllers/fork_file_comparison.go).
 			ViewName:    "status",
 			CommandID:   "diff.compare-files",

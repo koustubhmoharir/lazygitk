@@ -85,6 +85,20 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | ファイルパネルに戻る |  |
 | `` / `` | 現在のビューをテキストで検索 |  |
 
+## Compared directories
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` / `` | 現在のビューをテキストでフィルタリング |  |
+| `` 0 `` | メインビューにフォーカス |  |
+| `` w g `` | Filter files by glob |  |
+| `` <enter> `` | Open folder or go to diff |  |
+| `` t t t `` | ファイルツリービューを切り替え | ファイル表示をフラット表示とツリー表示で切り替えます。フラット表示はすべてのファイルパスを一覧で表示し、ツリー表示はディレクトリごとにファイルをグループ化します。<br><br>デフォルトは設定ファイル内の 'gui.showFileTree' キーで変更できます。 |
+| `` t t c `` | すべてのファイルを折りたたむ | ファイルツリー内のすべてのディレクトリを折りたたみます |
+| `` t t e `` | すべてのファイルを展開 | ファイルツリー内のすべてのディレクトリを展開します |
+| `` <left> `` | Collapse directory or select parent |  |
+| `` <right> `` | Expand directory or select first child |  |
+
 ## Editing the file in the diff
 
 | Key | Action | Info |
@@ -284,6 +298,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` s n `` | Open repository by path |  |
+| `` n d `` | Compare two directories |  |
 | `` n f `` | Compare two files |  |
 | `` n s `` | Compare typed text |  |
 | `` e a `` | 設定ファイルを編集 | 外部エディタでファイルを開きます。 |

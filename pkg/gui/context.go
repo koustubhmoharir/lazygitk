@@ -61,11 +61,11 @@ func (self *ContextMgr) Push(c types.Context, opts types.OnFocusOpts) {
 		return
 	}
 
-	// Fork: a side panel other than Status would take the focus over a comparison of files and
-	// leave no way out of it, as "View conflicts" of an operation that finishes late does. The
-	// comparison is left first, unless the question about unsaved files is cancelled.
+	// Fork: a side panel other than the one that owns an open comparison would take the focus
+	// over it and leave no way out of it, as "View conflicts" of an operation that finishes late
+	// does. The comparison is left first, unless the question about unsaved files is cancelled.
 	if status := self.gui.State.Contexts.Status; c.GetKind() == types.SIDE_CONTEXT &&
-		c.GetKey() != context.STATUS_CONTEXT_KEY && status != nil && status.Comparing() {
+		status != nil && status.Comparing() && c.GetKey() != status.ComparisonPane().GetKey() {
 		self.gui.leaveFileComparison(func() { self.Push(c, opts) })
 		return
 	}

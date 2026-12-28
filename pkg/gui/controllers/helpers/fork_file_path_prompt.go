@@ -13,13 +13,16 @@ import (
 // prompt (fork_open_repo_path.go) completes directories.
 
 // FilePathPrompt is one such prompt. Input is the text it starts with, and Root is what a relative
-// path is relative to. Confirm gets the typed text; Cancel, when set, runs on Escape.
+// path is relative to. DirectoriesOnly leaves files out of the completion. Confirm gets the typed
+// text; Cancel, when set, runs on Escape.
 type FilePathPrompt struct {
 	Title   string
 	Input   string
 	Root    string
 	Confirm func(input string) error
 	Cancel  func() error
+
+	DirectoriesOnly bool
 }
 
 func (self *ReposHelper) PromptForFilePath(prompt FilePathPrompt) {
@@ -36,12 +39,15 @@ func (self *ReposHelper) PromptForFilePath(prompt FilePathPrompt) {
 		Title:          prompt.Title,
 		InitialContent: prompt.Input,
 		FindSuggestionsFunc: func(input string) []*types.Suggestion {
-			return filePathSuggestions(typed(input), prompt.Root, home)
+			return filePathSuggestions(typed(input), prompt.Root, home, !prompt.DirectoriesOnly)
 		},
 		HandleConfirm: prompt.Confirm,
 		HandleClose:   prompt.Cancel,
 		HandleTab: func() (bool, error) {
 			return self.completePathInput(prompt.Input, func(input string) (string, bool) {
+				if prompt.DirectoriesOnly {
+					return completeRepoPathText(input, prompt.Root, home)
+				}
 				return completeFilePathText(input, prompt.Root, home)
 			})
 		},
@@ -59,12 +65,12 @@ func isDirectory(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// filePathSuggestions lists the files and directories that complete the typed text. A directory
-// has a separator added.
-func filePathSuggestions(input string, root string, home string) []*types.Suggestion {
+// filePathSuggestions lists the directories that complete the typed text, and the files too when
+// files is set. A directory has a separator added.
+func filePathSuggestions(input string, root string, home string, files bool) []*types.Suggestion {
 	dirText, prefix := splitRepoPathInput(input)
 	dir := resolveRepoPath(dirText, root, home)
-	names := matchPathNames(dir, prefix, true)
+	names := matchPathNames(dir, prefix, files)
 	names = names[:min(len(names), repoPathSuggestionLimit)]
 	return lo.Map(names, func(name string, _ int) *types.Suggestion {
 		if isDirectory(filepath.Join(dir, name)) {

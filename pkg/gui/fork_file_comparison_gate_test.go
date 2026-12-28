@@ -22,11 +22,14 @@ func TestGateForFileComparison(t *testing.T) {
 		{ViewName: "main"},
 		{ViewName: "menu", CommandID: "anything"},
 		{ViewName: "prompt"},
+		// The list of n d keeps all of its own.
+		{ViewName: "dirDiff", CommandID: "ui.file-tree.toggle"},
+		{ViewName: "files", CommandID: "ui.file-tree.toggle"},
 	}
 
 	kept := gateForFileComparison(bindings)
 
-	assert.Equal(t, []*types.Binding{bindings[0], bindings[3], bindings[6], bindings[7]}, kept)
+	assert.Equal(t, []*types.Binding{bindings[0], bindings[3], bindings[6], bindings[7], bindings[8]}, kept)
 	assert.NotContains(t, lo.Keys(fileComparisonCommands), "diff.compare-files")
 	assert.NotContains(t, lo.Keys(fileComparisonCommands), "diff.scratch")
 }
@@ -49,7 +52,7 @@ func TestSidePanelFocusLeavesFileComparison(t *testing.T) {
 	assert.True(t, session.Edit(func(editor *filediff.TextEditor) bool { return editor.Type("X") }))
 
 	status := gui.State.Contexts.Status
-	status.StartComparing(context.ScreenBeforeComparison{})
+	status.StartComparing(context.ScreenBeforeComparison{}, nil)
 	gui.State.Contexts.Files.SetEditSession(session)
 	gui.c.Context().Push(gui.State.Contexts.Normal, types.OnFocusOpts{})
 

@@ -101,6 +101,9 @@ func NewContextTree(c *ContextCommon) *ContextTree {
 		StatusSpacer2: NewDisplayContext(STATUS_SPACER2_CONTEXT_KEY, c.Views().StatusSpacer2, "statusSpacer2"),
 	}
 
+	// Fork: see fork_dir_diff.go.
+	tree.DirDiff = NewDirDiffContext(c, tree.Status)
+
 	// Fork: list views never scroll sideways to a search match (see fork_list_search_scroll.go).
 	tree.keepListViewsOriginXOnSearch()
 	return tree

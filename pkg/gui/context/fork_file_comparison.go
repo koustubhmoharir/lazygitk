@@ -2,9 +2,11 @@ package context
 
 import "github.com/jesseduffield/lazygit/pkg/gui/types"
 
-// Fork: the comparison of two files (n f) is a workspace of its own, which the Status panel
-// owns: the focus stack is Status with the diff or the diff editor over it, so what renders
-// "the current side panel" again renders the comparison. The comparison itself is the edit
+// Fork: a comparison of files (n f, n s) or of directories (n d) is a workspace of its own, which
+// one side context owns: the focus stack is that context with the diff or the diff editor over
+// it, so what renders "the current side panel" again renders the comparison. It is Status for
+// two files, and the list of the differing paths for two directories (see fork_dir_diff.go).
+// Whether a comparison is open, and whose it is, is kept here. The compared text is the edit
 // session, which the Files context holds as it does a working file's.
 
 // StatusContext is the Status panel's context.
@@ -12,6 +14,8 @@ type StatusContext struct {
 	*SimpleContext
 	// restore is how the screen was before the open comparison, and nil when none is open.
 	restore *ScreenBeforeComparison
+	// pane is the side context that owns the open comparison.
+	pane types.Context
 	// comparisonSource is what the focused diff acts on while the comparison is open.
 	comparisonSource types.FocusedMainViewDiffSource
 	// editorAwaited is set until the comparison's first rows are on screen, when the editor opens.
@@ -43,19 +47,33 @@ func NewStatusContext(baseContext *BaseContext) *StatusContext {
 	return &StatusContext{SimpleContext: NewSimpleContext(baseContext)}
 }
 
-// Comparing reports whether a comparison of files is open.
+// Comparing reports whether a comparison is open.
 func (self *StatusContext) Comparing() bool {
 	return self.restore != nil
 }
 
-func (self *StatusContext) StartComparing(restore ScreenBeforeComparison) {
-	self.restore = &restore
+// ComparisonPane is the side context that owns the open comparison, and nil when none is open.
+func (self *StatusContext) ComparisonPane() types.Context {
+	return self.pane
+}
+
+// ComparingDirectories reports whether the open comparison is one of two directories.
+func (self *StatusContext) ComparingDirectories() bool {
+	return self.pane != nil && self.pane.GetKey() == DIR_DIFF_CONTEXT_KEY
+}
+
+// StartComparing opens a comparison that pane owns, or Status when pane is nil.
+func (self *StatusContext) StartComparing(restore ScreenBeforeComparison, pane types.Context) {
+	if pane == nil {
+		pane = self
+	}
+	self.restore, self.pane = &restore, pane
 }
 
 // StopComparing ends the comparison, and returns how the screen was before it.
 func (self *StatusContext) StopComparing() ScreenBeforeComparison {
 	restore := *self.restore
-	self.restore = nil
+	self.restore, self.pane = nil, nil
 	self.editorAwaited = false
 	return restore
 }

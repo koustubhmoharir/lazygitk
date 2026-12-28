@@ -33,17 +33,19 @@ type Views struct {
 	CommitMessage     *gocui.View
 	CommitDescription *gocui.View
 	CommitFiles       *gocui.View
-	SubCommits        *gocui.View
-	Information       *gocui.View
-	AppStatus         *gocui.View
-	Search            *gocui.View
-	SearchPrefix      *gocui.View
-	StatusSpacer1     *gocui.View
-	StatusSpacer2     *gocui.View
-	Limit             *gocui.View
-	Suggestions       *gocui.View
-	Tooltip           *gocui.View
-	Extras            *gocui.View
+	// Fork: the paths that differ between two directories (n d).
+	DirDiff       *gocui.View
+	SubCommits    *gocui.View
+	Information   *gocui.View
+	AppStatus     *gocui.View
+	Search        *gocui.View
+	SearchPrefix  *gocui.View
+	StatusSpacer1 *gocui.View
+	StatusSpacer2 *gocui.View
+	Limit         *gocui.View
+	Suggestions   *gocui.View
+	Tooltip       *gocui.View
+	Extras        *gocui.View
 
 	// for playing the easter egg snake game
 	Snake *gocui.View

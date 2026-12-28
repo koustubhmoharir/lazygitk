@@ -414,6 +414,8 @@ var tests = []*components.IntegrationTest{
 	diff.CommitViewOpenFile,
 	diff.CommitViewReview,
 	diff.CompareFiles,
+	diff.CompareFilesDirectories,
+	diff.CompareFilesDirectoriesWithoutRepository,
 	diff.CompareFilesErrors,
 	diff.CompareFilesScratch,
 	diff.CompareFilesScratchLeaving,

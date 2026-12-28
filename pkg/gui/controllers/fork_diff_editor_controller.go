@@ -156,8 +156,8 @@ func (self *DiffEditorController) GetMouseKeybindings(opts types.KeybindingsOpts
 func (self *DiffEditorController) GetOnFocusLost() func(types.OnFocusLostOpts) {
 	return func(opts types.OnFocusLostOpts) {
 		self.context.Left()
-		// A comparison of files stays open wherever the focus goes: it is left by Escape or quitting.
-		if opts.NewContextKey == self.c.Contexts().Normal.GetKey() || self.c.Contexts().Status.Comparing() {
+		// See leavesEditedFile.
+		if opts.NewContextKey == self.c.Contexts().Normal.GetKey() || !leavesEditedFile(self.c, opts.NewContextKey) {
 			return
 		}
 		self.c.OnUIThread(func() error {

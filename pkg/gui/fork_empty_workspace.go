@@ -51,6 +51,7 @@ func (gui *Gui) emptyActions() []*types.Binding {
 	status := gui.Views.Status.Name()
 	actions := []*types.Binding{
 		{ViewName: status, CommandID: "repo.open-path", Verb: "switch-repository", Description: "Open repository", DisplayOnScreen: true, Handler: gui.helpers.Repos.OpenRepoPathPrompt},
+		{ViewName: status, CommandID: "diff.compare-directories", Verb: "compare-directories", Description: gui.Tr.CompareDirectories, DisplayOnScreen: true, Handler: gui.promptForDirComparison},
 		{ViewName: status, CommandID: "diff.compare-files", Verb: "compare-files", Description: gui.Tr.CompareFiles, DisplayOnScreen: true, Handler: gui.promptForFileComparison},
 		{ViewName: status, CommandID: "diff.scratch", Verb: "compare-text", Description: gui.Tr.CompareScratch, DisplayOnScreen: true, Handler: gui.openScratchComparison},
 		{ViewName: status, CommandID: "app.quit", Verb: "quit", Description: gui.Tr.Quit, DisplayOnScreen: true, Handler: func() error {
@@ -80,6 +81,10 @@ func (gui *Gui) attachWithoutRepository(common *controllers.ControllerCommon) {
 		controllers.NewMainViewController(common, ctx.Normal, ctx.NormalSecondary),
 		scroll.Create(ctx.Normal),
 		search.Create(ctx.Normal),
+	)
+	controllers.AttachControllers(ctx.DirDiff,
+		controllers.NewFilterControllerFactory(common).Create(ctx.DirDiff),
+		controllers.NewListControllerFactory(common).Create(ctx.DirDiff),
 	)
 	controllers.AttachControllers(ctx.DiffEditor, controllers.NewDiffEditorController(common, ctx.DiffEditor))
 	gui.connectDiffEditor()

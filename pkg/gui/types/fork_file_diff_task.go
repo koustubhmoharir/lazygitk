@@ -82,7 +82,8 @@ const (
 	FileInWorkingTree
 	// FileAbsent is no file at all, such as the committed side of a repository without commits.
 	FileAbsent
-	// FileOnDisk is a file at an absolute path, in no particular repository. A symlink is followed.
+	// FileOnDisk is a file at an absolute path, in no particular repository. A symlink is followed,
+	// unless the FileRevision has a Root.
 	FileOnDisk
 	// FileUntitled is typed text with no file yet: it starts empty, and the task's Edits hold what
 	// was typed.
@@ -100,6 +101,9 @@ type FileRevision struct {
 	Source FileSource
 	Rev    string
 	Path   string
+	// Root, when set on a FileOnDisk side, is the compared directory that Path is an entry of
+	// (n d): no link below it is followed.
+	Root string
 }
 
 // Key returns a string that tells the sides of a diff apart, for FileDiffTask.Key.

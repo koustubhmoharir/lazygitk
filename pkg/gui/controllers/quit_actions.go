@@ -75,8 +75,10 @@ func (self *QuitActions) Escape() error {
 	currentContext := self.c.Context().Current()
 
 	// Fork: over a comparison of files this goes from the command log back to it, and does nothing
-	// else: the command log's parent is Status, and the rest acts on the repository.
-	if self.c.Contexts().Status.Comparing() {
+	// else: the command log's parent is Status, and the rest acts on the repository. The list of a
+	// directory comparison is unwound below as other lists are, and then left.
+	inDirList := currentContext.GetKey() == context.DIR_DIFF_CONTEXT_KEY
+	if self.c.Contexts().Status.Comparing() && !inDirList {
 		if currentContext == self.c.Contexts().CommandLog {
 			self.c.Context().Pop()
 		}
@@ -105,6 +107,14 @@ func (self *QuitActions) Escape() error {
 	}
 	if list, ok := currentContext.(globList); ok && list.Glob() != nil {
 		applyGlob(self.c, list, nil, list.GetSelectedPath())
+		return nil
+	}
+
+	// Fork: see above.
+	if inDirList {
+		LeaveFileComparison(self.c, func() {
+			self.c.Context().Push(self.c.Contexts().Status, types.OnFocusOpts{})
+		})
 		return nil
 	}
 
@@ -164,6 +174,11 @@ func (self *QuitActions) EscapeEnabled() bool {
 		return true
 	}
 
+	// Fork: the list of a directory comparison is left by Escape.
+	if currentContext.GetKey() == context.DIR_DIFF_CONTEXT_KEY {
+		return true
+	}
+
 	parentContext := currentContext.GetParentContext()
 	if parentContext != nil {
 		return true
@@ -212,6 +227,11 @@ func (self *QuitActions) EscapeDescription() string {
 	}
 	if list, ok := currentContext.(globList); ok && list.Glob() != nil {
 		return "Clear file glob"
+	}
+
+	// Fork: see Escape.
+	if currentContext.GetKey() == context.DIR_DIFF_CONTEXT_KEY {
+		return self.c.Tr.LeaveComparison
 	}
 
 	parentContext := currentContext.GetParentContext()

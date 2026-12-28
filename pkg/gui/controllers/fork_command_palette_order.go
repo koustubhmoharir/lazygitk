@@ -18,7 +18,7 @@ import (
 // with bindings that are not listed here follow it, in name order, so that no
 // command is dropped when a view is added.
 var forkPalettePaneOrder = []string{
-	"status", "files", "worktrees", "submodules",
+	"status", "dirDiff", "files", "worktrees", "submodules",
 	"localBranches", "remotes", "remoteBranches", "tags",
 	"commits", "reflogCommits", "subCommits", "commitFiles", "stash",
 	// The main area: staging and patch building are commands of the main view.
@@ -73,6 +73,8 @@ func paletteViewTitle(view string, tr *i18n.TranslationSet) string {
 		return tr.GlobalTitle
 	case "status":
 		return tr.StatusTitle
+	case "dirDiff":
+		return tr.DirDiffTitle
 	case "files":
 		return tr.FilesTitle
 	case "worktrees":
