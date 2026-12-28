@@ -7,13 +7,15 @@ of uninteresting commits as one row that says how many there are. A setting unde
 - A commit is interesting, and always has its own row, when it is the tip of a
   local or remote-tracking branch, has a tag, or doesn't have exactly one parent
   and one child in the log. So are HEAD, a rebase's pending entries, bisect marks,
-  the marked rebase base, and commits being copied or compared.
+  the marked rebase base, and a commit being compared.
 - A row is never partly selected, however the selection changes. Selected commits,
   by Space or Shift, are interesting too: collapsing a sequence of which some are
   selected leaves each of those on its own row, and collapses the stretches between
   them separately. A sequence that is selected as a whole collapses to one row,
   marked as selected.
 - Selecting a row, or clearing the selection, doesn't expand or collapse anything.
+- Commits copied for cherry-picking split a row in the same way: a row is copied as
+  a whole or not at all, and copying one leaves it collapsed.
 - A row stands for all its commits. The cursor on it, a Shift range across it and
   Space on it select them all. Commands for a range act on all of them and say how
   many; commands for one commit are unavailable, as for any range.
