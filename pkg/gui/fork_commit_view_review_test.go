@@ -169,6 +169,18 @@ func TestCommitViewReviewSelectionStaysInItsBlock(t *testing.T) {
 	}
 }
 
+func TestCommitViewReviewShiftPageStopsAtTheBlocksEdge(t *testing.T) {
+	p := newPageUnderReview(t, config.DiffLayoutInline, 80)
+	p.showAll(t)
+	p.goTo(t, "Do a thing")
+	p.review.Toggle()
+	for range 3 {
+		p.press(t, gocui.KeyPgdn, gocui.ModShift)
+	}
+	assert.Contains(t, p.lineUnderCursor(), "M second.txt  ")
+	assert.Contains(t, p.selectedText(), "2 files changed")
+}
+
 func TestCommitViewReviewTextOutsideFiles(t *testing.T) {
 	p := newPageUnderReview(t, config.DiffLayoutInline, 30)
 	p.showAll(t)
@@ -214,7 +226,7 @@ func TestCommitViewReviewCopySpans(t *testing.T) {
 
 func TestCommitViewReviewPlaceAtAnotherWidth(t *testing.T) {
 	for _, layout := range bothLayouts {
-		for _, text := range []string{"new of second.txt", "words somewhere"} {
+		for _, text := range []string{"new of second.txt", "somewhere."} {
 			p := newPageUnderReview(t, layout, 90)
 			p.showAll(t)
 			p.goTo(t, text)

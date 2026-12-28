@@ -34,6 +34,12 @@ type DiffReview struct {
 	Target func() *CommitViewTarget
 	// Place returns where the page is, for showing it there again.
 	Place func() CommitViewPlace
+	// ListLine returns the view line of the file list's line for the path. JumpOrigin returns the
+	// place to come back to after a jump from there, which has no selection, and ReturnTo shows the
+	// page there, unless the place is another page's.
+	ListLine   func(path string) (int, bool)
+	JumpOrigin func() CommitViewPlace
+	ReturnTo   func(CommitViewPlace) bool
 }
 
 // CopySpan is a part of a selection in a commit's page: text to copy as it stands, or, when Text is
@@ -79,4 +85,6 @@ type CommitViewReturn struct {
 	// Parent is the pane whose selection the page shows.
 	Parent types.Context
 	Place  CommitViewPlace
+	// Jump is the pane's JumpPlace, which leaving the page for the file would otherwise forget.
+	Jump CommitViewPlace
 }

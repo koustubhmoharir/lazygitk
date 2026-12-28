@@ -356,6 +356,16 @@ func (r *diffReview) key(key gocui.Key) bool {
 		}
 		return false
 	}
+	// The view is read as far as it is looked at, so a move down reads on, as the cursor's does in Row.
+	switch op.op {
+	case editDown, editPageDown, editRight, editWordRight:
+		r.gui.readLinesToFillView(r.view)
+	case editSelectAll, editDocumentEnd:
+		if r.readThenKey(key) {
+			return true
+		}
+	default:
+	}
 	_, placed := r.position()
 	e := r.editor()
 	if op.op == editUp || op.op == editDown || op.op == editPageUp || op.op == editPageDown {
@@ -371,10 +381,13 @@ func (r *diffReview) key(key gocui.Key) bool {
 		if delta < 0 {
 			step = -1
 		}
-		for ; y >= 0 && y < r.view.ViewLinesHeight(); y += step {
-			if r.moveTo(y, op.extend && placed) != nil {
-				break
-			}
+		start, moved := y, false
+		for ; !moved && y >= 0 && y < r.view.ViewLinesHeight(); y += step {
+			moved = r.moveTo(y, op.extend && placed) != nil
+		}
+		// A selection stays in its file on a commit's page, so a page of it stops at the file's edge.
+		for y = start - step; !moved && (y-r.view.SelectedLineIdx())*step > 0; y -= step {
+			moved = r.moveTo(y, op.extend && placed) != nil
 		}
 		return true
 	}
@@ -421,6 +434,30 @@ func (r *diffReview) key(key gocui.Key) bool {
 		}
 	}
 	r.reveal()
+	return true
+}
+
+// readThenKey reads the view on to the end of the review's rows and then handles the key, when not
+// all of them are in the view yet: the text cursor can only go where they are.
+func (r *diffReview) readThenKey(key gocui.Key) bool {
+	end := r.first + len(r.rows)
+	if r.view.LinesHeight() >= end || r.gui.c == nil {
+		return false
+	}
+	manager := r.gui.getViewBufferManagerForView(r.view)
+	if manager == nil || !manager.IsLoading() {
+		return false
+	}
+	task := manager.GetTaskKey()
+	manager.ReadLinesThen(end+1, func() {
+		r.gui.c.OnUIThread(func() error {
+			// The view may show other content by now.
+			if manager.GetTaskKey() == task && r.pane.Review == r.DiffReview && r.view.LinesHeight() >= end {
+				r.key(key)
+			}
+			return nil
+		})
+	})
 	return true
 }
 

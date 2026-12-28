@@ -33,8 +33,10 @@ type pageBlock struct {
 	review *diffReview
 	// file is the file of a heading or a diff.
 	file *git_commands.ChangedFile
-	// links are the files that the lines of the file list go to, by line of the block.
-	links map[int]string
+	// links are the files that the lines of the file list go to, by line of the block, and
+	// submodules are those of them that are submodules.
+	links      map[int]string
+	submodules map[string]bool
 }
 
 var pageRecord = regexp.MustCompile("\x1b\\]1717;[^\x07]*\x07")
@@ -124,6 +126,9 @@ func newPageReview(gui *Gui, pane *context.MainContext, view *gocui.View, identi
 	p.Enter = p.enter
 	p.Target = p.target
 	p.Place = p.place
+	p.ListLine = p.listLine
+	p.JumpOrigin = p.jumpOrigin
+	p.ReturnTo = p.returnTo
 	return p
 }
 
@@ -146,6 +151,9 @@ func (gui *Gui) installPageReview(view *gocui.View, p *pageReview) {
 		p.Side, p.Column, p.BlockAnchor = old.Side, old.Column, old.BlockAnchor
 	}
 	p.pane.Review = p.DiffReview
+	if place, ok := p.pane.JumpPlace.(*pagePlace); ok && place.identity != p.Comparison {
+		p.pane.JumpPlace = nil
+	}
 	view.ReviewLine, view.ReviewKey, view.ReviewCaret = p.decoration, p.key, p.cursor
 }
 
@@ -310,17 +318,22 @@ func (p *pageReview) target() *context.CommitViewTarget {
 	case context.CommitViewEnterNothing:
 		return nil
 	case context.CommitViewEnterDiff:
-		return &context.CommitViewTarget{ListPath: b.links[offset]}
+		path := b.links[offset]
+		return &context.CommitViewTarget{ListPath: path, Submodule: b.submodules[path]}
 	case context.CommitViewEnterFile:
 	}
 	target := &context.CommitViewTarget{
 		Path:      b.file.Path,
-		Submodule: b.file.OldMode == git_commands.GitModeSubmodule || b.file.NewMode == git_commands.GitModeSubmodule,
+		Submodule: isSubmoduleChange(*b.file),
 	}
 	if b.key.diff {
 		target.Line = p.sourceLine(b, offset)
 	}
 	return target
+}
+
+func isSubmoduleChange(file git_commands.ChangedFile) bool {
+	return file.OldMode == git_commands.GitModeSubmodule || file.NewMode == git_commands.GitModeSubmodule
 }
 
 // sourceLine returns the line of a file that the row of its diff shows, on the page's side where
@@ -455,6 +468,42 @@ func (p *pageReview) viewLineOf(ref pageRowRef) (int, bool) {
 	}
 	last, _ := p.view.LastViewLineForBufferLine(buffer)
 	return min(first+ref.segment, last), true
+}
+
+// listLine returns the view line of the file list's line for the path.
+func (p *pageReview) listLine(path string) (int, bool) {
+	if len(p.blocks) == 0 {
+		return 0, false
+	}
+	top := p.blocks[0]
+	for line, linked := range top.links {
+		if linked == path {
+			return p.view.ViewLineForBufferLine(top.review.first + line)
+		}
+	}
+	return 0, false
+}
+
+// jumpOrigin is place without what is selected.
+func (p *pageReview) jumpOrigin() context.CommitViewPlace {
+	place, ok := p.place().(*pagePlace)
+	if !ok {
+		return nil
+	}
+	place.far, place.selection = nil, types.DiffSelectState{}
+	if place.caret != nil {
+		place.caret.HasAnchor = false
+	}
+	return place
+}
+
+func (p *pageReview) returnTo(to context.CommitViewPlace) bool {
+	place, ok := to.(*pagePlace)
+	if !ok || place.identity != p.Comparison {
+		return false
+	}
+	p.show(place)
+	return true
 }
 
 // show puts the page, rendered again, where it was left.

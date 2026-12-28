@@ -1806,6 +1806,18 @@ The commit view (the built-in view's page of a whole commit):
   `ReviewLine` by `draw`, which holds the lock. `main_panels.go` leaves the
   review in place for `CommitViewTask`, which replaces it at first paint and
   restores the place on a re-render (`fork_commit_view_task.go`).
+- Focusing the page puts the cursor on the top line: a branch in
+  `helpers/diff_line_selection.go` `EstablishSelection`. `}` uses
+  `AdjacentFileInCommitView` (`main_view_controller.go` `nextFile`).
+- A jump from the file list is remembered in `MainContext.JumpPlace`. Upstream
+  files forget it in `main_panels.go` (`RefreshMainView`, `clearMainView`) and
+  in the focus-lost hook, and return to it in `main_view_controller.go`
+  `escape` and `escapeDescription`. The link handler in `gui/gui.go` calls
+  `ClickCommitViewListLink`, which also focuses the pane.
+- Text in a built-in diff reads the view on as it moves down
+  (`fork_diff_review_move.go`), as upstream's cursor does in `moveCursor`.
+- `t d a` opens a file from the page (`fork_context_lines.go`), so the upstream
+  `context_lines_controller.go` takes its checkbox from there.
 - Enter and the way back are in `controllers/fork_commit_view_open.go`.
   Upstream files carry: in `main_view_controller.go`, Escape's return, the
   focus-lost forgetting, `CopySelection` and copying by the review's spans; in

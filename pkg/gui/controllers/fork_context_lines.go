@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/config"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -14,6 +15,9 @@ import (
 // ToggleWholeFile switches between the whole file and the context size, and re-renders the
 // diff with the choice.
 func (self *ContextLinesController) ToggleWholeFile() error {
+	if self.showsCommitView() {
+		return self.openCommitViewFileWhole()
+	}
 	manager := self.c.State().GetDiffRendererConfigManager()
 	manager.ToggleWholeFile()
 	if manager.ShowsWholeFile() {
@@ -27,9 +31,68 @@ func (self *ContextLinesController) ToggleWholeFile() error {
 // canToggleWholeFile is the disabled reason for t d a: the switch changes only the built-in
 // view, so it applies only while that shows the main view's file.
 func (self *ContextLinesController) canToggleWholeFile() *types.DisabledReason {
+	if self.showsCommitView() {
+		if review := self.focusedCommitViewReview(); review == nil || review.Enter() == context.CommitViewEnterNothing {
+			return &types.DisabledReason{Text: self.c.Tr.WholeFileNeedsFileReason}
+		}
+		return nil
+	}
 	if !self.showsBuiltinDiff() {
 		return &types.DisabledReason{Text: self.c.Tr.WholeFileNeedsBuiltinDiffReason}
 	}
+	return nil
+}
+
+// wholeFileChecked is the state that the menu shows for t d a, which a commit's page doesn't have:
+// there the key opens a file.
+func (self *ContextLinesController) wholeFileChecked() bool {
+	return !self.showsCommitView() && self.c.State().GetDiffRendererConfigManager().ShowsWholeFile()
+}
+
+// showsCommitView reports whether the main view shows a commit's page.
+func (self *ContextLinesController) showsCommitView() bool {
+	return self.c.Contexts().Normal.ShowsCommitView() && self.showsBuiltinDiff()
+}
+
+// focusedCommitViewReview returns the review of the focused page, or nil.
+func (self *ContextLinesController) focusedCommitViewReview() *context.DiffReview {
+	pane := self.c.Contexts().Normal
+	// The focused view, or the one a menu is over.
+	if self.c.Context().CurrentStatic().GetKey() != pane.GetKey() || pane.Review == nil || pane.Review.Enter == nil {
+		return nil
+	}
+	return pane.Review
+}
+
+// openCommitViewFileWhole opens the file under the page's cursor as Enter does, showing the whole
+// file, which turns that choice on. A line of the file list opens its file.
+func (self *ContextLinesController) openCommitViewFileWhole() error {
+	review := self.focusedCommitViewReview()
+	if review == nil {
+		return nil
+	}
+	target := review.Target()
+	switch {
+	case target == nil:
+		return nil
+	case target.Submodule:
+		self.c.Toast(self.c.Tr.CommitViewSubmoduleNotOpened)
+		return nil
+	}
+	if target.ListPath != "" {
+		target = &context.CommitViewTarget{Path: target.ListPath}
+	}
+	// The whole file has no folded rows; the row of one stands for the line after it.
+	if line := target.Line; line != nil && line.Info.Type == types.DiffLineHunkHeader {
+		line.Info.Type = types.DiffLineContext
+	}
+	manager := self.c.State().GetDiffRendererConfigManager()
+	if !manager.ShowsWholeFile() {
+		manager.ToggleWholeFile()
+		self.c.Toast(self.c.Tr.DiffWholeFileShown)
+	}
+	pane := self.c.Contexts().Normal
+	NewMainViewController(self.c, pane, self.c.Contexts().NormalSecondary).openCommitViewFile(review, target)
 	return nil
 }
 

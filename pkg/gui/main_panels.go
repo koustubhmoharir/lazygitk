@@ -90,6 +90,9 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 
 	if mainContext := gui.mainContextForView(view); mainContext != nil {
 		// Fork: release review callbacks before another renderer owns the view.
+		if _, ok := opts.Task.(*types.CommitViewTask); !ok {
+			mainContext.JumpPlace = nil
+		}
 		switch opts.Task.(type) {
 		case *types.FileDiffTask:
 			mainContext.RestorePlace = nil
@@ -438,6 +441,7 @@ func (gui *Gui) clearMainView(mainContext types.Context) {
 	mainContext.SetHasSelectableContent(false)
 	if pane := gui.mainContextForView(view); pane != nil {
 		gui.installReview(view, nil)
+		pane.JumpPlace = nil
 		pane.SetContentIsDiff(false)
 		pane.SetRowsCanBePlaced(false)
 		pane.SetShowsWorkingFileComparison(false)

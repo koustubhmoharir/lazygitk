@@ -440,6 +440,14 @@ func (self *MainViewController) escape() error {
 		return nil
 	}
 
+	// Fork: a jump from a commit page's file list goes back to the line it was made from.
+	if place := self.context.JumpPlace; place != nil {
+		self.context.JumpPlace = nil
+		if review := self.context.Review; review != nil && review.ReturnTo != nil && review.ReturnTo(place) {
+			return nil
+		}
+	}
+
 	// Fork: a file opened from a commit's page returns to the page (fork_commit_view_open.go).
 	if back := self.context.CommitViewReturn; back != nil {
 		self.returnToCommitView(back)
@@ -480,6 +488,10 @@ func (self *MainViewController) escapeDescription() string {
 	}
 	if self.selectingHunkEnabledByUser() {
 		return self.c.Tr.SelectLineByLine
+	}
+	// Fork: see escape.
+	if self.context.JumpPlace != nil {
+		return self.c.Tr.BackToFileList
 	}
 	return self.c.Tr.ExitFocusedMainView
 }
@@ -893,6 +905,8 @@ func (self *MainViewController) GetOnFocusLost() func(types.OnFocusLostOpts) {
 	return func(opts types.OnFocusLostOpts) {
 		// Fork: leaving a file opened from a commit's page forgets the way back to the page.
 		self.forgetCommitViewReturn(opts.NewContextKey)
+		// Fork: and the line a jump from the page's file list was made from.
+		self.context.JumpPlace = nil
 		// Fork: leaving a working file's comparison with unsaved edits asks first, once the focus has
 		// moved (fork_working_file_edit.go). The question is asked on the UI thread, as menus are.
 		// Fork: the move to the diff editor is not a leaving, which asks nothing.
@@ -1044,7 +1058,12 @@ func (self *MainViewController) prevChangeBlock() error {
 // nextFile and prevFile bring the file they go to to the top of the view, since what
 // you are going there for is the file, and the more of it is on screen the better.
 func (self *MainViewController) nextFile() error {
-	self.navigate(self.c.Helpers().DiffLine.AdjacentFile, true, true)
+	// Fork: a commit's page has text above its first file.
+	find := self.c.Helpers().DiffLine.AdjacentFile
+	if self.context.ShowsCommitView() {
+		find = self.c.Helpers().DiffLine.AdjacentFileInCommitView
+	}
+	self.navigate(find, true, true)
 	return nil
 }
 

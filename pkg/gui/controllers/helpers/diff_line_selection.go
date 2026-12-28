@@ -16,6 +16,9 @@ import (
 // keyboard focus, which points at no particular line and so starts at the first
 // change line on screen.
 //
+// Fork: a commit's page starts at its top visible line, which names the commit unless it was
+// scrolled: it is read from the top, and its first change can be far from there.
+//
 // Focusing never moves the view: you focus the diff you are reading in order to point
 // at something in it, so the selection goes where you are looking rather than the
 // view going where the selection would like to be. With no change line on screen at
@@ -47,6 +50,11 @@ func (self *DiffLineHelper) EstablishSelection(mainContext *context.MainContext,
 			return
 		}
 		self.ShowSelectionAtLine(view, clickedViewLine, false)
+		return
+	}
+
+	if mainContext.ShowsCommitView() {
+		self.ShowSelectionAtLine(view, view.OriginY(), false)
 		return
 	}
 

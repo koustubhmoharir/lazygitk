@@ -15,9 +15,8 @@ import (
 
 // CommitHeader is what git says about one commit, beyond its diff.
 type CommitHeader struct {
-	Hash      string
-	ShortHash string
-	Parents   []string
+	Hash    string
+	Parents []string
 
 	AuthorName    string
 	AuthorEmail   string
@@ -33,9 +32,9 @@ type CommitHeader struct {
 }
 
 // commitHeaderFields is the number of NUL-separated fields that commitHeaderFormat writes.
-const commitHeaderFields = 12
+const commitHeaderFields = 11
 
-const commitHeaderFormat = "%H%x00%h%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ct%x00%D%x00%s%x00%b%x00%N"
+const commitHeaderFormat = "%H%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ct%x00%D%x00%s%x00%b%x00%N"
 
 // CommitHeader returns the header of the commit that rev names.
 func (self *CommitCommands) CommitHeader(rev string) (CommitHeader, error) {
@@ -59,27 +58,26 @@ func parseCommitHeader(output string) (CommitHeader, error) {
 	if len(fields) != commitHeaderFields {
 		return CommitHeader{}, fmt.Errorf("unexpected commit header from git: %q", output)
 	}
-	authorTime, err := strconv.ParseInt(fields[5], 10, 64)
+	authorTime, err := strconv.ParseInt(fields[4], 10, 64)
 	if err != nil {
 		return CommitHeader{}, err
 	}
-	committerTime, err := strconv.ParseInt(fields[7], 10, 64)
+	committerTime, err := strconv.ParseInt(fields[6], 10, 64)
 	if err != nil {
 		return CommitHeader{}, err
 	}
 	return CommitHeader{
 		Hash:          fields[0],
-		ShortHash:     fields[1],
-		Parents:       strings.Fields(fields[2]),
-		AuthorName:    fields[3],
-		AuthorEmail:   fields[4],
+		Parents:       strings.Fields(fields[1]),
+		AuthorName:    fields[2],
+		AuthorEmail:   fields[3],
 		AuthorTime:    authorTime,
-		CommitterName: fields[6],
+		CommitterName: fields[5],
 		CommitterTime: committerTime,
-		Refs:          fields[8],
-		Subject:       fields[9],
-		Body:          strings.TrimRight(fields[10], "\n"),
-		Notes:         strings.TrimRight(fields[11], "\n"),
+		Refs:          fields[7],
+		Subject:       fields[8],
+		Body:          strings.TrimRight(fields[9], "\n"),
+		Notes:         strings.TrimRight(fields[10], "\n"),
 	}, nil
 }
 

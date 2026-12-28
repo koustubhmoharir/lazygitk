@@ -17,7 +17,11 @@ type ForkTranslationSet struct {
 	// The built-in view's page of a commit (see gui/fork_commit_view_task.go).
 	CommitViewTitle             string
 	CommitViewDate              string
-	CommitViewCommittedBy       string
+	CommitViewCommitLabel       string
+	CommitViewMergeLabel        string
+	CommitViewAuthorLabel       string
+	CommitViewCommitterLabel    string
+	CommitViewDateLabel         string
 	CommitViewNotes             string
 	CommitViewOneFileChanged    string
 	CommitViewFilesChanged      string
@@ -45,6 +49,8 @@ type ForkTranslationSet struct {
 	CommitViewOpenFileHint       string
 	CommitViewSubmoduleNotOpened string
 	CommitViewFileNotListed      string
+	BackToFileList               string
+	WholeFileNeedsFileReason     string
 	LeaveComparisonConfirmTitle  string
 
 	// Blame view: its title is "Blame: path (version)", and its version is the working file, the index,
@@ -1397,7 +1403,11 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BaseCommitNotInCheckedOutBranch:       "The base commit for this change is not in the history of the checked-out branch",
 		CommitViewTitle:                       "Commit",
 		CommitViewDate:                        "%s (%s ago)",
-		CommitViewCommittedBy:                 "Committed by %s, %s",
+		CommitViewCommitLabel:                 "commit",
+		CommitViewMergeLabel:                  "Merge:",
+		CommitViewAuthorLabel:                 "Author:",
+		CommitViewCommitterLabel:              "Committer:",
+		CommitViewDateLabel:                   "Date:",
 		CommitViewNotes:                       "Notes:",
 		CommitViewOneFileChanged:              "1 file changed",
 		CommitViewFilesChanged:                "%d files changed",
@@ -1423,8 +1433,10 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CommitViewGoToDiffHint:                "Go to diff",
 		CommitViewOpenFileHint:                "Open file",
 		CommitViewSubmoduleNotOpened:          "A submodule has no file diff to open",
-		LeaveComparisonConfirmTitle:           "Leave the comparison?",
 		CommitViewFileNotListed:               "The commit's file list doesn't have this file",
+		BackToFileList:                        "Back to the file list",
+		WholeFileNeedsFileReason:              "Put the cursor on a file of the focused commit view",
+		LeaveComparisonConfirmTitle:           "Leave the comparison?",
 		MultipleBaseCommitsFound:              "Multiple base commits found",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.

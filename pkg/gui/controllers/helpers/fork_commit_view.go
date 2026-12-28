@@ -21,7 +21,7 @@ import (
 func (self *DiffHelper) BuiltinDiffOptions() types.FileDiffOptions {
 	contextLines := filediff.WholeFile
 	if !self.c.State().GetDiffRendererConfigManager().ShowsWholeFile() {
-		contextLines = int(min(self.c.UserConfig().Git.DiffContextSize, math.MaxInt32))
+		contextLines = self.contextSize()
 	}
 	tr := self.c.Tr
 	return types.FileDiffOptions{
@@ -38,6 +38,10 @@ func (self *DiffHelper) BuiltinDiffOptions() types.FileDiffOptions {
 	}
 }
 
+func (self *DiffHelper) contextSize() int {
+	return int(min(self.c.UserConfig().Git.DiffContextSize, math.MaxInt32))
+}
+
 // commitViewTask returns the page of the commit, or of the range when there is one, or nil when
 // the main view shows the commit as a patch.
 func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.RefRange) types.UpdateTask {
@@ -45,6 +49,10 @@ func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.Re
 		return nil
 	}
 	options := self.BuiltinDiffOptions()
+	// The page shows its files with their context, whatever the choice of the whole file (t d a),
+	// which opens a file of the page. It is not in the key either, so that the choice renders
+	// nothing again.
+	options.Context = self.contextSize()
 	task := &types.CommitViewTask{
 		Source:  self.c.Git().Commit,
 		Options: options,

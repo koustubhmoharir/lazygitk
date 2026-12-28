@@ -11,14 +11,18 @@ import (
 	"time"
 
 	"github.com/alecthomas/chroma/v2/lexers"
+	"github.com/gookit/color"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/rivo/uniseg"
+	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
+	"github.com/xo/terminfo"
 )
 
 var commitViewRecord = regexp.MustCompile("\x1b\\]1717;[^\x07]*\x07")
@@ -99,6 +103,9 @@ func newTestCommitViewPage(source types.CommitViewSource, width int) *commitView
 		width: width, wrapLines: true, tabWidth: 4, tr: i18n.EnglishTranslationSet(),
 		styles: newCommitViewStyles(false), timeFormat: "2006-01-02", shortTimeFormat: "15:04",
 		now: time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC),
+		authorStyle: func(name string) style.TextStyle {
+			return lo.Ternary(name == "Carl", style.FgGreen, style.FgMagenta)
+		},
 	}
 	return &commitViewPage{task: task, layout: layout, escapes: newEscapeMemo()}
 }
@@ -112,7 +119,7 @@ func readPage(t *testing.T, page *commitViewPage) string {
 
 func testHeader() git_commands.CommitHeader {
 	return git_commands.CommitHeader{
-		Hash: "abc0000", ShortHash: "abc0000", Parents: []string{"p"},
+		Hash: "abc0000", Parents: []string{"p"},
 		AuthorName: "Ann Author", AuthorEmail: "ann@example.com", AuthorTime: time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC).Unix(),
 		CommitterName: "Carl", CommitterTime: time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC).Unix(),
 		Refs: "HEAD -> master, tag: v1", Subject: "Do a thing", Body: "Because of\ta reason.\n\nAnd \x1b[31manother\x07.",
@@ -154,23 +161,25 @@ func TestCommitViewPageLayout(t *testing.T) {
 
 		lines := strings.Split(text, "\n")
 		assert.Equal(t, []string{
-			"Do a thing",
-			"Ann Author <ann@example.com>, 2026-03-07 (3d ago)",
-			"Committed by Carl, 2026-03-09 (1d ago)",
-			"abc0000 (HEAD -> master, tag: v1)",
+			"commit abc0000 (HEAD -> master, tag: v1)",
+			"Author:    Ann Author <ann@example.com>",
+			"Committer: Carl, 2026-03-09 (1d ago)",
+			"Date:      2026-03-07 (3d ago)",
 			"",
-			"Because of\ta reason.",
+			"    Do a thing",
 			"",
-			"And ^[[31manother^G.",
+			"    Because of\ta reason.",
+			"",
+			"    And ^[[31manother^G.",
 			"",
 			"Notes:",
-			"reviewed",
+			"    reviewed",
 			"",
 			"10 files changed +1808 -106",
-		}, lines[:13])
+		}, lines[:15])
 		// The list and the headings are laid out to the width; the view wraps what else is long.
 		headings := 0
-		for i, line := range lines[12:] {
+		for i, line := range lines[14:] {
 			if i >= 11 && !strings.Contains(line, "──") {
 				continue
 			}
@@ -179,14 +188,14 @@ func TestCommitViewPageLayout(t *testing.T) {
 		}
 		assert.Greater(t, headings, 11)
 		// Every file with changed lines has a bar, however small its change.
-		for _, line := range lines[13:23] {
+		for _, line := range lines[15:25] {
 			if strings.Contains(line, "Bin") || strings.Contains(line, "+0") && strings.Contains(line, "-0") {
 				continue
 			}
 			fields := strings.Fields(line)
 			assert.Regexp(t, `^\+*-*$`, fields[len(fields)-1], line)
 		}
-		assert.Contains(t, lines[14], "file_with_a_long_name.go")
+		assert.Contains(t, lines[16], "file_with_a_long_name.go")
 		for _, note := range []string{
 			"Renamed without changes", "Binary file", "Mode changed from 100644 to 100755",
 			"Submodule 11111111 → 22222222", "Symbolic link, not shown",
@@ -208,6 +217,86 @@ func TestCommitViewPageLayout(t *testing.T) {
 	assert.Contains(t, raw, "\x1b]8;;lazygit-diff-file://"+long+"\x1b\\")
 	assert.Contains(t, raw, "\x1b]1717;1;f;;;"+long+"\x07")
 	assert.Contains(t, raw, "\x1b]1717;1;a;1;;main.go\x07")
+}
+
+// The header's parts have their colours, on every line that wrapping puts them on.
+func TestCommitViewHeaderColours(t *testing.T) {
+	previous := color.ForceSetColorLevel(terminfo.ColorLevelMillions)
+	defer color.ForceSetColorLevel(previous)
+
+	header := testHeader()
+	header.AuthorName = "Ann\x1b[2J Author"
+	header.Hash = strings.Repeat("0123456789", 4)
+	// The label of the notes is subdued too.
+	header.Notes = ""
+	for _, wrap := range []bool{true, false} {
+		layout := newTestCommitViewPage(nil, 18).layout
+		layout.wrapLines = wrap
+		lines := layout.header(header)
+		styles := layout.styles
+		// The text of the lines, and that of them in a colour, without the blanks.
+		joined := strings.Join(lines, "\n")
+		inColour := func(s style.TextStyle) string {
+			prefix, suffix, _ := strings.Cut(s.Sprint("|"), "|")
+			assert.NotEmpty(t, prefix)
+			var result strings.Builder
+			for _, line := range lines {
+				for _, part := range strings.Split(line, prefix)[1:] {
+					part, _, _ = strings.Cut(part, suffix)
+					result.WriteString(part)
+				}
+			}
+			return strings.ReplaceAll(result.String(), " ", "")
+		}
+		assert.Equal(t, "Ann^[[2JAuthor", inColour(style.FgMagenta), wrap)
+		assert.Equal(t, "Carl", inColour(style.FgGreen), wrap)
+		assert.Equal(t, "commitAuthor:<ann@example.com>Committer:Date:", inColour(styles.subdued), wrap)
+		assert.Equal(t, "2026-03-09(1dago)2026-03-07(3dago)", inColour(styles.date), wrap)
+		assert.Equal(t, header.Hash, inColour(styles.hash), wrap)
+		assert.Equal(t, "(HEAD->master,tag:v1)", inColour(styles.refs), wrap)
+		assert.NotContains(t, joined, "\x1b[2J")
+		if !wrap {
+			for _, line := range lines {
+				assert.LessOrEqual(t, uniseg.StringWidth(utils.Decolorise(line)), 18, line)
+			}
+		}
+	}
+}
+
+// The values start in one column across the labels shown, a merge names its parents, and the
+// message keeps its indent on the lines wrapped here.
+func TestCommitViewHeaderLayout(t *testing.T) {
+	header := testHeader()
+	header.CommitterName = header.AuthorName
+	header.Parents = []string{strings.Repeat("a", 40), strings.Repeat("b", 40)}
+	header.Refs, header.Notes = "", ""
+	header.Subject = "A subject too long for the pane"
+	header.Body = "one\n\ntwo words that wrap"
+	layout := newTestCommitViewPage(nil, 18).layout
+
+	layout.wrapLines = false
+	lines := strings.Split(utils.Decolorise(strings.Join(layout.header(header), "\n")), "\n")
+	assert.Equal(t, "Merge: aaaaaaaa", lines[1])
+	message := lines[slices.Index(lines, ""):]
+	assert.Equal(t, []string{
+		"", "    A subject too", "    long for the", "    pane",
+		"", "    one", "", "    two words that", "    wrap",
+	}, message)
+
+	layout.wrapLines, layout.width = true, 80
+	lines = strings.Split(utils.Decolorise(strings.Join(layout.header(header), "\n")), "\n")
+	assert.Equal(t, []string{
+		"commit abc0000",
+		"Merge: aaaaaaaa bbbbbbbb",
+		"Author: Ann Author <ann@example.com>",
+		"Date:   2026-03-07 (3d ago)",
+		"",
+		"    A subject too long for the pane",
+		"",
+		"    one",
+		"",
+		"    two words that wrap",
+	}, lines)
 }
 
 func TestCommitViewStatBar(t *testing.T) {

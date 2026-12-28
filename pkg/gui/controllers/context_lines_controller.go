@@ -51,7 +51,7 @@ func (self *ContextLinesController) GetKeybindings(opts types.KeybindingsOpts) [
 			GetDisabledReason: self.canToggleWholeFile,
 			Description:       self.c.Tr.ToggleWholeFileInDiffView,
 			Tooltip:           self.c.Tr.ToggleWholeFileInDiffViewTooltip,
-			Checked:           func() bool { return self.c.State().GetDiffRendererConfigManager().ShowsWholeFile() },
+			Checked:           self.wholeFileChecked,
 		},
 		// Fork: the built-in view's layout, cycled through automatic, side by side and inline (see CycleLayout).
 		{

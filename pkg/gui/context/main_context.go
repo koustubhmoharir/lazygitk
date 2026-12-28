@@ -13,6 +13,9 @@ type MainContext struct {
 	// RestorePlace while the page is being shown again where it was left.
 	CommitViewReturn *CommitViewReturn
 	RestorePlace     CommitViewPlace
+	// Fork: JumpPlace is where the page was left by the last jump from its file list, which Escape
+	// goes back to. It is nil once the pane has lost the focus or shows other content.
+	JumpPlace CommitViewPlace
 	// Fork: CopySelection copies the selection, for Ctrl+C on a range of rows of a commit's page.
 	CopySelection func() error
 	*SimpleContext

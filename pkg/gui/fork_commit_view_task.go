@@ -14,6 +14,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation/authors"
+	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/tasks"
 )
@@ -38,6 +40,7 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 		timeFormat:      gui.UserConfig().Gui.TimeFormat,
 		shortTimeFormat: gui.UserConfig().Gui.ShortTimeFormat,
 		now:             time.Now(),
+		authorStyle:     gui.authorStyleOnUIThread,
 	}
 	// The command is never run: it names the render in the log.
 	cmd := exec.Command("git", "show", task.Commit, task.From, task.To)
@@ -86,6 +89,16 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 		return start, func() { page.closed.Store(true) }
 	}
 	return gui.newCmdTaskWithRenderKeyed(view, cmd, nil, task.Key, run)
+}
+
+// authorStyleOnUIThread returns the author's colour from a render's goroutine: the colours are
+// kept in maps that only the UI thread may touch.
+func (gui *Gui) authorStyleOnUIThread(name string) style.TextStyle {
+	result := style.New()
+	if err := gui.g.OnUIThreadAndWaitBackground(func() { result = *authors.AuthorStyle(name) }); err != nil {
+		gui.c.Log.Error(err)
+	}
+	return result
 }
 
 // commitViewPlaceToRestore returns where to show the page of the identity, and how far its columns
@@ -185,7 +198,13 @@ func (p *commitViewPage) next() (string, bool) {
 	if !p.started {
 		p.started = true
 		lines := p.top()
-		p.addBlock(&pageBlock{links: p.links}, lines, nil)
+		submodules := map[string]bool{}
+		for _, file := range p.files {
+			if isSubmoduleChange(file) {
+				submodules[file.Path] = true
+			}
+		}
+		p.addBlock(&pageBlock{links: p.links, submodules: submodules}, lines, nil)
 		return joinLines(lines), true
 	}
 	if p.drawn >= len(p.files) {

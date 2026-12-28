@@ -196,11 +196,11 @@ In the main view of a working file (staging), of a commit (patch building, or
 | F6 | Switch review focus between left and right, including read-only sides |
 | `b` | Select the change block or return to a line |
 | Shift+Up/Down, `K`/`J`, drag | Extend a range |
-| `\`, `~` | Cycle layout, toggle whole file |
+| `\`, `~` | Cycle layout, toggle whole file (in [the commit view](#the-commit-view), open the file under the cursor whole) |
 | Ctrl+Z, Ctrl+Y | Undo and redo working edits in Row |
 | `t n j` | Jump to a file in the diff |
 | `y d` | Copy the selected lines |
-| Escape | Clear a selection first, then return to the side pane |
+| Escape | Clear a selection first, then return to the side pane. In [the commit view](#the-commit-view), first go back from a jump made in the file list |
 
 #### Reviewing a built-in diff
 
@@ -696,7 +696,8 @@ asks first.
   only the name or mode changed; the subtitle says so for a large file. `t d +` and `t d -` set the context around
   each change, `t d a` shows the whole file, and `t d w` ignores whitespace
   (line endings included, as in Git's `--ignore-all-space`), all for the
-  session. `t d a` is crossed out unless the built-in view shows the file. `]`,
+  session. `t d a` is crossed out unless the built-in view shows the file, and
+  does something else in [the commit view](#the-commit-view). `]`,
   `[`, `y d`, `g h t` and `e e` act on its rows as they do on Git's diff.
 - `t d s` chooses the built-in view's layout for the session, and cycles it:
   automatic, side by side, inline, and back to automatic. The `t d` menu names
@@ -736,21 +737,30 @@ While the built-in view is the current renderer, Commits, Sub-commits, Reflog
 and a range of commits show a page of their own instead of a patch, titled
 `Commit`. Stash, branches and tags show Git's or delta's diff as before.
 
-- At the top: the subject in bold, the author with their e-mail address and the date
-  (with the committer when it is someone else), the short hash and refs, the rest of the message, and the
-  notes. A range has a line naming its two ends instead. Dates use
-  `gui.timeFormat` and `gui.shortTimeFormat`, followed by the age.
+- At the top, laid out as by `git show`: `commit` with the full hash and the
+  refs; for a merge, `Merge:` with its parents; `Author:` with the e-mail
+  address; `Committer:` with their date, when it is someone else; and `Date:`,
+  the author's. Then the subject in bold, the rest of the message and the notes,
+  indented. With wrapping off their wrapped lines keep the indent. The names
+  have the colours that Commits gives the authors, the dates a colour of their
+  own, and the labels and the e-mail address are subdued. A range has a line
+  naming its two ends instead. Dates use `gui.timeFormat` and
+  `gui.shortTimeFormat`, followed by the age.
 - Then the totals and one line per changed file: its status letter, its path
   (both paths for a rename), the lines added and removed, and a bar of `+` and
   `-` scaled as in Git's diffstat. A long path is cut on the left. Click a line
   to go to the file's diff.
 - Then every file under a heading, drawn as the built-in view draws one file,
-  with the same context, layout, whole-file and whitespace settings
-  (`t d +`, `t d -`, `t d s`, `t d a`, `t d w`). A file is read only when you
+  with the same context, layout and whitespace settings (`t d +`, `t d -`,
+  `t d s`, `t d w`). The page always shows the context, also while the whole
+  file is chosen (`t d a`). A file is read only when you
   scroll near it, so the scrollbar is approximate until all is read. The header
   and the list appear first, then each file as it is ready. Search and jumps read
   what they need. Going far down a large commit takes a few seconds, mostly to
   highlight its long files.
+- Focusing the page from the keyboard puts the cursor on the top line that is
+  visible: the `commit` line, unless the page was scrolled. A click selects the
+  clicked line.
 - `}` and `{` move between files, `]` and `[` between changes, and `e e`, `y d`,
   `v b` and `t n j` act on the file under the cursor.
 - A merge is compared with its first parent. A path filter limits the files.
@@ -777,6 +787,17 @@ and a range of commits show a page of their own instead of a patch, titled
   same line and side, in the same mode; a folded file opens at its first change.
   A filter that hides the file is lifted while it is open. A submodule has no
   file diff to open, and a notice says so. The hints bar shows what Enter does.
+- `t d a` (and `~`) on a file's heading, note or diff, or on its line of the
+  list, opens the file as Enter does (a line of the list opens it at its first
+  change), showing the whole file. This turns the choice on for the session, as
+  elsewhere; it is not turned off from the page. It is crossed out on the other
+  lines and while the page isn't focused.
+- After going to a file from the list, by Enter or a click, Escape goes back to
+  the list at the line, scroll position and mode you left; the next Escape
+  leaves as usual. A selection is cleared first. A click on a list line also
+  focuses the page. Only the last such jump is remembered, also while you open
+  a file from the page and return. It is forgotten when the page loses the focus
+  or the pane shows something else. `}` and `t n j` remember nothing.
 - Escape in a file opened this way returns to the page at the row, scroll
   position and mode you left. Leaving the file's diff otherwise (a pane number,
   a tab) forgets the way back.
@@ -872,6 +893,19 @@ stay in place as the text scrolls sideways.
   index alone. Only regular files are supported. Conflicts and untracked
   destinations are refused. A failed batch stops at the first error and
   reports how many files were processed.
+- A restored file keeps its permissions, with execute following the restored
+  version. It keeps its group, and as root its owner. Another user's file is
+  restored only if you can write it, and you become its owner (unless you are
+  root). As root, new files and folders go to the user who ran sudo, or without
+  sudo to the owner of the folder above.
+- The file is written beside the destination and renamed over it, so a restore
+  that fails leaves the old file whole. Where that is not possible (the group
+  can't be given, or the folder doesn't allow making or renaming a file), the
+  destination is written in place, and a failure part way leaves it partly
+  written. There the mode of another user's file can't change, so a restore that
+  needs that is refused.
+- Set-user-ID and set-group-ID bits go when a restore changes a file, as with
+  Git. A file that already has the content and mode isn't written.
 
 ### Comparing two files
 
@@ -893,19 +927,6 @@ It needs no repository and also works in the empty workspace.
 - Both files are read and written as they are, with no filters or line-ending
   conversion. A save keeps the file's mode and writes through a link to its
   target. It writes only if the file is as it was loaded or last saved;
-- A restored file keeps its permissions, with execute following the restored
-  version. It keeps its group, and as root its owner. Another user's file is
-  restored only if you can write it, and you become its owner (unless you are
-  root). As root, new files and folders go to the user who ran sudo, or without
-  sudo to the owner of the folder above.
-- The file is written beside the destination and renamed over it, so a restore
-  that fails leaves the old file whole. Where that is not possible (the group
-  can't be given, or the folder doesn't allow making or renaming a file), the
-  destination is written in place, and a failure part way leaves it partly
-  written. There the mode of another user's file can't change, so a restore that
-  needs that is refused.
-- Set-user-ID and set-group-ID bits go when a restore changes a file, as with
-  Git. A file that already has the content and mode isn't written.
   otherwise it asks whether to overwrite, reload or cancel. F5 reads both files
   again.
 - Escape in the editor shows the reviewed diff, with `x`, undo, redo, copying

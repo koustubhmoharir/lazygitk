@@ -520,7 +520,7 @@ func (gui *Gui) onNewRepo(startArgs appTypes.StartArgs, contextKey types.Context
 			if pane := gui.mainContextForView(view); pane != nil {
 				// Fork: a link of a commit's page states the file's whole path.
 				if pane.ShowsCommitView() {
-					gui.helpers.DiffLine.JumpToFileInCommitView(pane, entry)
+					gui.helpers.DiffLine.ClickCommitViewListLink(pane, entry)
 				} else {
 					gui.helpers.DiffLine.JumpToFileNamedInDiffStat(pane, entry)
 				}

@@ -71,7 +71,7 @@ func TestCommitOverviewHeader(t *testing.T) {
 	assert.Contains(t, header.AuthorEmail, "@")
 	assert.Equal(t, "Test", header.CommitterName)
 	assert.Positive(t, header.AuthorTime)
-	assert.True(t, strings.HasPrefix(header.Hash, header.ShortHash))
+	assert.Len(t, header.Hash, 40)
 	assert.Contains(t, header.Refs, "tag: v1")
 	assert.NotContains(t, header.Refs, "refs/")
 	assert.Equal(t, "merge the side", header.Subject)

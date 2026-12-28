@@ -22,10 +22,11 @@ import (
 // shown with its control characters made visible, so that it can't style the view or state records.
 
 // commitViewStyles are the colours of the page, which are the palette's. They are read on the UI
-// thread, where the theme is set.
+// thread, where the theme is set. The authors' colours are asked for there as the header is laid
+// out (see commitViewLayout.authorStyle).
 type commitViewStyles struct {
-	subject, hash, refs, subdued, added, deleted, failed style.TextStyle
-	status                                               map[string]style.TextStyle
+	subject, hash, refs, date, subdued, added, deleted, failed style.TextStyle
+	status                                                     map[string]style.TextStyle
 }
 
 func newCommitViewStyles(lightBackground bool) commitViewStyles {
@@ -38,6 +39,7 @@ func newCommitViewStyles(lightBackground bool) commitViewStyles {
 		subject: style.AttrBold,
 		hash:    style.FgYellow,
 		refs:    style.FgCyan,
+		date:    style.FgBlue,
 		subdued: subtext,
 		added:   style.FgGreen,
 		deleted: style.FgRed,
@@ -55,6 +57,9 @@ type commitViewLayout struct {
 	styles                      commitViewStyles
 	timeFormat, shortTimeFormat string
 	now                         time.Time
+	// authorStyle returns the colour of an author, as in the Commits list. It is called while the
+	// header is laid out, away from the UI thread.
+	authorStyle func(name string) style.TextStyle
 }
 
 // text returns text from git as lines to show: its control characters but tabs and line breaks are
@@ -94,25 +99,128 @@ func (l commitViewLayout) date(timestamp int64) string {
 		utils.TimeAgo(l.now, timestamp))
 }
 
-// header returns the lines of a commit's header.
+// textSpan is a part of a line: text from git or the interface, and its colour, or nil.
+type textSpan struct {
+	text  string
+	style *style.TextStyle
+}
+
+// spans returns a line made of the spans as lines to show, as text does, each part in its colour
+// on whichever line it lands. Tabs are shown as ^I, so that wrapping changes no character.
+func (l commitViewLayout) spans(spans ...textSpan) []string {
+	var whole strings.Builder
+	for i := range spans {
+		spans[i].text = displayPath(spans[i].text)
+		whole.WriteString(spans[i].text)
+	}
+	line := whole.String()
+	pieces := []string{line}
+	if !l.wrapLines && line != "" {
+		pieces, _, _ = utils.WrapViewLinesToWidth(true, false, line, l.width, l.tabWidth)
+	}
+
+	// Each piece is a stretch of the line; wrapping drops the spaces between some of them.
+	end := 0
+	for i, piece := range pieces {
+		start := end + strings.Index(line[end:], piece)
+		end = start + len(piece)
+		var styled strings.Builder
+		offset := 0
+		for _, span := range spans {
+			from, to := max(start, offset), min(end, offset+len(span.text))
+			offset += len(span.text)
+			switch {
+			case from >= to:
+			case span.style == nil:
+				styled.WriteString(line[from:to])
+			default:
+				styled.WriteString(span.style.Sprint(line[from:to]))
+			}
+		}
+		pieces[i] = styled.String()
+	}
+	return pieces
+}
+
+// author returns the span of a person's name, in the colour the Commits list gives it.
+func (l commitViewLayout) author(name string) textSpan {
+	authorStyle := l.authorStyle(name)
+	return textSpan{text: name, style: &authorStyle}
+}
+
+// messageIndent is what git show puts before the lines of a commit's message.
+const messageIndent = "    "
+
+// indented returns text from git as text does, each line indented and in the style, unless nil. The
+// lines that are wrapped here have the indent too; those that the view wraps are left to it.
+func (l commitViewLayout) indented(text string, s *style.TextStyle) []string {
+	l.width = max(l.width-len(messageIndent), 1)
+	lines := l.text(text)
+	for i, line := range lines {
+		if line == "" {
+			continue
+		}
+		if s != nil {
+			line = s.Sprint(line)
+		}
+		lines[i] = messageIndent + line
+	}
+	return lines
+}
+
+// header returns the lines of a commit's header, laid out as git show lays it out.
 func (l commitViewLayout) header(h git_commands.CommitHeader) []string {
-	lines := l.styled(l.styles.subject, h.Subject)
-	lines = append(lines, l.text(h.AuthorName+" <"+h.AuthorEmail+">, "+l.date(h.AuthorTime))...)
-	if h.CommitterName != h.AuthorName {
-		lines = append(lines, l.text(fmt.Sprintf(l.tr.CommitViewCommittedBy, h.CommitterName, l.date(h.CommitterTime)))...)
-	}
-	hash := l.styles.hash.Sprint(h.ShortHash)
+	label := func(text string) textSpan { return textSpan{text: text, style: &l.styles.subdued} }
+
+	first := []textSpan{label(l.tr.CommitViewCommitLabel), {text: " "}, {text: h.Hash, style: &l.styles.hash}}
 	if h.Refs != "" {
-		hash += " " + l.styles.refs.Sprint("("+showControlCharacters(h.Refs)+")")
+		first = append(first, textSpan{text: " "}, textSpan{text: "(" + h.Refs + ")", style: &l.styles.refs})
 	}
-	lines = append(lines, hash)
+	lines := l.spans(first...)
+	if len(h.Parents) > 1 {
+		merge := make([]textSpan, 0, 1+2*len(h.Parents))
+		merge = append(merge, label(l.tr.CommitViewMergeLabel))
+		for _, parent := range h.Parents {
+			merge = append(merge, textSpan{text: " "}, textSpan{text: utils.ShortHash(parent), style: &l.styles.hash})
+		}
+		lines = append(lines, l.spans(merge...)...)
+	}
+
+	// The values of the fields start in one column.
+	committed := h.CommitterName != h.AuthorName
+	labels := []string{l.tr.CommitViewAuthorLabel, l.tr.CommitViewDateLabel}
+	if committed {
+		labels = append(labels, l.tr.CommitViewCommitterLabel)
+	}
+	column := 0
+	for _, text := range labels {
+		column = max(column, uniseg.StringWidth(text)+1)
+	}
+	field := func(name string, values ...textSpan) {
+		padding := textSpan{text: strings.Repeat(" ", column-uniseg.StringWidth(name))}
+		lines = append(lines, l.spans(append([]textSpan{label(name), padding}, values...)...)...)
+	}
+	field(l.tr.CommitViewAuthorLabel,
+		l.author(h.AuthorName),
+		textSpan{text: " "},
+		textSpan{text: "<" + h.AuthorEmail + ">", style: &l.styles.subdued})
+	if committed {
+		field(l.tr.CommitViewCommitterLabel,
+			l.author(h.CommitterName),
+			textSpan{text: ", "},
+			textSpan{text: l.date(h.CommitterTime), style: &l.styles.date})
+	}
+	field(l.tr.CommitViewDateLabel, textSpan{text: l.date(h.AuthorTime), style: &l.styles.date})
+
+	lines = append(lines, "")
+	lines = append(lines, l.indented(h.Subject, &l.styles.subject)...)
 	if h.Body != "" {
 		lines = append(lines, "")
-		lines = append(lines, l.text(h.Body)...)
+		lines = append(lines, l.indented(h.Body, nil)...)
 	}
 	if h.Notes != "" {
 		lines = append(lines, "", l.styles.subdued.Sprint(l.tr.CommitViewNotes))
-		lines = append(lines, l.text(h.Notes)...)
+		lines = append(lines, l.indented(h.Notes, nil)...)
 	}
 	return lines
 }

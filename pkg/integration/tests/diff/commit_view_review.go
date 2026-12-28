@@ -52,7 +52,7 @@ var CommitViewReview = NewIntegrationTest(NewIntegrationTestArgs{
 
 		main := t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("- a2"))
+			SelectedLines(Contains("commit "))
 
 		// Text, in the second file.
 		main.NavigateToLine(Contains("+ B10")).
@@ -141,6 +141,9 @@ var CommitViewReview = NewIntegrationTest(NewIntegrationTestArgs{
 		main.IsFocused().
 			Title(Equals("Commit")).
 			SelectedLines(Contains("Lock file, not shown")).
+			// The jump from the list is still remembered, and goes back to its line first.
+			PressEscape().
+			SelectedLines(Contains("M bbb.txt").DoesNotContain("─")).
 			// Entered from the page no longer, Escape goes on as it did.
 			PressEscape()
 		t.Views().Commits().
@@ -153,6 +156,51 @@ var CommitViewReview = NewIntegrationTest(NewIntegrationTestArgs{
 		main.IsFocused().
 			PressEscape()
 		t.Views().CommitFiles().
-			IsFocused()
+			IsFocused().
+			PressEscape()
+
+		// t d a is for a file of the focused page.
+		wholeFile := func(view *ViewDriver) {
+			pressEditPath(t, view, "t", "d", "a")
+		}
+		crossedOut := Contains("Put the cursor on a file of the focused commit view")
+		wholeFile(t.Views().Commits().IsFocused())
+		t.ExpectToast(crossedOut)
+		t.Views().Menu().PressEscape().PressEscape()
+		t.Views().Commits().Press(keys.Universal.FocusMainView)
+		wholeFile(main.IsFocused().SelectedLines(Contains("commit ")))
+		t.ExpectToast(crossedOut)
+		t.Views().Menu().PressEscape().PressEscape()
+
+		// It opens the file on the same line, showing the whole file, and stays on.
+		main.IsFocused().
+			Content(DoesNotContain("b01")).
+			NavigateToLine(Contains("+ B10"))
+		wholeFile(main)
+		t.ExpectToast(Equals("Showing the whole file"))
+		t.Views().CommitFiles().
+			SelectedLine(Contains("bbb.txt"))
+		main.IsFocused().
+			Title(DoesNotContain("Commit")).
+			Content(Contains("b01")).
+			SelectedLines(Contains("+ B10")).
+			PressEscape()
+		main.IsFocused().
+			Title(Equals("Commit")).
+			Content(DoesNotContain("b01")).
+			SelectedLines(Contains("+ B10")).
+			// On, it is not turned off from here. The list's lines open their files.
+			Press(config.Keybinding{"<home>"}).
+			NavigateToLine(Contains("M bbb.txt").DoesNotContain("─")).
+			Press(config.Keybinding{"~"})
+		t.Views().CommitFiles().
+			SelectedLine(Contains("bbb.txt"))
+		main.IsFocused().
+			Title(DoesNotContain("Commit")).
+			Content(Contains("b01")).
+			PressEscape()
+		main.IsFocused().
+			Title(Equals("Commit")).
+			SelectedLines(Contains("M bbb.txt"))
 	},
 })

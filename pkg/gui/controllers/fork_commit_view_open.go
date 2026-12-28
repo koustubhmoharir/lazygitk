@@ -49,7 +49,7 @@ func (self *MainViewController) openCommitViewFile(review *context.DiffReview, t
 	if ref == nil {
 		return
 	}
-	back := &context.CommitViewReturn{Parent: side, Place: review.Place()}
+	back := &context.CommitViewReturn{Parent: side, Place: review.Place(), Jump: self.context.JumpPlace}
 
 	commitFiles := self.c.Contexts().CommitFiles
 	commitFiles.PutGlobBack()
@@ -127,6 +127,7 @@ func (self *MainViewController) returnToCommitView(back *context.CommitViewRetur
 	self.context.RestorePlace = back.Place
 	self.c.Context().Push(back.Parent, types.OnFocusOpts{})
 	self.c.Context().Push(self.context, types.OnFocusOpts{})
+	self.context.JumpPlace = back.Jump
 }
 
 // forgetCommitViewReturn drops the way back to the page, when the diff is left in another way.

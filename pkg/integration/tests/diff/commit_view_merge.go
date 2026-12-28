@@ -36,6 +36,15 @@ var CommitViewMerge = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			Title(Equals("Commit")).
+			// A merge names its parents.
+			TopLines(
+				MatchesRegexp(`^commit [0-9a-f]{40}`),
+				MatchesRegexp(`^Merge: [0-9a-f]{8} [0-9a-f]{8}$`),
+				Equals("Author: CI <CI@example.com>"),
+				Contains("Date:   "),
+				Equals(""),
+				Equals("    Merge branch 'side'"),
+			).
 			Content(Contains("1 file changed +1 -0")).
 			Content(Contains("A from-side.txt ───")).
 			Content(Contains("+ from the side")).
@@ -46,7 +55,8 @@ var CommitViewMerge = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.FocusMainView)
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+ from the side")).
+			SelectedLines(Contains("commit ")).
+			NavigateToLine(Contains("+ from the side")).
 			Press(keys.Universal.CopyToClipboard).
 			Tap(func() {
 				t.ExpectToast(Equals("Selected diff lines copied to clipboard"))
