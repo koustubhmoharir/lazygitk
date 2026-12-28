@@ -6,6 +6,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/commitrows"
+	"github.com/jesseduffield/lazygit/pkg/gui/context/traits"
 )
 
 // Fork: the simplified commit graph of the Commits pane shows each sequence of
@@ -174,9 +175,17 @@ func (self *LocalCommitsViewModel) simplifiedRows() []commitrows.Span {
 	graph.setVersion = self.version
 	graph.marks = inputs.marks
 
-	rows := commitrows.Rows(len(commits), graph.sequences,
-		func(i int) bool { return self.multiSelect.hashes[commits[i].Hash()] },
-		func(i int) bool { return graph.expanded[commits[i].Hash()] })
+	workOutRows := func() []commitrows.Span {
+		return commitrows.Rows(len(commits), graph.sequences,
+			func(i int) bool { return self.multiSelect.hashes[commits[i].Hash()] },
+			func(i int) bool { return graph.expanded[commits[i].Hash()] })
+	}
+	rows := workOutRows()
+	if len(commits) > 0 && self.expandPartlyRangedRows(rows, commits) {
+		// expandCommits marked the rows as stale, but they are worked out here
+		graph.stale = false
+		rows = workOutRows()
+	}
 
 	// The graph's pipes are cached by the identity of the list they are for, so the
 	// commits to draw are only replaced when they differ
@@ -239,6 +248,74 @@ func (self *LocalCommitsViewModel) expandSelectedCommits(commits []*models.Commi
 		}
 	}
 	self.expandCommits(hashes)
+}
+
+// SetSelectionRangeAndMode is how code, rather than the user, sets a range: t l s, and a
+// refresh restoring one. The user's own ranges cover whole rows; this one means exactly
+// its commits, so the rows are worked out again, which expands those it only partly
+// covers. That is not done here: during a refresh the new list is in the model before the
+// graph has been told how it was loaded.
+func (self *LocalCommitsViewModel) SetSelectionRangeAndMode(selectedIdx, rangeStartIdx int, mode traits.RangeSelectMode) {
+	self.ListViewModel.SetSelectionRangeAndMode(selectedIdx, rangeStartIdx, mode)
+	self.simplified.stale = true
+}
+
+// expandPartlyRangedRows gives the commits of the range rows of their own in a sequence
+// where a row holds commits both in and outside the range, as can happen when code sets
+// the range or when a refresh brings other rows. It reports whether it did.
+func (self *LocalCommitsViewModel) expandPartlyRangedRows(rows []commitrows.Span, commits []*models.Commit) bool {
+	if !self.IsSelectingRange() {
+		return false
+	}
+	self.ClampSelection()
+	start, end := self.RawSelectionRange()
+	inRange := func(i int) bool { return i >= start && i <= end }
+
+	var hashes []string
+	for _, rangeEnd := range []int{start, end} {
+		row := rows[commitrows.RowAt(rows, rangeEnd)]
+		if row.Start >= start && row.End <= end {
+			continue
+		}
+		// Only the commits of a sequence share a row
+		sequence, _ := commitrows.SequenceAt(self.simplified.sequences, rangeEnd)
+		for _, i := range commitrows.IndexesToKeepExpanded(sequence, inRange) {
+			hashes = append(hashes, commits[i].Hash())
+		}
+	}
+	if len(hashes) == 0 {
+		return false
+	}
+	self.expandCommits(hashes)
+	return true
+}
+
+// CursorOnCollapsedRow reports whether the cursor is on a row of several commits. A command
+// for one commit must then not act on GetSelected, which is only the newest of them.
+func (self *LocalCommitsViewModel) CursorOnCollapsedRow() bool {
+	start, end := self.RowOf(self.GetSelectedLineIdx())
+	return start < end
+}
+
+// GetSelectedUnlessCollapsed is GetSelected for what needs the one commit that the cursor
+// shows: it is nil on a collapsed row.
+func (self *LocalCommitsViewModel) GetSelectedUnlessCollapsed() *models.Commit {
+	if self.CursorOnCollapsedRow() {
+		return nil
+	}
+	return self.GetSelected()
+}
+
+// SelectionHidesCommits reports whether the cursor or the run covers a collapsed row, so
+// that it holds commits that the list doesn't show one by one.
+func (self *LocalCommitsViewModel) SelectionHidesCommits() bool {
+	start, end := self.ListViewModel.GetSelectionRange()
+	for i := max(start, 0); i <= end; i++ {
+		if rowStart, rowEnd := self.RowOf(i); rowStart < rowEnd {
+			return true
+		}
+	}
+	return false
 }
 
 // render draws the list, and notes which rows are on screen.

@@ -33,7 +33,8 @@ func (self *FilteringMenuAction) Call() error {
 			isFolder = node.File == nil || presentation.IsSubmoduleInCommit(node.File, self.c.Model().Submodules)
 		}
 	case self.c.Contexts().LocalCommits:
-		commit := self.c.Contexts().LocalCommits.GetSelected()
+		// Fork: a collapsed row of the simplified graph has no one author.
+		commit := self.c.Contexts().LocalCommits.GetSelectedUnlessCollapsed()
 		if commit != nil {
 			author = fmt.Sprintf("%s <%s>", commit.AuthorName, commit.AuthorEmail)
 		}

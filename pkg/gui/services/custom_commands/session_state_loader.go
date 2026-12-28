@@ -210,10 +210,15 @@ type SessionState struct {
 	SelectedCommitFilePath string
 	SelectedWorktree       *Worktree
 	CheckedOutBranch       *Branch
+
+	// Fork: set when the Commits cursor is on a collapsed row of the simplified graph, to
+	// say why a placeholder for its one commit has no value.
+	collapsedRowReason string
 }
 
 func (self *SessionStateLoader) call() *SessionState {
-	selectedLocalCommit := commitShimFromModelCommit(self.c.Contexts().LocalCommits.GetSelected())
+	// Fork: a collapsed row is not one commit, so it gives none.
+	selectedLocalCommit := commitShimFromModelCommit(self.c.Contexts().LocalCommits.GetSelectedUnlessCollapsed())
 	selectedLocalCommitRange := makeCommitRange(self.c.Contexts().LocalCommits.GetSelectedItems())
 	selectedReflogCommit := commitShimFromModelCommit(self.c.Contexts().ReflogCommits.GetSelected())
 	selectedReflogCommitRange := makeCommitRange(self.c.Contexts().ReflogCommits.GetSelectedItems())
@@ -237,7 +242,13 @@ func (self *SessionStateLoader) call() *SessionState {
 		selectedPath = selectedCommitFilePath
 	}
 
+	collapsedRowReason := ""
+	if self.c.Contexts().LocalCommits.CursorOnCollapsedRow() {
+		collapsedRowReason = self.c.Tr.RangeSelectNotSupported
+	}
+
 	return &SessionState{
+		collapsedRowReason:     collapsedRowReason,
 		SelectedFile:           fileShimFromModelFile(self.c.Contexts().Files.GetSelectedFile()),
 		SelectedSubmodule:      submoduleShimFromModelSubmodule(self.c.Contexts().Submodules.GetSelected()),
 		SelectedPath:           selectedPath,

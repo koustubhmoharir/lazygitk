@@ -5,7 +5,9 @@ import "github.com/jesseduffield/lazygit/pkg/utils"
 // Fork: a list can draw several adjacent items on one row, as the simplified commit
 // graph does. The stored indexes stay item indexes, and any index inside a row is a
 // valid one. Reads give the row's first item, a selection covers whole rows, and a
-// step leaves the row the cursor is on. Lists without rows behave as upstream's.
+// step leaves the row the cursor is on. A range is stored by the outer ends of its
+// rows, so that it still means the same items when the rows change. Lists without rows
+// behave as upstream's.
 
 // RowSpans tells which items share a row.
 type RowSpans interface {
@@ -43,6 +45,20 @@ func (self *ListCursor) rowStart(index int) int {
 func (self *ListCursor) rowEnd(index int) int {
 	_, end := self.rowOf(index)
 	return end
+}
+
+// coverWholeRows widens the stored range to the outer ends of the rows it touches.
+func (self *ListCursor) coverWholeRows() {
+	if self.rowSpans == nil || !self.IsSelectingRange() {
+		return
+	}
+
+	// Both ends are read before either is stored: working out the rows looks at the range
+	if self.selectedIdx <= self.rangeStartIdx {
+		self.selectedIdx, self.rangeStartIdx = self.rowStart(self.selectedIdx), self.rowEnd(self.rangeStartIdx)
+	} else {
+		self.selectedIdx, self.rangeStartIdx = self.rowEnd(self.selectedIdx), self.rowStart(self.rangeStartIdx)
+	}
 }
 
 // moveTarget returns the index that a step of change from the cursor's row goes to.

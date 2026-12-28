@@ -432,6 +432,10 @@ re-apply it if upstream changes that code.
     with `CollapsedCount` as a collapsed row.
   - `helpers/refresh_helper.go` loads the whole log with `TopoOrder` and reads the ref
     tips.
+  - `GetSelected` in Commits is only the newest commit of a collapsed row. A command for
+    one commit must refuse a range (`singleItemSelected`) or use
+    `GetSelectedUnlessCollapsed`, as the diffing menu, the author filters, new worktree
+    and the custom commands' `SelectedCommit` do. Check new upstream commands for this.
 - Suggestion matching (replacement): `utils.MatchSuggestions`
   (`utils/fork_suggestion_match.go`) replaces `utils.FilterStrings` and
   `gui.filterMode` in `helpers/suggestions_helper.go`, so `FilterFunc` has no

@@ -110,6 +110,8 @@ func (self *BasicCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Handler:     self.withItem(self.c.Helpers().Worktree.NewWorktreeMenuForCommit),
 			Description: self.c.Tr.NewWorktree,
 			OpensMenu:   true,
+			// Fork: a collapsed row of the simplified graph is not one commit.
+			GetDisabledReason: self.require(self.cursorShowsOneCommit),
 		},
 		{
 			CommandID:         "branch.reset-menu",

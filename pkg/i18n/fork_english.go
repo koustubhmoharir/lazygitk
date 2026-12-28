@@ -720,6 +720,10 @@ type ForkTranslationSet struct {
 	// are disabled outside a rebase.
 	InteractiveRebaseBranchItem        string
 	InteractiveRebaseSelectedItem      string
+	InteractiveRebaseCollapsedItem     string
+	DropCollapsedCommitsPrompt         string
+	RevertCollapsedCommitsPrompt       string
+	TitleWithCommitCount               string
 	InteractiveRebaseItemWithCount     string
 	InteractiveRebaseSelectedTooltip   string
 	ReplayCommitsOne                   string
@@ -1418,6 +1422,10 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorkingChangedCancel:                  "Cancel, and keep editing",
 		InteractiveRebaseBranchItem:           "All commits of the branch",
 		InteractiveRebaseSelectedItem:         "From the selected commit",
+		InteractiveRebaseCollapsedItem:        "From the %d selected commits",
+		DropCollapsedCommitsPrompt:            "Are you sure you want to drop the %d selected commits?",
+		RevertCollapsedCommitsPrompt:          "Are you sure you want to revert the %d selected commits?",
+		TitleWithCommitCount:                  "%s (%d commits)",
 		InteractiveRebaseItemWithCount:        "%s (%s)",
 		InteractiveRebaseSelectedTooltip:      "The rebase pauses right after the selected commit so you can change it. If a range is selected, it pauses after each of its commits. Only the commits above the oldest selected commit are replayed.",
 		ReplayCommitsOne:                      promptmark.Count("%d") + " commit to replay",

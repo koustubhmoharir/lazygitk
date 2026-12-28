@@ -115,7 +115,12 @@ func (self *LocalCommitsController) selectedInteractiveRebaseItem(
 	if err != nil {
 		return nil, err
 	}
-	item.Label = self.interactiveRebaseItemLabel(self.c.Tr.InteractiveRebaseSelectedItem, count)
+	label := self.c.Tr.InteractiveRebaseSelectedItem
+	// The rebase pauses at each of the commits, which a collapsed row doesn't show.
+	if self.context().SelectionHidesCommits() {
+		label = fmt.Sprintf(self.c.Tr.InteractiveRebaseCollapsedItem, len(selectedCommits))
+	}
+	item.Label = self.interactiveRebaseItemLabel(label, count)
 	item.OnPress = func() error {
 		return self.startEditRebase(target)
 	}

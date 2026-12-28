@@ -53,6 +53,7 @@ func (self *ListCursor) GetSelectedLineIdx() int {
 // the top of the list and the previous selection
 func (self *ListCursor) SetSelectedLineIdx(value int) {
 	self.selectedIdx = self.clampValue(value)
+	self.coverWholeRows() // Fork
 }
 
 // Sets the selected index and cancels the range. You almost always want to use
@@ -78,12 +79,7 @@ func (self *ListCursor) SetSelectionRangeAndMode(selectedIdx, rangeStartIdx int,
 // Returns the selectedIdx, the rangeStartIdx, and the mode of the current selection.
 func (self *ListCursor) GetSelectionRangeAndMode() (int, int, RangeSelectMode) {
 	if self.IsSelectingRange() {
-		// Fork: the outer ends of their rows, so that whoever restores the range has all of it
-		// even if the rows are gone by then
-		if self.selectedIdx <= self.rangeStartIdx {
-			return self.rowStart(self.selectedIdx), self.rowEnd(self.rangeStartIdx), self.rangeSelectMode
-		}
-		return self.rowEnd(self.selectedIdx), self.rowStart(self.rangeStartIdx), self.rangeSelectMode
+		return self.selectedIdx, self.rangeStartIdx, self.rangeSelectMode
 	}
 	return self.rowStart(self.selectedIdx), self.rowStart(self.selectedIdx), self.rangeSelectMode
 }
@@ -180,15 +176,17 @@ func (self *ListCursor) ToggleStickyRange() {
 	} else {
 		self.rangeStartIdx = self.selectedIdx
 		self.rangeSelectMode = RangeSelectModeSticky
+		self.coverWholeRows() // Fork
 	}
 }
 
 func (self *ListCursor) ExpandNonStickyRange(change int) {
+	target := self.moveTarget(change) // Fork
 	if !self.IsSelectingRange() {
 		self.rangeStartIdx = self.selectedIdx
 	}
 
 	self.rangeSelectMode = RangeSelectModeNonSticky
 
-	self.SetSelectedLineIdx(self.moveTarget(change))
+	self.SetSelectedLineIdx(target)
 }

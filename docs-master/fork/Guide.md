@@ -1401,7 +1401,11 @@ that way.
   base, or a commit being compared. So does a rebase's pending entry, and a single
   uninteresting commit between two others.
 - The cursor on a row, or a Shift range across it, covers all its commits, and the
-  main view shows their combined diff. A row is always selected as a whole.
+  main view shows their combined diff. Space selects them all. A row is always
+  selected as a whole.
+- Commands for several commits act on all commits of a row, and drop, revert, amend
+  attributes and `g i` say how many. Commands for one commit, such as reword or reset,
+  are unavailable on a row, as on a range.
 - Commits that are selected when you switch it on keep their own rows, and the
   stretches between them collapse separately. A sequence that is selected as a whole
   becomes one selected row.

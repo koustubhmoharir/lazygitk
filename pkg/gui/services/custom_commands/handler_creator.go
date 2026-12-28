@@ -289,7 +289,14 @@ func (self *HandlerCreator) getResolveTemplateFn(form map[string]string, promptR
 		"runCommand": self.c.Git().Custom.TemplateFunctionRunCommand,
 	}
 
-	return func(templateStr string) (string, error) { return utils.ResolveTemplate(templateStr, objects, funcs) }
+	return func(templateStr string) (string, error) {
+		result, err := utils.ResolveTemplate(templateStr, objects, funcs)
+		if err != nil {
+			// Fork: see SessionState.collapsedRowReason.
+			return result, explainCollapsedRow(err, templateStr, sessionState)
+		}
+		return result, nil
+	}
 }
 
 func (self *HandlerCreator) finalHandler(customCommand config.CustomCommand, sessionState *SessionState, promptResponses []string, form map[string]string) error {

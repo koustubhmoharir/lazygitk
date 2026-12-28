@@ -14,13 +14,20 @@ type DiffingMenuAction struct {
 func (self *DiffingMenuAction) Call() error {
 	names := self.c.Helpers().Diff.CurrentDiffTerminals()
 
+	// Fork: on a collapsed row of the simplified graph the name would be only its newest commit.
+	var collapsedRow *types.DisabledReason
+	if cursorOnCollapsedRow(self.c.Context().CurrentSide()) {
+		collapsedRow = &types.DisabledReason{Text: self.c.Tr.RangeSelectNotSupported}
+	}
+
 	menuItems := []*types.MenuItem{}
 	for _, name := range names {
 		menuItems = append(menuItems, []*types.MenuItem{
 			{
-				Label:     fmt.Sprintf("%s %s", self.c.Tr.Diff, name),
-				CommandID: "diff.set-reference",
-				Verb:      "set-diff-reference",
+				DisabledReason: collapsedRow,
+				Label:          fmt.Sprintf("%s %s", self.c.Tr.Diff, name),
+				CommandID:      "diff.set-reference",
+				Verb:           "set-diff-reference",
 				OnPress: func() error {
 					self.c.Modes().Diffing.Ref = name
 					// can scope this down based on current view but too lazy right now

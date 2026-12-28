@@ -71,7 +71,7 @@ func selectedFilterPath(c *ControllerCommon) string {
 // It follows FilteringMenuAction.Call.
 func selectedFilterAuthor(c *ControllerCommon) string {
 	if c.Context().CurrentSide() == c.Contexts().LocalCommits {
-		if commit := c.Contexts().LocalCommits.GetSelected(); commit != nil {
+		if commit := c.Contexts().LocalCommits.GetSelectedUnlessCollapsed(); commit != nil {
 			return fmt.Sprintf("%s <%s>", commit.AuthorName, commit.AuthorEmail)
 		}
 	}

@@ -102,7 +102,7 @@ func TestRowCursorRangeFromInsideARow(t *testing.T) {
 	anchor, _ := cursor.GetRangeStartIdx()
 	assert.Equal(t, 4, anchor)
 	start, end := cursor.RawSelectionRange()
-	assert.Equal(t, []int{5, 7}, []int{start, end})
+	assert.Equal(t, []int{4, 7}, []int{start, end}, "stored by the outer ends of its rows")
 
 	cursor = newRowCursor(5)
 	cursor.ExpandNonStickyRange(-1)

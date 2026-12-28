@@ -13,8 +13,9 @@ import (
 // log has landed. Cancel keeps the filter.
 //
 // A range of commits is not carried over: the rows between its ends can differ in the whole log.
-// Then the menu says to select the range again, and nothing runs after the removal. An explicit
-// selection with Space is not a range, and continues normally.
+// Then the menu says to select the range again, and nothing runs after the removal. A cursor on
+// a collapsed row of the simplified graph is a range in this sense. An explicit selection with
+// Space is not a range, and continues normally.
 
 // askRemoveFilterAndRun is the guard's question. run is the guarded handler.
 func (gui *Gui) askRemoveFilterAndRun(run func() error) error {
@@ -25,7 +26,7 @@ func (gui *Gui) askRemoveFilterAndRun(run func() error) error {
 	}
 
 	start, end := commits.GetSelectionRange()
-	ranged := commits.IsSelectingRange() && start != end
+	ranged := start != end
 
 	prompt := gui.c.Tr.FilteredLogNeedsWholeLog
 	label := gui.c.Tr.FilteredLogRemoveAndContinue
@@ -53,6 +54,11 @@ func (gui *Gui) askRemoveFilterAndRun(run func() error) error {
 					// command is not run.
 					return gui.helpers.Mode.ClearFilteringThen(func() {
 						if ranged || commits.GetSelectedCommitHash() != hash {
+							return
+						}
+						// In the whole log the commit can be the newest of a collapsed row,
+						// which the command must not take for one commit.
+						if !commits.HasCommitSet() && commits.CursorOnCollapsedRow() {
 							return
 						}
 						if err := checkRepository(); err != nil {

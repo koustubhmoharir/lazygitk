@@ -46,7 +46,8 @@ func (self *LocalCommitsContext) GetDiffMainViewType() types.DiffMainViewType {
 // This panel shows the commits of the checked-out branch, and of the branches below it
 // in a stack. PullRequestDiff looks for their pull request among those branches.
 func (self *LocalCommitsContext) PullRequestDiff() types.PullRequestDiff {
-	_, selectionStart, selectionEnd := self.GetSelectedItems()
+	// Fork: the commits that the diff is of are not the selection with an explicit set.
+	_, selectionStart, selectionEnd := self.diffedCommits()
 	startIdx, endIdx := commitRangeShownInDiff(
 		selectionStart, selectionEnd, self.GetSelectedLineIdx(), self.GetSelectedRefRangeForDiffFiles())
 	model := self.ListContextTrait.c.Model()
@@ -447,11 +448,8 @@ func (self *LocalCommitsContext) GetSelectedRef() models.Ref {
 }
 
 func (self *LocalCommitsContext) GetSelectedRefRangeForDiffFiles() *types.RefRange {
-	// Fork: with an explicit set the diff is the cursor commit's; a lone run keeps the range diff.
-	if self.HasCommitSet() {
-		return nil
-	}
-	commits, startIdx, endIdx := self.GetSelectedItems()
+	// Fork: see diffedCommits.
+	commits, startIdx, endIdx := self.diffedCommits()
 	if commits == nil || startIdx == endIdx {
 		return nil
 	}
@@ -461,6 +459,21 @@ func (self *LocalCommitsContext) GetSelectedRefRangeForDiffFiles() *types.RefRan
 		return nil
 	}
 	return &types.RefRange{From: from, To: to}
+}
+
+// Fork: diffedCommits returns the commits whose diff the main view shows, and their
+// indices: the selection, except that with an explicit set it is the cursor's row, which is
+// the cursor commit unless the simplified graph collapses several there.
+func (self *LocalCommitsContext) diffedCommits() ([]*models.Commit, int, int) {
+	if !self.HasCommitSet() {
+		return self.GetSelectedItems()
+	}
+	cursor := self.GetSelectedLineIdx()
+	if cursor < 0 || cursor >= len(self.GetCommits()) {
+		return nil, -1, -1
+	}
+	start, end := self.RowOf(cursor)
+	return self.GetCommits()[start : end+1], start, end
 }
 
 // Returns the commit hash of the selected commit, or an empty string if no

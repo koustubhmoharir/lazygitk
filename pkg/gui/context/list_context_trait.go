@@ -157,7 +157,12 @@ func (self *ListContextTrait) IsItemVisible(item types.HasUrn) bool {
 	startIdx, length := self.GetViewTrait().ViewPortYBounds()
 	selectionStart := self.ViewIndexToModelIndex(startIdx)
 	selectionEnd := self.ViewIndexToModelIndex(startIdx + length)
+	// Fork: the commits of a collapsed row are not visible.
+	rows := self.rowSpace()
 	for i := selectionStart; i < selectionEnd; i++ {
+		if rows.collapsed(i) {
+			continue
+		}
 		iterItem := self.GetList().GetItem(i)
 		if iterItem != nil && iterItem.URN() == item.URN() {
 			return true

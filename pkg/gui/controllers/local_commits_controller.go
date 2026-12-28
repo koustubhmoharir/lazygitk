@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -909,9 +910,15 @@ func (self *LocalCommitsController) drop(selectedCommits []*models.Commit, start
 	}
 	isMerge := target.targets.Commits[0].IsMerge()
 
+	prompt := lo.Ternary(isMerge, self.c.Tr.DropMergeCommitPrompt, self.c.Tr.DropCommitPrompt)
+	// Fork: the commits of a collapsed row can't be counted in the list.
+	if self.context().SelectionHidesCommits() {
+		prompt = fmt.Sprintf(self.c.Tr.DropCollapsedCommitsPrompt, len(selectedCommits))
+	}
+
 	self.c.Confirm(types.ConfirmOpts{
 		Title:  self.c.Tr.DropCommitTitle,
-		Prompt: lo.Ternary(isMerge, self.c.Tr.DropMergeCommitPrompt, self.c.Tr.DropCommitPrompt),
+		Prompt: prompt,
 		HandleConfirm: func() error {
 			if !isMerge {
 				self.selectRebaseResultCommit(startIdx)
@@ -1228,7 +1235,8 @@ func (self *LocalCommitsController) amendAttribute(selectedCommits []*models.Com
 	oids := commitHashes(selectedCommits)
 	opts := self.c.KeybindingsOpts()
 	return self.c.Menu(types.CreateMenuOptions{
-		Title: "Amend commit attribute",
+		// Fork: the title says how many commits a collapsed row stands for.
+		Title: self.titleWithHiddenCount("Amend commit attribute", len(oids)),
 		Items: []*types.MenuItem{
 			{
 				Label:     self.c.Tr.ResetAuthor,
@@ -1355,6 +1363,10 @@ func (self *LocalCommitsController) revert(commits []*models.Commit, start, end 
 			})
 	} else {
 		promptText = self.c.Tr.ConfirmRevertCommitRange
+	}
+	// Fork: the commits of a collapsed row can't be counted in the list.
+	if self.context().SelectionHidesCommits() {
+		promptText = fmt.Sprintf(self.c.Tr.RevertCollapsedCommitsPrompt, len(commits))
 	}
 	hashes := lo.Map(commits, func(c *models.Commit, _ int) string { return c.Hash() })
 	isMerge := lo.SomeBy(commits, func(c *models.Commit) bool { return c.IsMerge() })

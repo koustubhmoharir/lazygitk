@@ -1,12 +1,39 @@
 package controllers
 
 import (
+	"fmt"
+
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
 // Fork: w s switches the simplified commit graph on and off. It is bound to Commits
 // only; see context/fork_simplified_graph.go.
+
+// cursorShowsOneCommit disables a command for one commit while the cursor is on a collapsed
+// row. It is for the commands that take the cursor commit of an ordinary range, and so can't
+// use singleItemSelected, which would refuse the range too.
+func (self *BasicCommitsController) cursorShowsOneCommit() *types.DisabledReason {
+	if cursorOnCollapsedRow(self.context) {
+		return &types.DisabledReason{Text: self.c.Tr.RangeSelectNotSupported, Inapplicable: true}
+	}
+	return nil
+}
+
+// cursorOnCollapsedRow is false for the lists that have no rows.
+func cursorOnCollapsedRow(list types.Context) bool {
+	rows, ok := list.(interface{ CursorOnCollapsedRow() bool })
+	return ok && rows.CursorOnCollapsedRow()
+}
+
+// titleWithHiddenCount adds the number of selected commits to the title of a question when
+// the selection hides some of them.
+func (self *LocalCommitsController) titleWithHiddenCount(title string, count int) string {
+	if !self.context().SelectionHidesCommits() {
+		return title
+	}
+	return fmt.Sprintf(self.c.Tr.TitleWithCommitCount, title, count)
+}
 
 // addSimplifiedGraphBinding is the integration point in LocalCommitsController.
 func (self *LocalCommitsController) addSimplifiedGraphBinding(bindings []*types.Binding) []*types.Binding {

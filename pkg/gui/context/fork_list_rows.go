@@ -54,6 +54,15 @@ func (self rowSpace) modelIndex(rowIndex int) int {
 	return self.rows[rowIndex].Start
 }
 
+// collapsed reports whether the row of the item at modelIndex holds other items too.
+func (self rowSpace) collapsed(modelIndex int) bool {
+	if self.rows == nil || modelIndex < 0 || modelIndex >= self.modelLength {
+		return false
+	}
+	row := self.rows[commitrows.RowAt(self.rows, modelIndex)]
+	return row.Start < row.End
+}
+
 // items returns the non-model items with their positions as row indices.
 func (self rowSpace) items(items []*NonModelItem) []*NonModelItem {
 	if self.rows == nil {

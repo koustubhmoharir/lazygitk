@@ -257,7 +257,8 @@ func (self *forkCommitSet) ForgetRewrittenCommits(commits []*models.Commit) {
 }
 
 // toggleCommitSelection is Space in the commit lists. With a run in progress it toggles the
-// whole run and ends the run; otherwise it toggles the cursor commit in the set.
+// whole run and ends the run; otherwise it toggles the cursor commit in the set, or all
+// the commits of the cursor's row where the simplified graph collapses several.
 func (self *forkCommitSet) toggleCommitSelection(list *commitListModel) {
 	if list == nil {
 		return
@@ -267,9 +268,8 @@ func (self *forkCommitSet) toggleCommitSelection(list *commitListModel) {
 		list.CancelRangeSelect()
 		return
 	}
-	if commit := list.GetSelected(); commit != nil {
-		self.toggleCommits([]*models.Commit{commit})
-	}
+	commits, _, _ := list.GetSelectedItems()
+	self.toggleCommits(commits)
 }
 
 // toggleCommits removes the commits from the set when all of them are in it already,

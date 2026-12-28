@@ -18,7 +18,8 @@ of uninteresting commits as one row that says how many there are. A setting unde
   Space on it select them all. Commands for a range act on all of them and say how
   many; commands for one commit are unavailable, as for any range.
 - Right expands a row in place and Left collapses it again. Expanded rows stay so
-  across refreshes. `w v`, `#` and search expand the row of the commit they go to.
+  across refreshes, also when their commits are rewritten, as a reword does to those
+  above it. `w v`, `#` and search expand the row of the commit they go to.
 - Enter on a row lists only its commits, in a view like Sub-commits; Escape
   returns. On other selections Enter shows the changed files as before.
 - Switching it on loads the whole log, in topological order whatever the sort
@@ -29,7 +30,6 @@ of uninteresting commits as one row that says how many there are. A setting unde
 
 Tasks:
 
-- Select them: Space, and each command that takes a range or one commit.
 - Left and Right, and going to a hidden commit.
 - The list of a row's commits on Enter.
 - Integration scenarios, including drop, squash and copy across a row.
