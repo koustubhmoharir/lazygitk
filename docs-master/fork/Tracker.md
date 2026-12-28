@@ -29,8 +29,6 @@ of uninteresting commits as one row that says how many there are. A setting unde
 
 Tasks:
 
-- Find the rows: a pure function from the commits and the interesting ones, with
-  tests.
 - Show them: the list renderer, the cursor, the graph through a row, `w s`, the
   setting, loading and order.
 - Select them: the cursor, Shift, Space, and each command that takes a range.
