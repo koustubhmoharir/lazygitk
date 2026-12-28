@@ -29,6 +29,8 @@ type Pipe struct {
 	fromPos  int16
 	toPos    int16
 	kind     PipeKind
+	// Fork: set on the pipe that starts at a collapsed row of the simplified graph
+	collapsed bool
 }
 
 var (
@@ -152,6 +154,8 @@ func getNextPipes(prevPipes []Pipe, commit *models.Commit, getStyle func(c *mode
 		toHash:   toHash,
 		kind:     STARTS,
 		style:    getStyle(commit),
+		// Fork: the row is drawn with its own symbol
+		collapsed: commit.CollapsedCount > 0,
 	})
 	// Fork fix of an upstream bug; drop it if upstream fixes the same thing.
 	// The commit's first-parent pipe ends at pos. When a pipe from a descendant
@@ -436,6 +440,11 @@ func renderPipeSet(
 	cType := COMMIT
 	if isMerge {
 		cType = MERGE
+	}
+
+	// Fork: see Pipe.collapsed
+	if lo.SomeBy(pipes, func(pipe Pipe) bool { return pipe.collapsed }) {
+		cType = COLLAPSED
 	}
 
 	cells[commitPos].setType(cType)

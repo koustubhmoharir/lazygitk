@@ -27,6 +27,8 @@ type ListCursor struct {
 	// Get the length of the list. We use this to clamp the selection so that
 	// the selected index is always valid
 	getLength func() int
+	// Fork: set for a list that draws several items on one row; see fork_row_spans.go.
+	rowSpans RowSpans
 }
 
 func NewListCursor(getLength func() int) *ListCursor {
@@ -41,7 +43,7 @@ func NewListCursor(getLength func() int) *ListCursor {
 var _ types.IListCursor = (*ListCursor)(nil)
 
 func (self *ListCursor) GetSelectedLineIdx() int {
-	return self.selectedIdx
+	return self.rowStart(self.selectedIdx)
 }
 
 // Sets the selected line index. Note, you probably don't want to use this directly,
@@ -76,9 +78,14 @@ func (self *ListCursor) SetSelectionRangeAndMode(selectedIdx, rangeStartIdx int,
 // Returns the selectedIdx, the rangeStartIdx, and the mode of the current selection.
 func (self *ListCursor) GetSelectionRangeAndMode() (int, int, RangeSelectMode) {
 	if self.IsSelectingRange() {
-		return self.selectedIdx, self.rangeStartIdx, self.rangeSelectMode
+		// Fork: the outer ends of their rows, so that whoever restores the range has all of it
+		// even if the rows are gone by then
+		if self.selectedIdx <= self.rangeStartIdx {
+			return self.rowStart(self.selectedIdx), self.rowEnd(self.rangeStartIdx), self.rangeSelectMode
+		}
+		return self.rowEnd(self.selectedIdx), self.rowStart(self.rangeStartIdx), self.rangeSelectMode
 	}
-	return self.selectedIdx, self.selectedIdx, self.rangeSelectMode
+	return self.rowStart(self.selectedIdx), self.rowStart(self.selectedIdx), self.rangeSelectMode
 }
 
 func (self *ListCursor) clampValue(value int) int {
@@ -98,7 +105,7 @@ func (self *ListCursor) MoveSelectedLine(change int) {
 		self.CancelRangeSelect()
 	}
 
-	self.SetSelectedLineIdx(self.selectedIdx + change)
+	self.SetSelectedLineIdx(self.moveTarget(change))
 }
 
 // Moves the cursor up or down by the given amount, and also moves the range start
@@ -127,7 +134,7 @@ func (self *ListCursor) Len() int {
 
 func (self *ListCursor) GetRangeStartIdx() (int, bool) {
 	if self.IsSelectingRange() {
-		return self.rangeStartIdx, true
+		return self.rowStart(self.rangeStartIdx), true
 	}
 
 	return 0, false
@@ -160,10 +167,11 @@ func (self *ListCursor) AreMultipleItemsSelected() bool {
 
 func (self *ListCursor) GetSelectionRange() (int, int) {
 	if self.IsSelectingRange() {
-		return utils.SortRange(self.selectedIdx, self.rangeStartIdx)
+		start, end := utils.SortRange(self.selectedIdx, self.rangeStartIdx)
+		return self.rowStart(start), self.rowEnd(end)
 	}
 
-	return self.selectedIdx, self.selectedIdx
+	return self.rowStart(self.selectedIdx), self.rowEnd(self.selectedIdx)
 }
 
 func (self *ListCursor) ToggleStickyRange() {
@@ -182,5 +190,5 @@ func (self *ListCursor) ExpandNonStickyRange(change int) {
 
 	self.rangeSelectMode = RangeSelectModeNonSticky
 
-	self.SetSelectedLineIdx(self.selectedIdx + change)
+	self.SetSelectedLineIdx(self.moveTarget(change))
 }

@@ -3,6 +3,7 @@ package presentation
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"strings"
 	"unsafe"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
@@ -53,6 +54,12 @@ func commitListKey(commits []*models.Commit) string {
 	for _, commit := range commits {
 		digest.Write([]byte(commit.Hash()))
 		digest.Write([]byte{0})
+		// A collapsed row of the simplified graph has the hash of its newest commit,
+		// whatever it holds, so its parent tells apart how far it reaches
+		if commit.CollapsedCount > 0 {
+			digest.Write([]byte(strings.Join(commit.Parents(), " ")))
+			digest.Write([]byte{0})
+		}
 	}
 	key := hex.EncodeToString(digest.Sum(nil))
 

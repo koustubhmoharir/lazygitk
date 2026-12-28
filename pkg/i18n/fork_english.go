@@ -14,6 +14,11 @@ import "github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 // ForkTranslationSet holds the strings the fork adds to TranslationSet. Its
 // fields are promoted, so callers use them as if they were on TranslationSet.
 type ForkTranslationSet struct {
+	// The simplified commit graph (see gui/context/fork_simplified_graph.go).
+	CollapsedCommitCount         string
+	SimplifiedGraph              string
+	SimplifiedGraphWithLogFilter string
+
 	// The built-in view's page of a commit (see gui/fork_commit_view_task.go).
 	CommitViewTitle             string
 	CommitViewDate              string
@@ -1488,6 +1493,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		StatusPageFiles:                       "files",
 		StatusPageTypedText:                   "typed text",
 		StatusPageGuide:                       "Guide",
+		CollapsedCommitCount:                  "%d commits",
+		SimplifiedGraph:                       "Simplified graph",
+		SimplifiedGraphWithLogFilter:          "A log filtered by path or author has no graph",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"

@@ -78,6 +78,9 @@ type GetCommitsOptions struct {
 	ScopeDescendants bool
 	ScopeRef         string
 	ScopeTips        []string
+	// Fork: log in topological order whatever git.log.order says, scope walks
+	// included. The simplified graph needs it, as it keeps a sequence together.
+	TopoOrder bool
 }
 
 // GetCommits obtains the commits of the current branch
@@ -637,6 +640,10 @@ func (self *CommitLoader) getReachableHashes(refName string, notRefNames []strin
 // getLogCmd gets the git log.
 func (self *CommitLoader) getLogCmd(opts GetCommitsOptions) *oscommands.CmdObj {
 	gitLogOrder := self.UserConfig().Git.Log.Order
+	// Fork: see GetCommitsOptions.TopoOrder.
+	if opts.TopoOrder {
+		gitLogOrder = "topo-order"
+	}
 
 	refSpec := opts.RefName
 	if opts.RefToShowDivergenceFrom != "" {

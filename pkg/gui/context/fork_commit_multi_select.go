@@ -59,6 +59,9 @@ type commitMultiSelect struct {
 type forkCommitSet struct {
 	// multiSelect holds the set and the drawn state; see commitMultiSelect.
 	multiSelect commitMultiSelect
+	// version changes whenever the set's hashes may have, so that the rows of the
+	// simplified graph are worked out again.
+	version int
 }
 
 // commitListModel is the list that a commit list view model draws.
@@ -121,6 +124,7 @@ func (self *forkCommitSet) dropRun(list *commitListModel) {
 // clearMultiSelection empties the set and cancels the run in progress, without adding the
 // run to the set. This is what Escape does.
 func (self *forkCommitSet) clearMultiSelection(list *commitListModel) {
+	self.version++
 	self.multiSelect.hashes = nil
 	self.multiSelect.notified = nil
 	if list != nil {
@@ -212,6 +216,7 @@ func (self *forkCommitSet) selectCommitHashes(list *commitListModel, hashes []st
 	if list != nil {
 		list.CancelRangeSelect()
 	}
+	self.version++
 	self.multiSelect.hashes = nil
 	self.multiSelect.notified = nil
 	for _, hash := range hashes {
@@ -224,6 +229,7 @@ func (self *forkCommitSet) selectCommitHashes(list *commitListModel, hashes []st
 
 // removeFromSet removes a hash from the set and forgets that it was named.
 func (self *forkCommitSet) removeFromSet(hash string) {
+	self.version++
 	delete(self.multiSelect.hashes, hash)
 	delete(self.multiSelect.notified, hash)
 }
@@ -291,6 +297,7 @@ func (self *forkCommitSet) addToSet(commits []*models.Commit) {
 			self.multiSelect.hashes = map[string]bool{}
 		}
 		self.multiSelect.hashes[commit.Hash()] = true
+		self.version++
 	}
 }
 
@@ -348,11 +355,9 @@ func (self *forkCommitSet) runCommitsAsDrawn(list *commitListModel) []*models.Co
 // recordDrawn remembers the list and the run's ends as the view now draws them. It runs on
 // the UI thread, from syncCommitSet.
 func (self *forkCommitSet) recordDrawn(list *commitListModel, commits []*models.Commit) {
-	cursor := list.GetSelectedLineIdx()
-	anchor := cursor
-	if idx, inRun := list.GetRangeStartIdx(); inRun {
-		anchor = idx
-	}
+	// The ends of the selection, not the cursor and the anchor: in the simplified graph
+	// those are row starts, and a run also covers the rest of its last row.
+	anchor, cursor := list.GetSelectionRange()
 	self.multiSelect.drawn = commits
 	self.multiSelect.drawnAnchor = commitHashAt(commits, anchor)
 	self.multiSelect.drawnCursor = commitHashAt(commits, cursor)
@@ -750,17 +755,19 @@ func hashBlockColumns(positions []int, hashColumn int) gocui.ColumnRange {
 // at the same depth as the set, so promoting them from the set would shadow the sync.
 
 func (self *LocalCommitsContext) HandleFocus(opts types.OnFocusOpts) {
+	self.renderChangedRows()
 	self.ListContextTrait.HandleFocus(opts)
 	syncCommitSet(self, self.ListContextTrait.c.Tr)
 }
 
 func (self *LocalCommitsContext) FocusLine(scrollIntoView bool) {
+	self.renderChangedRows()
 	self.ListContextTrait.FocusLine(scrollIntoView)
 	syncCommitSet(self, self.ListContextTrait.c.Tr)
 }
 
 func (self *LocalCommitsContext) HandleRender() {
-	self.ListContextTrait.HandleRender()
+	self.render()
 	syncCommitSet(self, self.ListContextTrait.c.Tr)
 }
 

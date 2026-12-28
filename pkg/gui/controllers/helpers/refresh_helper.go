@@ -781,6 +781,8 @@ type capturedCommitState struct {
 	scopeHashes      []string
 	scopeDescendants bool
 	scopeRef         string
+	// Fork: whether to load for the simplified graph (see context/fork_simplified_graph.go).
+	simplifiedGraph bool
 }
 
 // captureCommitsState reads the commits refresh's model/context/mode inputs
@@ -802,6 +804,9 @@ func (self *RefreshHelper) captureCommitsState() capturedCommitState {
 		scopeHashes:          scope.Hashes,
 		scopeDescendants:     scope.Descendants,
 		scopeRef:             scope.Ref,
+		// Fork: a log filtered by path or author has no graph.
+		simplifiedGraph: self.c.Contexts().LocalCommits.GetSimplifiedGraph() &&
+			self.c.Modes().Filtering.GetPath() == "" && self.c.Modes().Filtering.GetAuthor() == "",
 	}
 }
 
@@ -874,7 +879,10 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 	}
 	commits, err := env.git.Loaders.CommitLoader.GetCommits(
 		git_commands.GetCommitsOptions{
-			Limit:                captured.limitCommits,
+			// Fork: the simplified graph shows the whole log, also after a checkout or
+			// reset has put the limit back.
+			Limit:                captured.limitCommits && !captured.simplifiedGraph,
+			TopoOrder:            captured.simplifiedGraph,
 			FilterPath:           captured.filterPath,
 			FilterAuthor:         captured.filterAuthor,
 			IncludeRebaseCommits: true,
@@ -892,6 +900,14 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 		return err
 	}
 	workingTreeState := env.git.Status.WorkingTreeState()
+	// Fork: where the branches and tags point, which the simplified graph shows.
+	var refTips []string
+	if captured.simplifiedGraph {
+		refTips, err = env.git.Loaders.CommitLoader.GetRefTips()
+		if err != nil {
+			return err
+		}
+	}
 
 	self.onUIThreadUnlessRepoChanged(env, func() {
 		var selectionRange *localCommitSelectionRange
@@ -945,6 +961,9 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 		case types.KeepCommitSelectionIndex:
 			// The caller set the selection index deliberately; leave it untouched.
 		}
+		// Fork: after the selection is restored, which is found by the commits it was on
+		// in the old list, so that switching the simplified graph on keeps them.
+		self.c.Contexts().LocalCommits.SetSimplifiedGraphLoad(captured.simplifiedGraph, refTips)
 		// Fork: the selected commits this list lacks are checked by Git (fork_commit_set_refresh.go).
 		self.checkSelectedCommitsAfterRefresh(env, self.c.Contexts().LocalCommits, commits)
 	})

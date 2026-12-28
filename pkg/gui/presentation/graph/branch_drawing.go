@@ -88,6 +88,8 @@ func (cell *Cell) branchDrawingChars() (string, string) {
 			return symbols.merge, second
 		}
 		return symbols.commit, second
+	case COLLAPSED:
+		return string(CollapsedSymbol), second
 	default:
 		if cell.horizontalOnTop {
 			return branchDrawingHorizontal, second

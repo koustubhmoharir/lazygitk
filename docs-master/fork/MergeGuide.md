@@ -418,6 +418,20 @@ re-apply it if upstream changes that code.
   Their view gets its size after its content, so `resizePromptPanel` in
   `helpers/confirmation_helper.go` renders again when the height changes. Colours
   are applied as a line is drawn, through `types.Suggestion.StyleLabel`.
+- Simplified commit graph (`w s`). The commit model and all cursor indexes stay as
+  upstream has them; only view lines and cursor steps skip hidden commits. The rows
+  are found by `gui/commitrows` and held by `context/fork_simplified_graph.go`.
+  Integration points, all inactive for lists without rows:
+  - `context/traits/list_cursor.go` reads and steps go through `rowSpans`
+    (`traits/fork_row_spans.go`). A new cursor method must too: reads give a row's
+    start, ranges cover whole rows.
+  - `context/list_renderer.go` and `list_context_trait.go` do their arithmetic in row
+    indices (`context/fork_list_rows.go`), and `getDisplayStrings` then takes row
+    indices.
+  - `presentation/commits.go` `displayCommit` and `presentation/graph` draw a commit
+    with `CollapsedCount` as a collapsed row.
+  - `helpers/refresh_helper.go` loads the whole log with `TopoOrder` and reads the ref
+    tips.
 - Suggestion matching (replacement): `utils.MatchSuggestions`
   (`utils/fork_suggestion_match.go`) replaces `utils.FilterStrings` and
   `gui.filterMode` in `helpers/suggestions_helper.go`, so `FilterFunc` has no

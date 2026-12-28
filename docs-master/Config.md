@@ -589,6 +589,12 @@ git:
     # passing the `--all` argument to `git log`)
     showWholeGraph: true
 
+    # Show a simplified commit graph in the commits view, with each sequence of
+    # uninteresting commits as one row. The log is then loaded as a whole, in
+    # topological order. Toggle it from within lazygit with `w s` in the commits
+    # window.
+    simplifiedGraph: false
+
   # How branches are sorted in the local branches view.
   # One of: 'date' (default) | 'recency' | 'alphabetical'
   # Can be changed from within Lazygit with the Sort Order menu (`s`) in the

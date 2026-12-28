@@ -698,9 +698,10 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 	// Fork: the commit scope filters w a and w d (see fork_commit_scope_filters.go), and the
 	// disabling of commands that cannot act on an explicit set (see fork_commit_multi_select.go).
 	// Space's selection toggle is in BasicCommitsController, shared with Sub-commits and Reflog.
-	// Fork: # goes to a branch, tag or commit (see fork_go_to_ref.go).
+	// Fork: # goes to a branch, tag or commit (see fork_go_to_ref.go), and w s switches the
+	// simplified graph (see fork_simplified_graph.go).
 	return guardCommitSelectionBindings(self.context(), self.c.Tr.ClearCommitSelectionFirst,
-		append(self.addCommitScopeFilterBindings(bindings), self.goToRefBinding()))
+		self.addSimplifiedGraphBinding(append(self.addCommitScopeFilterBindings(bindings), self.goToRefBinding())))
 }
 
 func (self *LocalCommitsController) checkedOutBranchHasPR() *types.DisabledReason {

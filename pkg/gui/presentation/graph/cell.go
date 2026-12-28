@@ -11,6 +11,8 @@ import (
 const (
 	MergeSymbol  = '◎'
 	CommitSymbol = '○'
+	// Fork: a collapsed row of the simplified graph
+	CollapsedSymbol = '┊'
 )
 
 // The characters that the commit graph is drawn with
@@ -27,6 +29,8 @@ const (
 	CONNECTION cellType = iota
 	COMMIT
 	MERGE
+	// Fork: see CollapsedSymbol
+	COLLAPSED
 )
 
 // How a line that touches the top or bottom edge of a cell runs within it
@@ -93,6 +97,8 @@ func (cell *Cell) boxDrawingChars() (string, string) {
 		return string(CommitSymbol), second
 	case MERGE:
 		return string(MergeSymbol), second
+	case COLLAPSED:
+		return string(CollapsedSymbol), second
 	default:
 		// Fork: upstream draws │ here; see MergeGuide.
 		// Box drawing has no glyph for two bends meeting in one cell (the

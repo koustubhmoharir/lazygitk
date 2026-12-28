@@ -14,8 +14,6 @@ of uninteresting commits as one row that says how many there are. A setting unde
   them separately. A sequence that is selected as a whole collapses to one row,
   marked as selected.
 - Selecting a row, or clearing the selection, doesn't expand or collapse anything.
-- Commits copied for cherry-picking split a row in the same way: a row is copied as
-  a whole or not at all, and copying one leaves it collapsed.
 - A row stands for all its commits. The cursor on it, a Shift range across it and
   Space on it select them all. Commands for a range act on all of them and say how
   many; commands for one commit are unavailable, as for any range.
@@ -31,15 +29,16 @@ of uninteresting commits as one row that says how many there are. A setting unde
 
 Tasks:
 
-- Show them: the list renderer, the cursor, the graph through a row, `w s`, the
-  setting, loading and order.
-- Select them: the cursor, Shift, Space, and each command that takes a range.
+- Select them: Space, and each command that takes a range or one commit.
 - Left and Right, and going to a hidden commit.
 - The list of a row's commits on Enter.
 - Integration scenarios, including drop, squash and copy across a row.
 
 ## Open follow-ups
 
+- The whole-graph toggle and the sort order in `t l o` call `Refresh` from a worker
+  in `handleOpenLogMenu`, where `RefreshFromWorker` is meant; a test build panics on
+  that.
 - Text typed into the diff editor past the size limit of the built-in view (1
   MiB) sends the reviewed diff to Git's, where Ctrl+S and undo are off. The text
   is kept, and can be saved from the question asked on leaving.

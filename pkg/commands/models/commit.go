@@ -62,6 +62,9 @@ type Commit struct {
 	Action     todo.TodoCommand
 	ActionFlag string     // e.g. "-C" for fixup -C
 	Divergence Divergence // set to DivergenceNone unless we are showing the divergence view
+
+	// Fork: how many commits a row of the simplified graph stands for; see Collapsed.
+	CollapsedCount int
 }
 
 type NewCommitOpts struct {

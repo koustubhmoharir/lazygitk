@@ -449,6 +449,12 @@ func displayCommit(
 	bisectInfo *git_commands.BisectInfo,
 	reservedWidths reservedColumnWidths,
 ) []string {
+	// Fork: a collapsed row of the simplified graph only says how many commits it holds.
+	if commit.CollapsedCount > 0 {
+		hashColor := getHashColor(commit, diffName, cherryPickedCommitHashSet, bisectStatus, bisectInfo)
+		return displayCollapsedRow(common, commit, hashColor, willBeRebased, graphLine, fullDescription, reservedWidths)
+	}
+
 	bisectString := ""
 	if bisectText := getBisectStatusText(bisectStatus, bisectInfo); bisectText != "" {
 		bisectString = getBisectStatusColor(bisectStatus).Sprint(bisectText)

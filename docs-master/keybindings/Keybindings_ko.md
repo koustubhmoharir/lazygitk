@@ -468,6 +468,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
 | `` # `` | Go to branch, tag or commit |  |
+| `` w s `` | Simplified graph |  |
 | `` s d `` | Checkout detached HEAD |  |
 | `` s h `` | Hard reset |  |
 | `` s m `` | Mixed reset |  |

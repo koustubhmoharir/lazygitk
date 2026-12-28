@@ -46,6 +46,8 @@ func TestDefaultPathsUserRoutes(t *testing.T) {
 		{"clipboard.copy-file-path", "y p"},
 		{"branch.copy-pull-request-url", "y r"},
 		{"clipboard.copy-confirmation", "y y"},
+		{"history.toggle-simplified-graph", "w s"},
+		{"file.filter-menu", "w s"},
 		{"ui.screen.next-mode", "="},
 		{"ui.screen.previous-mode", "-"},
 	}

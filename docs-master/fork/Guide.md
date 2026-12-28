@@ -579,6 +579,7 @@ Commits only:
 | `g b` | Bisect options |
 | `e p v` | Open the pull request |
 | `t l o` | Log options |
+| `w s` | Switch the [simplified graph](#the-simplified-graph) on or off |
 | `w a`, `w d` | Show only the selected commits and their ancestors, or their descendants |
 | `w b` | Show branch / tag: only a branch or tag at this commit and its history (a menu asks which when several are here) |
 | `#` | Go to a branch, tag or commit: a prompt lists local branches, remote branches and tags, filtered as you type, and accepts any revision |
@@ -1388,6 +1389,25 @@ in any order. With only exclusions, all files start included.
   filter.
 - Applying or clearing any log filter, including a path or author filter, never
   changes the screen mode.
+
+### The simplified graph
+
+`w s` in Commits shows each sequence of uninteresting commits as one row, such as
+"42 commits". `git.log.simplifiedGraph` in the configuration sets whether it starts
+that way.
+
+- A commit keeps its own row when it is HEAD, the tip of a local or remote-tracking
+  branch, tagged, a merge, a root or a branch point, a bisect mark, the marked rebase
+  base, or a commit being compared. So does a rebase's pending entry, and a single
+  uninteresting commit between two others.
+- The cursor on a row, or a Shift range across it, covers all its commits, and the
+  main view shows their combined diff. A row is always selected as a whole.
+- Commits that are selected when you switch it on keep their own rows, and the
+  stretches between them collapse separately. A sequence that is selected as a whole
+  becomes one selected row.
+- The whole log is loaded, in topological order whatever the sort order is. It works
+  with `w a`, `w d` and `w b`, but not with a path or author filter, which draws no
+  graph.
 
 ### Selecting commits
 

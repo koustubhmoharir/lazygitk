@@ -240,7 +240,8 @@ func NewLocalCommitsContext(c *ContextCommon) *LocalCommitsContext {
 
 		return presentation.GetCommitListDisplayStrings(
 			c.Common,
-			c.Model().Commits,
+			// Fork: one commit per row, where the simplified graph collapses some
+			viewModel.displayCommits(),
 			c.Model().Branches,
 			c.Model().CheckedOutBranch,
 			hasRebaseUpdateRefsConfig,
@@ -342,6 +343,7 @@ func NewLocalCommitsContext(c *ContextCommon) *LocalCommitsContext {
 				list:              viewModel,
 				getDisplayStrings: getDisplayStrings,
 				getNonModelItems:  getNonModelItems,
+				getRows:           viewModel.simplifiedRows,
 			},
 			c:                       c,
 			refreshViewportOnChange: true,
@@ -415,6 +417,9 @@ type LocalCommitsViewModel struct {
 	// Fork: the explicit set and run of multi-select mode, shared with Sub-commits and
 	// Reflog (see fork_commit_multi_select.go).
 	forkCommitSet
+
+	// Fork: the rows of the simplified graph (see fork_simplified_graph.go).
+	simplified simplifiedGraph
 }
 
 func NewLocalCommitsViewModel(getModel func() []*models.Commit, c *ContextCommon) *LocalCommitsViewModel {
@@ -423,6 +428,8 @@ func NewLocalCommitsViewModel(getModel func() []*models.Commit, c *ContextCommon
 		showWholeGitGraph: c.UserConfig().Git.Log.ShowWholeGraph,
 	}
 	self.limitCommits.Store(true)
+	// Fork
+	self.initSimplifiedGraph(c)
 
 	return self
 }
@@ -588,6 +595,11 @@ func searchModelCommits(caseSensitive bool, commits []*models.Commit, columnPosi
 func (self *LocalCommitsContext) IndexForGotoBottom() int {
 	commits := self.GetCommits()
 	selectedIdx := self.GetSelectedLineIdx()
+	// Fork: the last commit of the cursor's row, so that a step from a row that ends
+	// the unmerged commits goes on to the bottom.
+	if selectedIdx >= 0 {
+		_, selectedIdx = self.RowOf(selectedIdx)
+	}
 	if selectedIdx >= 0 && selectedIdx < len(commits)-1 {
 		if commits[selectedIdx+1].Status != models.StatusMerged {
 			_, idx, found := lo.FindIndexOf(commits, func(c *models.Commit) bool {

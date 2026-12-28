@@ -133,10 +133,8 @@ func (self *ListContextTrait) HandleRender() {
 	if self.renderOnlyVisibleLines {
 		// Rendering only the visible area can save a lot of cell memory for
 		// those views that support it.
-		totalLength := self.list.Len()
-		if self.getNonModelItems != nil {
-			totalLength += len(self.getNonModelItems())
-		}
+		// Fork: TotalContentHeight counts rows where the list has them.
+		totalLength := self.TotalContentHeight()
 		startIdx, length := self.GetViewTrait().ViewPortYBounds()
 		content := self.renderLines(startIdx, startIdx+length)
 		self.GetViewTrait().SetViewPortContentAndClearEverythingElse(totalLength, content)
@@ -182,7 +180,8 @@ func (self *ListContextTrait) SetNeedRerenderVisibleLines() {
 }
 
 func (self *ListContextTrait) TotalContentHeight() int {
-	result := self.list.Len()
+	// Fork: see fork_list_rows.go.
+	result := self.rowSpace().length()
 	if self.getNonModelItems != nil {
 		result += len(self.getNonModelItems())
 	}

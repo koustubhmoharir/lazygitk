@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jesseduffield/lazygit/pkg/gui/commitrows"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
@@ -35,6 +36,9 @@ type ListRenderer struct {
 	// Function to insert non-model items (e.g. section headers). If nil, no
 	// such items are inserted
 	getNonModelItems func() []*NonModelItem
+	// Fork: if set and returning rows, the view shows one line per row, and
+	// getDisplayStrings takes row indices; see fork_list_rows.go.
+	getRows func() []commitrows.Span
 
 	// The remaining fields are private and shouldn't be initialized by clients
 	columnPositions []int
@@ -52,11 +56,13 @@ func (self *ListRenderer) getNonModelItemList() []*NonModelItem {
 }
 
 func (self *ListRenderer) ModelIndexToViewIndex(modelIndex int) int {
-	return modelIndexToViewIndex(self.list.Len(), self.getNonModelItemList(), modelIndex)
+	return self.modelToViewIndexConverter()(modelIndex)
 }
 
 func (self *ListRenderer) ViewIndexToModelIndex(viewIndex int) int {
-	return viewIndexToModelIndex(self.list.Len(), self.getNonModelItemList(), viewIndex)
+	// Fork: in row space; see fork_list_rows.go.
+	rows := self.rowSpace()
+	return rows.modelIndex(viewIndexToModelIndex(rows.length(), rows.items(self.getNonModelItemList()), viewIndex))
 }
 
 // modelToViewIndexConverter returns a model-to-view index conversion that
@@ -65,10 +71,12 @@ func (self *ListRenderer) ViewIndexToModelIndex(viewIndex int) int {
 // rather than calling ModelIndexToViewIndex per index, which would rebuild the
 // non-model items each time.
 func (self *ListRenderer) modelToViewIndexConverter() func(modelIndex int) int {
-	listLength := self.list.Len()
-	nonModelItems := self.getNonModelItemList()
+	// Fork: in row space; see fork_list_rows.go.
+	rows := self.rowSpace()
+	length := rows.length()
+	nonModelItems := rows.items(self.getNonModelItemList())
 	return func(modelIndex int) int {
-		return modelIndexToViewIndex(listLength, nonModelItems, modelIndex)
+		return modelIndexToViewIndex(length, nonModelItems, rows.rowIndex(modelIndex))
 	}
 }
 
@@ -118,18 +126,20 @@ func (self *ListRenderer) renderLines(startIdx int, endIdx int) string {
 	if self.getColumnAlignments != nil {
 		columnAlignments = self.getColumnAlignments()
 	}
-	nonModelItems := self.getNonModelItemList()
+	// Fork: "model" indices here are row indices where the list has rows.
+	rows := self.rowSpace()
+	nonModelItems := rows.items(self.getNonModelItemList())
 	startModelIdx := 0
 	if startIdx == -1 {
 		startIdx = 0
 	} else {
-		startModelIdx = viewIndexToModelIndex(self.list.Len(), nonModelItems, startIdx)
+		startModelIdx = viewIndexToModelIndex(rows.length(), nonModelItems, startIdx)
 	}
-	endModelIdx := self.list.Len()
+	endModelIdx := rows.length()
 	if endIdx == -1 {
 		endIdx = endModelIdx + len(nonModelItems)
 	} else {
-		endModelIdx = viewIndexToModelIndex(self.list.Len(), nonModelItems, endIdx)
+		endModelIdx = viewIndexToModelIndex(rows.length(), nonModelItems, endIdx)
 	}
 	lines, columnPositions := utils.RenderDisplayStrings(
 		self.getDisplayStrings(startModelIdx, endModelIdx),
