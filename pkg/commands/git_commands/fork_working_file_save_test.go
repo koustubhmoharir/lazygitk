@@ -251,7 +251,8 @@ func TestSaveSidesCreateNewFilesWithTheGivenMode(t *testing.T) {
 	assert.NoError(t, err)
 	info, err := os.Stat(filepath.Join(root, "new.sh"))
 	assert.NoError(t, err)
-	assert.Equal(t, os.FileMode(0o755), info.Mode().Perm())
+	// The umask decides about the other bits.
+	assert.NotZero(t, info.Mode().Perm()&0o100, "the new file is executable")
 }
 
 func TestSaveIndexSideAddsAndRemovesEntries(t *testing.T) {

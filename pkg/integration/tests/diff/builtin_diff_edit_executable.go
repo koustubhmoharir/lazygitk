@@ -25,7 +25,8 @@ var BuiltinDiffEditExecutable = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Press(config.Keybinding{"<c-s>"})
 
 		t.FileSystem().FileContent("run.sh", Equals("echo one\n"))
-		t.Shell().RunShellCommand(`ls -l run.sh | cut -c1-10 > run-mode.txt`)
-		t.FileSystem().FileContent("run-mode.txt", Equals("-rwxr-xr-x\n"))
+		// Only the owner's bit, as the umask decides about the others.
+		t.Shell().RunShellCommand(`ls -l run.sh | cut -c4 > run-mode.txt`)
+		t.FileSystem().FileContent("run-mode.txt", Equals("x\n"))
 	},
 })

@@ -174,7 +174,7 @@ func (r *FileRestore) Apply() error {
 		}
 		return root.Remove(r.destination)
 	}
-	if err := root.MkdirAll(filepath.Dir(r.destination), 0o755); err != nil {
+	if err := root.MkdirAll(filepath.Dir(r.destination), 0o777); err != nil {
 		return err
 	}
 	perm, err := filePermOfGitMode(r.entry.Mode)

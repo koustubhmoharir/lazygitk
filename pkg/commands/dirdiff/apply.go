@@ -3,6 +3,7 @@ package dirdiff
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"math/rand/v2"
@@ -10,6 +11,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/jesseduffield/lazygit/pkg/commands/fileowner"
 )
 
 // Copying and deleting whole files. This destroys what Git can't bring back, so it is done in two
@@ -230,21 +233,38 @@ func (self Plan) removeEmptied(root string, path string) {
 	}
 }
 
+// unchangedBoth is unchanged for the two sides of a file that is copied.
+func (self Plan) unchangedBoth(file File) (source fs.FileInfo, target fs.FileInfo, err error) {
+	source, err = self.unchanged(self.Change.sourceSide(), file.Path, file.source)
+	if err != nil {
+		return nil, nil, err
+	}
+	target, err = self.unchanged(self.Change.Side, file.Path, file.target)
+	return source, target, err
+}
+
+// unreplaceable is why a file can't be replaced by another: its owner or group can't be given to
+// the new one, or making or renaming that one is denied. The file may still be written in place.
+type unreplaceable struct{ error }
+
+func (self unreplaceable) Unwrap() error { return self.error }
+
+// deniedReplacement marks an error of making or renaming the temporary file.
+func deniedReplacement(err error) error {
+	if errors.Is(err, fs.ErrPermission) {
+		return unreplaceable{err}
+	}
+	return err
+}
+
 // copyFile copies a file or a link beside its destination, and renames it into place, so that the
-// destination is either as it was or complete.
+// destination is either as it was or complete. A file that can't be replaced that way without
+// losing its owner or group, or at all, is written in place.
 func (self Plan) copyFile(file File) (result error) {
 	from, to := self.Change.sourceSide(), self.Change.Side
 	sourcePath, targetPath := fullPath(self.Roots[from], file.Path), fullPath(self.Roots[to], file.Path)
 
-	check := func() (fs.FileInfo, fs.FileInfo, error) {
-		source, err := self.unchanged(from, file.Path, file.source)
-		if err != nil {
-			return nil, nil, err
-		}
-		target, err := self.unchanged(to, file.Path, file.target)
-		return source, target, err
-	}
-	sourceInfo, targetInfo, err := check()
+	sourceInfo, targetInfo, err := self.unchangedBoth(file)
 	if err != nil {
 		return err
 	}
@@ -270,15 +290,31 @@ func (self Plan) copyFile(file File) (result error) {
 		}
 	}
 
+	// Renaming needs only the directory to be writable, so the file's own permission is asked for.
+	overwrites := file.target.kind == Regular
+	if overwrites && fileowner.MustBeWritable(targetInfo) {
+		writable, err := openChecked(targetPath, targetInfo)
+		if err != nil {
+			return err
+		}
+		if err := writable.Close(); err != nil {
+			return err
+		}
+	}
+
 	created, err := self.makeParents(file.Path)
 	temp := ""
+	removeTemp := func() {
+		if temp != "" {
+			_ = os.Remove(temp)
+			temp = ""
+		}
+	}
 	defer func() {
 		if result == nil {
 			return
 		}
-		if temp != "" {
-			_ = os.Remove(temp)
-		}
+		removeTemp()
 		for i := len(created) - 1; i >= 0; i-- {
 			_ = os.Remove(created[i])
 		}
@@ -287,27 +323,87 @@ func (self Plan) copyFile(file File) (result error) {
 		return err
 	}
 
-	dir := filepath.Dir(targetPath)
-	if content == nil {
-		temp, err = tempLink(dir, link)
-	} else {
-		// An overwritten file keeps its mode, and a new one gets the source's permissions.
-		mode := sourceInfo.Mode().Perm()
-		overwrites := file.target.kind == Regular
-		if overwrites {
-			mode = targetInfo.Mode() & (fs.ModePerm | fs.ModeSetuid | fs.ModeSetgid | fs.ModeSticky)
+	replace := func() error {
+		dir := filepath.Dir(targetPath)
+		var err error
+		switch {
+		case content == nil:
+			if temp, err = tempLink(dir, link); err == nil {
+				fileowner.GiveNew(temp)
+			}
+		case overwrites:
+			// An overwritten file keeps its mode, its group and, as far as possible, its owner.
+			temp, err = tempCopy(dir, content, fileowner.Mode(targetInfo), targetInfo)
+		default:
+			// A new one gets the source's permissions.
+			temp, err = tempCopy(dir, content, sourceInfo.Mode().Perm(), nil)
 		}
-		temp, err = tempCopy(dir, content, mode, overwrites)
+		if err != nil {
+			return err
+		}
+		// Either side may have changed while the copy was written.
+		if _, _, err := self.unchangedBoth(file); err != nil {
+			return err
+		}
+		return deniedReplacement(os.Rename(temp, targetPath))
 	}
+
+	err = replace()
+	var denied unreplaceable
+	if overwrites && content != nil && errors.As(err, &denied) {
+		removeTemp()
+		return self.writeInPlace(file, content)
+	}
+	return err
+}
+
+// openChecked opens the file for writing without changing it, and only if it is still the file
+// that was checked. A link is not followed.
+func openChecked(path string, checked fs.FileInfo) (*os.File, error) {
+	file, err := os.OpenFile(path, os.O_WRONLY|fileowner.NoFollow, 0)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := file.Stat()
+	if err == nil && !os.SameFile(checked, opened) {
+		err = &Refusal{Path: path, Reason: ErrChanged}
+	}
+	if err != nil {
+		return nil, errors.Join(err, file.Close())
+	}
+	return file, nil
+}
+
+// writeInPlace writes the source's content into the destination itself, which keeps its owner,
+// group and mode. This is not atomic: a failure part way leaves it partly written. It is not
+// truncated first, so it is never empty.
+func (self Plan) writeInPlace(file File, content io.ReadSeeker) error {
+	_, targetInfo, err := self.unchangedBoth(file)
 	if err != nil {
 		return err
 	}
-
-	// Either side may have changed while the copy was written.
-	if _, _, err := check(); err != nil {
+	if _, err := content.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
-	return os.Rename(temp, targetPath)
+	path := fullPath(self.Roots[self.Change.Side], file.Path)
+	target, err := openChecked(path, targetInfo)
+	if err != nil {
+		return err
+	}
+	written, err := io.Copy(target, content)
+	if err == nil {
+		err = target.Truncate(written)
+	}
+	if err == nil {
+		err = fileowner.RestoreSetID(target, targetInfo)
+	}
+	if err == nil {
+		err = target.Sync()
+	}
+	if err = errors.Join(err, target.Close()); err != nil {
+		return fmt.Errorf("%s may be partly written: %w", path, err)
+	}
+	return nil
 }
 
 // makeParents creates the missing directories above the path on the changed side, each with the
@@ -325,6 +421,7 @@ func (self Plan) makeParents(path string) ([]string, error) {
 		err = os.Mkdir(target, sourceInfo.Mode().Perm()|0o700)
 		switch {
 		case err == nil:
+			fileowner.GiveNew(target)
 			created = append(created, target)
 		case !errors.Is(err, fs.ErrExist):
 			return created, err
@@ -343,20 +440,30 @@ func (self Plan) makeParents(path string) ([]string, error) {
 
 const tempPrefix = ".lazygit-copy-"
 
-// tempCopy writes content to a new file in dir with the mode. With sync, the content is on disk
-// before it replaces anything. On an error, the returned name is that of the file that was made.
-func tempCopy(dir string, content io.Reader, mode fs.FileMode, sync bool) (string, error) {
+// tempCopy writes content to a new file in dir with the mode. old is the file that the new one
+// is to replace, whose group and owner it takes before it gets the content, and then the content
+// is on disk before it replaces anything. It is nil for a new file. On an error, the returned
+// name is that of the file that was made.
+func tempCopy(dir string, content io.Reader, mode fs.FileMode, old fs.FileInfo) (string, error) {
+	// Only its owner can open it until it has the group that its mode is meant for.
 	file, err := os.CreateTemp(dir, tempPrefix+"*")
 	if err != nil {
-		return "", err
+		return "", deniedReplacement(err)
 	}
-	_, err = io.Copy(file, content)
-	// After the content, since writing to a file clears its set-id bits. By name, which works
-	// on every system.
+	if old == nil {
+		fileowner.GiveNew(file.Name())
+	} else if err := fileowner.Keep(file, old); err != nil {
+		return file.Name(), errors.Join(unreplaceable{err}, file.Close())
+	}
+	err = fileowner.Chmod(file, mode)
 	if err == nil {
-		err = os.Chmod(file.Name(), mode)
+		_, err = io.Copy(file, content)
 	}
-	if err == nil && sync {
+	// Again, since writing to a file clears its set-id bits.
+	if err == nil {
+		err = fileowner.Chmod(file, mode)
+	}
+	if err == nil && old != nil {
 		err = file.Sync()
 	}
 	return file.Name(), errors.Join(err, file.Close())

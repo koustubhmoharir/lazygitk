@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/jesseduffield/lazygit/pkg/commands/fileowner"
 )
 
 // Fork: saving one side of the built-in view's editor, to the index or to the working file.
@@ -111,9 +113,9 @@ func (self *WorkingTreeCommands) removeIndexEntry(path string, current TreeEntry
 // longer a regular file, and ErrSideChanged is returned with the file's content as it is now.
 //
 // An existing file is written in place, so its permissions, owner and hard links are kept, which
-// a rename would not do. A file that has to be created takes newMode, 100644 or 100755, and the
-// folders above it are created when they are missing. A file that is not regular is never written
-// or removed, even when overwriting: a symlink would be followed and a folder removed.
+// a rename would not do. A file that has to be created takes newMode, 100644 or 100755, less the
+// umask, and the folders above it are created when they are missing. A file that is not regular is
+// never written or removed, even when overwriting: a symlink would be followed and a folder removed.
 func (self *WorkingTreeCommands) SaveWorkingFileSide(path string, content SideContent, loaded SideContent, newMode string, overwrite bool) (SideContent, error) {
 	return saveFileSide(filepath.Join(self.repoPaths.worktreePath, path), path, content, loaded, newMode, overwrite)
 }
@@ -203,12 +205,24 @@ func removeWorkingFile(fullPath string) error {
 }
 
 // writeFileInPlace replaces the content of the existing file at fullPath, keeping its inode.
+// The set-id bits, which a write clears, are put back.
 func writeFileInPlace(fullPath string, text string) error {
-	file, err := os.OpenFile(fullPath, os.O_WRONLY|os.O_TRUNC, 0)
+	file, err := os.OpenFile(fullPath, os.O_WRONLY, 0)
 	if err != nil {
 		return err
 	}
-	return writeAndClose(file, text)
+	// Before the file is truncated, which clears the bits too.
+	before, err := file.Stat()
+	if err == nil {
+		err = file.Truncate(0)
+	}
+	if err == nil {
+		_, err = file.WriteString(text)
+	}
+	if err == nil {
+		err = fileowner.RestoreSetID(file, before)
+	}
+	return errors.Join(err, file.Close())
 }
 
 // createWorkingFile creates the file at fullPath with the git mode, and the folders above it that
@@ -218,23 +232,25 @@ func createWorkingFile(fullPath string, text string, gitMode string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
+	if err := fileowner.MkdirAll(filepath.Dir(fullPath), 0o777); err != nil {
 		return err
 	}
 	file, err := os.OpenFile(fullPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
 	if err != nil {
 		return err
 	}
+	fileowner.GiveNew(fullPath)
 	return writeAndClose(file, text)
 }
 
-// filePermOfGitMode returns the permissions of a new file with the git mode.
+// filePermOfGitMode returns the permissions to create a file with the git mode with. As in Git,
+// the umask takes away from them.
 func filePermOfGitMode(gitMode string) (fs.FileMode, error) {
 	switch gitMode {
 	case "100644":
-		return 0o644, nil
+		return 0o666, nil
 	case "100755":
-		return 0o755, nil
+		return 0o777, nil
 	default:
 		return 0, fmt.Errorf("cannot create a file with mode %q", gitMode)
 	}

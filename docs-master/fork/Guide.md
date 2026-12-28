@@ -337,6 +337,10 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
   file's view they keep their meaning: `z u` is the reflog undo.
 - Ctrl+S saves the side being edited. It is crossed out when that side has no
   unsaved changes. Saving keeps the undo history.
+- A working file is saved in place, so it keeps its owner, group, mode and
+  links. A file or folder that a save creates gets Git's permissions less the
+  umask, and as root the owner that a
+  [copy](#copying-and-deleting-files) would give it.
 - If the side changed on disk or in the index since the view read it, Ctrl+S
   asks: overwrite the other change, reload the side and lose the edits, or
   cancel and keep editing.
@@ -986,13 +990,24 @@ the reason. These actions are outside Git. **Nothing can be undone.**
   and how many more), the directory that changes, how many existing files are
   overwritten and how many selected files are left alone.
 - A copy takes the files that exist on the source side. It never deletes. It
-  creates missing folders, with the source folder's permissions.
-- An overwritten file keeps its mode, and a new one gets the source's
-  permissions. A link is copied as a link. Bytes are copied as they are.
-- A copy is written beside the destination and then renamed over it, so a copy
-  that fails leaves the old file whole. The result is a new file: a read-only
-  file is replaced too, other hard links keep the old content, you become its
-  owner, and its ACLs and extended attributes are lost.
+  creates missing folders. A link is copied as a link. Bytes are copied as
+  they are.
+- An overwritten file keeps its mode and group, and as root its owner. A new
+  file gets the source's permissions. A new folder gets those plus your own
+  access, less the umask. As root, new files, links and folders go to the user
+  who ran sudo, or without sudo to the owner of the folder above; a setgid
+  folder's group wins.
+- A file of another user is overwritten only if you can write it, and you
+  become its owner (unless you are root). Your own read-only file is replaced.
+- A copy is written beside the destination and renamed over it, so a copy that
+  fails leaves the old file whole. Other hard links keep the old content, and
+  ACLs and extended attributes are lost.
+- Where that is not possible, the destination is written in place instead: its
+  folder is not writable or is sticky, the new file can't be given the group,
+  or it is a setuid file of another user. The file keeps its owner, group, mode,
+  ACLs and links, but the system clears the set-id bits of a file that you
+  don't own. A copy in place that fails part way leaves the file partly
+  written, and the message says so.
 - A deletion also removes the folders that it leaves empty, but never either
   compared directory.
 - Nothing is written or deleted below a link or a file, and a folder is never
