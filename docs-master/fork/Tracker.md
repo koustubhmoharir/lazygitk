@@ -22,8 +22,6 @@ behaviour:
 
 Remaining tasks:
 
-- [ ] The file trees (Files, commit files, directory comparison) and the commit
-  view's file list and headings.
 - [ ] Submodules, Worktrees, recent repositories and their details; paths in
   prompts and menus, with a prompt mark for folders; path suggestions.
 

@@ -41,6 +41,7 @@ func RenderFileTree(
 func RenderCommitFileTree(
 	tree *filetree.CommitFileTreeViewModel,
 	patchBuilder *patch.PatchBuilder,
+	submoduleConfigs []*models.SubmoduleConfig,
 	showFileIcons bool,
 	customIconsConfig *config.CustomIconsConfig,
 ) []string {
@@ -48,7 +49,7 @@ func RenderCommitFileTree(
 	return renderAux(tree.GetRoot().Raw(), collapsedPaths, -1, -1, func(node *filetree.Node[models.CommitFile], treeDepth int, visualDepth int, isCollapsed bool) string {
 		status := commitFilePatchStatus(node, tree, patchBuilder)
 
-		return getCommitFileLine(isCollapsed, treeDepth, visualDepth, node, status, showFileIcons, customIconsConfig)
+		return getCommitFileLine(isCollapsed, treeDepth, visualDepth, node, status, isSubmoduleInCommit(node.File, submoduleConfigs), showFileIcons, customIconsConfig)
 	})
 }
 
@@ -133,7 +134,7 @@ func getFileLine(
 	showRootItem bool,
 	tr *i18n.TranslationSet,
 ) string {
-	name := fileNameAtDepth(node, treeDepth, showRootItem)
+	previousName, name := fileNameAtDepth(node, treeDepth, showRootItem)
 	output := ""
 
 	var nameColor style.TextStyle
@@ -178,11 +179,12 @@ func getFileLine(
 		output += paint.Sprint(icon.Icon) + nameColor.Sprint(" ")
 	}
 
-	output += nameColor.Sprint(utils.EscapeSpecialChars(name))
-
+	// Fork: the name has the colours of paths rather than nameColor, so it no longer shows what
+	// is staged; the status letters and the folder arrows do.
 	if file != nil && file.DirectoryKind == models.PlainDirectory {
-		output += nameColor.Sprint("/")
+		name += "/"
 	}
+	output += styledTreeName(previousName, name, isDirectory || isSubmodule || isLinkedWorktree)
 
 	if label := fileLabel(file, isSubmodule, tr); label != "" {
 		output += theme.DefaultTextColor.Sprint(" (" + label + ")")
@@ -259,11 +261,12 @@ func getCommitFileLine(
 	visualDepth int,
 	node *filetree.Node[models.CommitFile],
 	status patch.PatchStatus,
+	isFolder bool, // Fork: whether a file is drawn as a folder, as a submodule is.
 	showFileIcons bool,
 	customIconsConfig *config.CustomIconsConfig,
 ) string {
 	indentation := strings.Repeat("  ", visualDepth)
-	name := commitFileNameAtDepth(node, treeDepth)
+	previousName, name := commitFileNameAtDepth(node, treeDepth)
 	commitFile := node.File
 	output := indentation
 
@@ -317,17 +320,18 @@ func getCommitFileLine(
 		}
 	}
 
-	name = utils.EscapeSpecialChars(name)
 	isSubmodule := false
 	isLinkedWorktree := false
 
 	if showFileIcons {
-		icon := icons.IconForFile(name, isSubmodule, isLinkedWorktree, isDirectory, customIconsConfig)
+		icon := icons.IconForFile(utils.EscapeSpecialChars(name), isSubmodule, isLinkedWorktree, isDirectory, customIconsConfig)
 		paint := color.HEX(icon.Color, false)
 		output += paint.Sprint(icon.Icon) + " "
 	}
 
-	output += nameColor.Sprint(name)
+	// Fork: the name has the colours of paths rather than nameColor, so it no longer shows what
+	// is in the patch; the marks, the status letters and the folder arrows do.
+	output += styledTreeName(previousName, name, isDirectory || isFolder)
 	return output
 }
 
@@ -348,11 +352,14 @@ func getColorForChangeStatus(changeStatus string) style.TextStyle {
 	}
 }
 
-func fileNameAtDepth(node *filetree.Node[models.File], depth int, showRootItem bool) string {
+// Fork: fileNameAtDepth returns the name of a node and, apart from it, the one a rename
+// had ("" for any other node), so that each is styled by itself: a file name may hold the arrow
+// between them.
+func fileNameAtDepth(node *filetree.Node[models.File], depth int, showRootItem bool) (string, string) {
 	splitName := split(node.GetInternalPath())
 	if depth == 0 && splitName[0] == "." {
 		if len(splitName) == 1 {
-			return "/"
+			return "", "/"
 		}
 		depth = 1
 	}
@@ -369,18 +376,21 @@ func fileNameAtDepth(node *filetree.Node[models.File], depth int, showRootItem b
 			prevName = join(splitPrevName[depth:])
 		}
 
-		return prevName + " → " + name
+		return prevName, name
 	}
 
-	return name
+	return "", name
 }
 
-func commitFileNameAtDepth(node *filetree.Node[models.CommitFile], depth int) string {
+// Fork: commitFileNameAtDepth returns the name of a node and, apart from it, the one a rename
+// had ("" for any other node), so that each is styled by itself: a file name may hold the arrow
+// between them.
+func commitFileNameAtDepth(node *filetree.Node[models.CommitFile], depth int) (string, string) {
 	splitName := split(node.GetInternalPath())
 	showRootItem := splitName[0] == "."
 	if depth == 0 && showRootItem {
 		if len(splitName) == 1 {
-			return "/"
+			return "", "/"
 		}
 		depth = 1
 	}
@@ -397,10 +407,10 @@ func commitFileNameAtDepth(node *filetree.Node[models.CommitFile], depth int) st
 			prevName = join(splitPrevName[depth:])
 		}
 
-		return prevName + " → " + name
+		return prevName, name
 	}
 
-	return name
+	return "", name
 }
 
 func split(str string) []string {

@@ -389,6 +389,14 @@ re-apply it if upstream changes that code.
   colours are the `ForkPath` ones in `pkg/config/fork_theme_palette.go`, and
   `UpdateBasicColors` sets `theme.Paths` for the background. Code that draws
   away from the UI thread copies `theme.Paths` there first.
+- Names in the file trees (replacement): `presentation/files.go` `getFileLine`
+  and `getCommitFileLine` draw names with `styledTreeName`
+  (`presentation/fork_path_names.go`) where upstream uses `nameColor`, which
+  colours the status letters, marks and folder arrows only. `fileNameAtDepth`
+  and `commitFileNameAtDepth` return a rename's previous name apart from the new
+  one, where upstream joins them. `RenderCommitFileTree` takes the submodules, to
+  draw them as folders. An upstream change to `nameColor` must keep the names
+  out of it.
 - Active tab title (replacement): `gocui/gui.go` `drawTitle` and
   `gocui/fork_diff_header.go` `drawDiffHeader` use `Gui.SelTabFgColor` where
   upstream uses `View.SelFgColor`, and use it also for the title of a view

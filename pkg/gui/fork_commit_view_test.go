@@ -325,7 +325,7 @@ func TestCommitViewShortensPaths(t *testing.T) {
 	assert.Equal(t, "…/bbbb/c.go", shortenLeft("aaaa/bbbb/c.go", 12))
 	assert.Equal(t, "…name.go", shortenLeft("dir/long_name.go", 8))
 	file := git_commands.ChangedFile{OldPath: "aaaaaaaaaa/old.go", Path: "bbbbbbbbbb/new.go"}
-	assert.Equal(t, "…/old.go → …/new.go", fileName(file, 20))
+	assert.Equal(t, []string{"…/old.go", "…/new.go"}, fileNames(file, 20))
 }
 
 // Nothing is asked of git about a file before the page is read as far as it, nor once the render
@@ -498,4 +498,47 @@ func TestChunkReaderEndsPartAtTheLastLineOfEachChunk(t *testing.T) {
 	for line, ends := range []bool{false, false, true, true, false} {
 		assert.Equal(t, ends, r.EndsPart(line), "line %d", line)
 	}
+}
+
+// The names of the list and of the headings have the colours of paths, over the default text and
+// the subject, and a name in the list is linked whole across its colours.
+func TestCommitViewFileListAndHeadingColours(t *testing.T) {
+	previous := color.ForceSetColorLevel(terminfo.ColorLevelMillions)
+	defer color.ForceSetColorLevel(previous)
+
+	renamed := modified("pkg/new.go", 1, 1)
+	renamed.Status, renamed.OldPath = "R", "old/a → b.md"
+	submodule := modified("libs/sub.d", 1, 1)
+	submodule.OldMode, submodule.NewMode = "160000", "160000"
+	added := modified("vendored", 1, 0)
+	added.Status, added.OldMode, added.NewMode = "A", "000000", "160000"
+	files := []git_commands.ChangedFile{renamed, submodule, added}
+
+	layout := newTestCommitViewPage(nil, 80).layout
+	paths, text, subject := layout.styles.paths, layout.styles.text, layout.styles.subject
+	names := func(base style.TextStyle) []string {
+		return []string{
+			paths.File("old/a → b.md", base) + base.Sprint(" → ") + paths.File("pkg/new.go", base),
+			paths.Folder("libs/sub.d", base),
+			paths.Folder("vendored", base),
+		}
+	}
+
+	list := layout.fileList(files)
+	for i, name := range names(text) {
+		assert.Contains(t, list[i+1], style.PrintHyperlink(name, "lazygit-diff-file://"+files[i].Path))
+	}
+	for i, name := range names(subject) {
+		heading := layout.heading(files[i])
+		assert.Contains(t, heading, " "+name+" ")
+		assert.Equal(t, 80, uniseg.StringWidth(plainPage(heading)))
+	}
+
+	// A name cut inside its last part is styled after the cut, and the columns still line up.
+	long := []git_commands.ChangedFile{modified("dir/a_very_long_file_name.go", 1, 1), modified("b.go", 1, 1)}
+	layout.width = 24
+	list = layout.fileList(long)
+	assert.Contains(t, list[1], paths.File("…ile_name.go", text))
+	assert.Equal(t, strings.Index(plainPage(list[1]), "+1"), strings.Index(plainPage(list[2]), "+1")+len("…")-1)
+	assert.Contains(t, layout.heading(long[0]), paths.File("…ery_long_file_name.go", subject))
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/i18n"
+	"github.com/jesseduffield/lazygit/pkg/theme"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/rivo/uniseg"
 )
@@ -22,11 +23,14 @@ import (
 // shown with its control characters made visible, so that it can't style the view or state records.
 
 // commitViewStyles are the colours of the page, which are the palette's. They are read on the UI
-// thread, where the theme is set. The authors' colours are asked for there as the header is laid
-// out (see commitViewLayout.authorStyle).
+// thread, where the theme is set, so the layout uses these and not the theme's. The authors'
+// colours are asked for there as the header is laid out (see commitViewLayout.authorStyle).
 type commitViewStyles struct {
 	subject, hash, refs, date, subdued, added, deleted, failed style.TextStyle
 	status                                                     map[string]style.TextStyle
+	// text is the default text, and paths the colours of file names over it or the subject.
+	text  style.TextStyle
+	paths theme.PathStyles
 }
 
 func newCommitViewStyles(lightBackground bool) commitViewStyles {
@@ -45,6 +49,8 @@ func newCommitViewStyles(lightBackground bool) commitViewStyles {
 		deleted: style.FgRed,
 		failed:  style.FgRed,
 		status:  statuses,
+		text:    theme.DefaultTextColor,
+		paths:   theme.Paths,
 	}
 }
 
@@ -260,11 +266,12 @@ func shortenLeft(path string, width int) string {
 
 const renameArrow = " → "
 
-// fileName returns the name of a file in width columns: its path, or both paths of a rename.
-func fileName(file git_commands.ChangedFile, width int) string {
+// fileNames returns the names of a file in width columns, with renameArrow between them: its
+// path, or both paths of a rename, the old one first.
+func fileNames(file git_commands.ChangedFile, width int) []string {
 	path := displayPath(file.Path)
 	if file.OldPath == file.Path {
-		return shortenLeft(path, width)
+		return []string{shortenLeft(path, width)}
 	}
 	old := displayPath(file.OldPath)
 	room := width - uniseg.StringWidth(renameArrow)
@@ -274,7 +281,22 @@ func fileName(file git_commands.ChangedFile, width int) string {
 		newWidth = min(newWidth, max(room-min(oldWidth, room/2), 1))
 		oldWidth = max(room-newWidth, 1)
 	}
-	return shortenLeft(old, oldWidth) + renameArrow + shortenLeft(path, newWidth)
+	return []string{shortenLeft(old, oldWidth), shortenLeft(path, newWidth)}
+}
+
+// styledFileName returns the names of a file in width columns as they read, and in the colours
+// of paths over base, which the arrow of a rename has too.
+func (l commitViewLayout) styledFileName(file git_commands.ChangedFile, width int, base style.TextStyle) (string, string) {
+	stylePath := l.styles.paths.File
+	if isSubmoduleChange(file) {
+		stylePath = l.styles.paths.Folder
+	}
+	names := fileNames(file, width)
+	styled := make([]string, len(names))
+	for i, name := range names {
+		styled[i] = stylePath(name, base)
+	}
+	return strings.Join(names, renameArrow), strings.Join(styled, base.Sprint(renameArrow))
 }
 
 // scaleLinear is git's scaling of a diffstat bar: a change of any size has a symbol.
@@ -354,8 +376,8 @@ func (l commitViewLayout) fileList(files []git_commands.ChangedFile) []string {
 	// The letter and its space, two spaces before the counts and one before the bar.
 	nameWidth, barWidth := statWidths(l.width-countsWidth-5, longest, largest)
 	for _, f := range files {
-		name := fileName(f, nameWidth)
-		padding := strings.Repeat(" ", max(nameWidth-uniseg.StringWidth(name), 0))
+		plain, name := l.styledFileName(f, nameWidth, l.styles.text)
+		padding := strings.Repeat(" ", max(nameWidth-uniseg.StringWidth(plain), 0))
 		if statablePath(f.Path) {
 			name = style.PrintHyperlink(name, helpers.DiffStatLinkScheme+f.Path)
 		}
@@ -389,9 +411,9 @@ func (l commitViewLayout) heading(file git_commands.ChangedFile) string {
 	if statablePath(file.Path) {
 		record = "\x1b]1717;1;f;;;" + file.Path + "\x07"
 	}
-	name := fileName(file, max(l.width-2, 1))
-	line := record + l.styles.status[file.Status].Sprint(file.Status) + " " + l.styles.subject.Sprint(name)
-	if rule := l.width - uniseg.StringWidth(name) - 3; rule > 0 {
+	plain, name := l.styledFileName(file, max(l.width-2, 1), l.styles.subject)
+	line := record + l.styles.status[file.Status].Sprint(file.Status) + " " + name
+	if rule := l.width - uniseg.StringWidth(plain) - 3; rule > 0 {
 		line += " " + l.styles.subdued.Sprint(strings.Repeat("─", rule))
 	}
 	return line

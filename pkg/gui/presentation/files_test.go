@@ -262,7 +262,7 @@ M file1
 				nil,
 			)
 			patchBuilder.Start("from", "to", false, false)
-			result := RenderCommitFileTree(viewModel, patchBuilder, false, &config.CustomIconsConfig{})
+			result := RenderCommitFileTree(viewModel, patchBuilder, nil, false, &config.CustomIconsConfig{})
 			assert.EqualValues(t, s.expected, result)
 		})
 	}

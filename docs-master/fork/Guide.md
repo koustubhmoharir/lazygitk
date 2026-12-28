@@ -1737,6 +1737,18 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   titles and tabs of the other panes have the default colour, the active tab
   included; popups and menus keep the frame's colour for theirs. No theme field
   changes the title yellow.
+- The last part of a path is pale yellow for a file and pale green for a
+  folder or submodule; the folders before it are in the normal colour. A file's
+  extension has the colour of its kind: scripts green, code and markup blue,
+  project and build files magenta, text white, documents pink, data and
+  configuration teal, images, audio, video and fonts violet, archives tan, and
+  build output, logs and temporary files grey. Other extensions have the file's
+  colour. A light terminal gets darker variants. Pane titles, toasts, the
+  command log and the output of Git and delta don't use these colours.
+- So a name in Files doesn't show what is staged, as it does in upstream: the
+  status letters do, and the arrow of a folder, which is green when all of it is
+  staged and yellow when part of it is. In a commit's files, the `●` and `◐`
+  marks and the arrows show what is in the custom patch in the same way.
 - A single file's diff and a whole commit open in the built-in view (for a
   commit, the commit view). Folders, stashes, branches and tags
   are shown by delta when it is on `PATH`, and by Git's own diff otherwise.

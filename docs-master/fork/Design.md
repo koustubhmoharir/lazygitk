@@ -256,6 +256,10 @@ recorded here or in the user guide.
   terminal's basic ones, so that its colours are known and contrast is
   predictable. Colour names in the user's config keep the terminal's colours,
   and Git's and delta's output is left alone.
+- Colour in a path says what the path is, as in termex: only its last part is
+  coloured, as a file or a folder, and an extension by its kind. State has marks
+  of its own (status letters, patch marks, folder arrows) and never colours a
+  name, except that a missing worktree is red.
 - Yellow in a title marks where the focus is: the active tab of the focused
   pane, or the title of a focused pane without tabs. It is distinct from the
   focused frame's colour. The titles and tabs of every other pane have the
