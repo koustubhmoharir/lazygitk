@@ -1041,6 +1041,7 @@ var tests = []*components.IntegrationTest{
 	ui.ReloadSidePanels,
 	ui.ReorderSidePanels,
 	ui.SubCommitsScrollPositionIsReset,
+	ui.SuggestionsLongList,
 	ui.SuggestionsSelectionFollowsTheFocus,
 	ui.SwitchRepoMovesTheSelection,
 	ui.SwitchTabFromMenu,

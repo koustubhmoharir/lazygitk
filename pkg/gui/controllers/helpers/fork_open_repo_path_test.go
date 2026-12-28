@@ -23,8 +23,14 @@ func makeRepoPathTree(t *testing.T, dirs ...string) string {
 	return root
 }
 
+// suggestionLabels are the labels as they are drawn.
 func suggestionLabels(suggestions []*types.Suggestion) []string {
-	return lo.Map(suggestions, func(s *types.Suggestion, _ int) string { return s.Label })
+	return lo.Map(suggestions, func(s *types.Suggestion, _ int) string {
+		if s.StyleLabel != nil {
+			return s.StyleLabel(s.Label)
+		}
+		return s.Label
+	})
 }
 
 func TestSplitRepoPathInput(t *testing.T) {

@@ -12,5 +12,9 @@ func GetSuggestionListDisplayStrings(suggestions []*types.Suggestion) [][]string
 }
 
 func getSuggestionDisplayStrings(suggestion *types.Suggestion) []string {
+	// Fork: see Suggestion.StyleLabel.
+	if suggestion.StyleLabel != nil {
+		return []string{suggestion.StyleLabel(suggestion.Label)}
+	}
 	return []string{suggestion.Label}
 }

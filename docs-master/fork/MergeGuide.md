@@ -414,6 +414,10 @@ re-apply it if upstream changes that code.
   which also says which are folders, in place of upstream's `filesTrie`; the
   trie is built by `newRepoPaths`. Prompt marks: `promptmark.Folder` marks a
   folder, `Path` a file and `QuotedPath` a quoted file.
+- Suggestions render only their visible lines (`context/suggestions_context.go`).
+  Their view gets its size after its content, so `resizePromptPanel` in
+  `helpers/confirmation_helper.go` renders again when the height changes. Colours
+  are applied as a line is drawn, through `types.Suggestion.StyleLabel`.
 - Active tab title (replacement): `gocui/gui.go` `drawTitle` and
   `gocui/fork_diff_header.go` `drawDiffHeader` use `Gui.SelTabFgColor` where
   upstream uses `View.SelFgColor`, and use it also for the title of a view

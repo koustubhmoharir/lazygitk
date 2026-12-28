@@ -4,9 +4,6 @@ None. New work starts by writing its section here.
 
 ## Open follow-ups
 
-- Path suggestions are drawn whole on each key: about 0.75s for 50,000 paths, of
-  which 0.3s are the colours. `renderOnlyVisibleLines` would fix it, but popups
-  are resized after their content is set, without a rerender.
 - Text typed into the diff editor past the size limit of the built-in view (1
   MiB) sends the reviewed diff to Git's, where Ctrl+S and undo are off. The text
   is kept, and can be saved from the question asked on leaving.

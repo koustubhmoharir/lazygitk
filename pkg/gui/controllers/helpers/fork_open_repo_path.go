@@ -280,10 +280,11 @@ func repoPathSuggestionsFunc(repoRoot, initialContent string) func(string) []*ty
 // runs on a worker.
 func ColourPathSuggestions(find func(input string) []*types.Suggestion) func(input string) []*types.Suggestion {
 	paths, textStyle := theme.Paths, theme.DefaultTextColor
+	styleLabel := func(label string) string { return paths.File(label, textStyle) }
 	return func(input string) []*types.Suggestion {
 		suggestions := find(input)
 		for _, suggestion := range suggestions {
-			suggestion.Label = paths.File(suggestion.Label, textStyle)
+			suggestion.StyleLabel = styleLabel
 		}
 		return suggestions
 	}

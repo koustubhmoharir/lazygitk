@@ -513,7 +513,12 @@ func (self *ConfirmationHelper) resizePromptPanel(parentPopupContext types.Conte
 	_, _ = self.c.GocuiGui().SetView(promptView.Name(), x0, y0, x1, promptViewBottom, 0)
 
 	suggestionsViewTop := promptViewBottom + 1
+	oldInnerHeight := self.c.Views().Suggestions.InnerHeight()
 	_, _ = self.c.GocuiGui().SetView(self.c.Views().Suggestions.Name(), x0, suggestionsViewTop, x1, suggestionsViewTop+suggestionsViewHeight, 0)
+	// Fork: only the visible suggestions are rendered, and they come before the view has its size.
+	if self.c.Views().Suggestions.Visible && self.c.Views().Suggestions.InnerHeight() != oldInnerHeight {
+		self.c.Contexts().Suggestions.HandleRender()
+	}
 }
 
 func (self *ConfirmationHelper) ResizeCommitMessagePanels(parentPopupContext types.Context) {

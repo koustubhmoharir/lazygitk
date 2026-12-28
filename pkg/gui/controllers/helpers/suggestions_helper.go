@@ -196,12 +196,14 @@ func (self *SuggestionsHelper) GetFilePathSuggestionsFunc() func(string) []*type
 			})
 		}
 
-		return lo.Map(matchingNames, func(name string, _ int) *types.Suggestion {
-			stylePath := paths.File
+		styleLabel := func(name string) string {
 			if files.folders.Includes(name) || submodules.Includes(name) {
-				stylePath = paths.Folder
+				return paths.Folder(name, textStyle)
 			}
-			return &types.Suggestion{Value: name, Label: stylePath(name, textStyle)}
+			return paths.File(name, textStyle)
+		}
+		return lo.Map(matchingNames, func(name string, _ int) *types.Suggestion {
+			return &types.Suggestion{Value: name, Label: name, StyleLabel: styleLabel}
 		})
 	}
 }

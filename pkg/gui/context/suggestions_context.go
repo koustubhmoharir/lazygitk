@@ -39,8 +39,8 @@ func NewSuggestionsContext(
 		return state.Suggestions
 	}
 
-	getDisplayStrings := func(_ int, _ int) [][]string {
-		return presentation.GetSuggestionListDisplayStrings(state.Suggestions)
+	getDisplayStrings := func(startIdx int, endIdx int) [][]string {
+		return presentation.GetSuggestionListDisplayStrings(state.Suggestions[startIdx:endIdx])
 	}
 
 	viewModel := NewListViewModel(getModel)
@@ -62,6 +62,9 @@ func NewSuggestionsContext(
 				getDisplayStrings: getDisplayStrings,
 			},
 			c: c,
+			// Fork: there can be a suggestion for every file. resizePromptPanel renders again when
+			// the height changes.
+			renderOnlyVisibleLines: true,
 		},
 	}
 }

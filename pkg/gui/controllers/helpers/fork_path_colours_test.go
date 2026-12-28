@@ -70,7 +70,7 @@ func TestFilePathSuggestionColours(t *testing.T) {
 
 	suggestions := helper.GetFilePathSuggestionsFunc()("lib")
 
-	labels := lo.SliceToMap(suggestions, func(s *types.Suggestion) (string, string) { return s.Value, s.Label })
+	labels := lo.SliceToMap(suggestions, func(s *types.Suggestion) (string, string) { return s.Value, s.StyleLabel(s.Label) })
 	assert.Equal(t, map[string]string{
 		"lib":      folderLabel("lib"),
 		"lib/a.go": fileLabel("lib/a.go"),
