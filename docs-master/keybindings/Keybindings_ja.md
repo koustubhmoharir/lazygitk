@@ -93,6 +93,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` 0 `` | メインビューにフォーカス |  |
 | `` w g `` | Filter files by glob |  |
 | `` <enter> `` | Open folder or go to diff |  |
+| `` x `` | Copy or delete files |  |
 | `` t t t `` | ファイルツリービューを切り替え | ファイル表示をフラット表示とツリー表示で切り替えます。フラット表示はすべてのファイルパスを一覧で表示し、ツリー表示はディレクトリごとにファイルをグループ化します。<br><br>デフォルトは設定ファイル内の 'gui.showFileTree' キーで変更できます。 |
 | `` t t c `` | すべてのファイルを折りたたむ | ファイルツリー内のすべてのディレクトリを折りたたみます |
 | `` t t e `` | すべてのファイルを展開 | ファイルツリー内のすべてのディレクトリを展開します |

@@ -575,6 +575,39 @@ type ForkTranslationSet struct {
 	DirDiffNoSuchDirectory                string
 	DirDiffNotDirectory                   string
 	DirDiffOpen                           string
+	DirActionMenuTitle                    string
+	DirActionLeftLabel                    string
+	DirActionRightLabel                   string
+	DirActionCopyToRight                  string
+	DirActionCopyToLeft                   string
+	DirActionDeleteLeft                   string
+	DirActionDeleteRight                  string
+	DirActionAllSame                      string
+	DirActionNoneOnLeft                   string
+	DirActionNoneOnRight                  string
+	DirActionChecking                     string
+	DirActionCopying                      string
+	DirActionDeleting                     string
+	DirActionFileCount                    string
+	DirActionConfirmCopy                  string
+	DirActionConfirmDelete                string
+	DirActionAndMore                      string
+	DirActionOverwritesNone               string
+	DirActionOverwrites                   string
+	DirActionEmptiedFolders               string
+	DirActionAbsentOnLeft                 string
+	DirActionAbsentOnRight                string
+	DirActionEqual                        string
+	DirActionRefused                      string
+	DirActionFolderNote                   string
+	DirActionCannotBeUndone               string
+	DirActionCopied                       string
+	DirActionDeleted                      string
+	DirActionFailed                       string
+	DirActionChanged                      string
+	DirActionBlocked                      string
+	DirActionIsDirectory                  string
+	DirActionSpecial                      string
 	LeaveComparison                       string
 	FileComparisonLeftPrompt              string
 	FileComparisonRightPrompt             string
@@ -1228,6 +1261,39 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DirDiffNoSuchDirectory:                "No such directory: {{.path}}",
 		DirDiffNotDirectory:                   "Not a directory: {{.path}}",
 		DirDiffOpen:                           "Open folder or go to diff",
+		DirActionMenuTitle:                    "Copy or delete files",
+		DirActionLeftLabel:                    "Left:",
+		DirActionRightLabel:                   "Right:",
+		DirActionCopyToRight:                  "Copy left to right ({{.left}} → {{.right}})",
+		DirActionCopyToLeft:                   "Copy right to left ({{.right}} → {{.left}})",
+		DirActionDeleteLeft:                   "Delete from left ({{.name}})",
+		DirActionDeleteRight:                  "Delete from right ({{.name}})",
+		DirActionAllSame:                      "The selected files are the same on both sides",
+		DirActionNoneOnLeft:                   "No selected file is on the left",
+		DirActionNoneOnRight:                  "No selected file is on the right",
+		DirActionChecking:                     "Checking files",
+		DirActionCopying:                      "Copying",
+		DirActionDeleting:                     "Deleting",
+		DirActionFileCount:                    "{{.count}} files",
+		DirActionConfirmCopy:                  "Copy {{.what}} into {{.target}}, from {{.source}}?",
+		DirActionConfirmDelete:                "Delete {{.what}} from {{.target}}?",
+		DirActionAndMore:                      "and {{.count}} more",
+		DirActionOverwritesNone:               "No existing file is overwritten.",
+		DirActionOverwrites:                   "Existing files that are overwritten: {{.count}}.",
+		DirActionEmptiedFolders:               "Folders that this leaves empty are removed too.",
+		DirActionAbsentOnLeft:                 "Left alone, as they have no file on the left: {{.count}}.",
+		DirActionAbsentOnRight:                "Left alone, as they have no file on the right: {{.count}}.",
+		DirActionEqual:                        "Left alone, as they are now the same on both sides: {{.count}}.",
+		DirActionRefused:                      "Left alone, as they can't be changed: {{.count}}. First: {{.reason}}",
+		DirActionFolderNote:                   "A folder stands for the files that are listed in it and pass the filters. Ignored and equal files are not touched.",
+		DirActionCannotBeUndone:               "This can't be undone.",
+		DirActionCopied:                       "Files copied: {{.count}}.",
+		DirActionDeleted:                      "Files deleted: {{.count}}.",
+		DirActionFailed:                       "Failed or changed: {{.count}}. First: {{.reason}}",
+		DirActionChanged:                      "{{.path}} changed since the confirmation",
+		DirActionBlocked:                      "{{.path}} is below a link or a file",
+		DirActionIsDirectory:                  "{{.path}} is a directory",
+		DirActionSpecial:                      "{{.path}} is not a file or a link",
 		LeaveComparison:                       "Leave comparison",
 		FileComparisonLeftPrompt:              "Left file",
 		FileComparisonRightPrompt:             "Right file",

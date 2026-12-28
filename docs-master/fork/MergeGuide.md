@@ -190,14 +190,15 @@ shared.
 - `commands/dirdiff` lists the paths that differ, with no GUI dependency. It
   asks Git for the candidates, with a temporary bare repository outside a work
   tree. `Lstat` and `EntryStatus` are what the view uses for an entry.
+  `Prepare` and `Plan.Apply` (`apply.go`) copy and delete files.
 - `context/fork_dir_diff.go` is the list (view `dirDiff`), over
   `CommitFileTreeViewModel`; `presentation/fork_dir_diff.go` draws it.
   `StartComparing` records which context owns the workspace.
 - `controllers/fork_dir_comparison.go` has the prompts, the worker, the drawing
   and the list's keys. An entry's `FileRevision` has a `Root`, below which no
   link is followed, and is saved with `SaveDiskFileInPlace`.
-- Bulk copy and delete (not built) belong in that controller. A comparison's
-  list keeps all its bindings in the gate.
+- `controllers/fork_dir_file_actions.go` has the `x` menu, the confirmations
+  and the workers. A comparison's list keeps all its bindings in the gate.
 
 Integration points in upstream files:
 
@@ -207,8 +208,9 @@ Integration points in upstream files:
   panes' filter while comparing.
 - `controllers.go`, `gui.go`: the list's controllers and hooks. Quitting waits
   for a listing to remove its temporary repository.
-- `keybindings.go`, `keymap/default_paths.go`: `n d`, and
-  `diff.directory.open`. `cheatsheet/generate.go`: the list's title.
+- `keybindings.go`, `keymap/default_paths.go`: `n d`,
+  `diff.directory.open`, and `x` for `diff.directory.file-menu`, which is bound
+  to `Universal.Remove`. `cheatsheet/generate.go`: the list's title.
 - `controllers/main_view_controller.go`: Escape and the focus moving to the list
   ask about unsaved sides. `controllers/quit_actions.go`: Escape in the list.
 - `controllers/helpers/window_arrangement_helper.go`: `OnlySideWindow`.

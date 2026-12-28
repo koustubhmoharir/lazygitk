@@ -956,7 +956,7 @@ also works in the empty workspace.
   file.
 - A file that can't be read is listed as modified, and a message says how many
   there were. Sockets, pipes and devices are skipped. Nothing is written to the
-  directories except what you save.
+  directories except what you save, copy or delete.
 - The list moves, filters, searches, folds and switches between tree and flat
   view as other file lists do. Enter opens or closes a folder, and on a file
   focuses its diff. A folder shows how many files in it were added, deleted and
@@ -972,6 +972,35 @@ also works in the empty workspace.
 - Escape goes from the editor to the diff, to the list and to Status. In the
   list it first clears a range or filter. Leaving a file's diff with unsaved
   edits asks about them; Cancel stays on the file.
+
+#### Copying and deleting files
+
+`x` in the list copies or deletes the selected files and folders, or a range of
+them: Copy left to right (`r`), Copy right to left (`l`), Delete from left
+(`L`) or Delete from right (`R`). An item with nothing to do is crossed out with
+the reason. These actions are outside Git. **Nothing can be undone.**
+
+- A folder stands for the files listed in it that the filters show. Ignored
+  files, equal files and files that a filter hides are never touched.
+- Every action is confirmed. The confirmation names the files (the first five,
+  and how many more), the directory that changes, how many existing files are
+  overwritten and how many selected files are left alone.
+- A copy takes the files that exist on the source side. It never deletes. It
+  creates missing folders, with the source folder's permissions.
+- An overwritten file keeps its mode, and a new one gets the source's
+  permissions. A link is copied as a link. Bytes are copied as they are.
+- A copy is written beside the destination and then renamed over it, so a copy
+  that fails leaves the old file whole. The result is a new file: a read-only
+  file is replaced too, other hard links keep the old content, you become its
+  owner, and its ACLs and extended attributes are lost.
+- A deletion also removes the folders that it leaves empty, but never either
+  compared directory.
+- Nothing is written or deleted below a link or a file, and a folder is never
+  replaced by a file. A file that changed after the confirmation was asked is
+  left alone. A failure does not stop the other files, and a message says how
+  many failed or changed, with the first reason.
+- The directories are then compared again, and the diff's undo history of the
+  shown file is gone.
 
 ### External comparisons
 

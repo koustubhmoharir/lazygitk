@@ -66,7 +66,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// commit.discard-selection keeps x only in the custom patch pane, which explains why it can't discard
 	// (commit_diff_actions.go). A commit's diff is read-only, and discarding a file from a commit has no
 	// key (Design.md), so the palette runs it.
-	add("file.discard-menu diff.discard-worktree-selection commit.discard-selection diff.working-file.take", "x")
+	// Fork: x in the list of n d copies or deletes files (controllers/fork_dir_file_actions.go).
+	add("file.discard-menu diff.discard-worktree-selection commit.discard-selection diff.working-file.take diff.directory.file-menu", "x")
 	add("commit.amend-head commit.amend-selected", "a")
 	add("branch.rebase-current-onto-selected branch.rebase-current-onto-selected-commit", "r")
 	add("branch.merge-selected-into-current", "m")

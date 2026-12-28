@@ -351,6 +351,16 @@ func (self *DirDiffController) GetKeybindings(opts types.KeybindingsOpts) []*typ
 			DisplayOnScreen: true,
 		},
 		{
+			Keys:              opts.GetKeys(opts.Config.Universal.Remove),
+			CommandID:         "diff.directory.file-menu",
+			Verb:              "copy-or-delete",
+			Handler:           self.showFileMenu,
+			GetDisabledReason: self.fileMenuDisabledReason,
+			Description:       tr.DirActionMenuTitle,
+			OpensMenu:         true,
+			DisplayOnScreen:   true,
+		},
+		{
 			Keys:        opts.GetKeys(opts.Config.Files.ToggleTreeView),
 			CommandID:   "ui.file-tree.toggle",
 			Verb:        "toggle-file-tree",
@@ -393,6 +403,18 @@ func (self *DirDiffController) withRedraw(change func()) func() error {
 		self.c.PostRefreshUpdate(self.context())
 		return nil
 	}
+}
+
+func (self *DirDiffController) showFileMenu() error {
+	showDirFileMenu(self.c)
+	return nil
+}
+
+func (self *DirDiffController) fileMenuDisabledReason() *types.DisabledReason {
+	if self.context().GetSelected() == nil {
+		return &types.DisabledReason{Text: self.c.Tr.NoItemSelected, Inapplicable: true}
+	}
+	return nil
 }
 
 // open opens or closes a folder, and goes to the diff of a file.

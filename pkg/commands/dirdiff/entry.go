@@ -1,5 +1,5 @@
-// Package dirdiff compares two directories on disk (Fork: n d). It never writes to either of
-// them, and needs no GUI.
+// Package dirdiff compares two directories on disk (Fork: n d), and copies and deletes their
+// files. Only Plan.Apply writes to either of them. It needs no GUI.
 package dirdiff
 
 import (
@@ -84,7 +84,6 @@ func EntryStatus(ctx context.Context, left string, right string, rel string) (st
 		return Same, nil
 	}
 
-	isFile := func(kind Kind) bool { return kind == Regular || kind == Symlink }
 	switch {
 	case !isFile(leftKind) && !isFile(rightKind):
 		return Same, nil

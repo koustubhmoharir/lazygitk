@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -163,8 +162,8 @@ func TestCompare(t *testing.T) {
 			right: files{"f": "1"},
 			setup: func(t *testing.T, base string) {
 				t.Helper()
-				must(t, syscall.Mkfifo(filepath.Join(base, "right/p"), 0o644))
-				must(t, syscall.Mkfifo(filepath.Join(base, "right/q"), 0o644))
+				must(t, mkfifo(filepath.Join(base, "right/p"), 0o644))
+				must(t, mkfifo(filepath.Join(base, "right/q"), 0o644))
 			},
 			expected: nil,
 		},

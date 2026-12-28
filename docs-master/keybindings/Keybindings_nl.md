@@ -301,6 +301,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` 0 `` | Focus main view |  |
 | `` w g `` | Filter files by glob |  |
 | `` <enter> `` | Open folder or go to diff |  |
+| `` x `` | Copy or delete files |  |
 | `` t t t `` | Toggle bestandsboom weergave | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
 | `` t t c `` | Collapse all files | Collapse all directories in the files tree |
 | `` t t e `` | Vouw alle bestanden uit | Vouw alle mappen in de bestandsstructuur uit |
