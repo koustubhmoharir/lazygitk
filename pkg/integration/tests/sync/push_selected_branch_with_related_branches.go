@@ -73,14 +73,14 @@ var PushSelectedBranchWithRelatedBranches = NewIntegrationTest(NewIntegrationTes
 		}
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("topic")).Press(keys.Universal.Push)
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch"))
+		t.ExpectPopup().Menu().Title(Equals("Push"))
 		t.Views().Menu().Content(DoesNotContain("stacked below").DoesNotContain("Push all"))
 		assertNoStackPush()
 		assertNoStackPush()
 		assertNoSavedUpstreams()
 		// topic's configured push remote (branch.topic.pushRemote) makes Set
 		// upstream start off, so this push saves no upstream without a toggle.
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Select(Contains("Push this branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).Select(Contains("Push")).Confirm()
 		t.Views().Remotes().Focus().NavigateToLine(Contains("origin")).PressEnter()
 		t.Views().RemoteBranches().IsFocused().NavigateToLine(Contains("topic")).PressEnter()
 		t.Views().SubCommits().IsFocused().EventuallyContent(Contains("topic"))

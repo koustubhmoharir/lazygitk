@@ -33,9 +33,9 @@ var PushSelectedBranchSplitPushUrl = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The plain push is enabled: the fetch URL's tracking ref does not describe the push URL.
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
+			Title(Equals("Push")).
 			Content(Contains("Remote: origin")).
-			Select(Contains("Push this branch")).
+			Select(Contains("Push")).
 			Confirm()
 
 		t.Shell().RunShellCommand("git --git-dir=../push-target.git rev-parse --verify refs/heads/topic > .git/assert-push-split-url-topic")

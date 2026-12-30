@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // PullIntegrationMethod describes an explicit choice after fetching. Default
@@ -175,7 +176,7 @@ func (self *SyncCommands) validateCurrentPullSource(name, expectedOID string) er
 
 func (self *SyncCommands) PrepareCurrentPullIntegration(review CurrentPullReview, targetOID string, requested PullIntegrationMethod) (CurrentPullIntegrationPlan, error) {
 	if !review.prepared || review.owner != self.GitCommon {
-		return CurrentPullIntegrationPlan{}, fmt.Errorf("pull review belongs to a different repository instance or was not prepared")
+		return CurrentPullIntegrationPlan{}, utils.BugError("the pull review was not prepared by this repository (branch %q)", review.name)
 	}
 	if err := self.validateCurrentPullSource(review.name, review.sourceOID); err != nil {
 		return CurrentPullIntegrationPlan{}, err
@@ -272,7 +273,7 @@ func (self *SyncCommands) PrepareCurrentPullIntegration(review CurrentPullReview
 
 func (self *SyncCommands) CurrentPullIntegrationCommand(plan CurrentPullIntegrationPlan) (*oscommands.CmdObj, error) {
 	if !plan.prepared {
-		return nil, fmt.Errorf("pull integration plan was not prepared")
+		return nil, utils.BugError("the pull integration plan was not prepared by this repository (branch %q)", plan.review.name)
 	}
 	fresh, err := self.PrepareCurrentPullIntegration(plan.review, plan.targetOID, plan.requested)
 	if err != nil {
@@ -293,7 +294,7 @@ func (self *SyncCommands) CurrentPullIntegrationCommand(plan CurrentPullIntegrat
 // reviews again.
 func (self *SyncCommands) CurrentPullIntegrationHandoffCommand(plan CurrentPullIntegrationPlan) (*oscommands.CmdObj, error) {
 	if !plan.prepared || !plan.review.prepared || plan.review.owner != self.GitCommon {
-		return nil, fmt.Errorf("pull integration plan was not prepared by this repository instance")
+		return nil, utils.BugError("the pull integration plan was not prepared by this repository (branch %q)", plan.review.name)
 	}
 	if err := self.confirmCurrentPullSourceAtHandoff(plan.review.name, plan.review.sourceOID); err != nil {
 		return nil, err

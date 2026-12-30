@@ -4,10 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // BranchPushOptions describes explicit choices for one local branch and one
@@ -31,6 +33,9 @@ type BranchPushPlan struct {
 	// leaseFromUnmatchedTracking records that the default lease is the fetched
 	// tracking ref while the push URLs differ from the fetch URLs.
 	leaseFromUnmatchedTracking bool
+	// leaseOnlyCommits counts the commits reachable from the lease commit and
+	// not from the source. A forced push may make them unreachable.
+	leaseOnlyCommits int
 }
 
 func (plan BranchPushPlan) Name() string                       { return plan.name }
@@ -38,6 +43,7 @@ func (plan BranchPushPlan) SourceOID() string                  { return plan.sou
 func (plan BranchPushPlan) Options() BranchPushOptions         { return plan.options }
 func (plan BranchPushPlan) LeaseRef() string                   { return plan.leaseRef }
 func (plan BranchPushPlan) LeaseOID() string                   { return plan.leaseOID }
+func (plan BranchPushPlan) LeaseOnlyCommits() int              { return plan.leaseOnlyCommits }
 func (plan BranchPushPlan) PreviousRemote() string             { return plan.previousRemote }
 func (plan BranchPushPlan) Reservation() BranchSyncReservation { return plan.reservation }
 
@@ -170,17 +176,18 @@ func (self *SyncCommands) PrepareBranchPush(name, expectedOID string, opts Branc
 		return BranchPushPlan{}, ErrBranchSyncChanged
 	}
 	if !strings.HasPrefix(opts.DestinationRef, "refs/heads/") || opts.DestinationRef == "refs/heads/" {
-		return BranchPushPlan{}, fmt.Errorf("choose a full destination branch ref under refs/heads/")
+		return BranchPushPlan{}, errors.New("Enter the name of the remote branch.")
 	}
+	destination := strings.TrimPrefix(opts.DestinationRef, "refs/heads/")
 	if err := self.cmd.New(NewGitCmd("check-ref-format").Arg(opts.DestinationRef).ToArgv()).
 		SetWd(self.repoPaths.WorktreePath()).DontLog().Run(); err != nil {
-		return BranchPushPlan{}, fmt.Errorf("invalid destination branch ref: %w", err)
+		return BranchPushPlan{}, fmt.Errorf("%s is not a valid branch name.", destination)
 	}
 	if opts.ForceWithLease && self.UserConfig().Git.DisableForcePushing {
-		return BranchPushPlan{}, fmt.Errorf("force pushing is disabled in lazygit configuration")
+		return BranchPushPlan{}, errors.New("Force pushing is disabled by git.disableForcePushing in the configuration of lazygitk.")
 	}
 	if !opts.ForceWithLease && opts.LeaseRef != "" {
-		return BranchPushPlan{}, fmt.Errorf("a lease reference requires force-with-lease")
+		return BranchPushPlan{}, utils.BugError("a lease reference was given without force-with-lease (branch %q)", name)
 	}
 	var trackingSignature, previousRemote, previousMerge string
 	if opts.SetUpstream {
@@ -194,7 +201,7 @@ func (self *SyncCommands) PrepareBranchPush(name, expectedOID string, opts Branc
 		return BranchPushPlan{}, err
 	}
 	if remote.Mirror {
-		return BranchPushPlan{}, fmt.Errorf("remote %q is configured as a mirror; choose a non-mirror remote for a branch-only push", opts.Remote)
+		return BranchPushPlan{}, fmt.Errorf("%s is configured as a mirror, so Git can't push a single branch to it. Choose another remote.", opts.Remote)
 	}
 	mapping, err := self.branchSyncTrackingRefs(remote.FetchRefspecs, opts.DestinationRef)
 	if err != nil {
@@ -239,7 +246,7 @@ func (self *SyncCommands) PrepareBranchPush(name, expectedOID string, opts Branc
 			plan.leaseFromUnmatchedTracking = !fetched
 		}
 		if !strings.HasPrefix(plan.leaseRef, "refs/") {
-			return BranchPushPlan{}, fmt.Errorf("choose a full, locally reviewed lease reference")
+			return BranchPushPlan{}, errors.New("Enter the full name of a ref, starting with refs/.")
 		}
 		if err := self.cmd.New(NewGitCmd("check-ref-format").Arg(plan.leaseRef).ToArgv()).
 			SetWd(self.repoPaths.WorktreePath()).DontLog().Run(); err != nil {
@@ -256,16 +263,31 @@ func (self *SyncCommands) PrepareBranchPush(name, expectedOID string, opts Branc
 			return BranchPushPlan{}, fmt.Errorf("lease reference does not point directly to a commit: %w", err)
 		}
 		plan.leaseOID = state.oid
+		plan.leaseOnlyCommits, err = self.countLeaseOnlyCommits(plan.leaseOID, info.OID)
+		if err != nil {
+			return BranchPushPlan{}, err
+		}
 	}
 	plan.prepared = true
 	return plan, nil
+}
+
+// countLeaseOnlyCommits counts the commits reachable from leaseOID and not from
+// sourceOID, the commits a forced push to the lease may make unreachable.
+func (self *SyncCommands) countLeaseOnlyCommits(leaseOID, sourceOID string) (int, error) {
+	stdout, err := self.cmd.New(NewGitCmd("rev-list").Arg("--count", leaseOID, "--not", sourceOID).ToArgv()).
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(trimTerminalLineEnding(stdout))
 }
 
 // BranchPushCommand validates approval without refreshing its lease through a
 // network operation. The normal Git concurrency model applies after launch.
 func (self *SyncCommands) BranchPushCommand(plan BranchPushPlan, task gocui.Task) (*oscommands.CmdObj, error) {
 	if !plan.prepared || plan.owner != self.GitCommon {
-		return nil, fmt.Errorf("push plan was not prepared by this repository instance")
+		return nil, utils.BugError("the push plan was not prepared by this repository (branch %q)", plan.name)
 	}
 	fresh, err := self.PrepareBranchPush(plan.name, plan.sourceOID, plan.options)
 	if err != nil {

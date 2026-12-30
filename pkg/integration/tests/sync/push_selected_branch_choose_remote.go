@@ -23,17 +23,17 @@ var PushSelectedBranchChooseRemote = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("topic")).Press(keys.Universal.Push)
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Select(MatchesRegexp("Choose remote")).
+			Title(Equals("Push")).
+			Select(Contains("Choose remote…")).
 			Confirm()
 		t.ExpectPopup().Menu().Title(Equals("Choose remote…")).Select(Contains("origin")).Confirm()
 
 		// Choosing the remote returns to the push menu, which shows it for review.
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
+		t.ExpectPopup().Menu().Title(Equals("Push")).
 			Content(Contains("Remote: origin"))
 		t.Shell().RunShellCommand("! git --git-dir=../origin show-ref --verify --quiet refs/heads/topic")
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
-			Select(Contains("Push this branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).
+			Select(Contains("Push")).Confirm()
 
 		// The assertions below wait for the push to finish.
 		t.Shell().RunShellCommand("git --git-dir=../origin rev-parse --verify refs/heads/topic > .git/assert-push-chosen-remote-topic")

@@ -7,7 +7,7 @@ import "errors"
 // conflict diagnostics. A paused operation alone is not evidence of conflict:
 // hook/signing failures must remain errors, without automatic skip or continue.
 func (target *branchSyncTarget) integrationSubprocessResult(result error) error {
-	if err := target.checkRepository(); err != nil {
+	if err := target.checkRepositoryAfterGit(); err != nil {
 		return errors.Join(result, err)
 	}
 	rebasing, err := target.git.Status.IsInRebase()
@@ -18,7 +18,7 @@ func (target *branchSyncTarget) integrationSubprocessResult(result error) error 
 	if err != nil {
 		return errors.Join(result, err)
 	}
-	if err := target.checkRepository(); err != nil {
+	if err := target.checkRepositoryAfterGit(); err != nil {
 		return errors.Join(result, err)
 	}
 	target.c.State().GetRepoState().SetMergeOrRebaseStartedInLazygit(rebasing || merging)
@@ -29,7 +29,7 @@ func (target *branchSyncTarget) integrationSubprocessResult(result error) error 
 	if err != nil {
 		return errors.Join(result, err)
 	}
-	if err := target.checkRepository(); err != nil {
+	if err := target.checkRepositoryAfterGit(); err != nil {
 		return errors.Join(result, err)
 	}
 	if unmerged {

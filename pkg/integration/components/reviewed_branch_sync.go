@@ -16,15 +16,16 @@ func (self *TestDriver) ReviewCurrentBranchPull(name, remote, upstream, sourceOI
 		Content(Contains(fmt.Sprintf("branch %q", name)).Contains(sourceOID).Contains(targetOID))
 }
 
-// ReviewBranchForcePush returns the reviewed lease menu, asserting that its
-// push row is selected by default. The caller confirms or cancels it.
-func (self *TestDriver) ReviewBranchForcePush(name, destination, sourceOID, leaseRef, leaseOID string) *MenuDriver {
-	self.ExpectPopup().Menu().Title(Equals("Push selected branch")).
-		Select(Contains("Force with reviewed lease")).Confirm()
-	menu := self.ExpectPopup().Menu().Title(Equals("Confirm force with lease"))
-	self.Views().Menu().Content(Contains(fmt.Sprintf("source %q", name)).Contains(sourceOID).
-		Contains(fmt.Sprintf("%q", "refs/heads/"+destination)).
-		Contains("using lease").Contains(leaseRef).Contains(leaseOID))
-	menu.ContainsLines(Contains("Push with reviewed lease").IsSelected())
+// ReviewBranchForcePush returns the reviewed force push menu, asserting that
+// its force push row is selected by default. The caller confirms or cancels it.
+// The question names the branch and destination, and the lease commit the push
+// replaces.
+func (self *TestDriver) ReviewBranchForcePush(name, destination, leaseOID string) *MenuDriver {
+	self.ExpectPopup().Menu().Title(Equals("Push")).
+		Select(Contains("Force push (with lease)")).Confirm()
+	menu := self.ExpectPopup().Menu().Title(Equals("Force push"))
+	self.Views().Menu().Content(Contains(fmt.Sprintf("Force push %s to ", name)).
+		Contains(fmt.Sprintf("/%s?", destination)).Contains("at " + leaseOID[:8]))
+	menu.ContainsLines(Contains("Force push (with lease)").IsSelected())
 	return menu
 }

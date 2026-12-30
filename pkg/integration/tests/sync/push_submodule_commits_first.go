@@ -16,8 +16,8 @@ var PushSubmoduleCommitsFirst = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Branches().Focus().NavigateToLine(Contains("master")).Press(keys.Universal.Push)
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Select(Contains("Push this branch")).
+			Title(Equals("Push")).
+			Select(Contains("Push")).
 			Confirm()
 
 		t.ExpectPopup().Menu().

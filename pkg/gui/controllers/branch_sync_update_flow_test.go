@@ -294,7 +294,7 @@ func TestBranchSyncUpdateRejectsRepositoryChangeInQueuedCallbacks(t *testing.T) 
 		t.Fatal(err)
 	}
 	f.ui.git = &commands.GitCommand{RepoPaths: git_commands.MockRepoPaths("/replacement/repository")}
-	if err := f.ui.runWorker(t); err == nil || !strings.Contains(err.Error(), "repository changed") {
+	if err := f.ui.runWorker(t); err == nil || !strings.Contains(err.Error(), "switched to another repository") {
 		t.Fatalf("got %v", err)
 	}
 	if len(f.ui.ui) != 0 {
@@ -316,7 +316,7 @@ func TestBranchSyncUpdateQueuedCallbackAndConfirmationRejectRepositoryChange(t *
 		t.Fatal(err)
 	}
 	f.ui.git = &commands.GitCommand{RepoPaths: git_commands.MockRepoPaths("/replacement/repository")}
-	if err := f.ui.runUI(t); err == nil || !strings.Contains(err.Error(), "repository changed") {
+	if err := f.ui.runUI(t); err == nil || !strings.Contains(err.Error(), "switched to another repository") {
 		t.Fatalf("queued callback returned %v", err)
 	}
 	if len(f.ui.menus) != 0 {
@@ -347,7 +347,7 @@ func TestBranchSyncUpdateQueuedCallbackAndConfirmationRejectRepositoryChange(t *
 		t.Fatal(err)
 	}
 	f.ui.state.generation++
-	if err := f.ui.confirms[0].HandleConfirm(); err == nil || !strings.Contains(err.Error(), "repository changed") {
+	if err := f.ui.confirms[0].HandleConfirm(); err == nil || !strings.Contains(err.Error(), "switched to another repository") {
 		t.Fatalf("confirmation returned %v", err)
 	}
 	if len(f.ui.workers) != 0 {

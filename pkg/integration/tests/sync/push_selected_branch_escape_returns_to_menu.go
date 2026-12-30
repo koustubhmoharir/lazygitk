@@ -21,13 +21,13 @@ var PushSelectedBranchEscapeReturnsToMenu = NewIntegrationTest(NewIntegrationTes
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("topic")).Press(keys.Universal.Push)
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Select(MatchesRegexp("Choose remote")).
+			Title(Equals("Push")).
+			Select(Contains("Choose remote…")).
 			Confirm()
 		t.ExpectPopup().Menu().Title(Equals("Choose remote…")).Cancel()
 
 		// Escape steps back to the push menu rather than cancelling the flow.
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Cancel()
+		t.ExpectPopup().Menu().Title(Equals("Push")).Cancel()
 
 		// Cancelling the menu pushed nothing: the remote still has only master.
 		t.Shell().RunShellCommand("git --git-dir=../origin for-each-ref --format='%(refname)' refs/heads/ > .git/assert-escape-remote-refs")

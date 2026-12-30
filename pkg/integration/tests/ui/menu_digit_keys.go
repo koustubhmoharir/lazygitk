@@ -23,22 +23,22 @@ var MenuDigitKeys = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Push)
 
 		// The push menu's items have no keys of their own, so they are numbered in
-		// order: Push this branch 1, Choose remote 2, Choose destination 3, and the
+		// order: Push 1, Choose remote 2, Choose remote branch 3, and the
 		// set-upstream checkbox 4. For a branch without tracking config, set-upstream
 		// starts ticked.
-		menu := t.ExpectPopup().Menu().Title(Equals("Push selected branch"))
-		menu.Content(Contains("1 →     Push this branch"))
-		menu.Content(Contains("4 → [✓] Set upstream for selected local branch"))
+		menu := t.ExpectPopup().Menu().Title(Equals("Push"))
+		menu.Content(Contains("1 →     Push"))
+		menu.Content(Contains("4 → [✓] Track this remote branch"))
 
 		// Pressing the digit runs the item without moving the selection to it. The
 		// menu reopens with the checkbox flipped.
 		t.GlobalPress(config.Keybinding{"4"})
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Content(Contains("4 → [ ] Set upstream for selected local branch"))
+			Title(Equals("Push")).
+			Content(Contains("4 → [ ] Track this remote branch"))
 		t.GlobalPress(config.Keybinding{"2"})
 		t.ExpectPopup().Menu().Title(Equals("Choose remote…")).Select(Contains("origin")).Confirm()
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Content(Contains("origin")).
+		t.ExpectPopup().Menu().Title(Equals("Push")).Content(Contains("origin")).
 			Cancel()
 	},
 })

@@ -85,15 +85,35 @@ func (self *SyncController) branchSyncDescription(push bool) string {
 	return self.c.Tr.BranchSyncPullCurrent
 }
 
-func (self *SyncController) branchSyncSourceDisabledReason(problem branchSyncSourceProblem) *types.DisabledReason {
+// branchSyncSourceDisabledReason says why the action has no branch to act on. The
+// action selects the words, so that the reason names what cannot be done.
+func (self *SyncController) branchSyncSourceDisabledReason(problem branchSyncSourceProblem, action branchSyncAction) *types.DisabledReason {
+	tr := self.c.Tr
+	var text string
 	switch problem {
-	case branchSyncSelectOneLocalBranch:
-		return &types.DisabledReason{Text: self.c.Tr.BranchSyncSelectOneLocalBranch}
-	case branchSyncNoCurrentLocalBranch:
-		return &types.DisabledReason{Text: self.c.Tr.BranchSyncNoCurrentLocalBranch}
-	default:
+	case branchSyncSourceOK:
 		return nil
+	case branchSyncSourceNoItem:
+		text = tr.NoItemSelected
+	case branchSyncSourceSeveral:
+		text = branchSyncActionText(action, tr.BranchSyncSeveralBranchesPush, tr.BranchSyncSeveralBranchesUpdate)
+	case branchSyncSourceRemoteBranch:
+		text = branchSyncActionText(action, tr.BranchSyncRemoteBranchPush, tr.BranchSyncRemoteBranchUpdate)
+	case branchSyncSourceNotLocalBranch:
+		text = branchSyncActionText(action, tr.BranchSyncNotLocalBranchPush, tr.BranchSyncNotLocalBranchUpdate)
+	case branchSyncSourceDetachedHead:
+		text = branchSyncActionText(action, tr.BranchSyncDetachedHeadPush, tr.BranchSyncDetachedHeadUpdate)
 	}
+	return &types.DisabledReason{Text: text}
+}
+
+// branchSyncActionText picks the text for the update action, and the push text
+// otherwise. Only push and update reach these reasons.
+func branchSyncActionText(action branchSyncAction, push, update string) string {
+	if action == branchSyncActionUpdate {
+		return update
+	}
+	return push
 }
 
 // branchSyncOperationDisabledReason reports a push or pull already running for
@@ -110,9 +130,9 @@ func (self *SyncController) branchSyncOperationDisabledReason(name string) *type
 	return nil
 }
 
-func (self *SyncController) getDisabledReasonForBranchSync() *types.DisabledReason {
+func (self *SyncController) getDisabledReasonForBranchSync(action branchSyncAction) *types.DisabledReason {
 	sources, problem := self.focusedBranchSyncSources()
-	if disabled := self.branchSyncSourceDisabledReason(problem); disabled != nil {
+	if disabled := self.branchSyncSourceDisabledReason(problem, action); disabled != nil {
 		return disabled
 	}
 	if len(sources) != 1 {

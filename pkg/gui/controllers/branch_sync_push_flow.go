@@ -10,6 +10,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 type branchSyncPushFlow struct {
@@ -25,6 +26,7 @@ type branchSyncPushFlow struct {
 
 func (self *SyncController) pushBranchSource(source branchSyncSource) error {
 	target := newBranchSyncTarget(self.c, source)
+	target.action = branchSyncActionPush
 	return target.inspect(func(info git_commands.BranchSyncInfo) error {
 		flow := newBranchSyncPushFlow(target, info)
 		// Fork scope: pushing is one branch only. Wider-stack push preparation
@@ -68,7 +70,7 @@ func (flow *branchSyncPushFlow) menu() error {
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.target.c.WithWaitingStatus(flow.menuStatus(), func(gocui.Task) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
@@ -83,13 +85,42 @@ func (flow *branchSyncPushFlow) menu() error {
 			}
 			var divergedReason *types.DisabledReason
 			if diverged {
-				divergedReason = &types.DisabledReason{Text: fmt.Sprintf(flow.target.c.Tr.BranchSyncPushDiverged,
-					strings.TrimPrefix(trackingRef, "refs/remotes/"), flow.info.Name)}
+				divergedReason = &types.DisabledReason{Text: flow.divergedText(strings.TrimPrefix(trackingRef, "refs/remotes/"))}
 			}
 			return flow.showMenu(divergedReason)
 		})
 		return nil
 	})
+}
+
+// tracksDestination reports whether the branch tracks the branch that it is pushed to. Only then does
+// updating it bring in the commits that a push is missing.
+func (flow *branchSyncPushFlow) tracksDestination(opts git_commands.BranchPushOptions) bool {
+	return flow.info.UpstreamRemote == opts.Remote && flow.info.UpstreamRef == opts.DestinationRef
+}
+
+// divergedText says why a plain push to a remote branch with other commits is not offered.
+func (flow *branchSyncPushFlow) divergedText(remoteBranch string) string {
+	tr, name := flow.target.c.Tr, flow.info.Name
+	if flow.tracksDestination(flow.opts) {
+		return fmt.Sprintf(tr.BranchSyncPushDiverged, remoteBranch, name, name)
+	}
+	return fmt.Sprintf(tr.BranchSyncPushDivergedUntracked, remoteBranch, name)
+}
+
+// menuStatus says what the menu is doing while it checks the destination. Without
+// a remote there is no comparison, so it says what the menu reads.
+func (flow *branchSyncPushFlow) menuStatus() string {
+	tr := flow.target.c.Tr
+	if flow.opts.Remote == "" {
+		return fmt.Sprintf(tr.BranchSyncReadingTracking, flow.info.Name)
+	}
+	return fmt.Sprintf(tr.BranchSyncComparingDestination, flow.info.Name, flow.opts.Remote, destinationName(flow.opts.DestinationRef))
+}
+
+// destinationName is the destination branch without its refs/heads/ prefix.
+func destinationName(ref string) string {
+	return strings.TrimPrefix(ref, "refs/heads/")
 }
 
 // showMenu builds the push menu. A non-nil divergedReason disables the plain
@@ -121,8 +152,7 @@ func (flow *branchSyncPushFlow) menuSummary() string {
 	if remote == "" {
 		remote = flow.target.c.Tr.BranchSyncChooseRemote
 	}
-	destination = strings.TrimPrefix(destination, "refs/heads/")
-	return fmt.Sprintf(flow.target.c.Tr.BranchSyncPushSummary, flow.info.Name, utils.ShortHash(flow.info.OID), remote, destination)
+	return fmt.Sprintf(flow.target.c.Tr.BranchSyncPushSummary, flow.info.Name, utils.ShortHash(flow.info.OID), remote, destinationName(destination))
 }
 
 // Fork: Escape on a prompt or review opened from the push menu steps back to
@@ -190,7 +220,7 @@ func (flow *branchSyncPushFlow) prepareOptions(opts git_commands.BranchPushOptio
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.target.c.WithWaitingStatus(fmt.Sprintf(flow.target.c.Tr.BranchSyncPreparingPush, flow.target.source.name), func(gocui.Task) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
@@ -252,11 +282,10 @@ func (flow *branchSyncPushFlow) reviewAmbiguousUpstream(opts git_commands.Branch
 	return flow.target.c.Menu(types.CreateMenuOptions{
 		Title: flow.target.c.Tr.BranchSyncUpstreamAmbiguousTitle,
 		Prompt: fmt.Sprintf(flow.target.c.Tr.BranchSyncUpstreamAmbiguousPrompt,
-			flow.target.source.name, utils.ShortHash(sourceOID), opts.Remote, opts.DestinationRef),
+			flow.target.source.name, opts.Remote, destinationName(opts.DestinationRef)),
 		HideCancel: true,
 		OnCancel:   flow.target.checkRepository,
 		Items: []*types.MenuItem{
-			{CommandID: "branch.push-selected.upstream-cancel", Verb: "cancel", Label: flow.target.c.Tr.Cancel, OnPress: flow.target.checkRepository},
 			{CommandID: "branch.push-selected.without-upstream", Verb: "configure-push", Label: flow.target.c.Tr.BranchSyncPushWithoutTracking, OpensMenu: true, OnPress: func() error {
 				if err := flow.target.checkRepository(); err != nil {
 					return err
@@ -265,6 +294,7 @@ func (flow *branchSyncPushFlow) reviewAmbiguousUpstream(opts git_commands.Branch
 				flow.opts.SetUpstream = false
 				return flow.prepareOptions(opts, sourceOID)
 			}},
+			{CommandID: "branch.push-selected.upstream-cancel", Verb: "cancel", Label: flow.target.c.Tr.Cancel, OnPress: flow.target.checkRepository},
 		},
 	})
 }
@@ -332,14 +362,6 @@ func branchPushReplacesTracking(plan git_commands.BranchPushPlan) bool {
 	return plan.PreviousRemote() != opts.Remote || !sameMerge
 }
 
-func (flow *branchSyncPushFlow) upstreamReplacementSummary(plan git_commands.BranchPushPlan) string {
-	remote := fmt.Sprintf("%q", plan.PreviousRemote())
-	if strings.ContainsRune(plan.PreviousRemote(), ':') {
-		remote = safeBranchSyncURL(plan.PreviousRemote())
-	}
-	return fmt.Sprintf(flow.target.c.Tr.BranchSyncUpstreamReplacement, remote, plan.PreviousMergeRefs())
-}
-
 func (flow *branchSyncPushFlow) beginForce() error {
 	if err := flow.target.checkRepository(); err != nil {
 		return err
@@ -354,7 +376,7 @@ func (flow *branchSyncPushFlow) promptLease(opts git_commands.BranchPushOptions,
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}
-	flow.target.c.Prompt(types.PromptOpts{Title: flow.target.c.Tr.BranchSyncLeasePrompt, InitialContent: opts.LeaseRef, PreserveWhitespace: true, AllowEditSuggestion: true, HandleClose: flow.backToMenu, HandleConfirm: func(ref string) error {
+	flow.target.c.Prompt(types.PromptOpts{Title: fmt.Sprintf(flow.target.c.Tr.BranchSyncLeasePrompt, opts.Remote, destinationName(opts.DestinationRef)), InitialContent: opts.LeaseRef, PreserveWhitespace: true, AllowEditSuggestion: true, HandleClose: flow.backToMenu, HandleConfirm: func(ref string) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
@@ -410,8 +432,12 @@ func (flow *branchSyncPushFlow) execute(plan git_commands.BranchPushPlan) error 
 				}
 				// The approval is selected by default, with Cancel beside it; the
 				// destination rows only display the redacted URLs.
+				approveLabel := flow.target.c.Tr.BranchSyncApproveMultipleURLs
+				if plan.Options().ForceWithLease {
+					approveLabel = flow.target.c.Tr.BranchSyncForceApproveMultipleURLs
+				}
 				items := []*types.MenuItem{
-					{CommandID: "branch.push-selected.multiple-urls-approve", Verb: "push", Label: flow.target.c.Tr.BranchSyncApproveMultipleURLs, OnPress: func() error {
+					{CommandID: "branch.push-selected.multiple-urls-approve", Verb: "push", Label: approveLabel, OnPress: func() error {
 						if err := flow.target.checkRepository(); err != nil {
 							return err
 						}
@@ -438,7 +464,7 @@ func (flow *branchSyncPushFlow) execute(plan git_commands.BranchPushPlan) error 
 			})
 			return nil
 		}
-		return flow.target.retryOAuth(task, plan.Options().Remote, true, cmd.Run(), func(task gocui.Task) error {
+		err = flow.target.retryOAuth(task, plan.Options().Remote, true, cmd.Run(), func(task gocui.Task) error {
 			// Revalidate the original plan, including the exact reviewed lease.
 			retry, err := flow.target.git.Sync.BranchPushCommand(plan, task)
 			if err != nil {
@@ -446,6 +472,7 @@ func (flow *branchSyncPushFlow) execute(plan git_commands.BranchPushPlan) error 
 			}
 			return retry.Run()
 		})
+		return flow.explainRejectedPush(plan, err)
 	}
 	if flow.acceptPlan != nil {
 		// Collection is read-only. Do not hold a one-branch push flag across
@@ -456,22 +483,79 @@ func (flow *branchSyncPushFlow) execute(plan git_commands.BranchPushPlan) error 
 }
 
 func (flow *branchSyncPushFlow) multipleURLsPrompt(plan git_commands.BranchPushPlan) string {
-	return flow.planReviewPrompt(plan) + "\n\n" + flow.target.c.Tr.BranchSyncMultipleURLsPrompt
+	return flow.planReviewPrompt(plan) + "\n\n" + fmt.Sprintf(flow.target.c.Tr.BranchSyncMultipleURLsPrompt, plan.Name())
 }
 
+// planReviewPrompt is the question about one push, followed by its consequences,
+// one paragraph each. A forced push replaces the remote branch, so its
+// paragraphs say what may be lost.
 func (flow *branchSyncPushFlow) planReviewPrompt(plan git_commands.BranchPushPlan) string {
+	tr := flow.target.c.Tr
 	options := plan.Options()
-	prompt := flow.reviewContext + fmt.Sprintf(flow.target.c.Tr.BranchSyncReviewPrompt, plan.Name(), plan.SourceOID(), options.Remote, options.DestinationRef, options.SetUpstream)
-	if options.SetUpstream {
-		prompt += flow.upstreamReplacementSummary(plan)
+	remote, destination := options.Remote, destinationName(options.DestinationRef)
+	var paragraphs []string
+	if options.ForceWithLease {
+		paragraphs = append(paragraphs, fmt.Sprintf(tr.BranchSyncForcePushPrompt, plan.Name(), remote, destination))
+	} else {
+		paragraphs = append(paragraphs, fmt.Sprintf(tr.BranchSyncPushPrompt, plan.Name(), remote, destination))
+	}
+	tracksNothing := len(plan.PreviousMergeRefs()) == 0 && (plan.PreviousRemote() == "" || plan.PreviousRemote() == ".")
+	if branchPushReplacesTracking(plan) && !tracksNothing {
+		paragraphs = append(paragraphs, fmt.Sprintf(tr.BranchSyncTracksInstead, plan.Name(), remote, destination, flow.previousTracking(plan)))
+	} else if options.SetUpstream && tracksNothing {
+		paragraphs = append(paragraphs, fmt.Sprintf(tr.BranchSyncTracksRemoteBranch, plan.Name(), remote, destination))
 	}
 	if options.ForceWithLease {
-		prompt += fmt.Sprintf(flow.target.c.Tr.BranchSyncLeaseConfirmPrompt, plan.Name(), plan.SourceOID(), options.DestinationRef, plan.LeaseRef(), plan.LeaseOID())
+		paragraphs = append(paragraphs, flow.leaseReplacementText(plan))
 		if plan.LeaseFromUnmatchedTracking() {
-			prompt += fmt.Sprintf(flow.target.c.Tr.BranchSyncLeaseUnmatchedTracking, plan.LeaseRef())
+			text := tr.BranchSyncLeaseUnmatchedTrackingNoLoss
+			if plan.LeaseOnlyCommits() > 0 {
+				text = tr.BranchSyncLeaseUnmatchedTracking
+			}
+			paragraphs = append(paragraphs, fmt.Sprintf(text, remote))
 		}
 	}
-	return prompt
+	return flow.reviewContext + strings.Join(paragraphs, "\n\n")
+}
+
+// leaseReplacementText says what a forced push replaces, and that Git still
+// refuses it when the remote branch has moved from the lease. The commit count
+// is left out when it is zero.
+func (flow *branchSyncPushFlow) leaseReplacementText(plan git_commands.BranchPushPlan) string {
+	tr := flow.target.c.Tr
+	hash := utils.ShortHash(plan.LeaseOID())
+	switch count := plan.LeaseOnlyCommits(); count {
+	case 0:
+		return fmt.Sprintf(tr.BranchSyncLeaseReplaces, hash)
+	case 1:
+		return fmt.Sprintf(tr.BranchSyncLeaseReplacesLoss, tr.BranchSyncLeaseLossOne, hash)
+	default:
+		return fmt.Sprintf(tr.BranchSyncLeaseReplacesLoss, fmt.Sprintf(tr.BranchSyncLeaseLossMany, count), hash)
+	}
+}
+
+// previousTracking names the tracking settings that the push would replace, in
+// the form of the remote branches they track. A local tracking branch has no
+// remote, so only its branch name is given.
+func (flow *branchSyncPushFlow) previousTracking(plan git_commands.BranchPushPlan) string {
+	remote := plan.PreviousRemote()
+	merges := plan.PreviousMergeRefs()
+	if strings.ContainsRune(remote, ':') {
+		remote = safeBranchSyncURL(remote)
+	}
+	if len(merges) == 0 {
+		return promptmark.Remote(remote)
+	}
+	names := make([]string, 0, len(merges))
+	for _, merge := range merges {
+		branch := strings.TrimPrefix(merge, "refs/heads/")
+		if remote == "" || remote == "." {
+			names = append(names, promptmark.Branch(branch))
+		} else {
+			names = append(names, promptmark.Remote(remote)+"/"+promptmark.RemoteBranch(branch))
+		}
+	}
+	return strings.Join(names, ", ")
 }
 
 func safeBranchSyncURL(raw string) string {

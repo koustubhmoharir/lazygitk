@@ -32,9 +32,9 @@ var PushCommitTipBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Push)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Content(Contains("Source: topic")).
-			Select(Contains("Push this branch")).
+			Title(Equals("Push")).
+			Content(Contains("Branch: topic")).
+			Select(Contains("Push")).
 			Confirm()
 
 		t.Shell().RunShellCommand("git --git-dir=../origin rev-parse --verify refs/heads/topic > .git/assert-push-commit-tip-topic")
@@ -55,8 +55,8 @@ var PushCommitTipBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Push)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Content(Contains("Source: master")).
+			Title(Equals("Push")).
+			Content(Contains("Branch: master")).
 			Cancel()
 	},
 })

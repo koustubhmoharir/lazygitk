@@ -238,9 +238,13 @@ func TestBranchPushExplicitLeasesAndConfigurationGuards(t *testing.T) {
 		_, err := commands.PrepareBranchPush("selected", h.selected, opts)
 		assert.Error(t, err, "destination %q", dest)
 	}
+	opts := h.options()
+	opts.DestinationRef = "refs/heads/bad name"
+	_, err := commands.PrepareBranchPush("selected", h.selected, opts)
+	assert.ErrorContains(t, err, "bad name is not a valid branch name.")
 	gitTest(t, h.root, "config", "remote.origin.mirror", "true")
-	_, err := commands.PrepareBranchPush("selected", h.selected, h.options())
-	assert.ErrorContains(t, err, "mirror")
+	_, err = commands.PrepareBranchPush("selected", h.selected, h.options())
+	assert.ErrorContains(t, err, "origin is configured as a mirror, so Git can't push a single branch to it. Choose another remote.")
 	gitTest(t, h.root, "config", "--unset", "remote.origin.mirror")
 	gitTest(t, h.root, "config", "remote.origin.fetch", "+refs/heads/*:refs/heads/*")
 	_, err = commands.PrepareBranchPush("selected", h.selected, h.options())
@@ -278,7 +282,7 @@ func TestBranchPushExplicitLeasesAndConfigurationGuards(t *testing.T) {
 	assert.NoError(t, err)
 	commands.UserConfig().Git.DisableForcePushing = true
 	_, err = commands.PrepareBranchPush("selected", h.selected, force)
-	assert.ErrorContains(t, err, "force pushing is disabled")
+	assert.ErrorContains(t, err, "Force pushing is disabled by git.disableForcePushing")
 }
 
 func TestBranchPushBackendAndCurrentBranchGuards(t *testing.T) {
@@ -286,7 +290,7 @@ func TestBranchPushBackendAndCurrentBranchGuards(t *testing.T) {
 	commands, plan := branchPushPlan(t, h, h.options())
 	foreign := branchSyncTestCommands(t, h.root)
 	_, err := foreign.BranchPushCommand(plan, nil)
-	assert.ErrorContains(t, err, "not prepared by this repository instance")
+	assert.ErrorContains(t, err, "the push plan was not prepared by this repository (branch \"selected\")")
 
 	opts := h.options()
 	opts.RequireCurrent = true
@@ -548,7 +552,7 @@ func TestBranchPushPreparedInputsMustRemainCurrent(t *testing.T) {
 			}
 			cmd, err := commands.BranchPushCommand(plan, nil)
 			if name == "force disabled" {
-				assert.ErrorContains(t, err, "force pushing is disabled")
+				assert.ErrorContains(t, err, "Force pushing is disabled by git.disableForcePushing")
 			} else {
 				assert.ErrorIs(t, err, ErrBranchSyncChanged)
 			}
@@ -698,4 +702,21 @@ func TestBranchPushSplitPushURLDoesNotUseFetchTrackingVeto(t *testing.T) {
 		branchPushRequireNoError(t, err)
 		assert.False(t, plan.LeaseFromUnmatchedTracking())
 	})
+}
+
+func TestBranchPushCountsLeaseOnlyCommits(t *testing.T) {
+	root, base := branchSyncTestRepo(t)
+	first := branchPlacementTestCommit(t, root, "second", "second\n", "second")
+	second := branchPlacementTestCommit(t, root, "third", "third\n", "third")
+	third := branchPlacementTestCommit(t, root, "fourth", "fourth\n", "fourth")
+	commands := branchSyncTestCommands(t, root)
+	count, err := commands.countLeaseOnlyCommits(base, first)
+	branchPushRequireNoError(t, err)
+	assert.Equal(t, 0, count, "a lease that is an ancestor of the source loses nothing")
+	count, err = commands.countLeaseOnlyCommits(second, first)
+	branchPushRequireNoError(t, err)
+	assert.Equal(t, 1, count, "one commit of the lease is not in the source")
+	count, err = commands.countLeaseOnlyCommits(third, base)
+	branchPushRequireNoError(t, err)
+	assert.Equal(t, 3, count, "every commit above the source is counted")
 }

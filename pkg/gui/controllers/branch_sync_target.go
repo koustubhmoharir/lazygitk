@@ -11,22 +11,87 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
+// branchSyncAction is the action that a target runs. Messages about a target
+// that stopped name it, so that they say what did not happen. The zero value
+// is unspecified, for targets whose messages name no action.
+type branchSyncAction uint8
+
+const (
+	branchSyncActionUnspecified branchSyncAction = iota
+	branchSyncActionPush
+	branchSyncActionUpdate
+)
+
 type branchSyncTarget struct {
 	c          *ControllerCommon
 	git        *commands.GitCommand
 	generation int
 	source     branchSyncSource
+	action     branchSyncAction
 }
 
 func newBranchSyncTarget(c *ControllerCommon, source branchSyncSource) *branchSyncTarget {
 	return &branchSyncTarget{c: c, git: c.Git(), generation: c.State().GetRepoGeneration(), source: source}
 }
 
+// checkRepository reports whether the repository changed since the target was
+// captured, before Git runs for the action.
 func (target *branchSyncTarget) checkRepository() error {
 	if target.c.Git() != target.git || target.c.State().GetRepoGeneration() != target.generation {
-		return errors.New(target.c.Tr.BranchSyncRepositoryChanged)
+		return target.repositoryChangedError()
 	}
 	return nil
+}
+
+// checkRepositoryAfterGit is checkRepository for a check made once Git has run.
+// Then the update may have happened, so the message does not say it did not.
+func (target *branchSyncTarget) checkRepositoryAfterGit() error {
+	if target.c.Git() != target.git || target.c.State().GetRepoGeneration() != target.generation {
+		return fmt.Errorf(target.c.Tr.BranchSyncRepositoryChangedAfterGit, target.source.name, target.source.name)
+	}
+	return nil
+}
+
+func (target *branchSyncTarget) repositoryChangedError() error {
+	switch target.action {
+	case branchSyncActionPush:
+		return fmt.Errorf(target.c.Tr.BranchSyncRepositoryChangedPush, target.source.name)
+	case branchSyncActionUpdate:
+		return fmt.Errorf(target.c.Tr.BranchSyncRepositoryChangedUpdate, target.source.name)
+	default:
+		return errors.New(target.c.Tr.BranchSyncRepositoryChanged)
+	}
+}
+
+func (target *branchSyncTarget) noLongerCurrentError() error {
+	switch target.action {
+	case branchSyncActionPush:
+		return fmt.Errorf(target.c.Tr.BranchSyncNoLongerCurrentPush, target.source.name)
+	case branchSyncActionUpdate:
+		return fmt.Errorf(target.c.Tr.BranchSyncNoLongerCurrentUpdate, target.source.name)
+	default:
+		return fmt.Errorf(target.c.Tr.BranchSyncNoLongerCurrent, target.source.name)
+	}
+}
+
+func (target *branchSyncTarget) noCommitsError() error {
+	switch target.action {
+	case branchSyncActionPush:
+		return fmt.Errorf(target.c.Tr.BranchSyncNoCommitsPush, target.source.name)
+	case branchSyncActionUpdate:
+		return fmt.Errorf(target.c.Tr.BranchSyncNoCommitsUpdate, target.source.name)
+	default:
+		return fmt.Errorf(target.c.Tr.BranchSyncNoCommits, target.source.name)
+	}
+}
+
+// inspectingMessage says what the inspection of a push or an update reads. Other
+// targets keep the generic message.
+func (target *branchSyncTarget) inspectingMessage() string {
+	if target.action == branchSyncActionUnspecified {
+		return target.c.Tr.BranchSyncInspecting
+	}
+	return fmt.Sprintf(target.c.Tr.BranchSyncReadingTracking, target.source.name)
 }
 
 func (target *branchSyncTarget) inspect(callback func(git_commands.BranchSyncInfo) error) error {
@@ -37,16 +102,19 @@ func (target *branchSyncTarget) inspectWithInputGuard(block bool, callback func(
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
-	return target.wait(block, target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return target.wait(block, target.inspectingMessage(), func(gocui.Task) error {
 		if err := target.checkRepository(); err != nil {
 			return err
 		}
 		info, err := target.git.Sync.InspectBranchSync(target.source.name)
+		if errors.Is(err, git_commands.ErrBranchHasNoCommits) {
+			return target.noCommitsError()
+		}
 		if err != nil {
 			return err
 		}
 		if !target.source.selected && info.HeadRef != info.FullRef {
-			return fmt.Errorf(target.c.Tr.BranchSyncNoLongerCurrent, target.source.name)
+			return target.noLongerCurrentError()
 		}
 		target.c.OnUIThread(func() error {
 			if err := target.checkRepository(); err != nil {

@@ -28,18 +28,18 @@ var PushStackedBranchesCurrentWithoutUpstream = NewIntegrationTest(NewIntegratio
 		t.Shell().RunShellCommand("git rev-parse HEAD > .git/push-stack-no-upstream-head-before && cp .git/index .git/push-stack-no-upstream-index-before && cp .git/config .git/push-stack-no-upstream-config-before && git diff --binary > .git/push-stack-no-upstream-worktree-before")
 
 		t.Views().Files().IsFocused().Press(keys.Universal.Push)
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch"))
+		t.ExpectPopup().Menu().Title(Equals("Push"))
 		t.Views().Menu().Content(DoesNotContain("Push all").DoesNotContain("stacked below"))
 		// branch4 has no tracking config, so Set upstream starts on. Turn it off
 		// so this push does not save an upstream; the menu reopens after the toggle.
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
-			Select(Contains("Set upstream for selected local branch")).Confirm()
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Select(MatchesRegexp("Choose remote")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).
+			Select(Contains("Track this remote branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).Select(Contains("Choose remote…")).Confirm()
 		// Choosing the remote returns to the push menu without pushing.
 		t.ExpectPopup().Menu().Title(Equals("Choose remote…")).Select(Contains("origin")).Confirm()
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch"))
+		t.ExpectPopup().Menu().Title(Equals("Push"))
 		t.Shell().RunShellCommand("! git --git-dir=../origin show-ref --verify --quiet refs/heads/branch4 && test \"$(git --git-dir=../origin rev-parse refs/heads/branch1)\" = \"" + remoteBranch1OID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/branch2)\" = \"" + remoteBranch2OID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/branch3)\" = \"" + remoteBranch3OID + "\"")
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Select(Contains("Push this branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).Select(Contains("Push")).Confirm()
 
 		// There is deliberately no saved upstream, so status cannot acquire a
 		// tracking checkmark. Wait for the newly pushed destination's history.

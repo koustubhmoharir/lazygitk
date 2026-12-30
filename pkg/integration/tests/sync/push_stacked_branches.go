@@ -29,11 +29,11 @@ var PushStackedBranches = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Shell().RunShellCommand("git rev-parse HEAD > .git/push-stack-head-before && cp .git/index .git/push-stack-index-before && cp .git/config .git/push-stack-config-before && git diff --binary > .git/push-stack-worktree-before && git status --porcelain --untracked-files=all > .git/push-stack-status-before")
 
 		t.Views().Files().IsFocused().Press(keys.Universal.Push)
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch"))
+		t.ExpectPopup().Menu().Title(Equals("Push"))
 		t.Views().Menu().Content(DoesNotContain("Push all").DoesNotContain("stacked below"))
-		menu := t.ReviewBranchForcePush("branch3", "branch3", sourceOID, "refs/remotes/origin/branch3", leaseOID)
+		menu := t.ReviewBranchForcePush("branch3", "branch3", leaseOID)
 		t.Shell().RunShellCommand("test \"$(git --git-dir=../origin rev-parse refs/heads/branch3)\" = \"" + leaseOID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/branch1)\" = \"" + remoteBranch1OID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/branch2)\" = \"" + remoteBranch2OID + "\"")
-		menu.Select(Contains("Push with reviewed lease")).Confirm()
+		menu.Select(Contains("Force push (with lease)")).Confirm()
 
 		t.Views().Status().EventuallyContent(Contains("✓ repo → branch3"))
 		t.Shell().RunShellCommand("test \"$(git --git-dir=../origin rev-parse refs/heads/branch3)\" = \"" + sourceOID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/branch1)\" = \"" + remoteBranch1OID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/branch2)\" = \"" + remoteBranch2OID + "\" && test \"$(git rev-parse refs/remotes/origin/branch3)\" = \"" + sourceOID + "\" && ! git --git-dir=../origin show-ref --verify --quiet refs/heads/local-only")

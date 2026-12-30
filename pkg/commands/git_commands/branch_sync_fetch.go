@@ -6,6 +6,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // BranchFetchOptions makes both the remote branch and its local storage ref
@@ -89,7 +90,7 @@ func (self *SyncCommands) prepareBranchFetch(name, expectedOID string, opts Bran
 // prevent implicit tag ref updates even when remote-specific config requests them.
 func (self *SyncCommands) BranchFetchCommand(plan BranchFetchPlan, task gocui.Task) (*oscommands.CmdObj, error) {
 	if !plan.prepared || plan.owner != self.GitCommon {
-		return nil, fmt.Errorf("fetch plan was not prepared by this repository instance")
+		return nil, utils.BugError("the fetch plan was not prepared by this repository (branch %q)", plan.name)
 	}
 	fresh, err := self.prepareBranchFetch(plan.name, plan.sourceOID, plan.options, plan.current)
 	if err != nil {
@@ -125,7 +126,7 @@ func (self *SyncCommands) PrepareFetchedBranchUpdate(plan BranchFetchPlan) (Bran
 // successful fetch command.
 func (self *SyncCommands) FetchedBranchTip(plan BranchFetchPlan) (string, error) {
 	if !plan.prepared || plan.owner != self.GitCommon {
-		return "", fmt.Errorf("fetch plan was not prepared by this repository instance")
+		return "", utils.BugError("the fetch plan was not prepared by this repository (branch %q)", plan.name)
 	}
 	fresh, err := self.prepareBranchFetch(plan.name, plan.sourceOID, plan.options, plan.current)
 	if err != nil {

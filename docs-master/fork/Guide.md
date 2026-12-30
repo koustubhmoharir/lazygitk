@@ -1673,10 +1673,10 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   Branches) directly from the push menu, which shows the commit, remote,
   destination, and its options as checkboxes. A separate review appears only for replacing
   different tracking and for force-with-lease. A new branch with no push
-  remote uses the repository's only remote without prompting. Set upstream
-  starts on for a branch with no tracking, so the push records the destination
-  as its upstream. It starts off for a branch that already tracks something,
-  and for one with a configured push remote (`branch.<name>.pushRemote` or
+  remote uses the repository's only remote without prompting. **Track this
+  remote branch** (set upstream) starts on for a branch with no tracking, so
+  the push records the destination as its upstream. It starts off for a branch
+  that already tracks something, and for one with a configured push remote (`branch.<name>.pushRemote` or
   `remote.pushDefault`): that is a triangular setup, where the branch pulls
   from one place and pushes to another, so the push destination should not
   become its upstream.
@@ -1705,14 +1705,22 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   first when it is one of them, then the Branches pane's order. With no branch
   at the commit, or a range selected, they act on the checked-out branch.
 - When the destination's remote-tracking branch, as last fetched, has commits
-  the branch lacks, **Push this branch** is crossed out and says why; Force
-  with reviewed lease remains. The check applies only when pushes and fetches
+  the branch lacks, **Push** is crossed out and says why; **Force push (with
+  lease)…** remains. The check applies only when pushes and fetches
   use the same URLs. When a `pushurl` or a `pushInsteadOf` rewrite makes them
-  differ, the fetched branch may not describe the push destination, so **Push
-  this branch** stays enabled and Git's own fast-forward check decides. The
+  differ, the fetched branch may not describe the push destination, so **Push**
+  stays enabled and Git's own fast-forward check decides. The
   check reads local refs only and never fetches. The force-with-lease review
-  selects the push by default; with differing URLs it also says that the lease
-  comes from the fetched tracking branch.
+  selects the push by default. Its question says how many commits on the remote
+  branch may become unreachable, and that Git still refuses the push if the
+  remote branch is no longer at the reviewed commit. With differing URLs it
+  also says that the remote pushes to a different URL than it fetches from, so
+  the commits counted may not be all the remote branch has. A push that Git
+  rejects shows a line above Git's output that says why. When the remote branch
+  has commits that you have not fetched, or that the branch lacks, the line says
+  how to get them: Update (`u`) when the branch tracks the remote branch, and a
+  merge otherwise. A force push that Git refuses without
+  either reason usually means that the remote branch is no longer at the lease.
 - **Fetch** (`f`) fetches `origin`, or the repository's only remote, from any
   pane. With several remotes and no `origin`, it opens a menu of the remotes
   and **Fetch all remotes**. In Remotes, `f` fetches the selected remote. The
@@ -1844,7 +1852,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   and hashes yellow, tags magenta bold, counts bold, paths bold with their last
   part in the colours above, and keys in the
   options bar's colour. In summaries made of `name: value` lines, such as the
-  push and pull menus, the names (Source:, Remote:, ...) are blue and the
+  push and pull menus, the names (Branch:, Remote:, ...) are blue and the
   values have no quotes. Values inside menu items are coloured the same way
   ("Mark 5d59a479 as bad", "Filter by path/file.go"), except in a crossed-out
   or faded item. Consequences that destroy work or cannot be undone

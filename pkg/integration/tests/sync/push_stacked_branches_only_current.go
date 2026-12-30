@@ -25,9 +25,9 @@ var PushStackedBranchesOnlyCurrent = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Shell().RunShellCommand("git rev-parse HEAD > .git/push-stack-cancel-head-before && cp .git/index .git/push-stack-cancel-index-before && cp .git/config .git/push-stack-cancel-config-before && git diff --binary > .git/push-stack-cancel-worktree-before")
 
 		t.Views().Files().IsFocused().Press(keys.Universal.Push)
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch"))
+		t.ExpectPopup().Menu().Title(Equals("Push"))
 		t.Views().Menu().Content(DoesNotContain("Push all").DoesNotContain("stacked below"))
-		menu := t.ReviewBranchForcePush("branch3", "branch3", sourceOID, "refs/remotes/origin/branch3", leaseOID)
+		menu := t.ReviewBranchForcePush("branch3", "branch3", leaseOID)
 		t.Shell().RunShellCommand("test \"$(git --git-dir=../origin rev-parse refs/heads/branch3)\" = \"" + leaseOID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/branch1)\" = \"" + remoteBranch1OID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/branch2)\" = \"" + remoteBranch2OID + "\"")
 		menu.Cancel()
 

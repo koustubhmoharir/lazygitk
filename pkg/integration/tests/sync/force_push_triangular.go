@@ -39,9 +39,9 @@ var ForcePushTriangular = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Files().IsFocused().Press(keys.Universal.Push)
 
-		menu := t.ReviewBranchForcePush("feature", "feature", sourceOID, "refs/remotes/origin/feature", leaseOID)
+		menu := t.ReviewBranchForcePush("feature", "feature", leaseOID)
 		t.Shell().RunShellCommand("test \"$(git --git-dir=../origin rev-parse refs/heads/feature)\" = \"" + leaseOID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/master)\" = \"" + trackingOID + "\"")
-		menu.Select(Contains("Push with reviewed lease")).Confirm()
+		menu.Select(Contains("Force push (with lease)")).Confirm()
 
 		t.Views().Commits().
 			Lines(

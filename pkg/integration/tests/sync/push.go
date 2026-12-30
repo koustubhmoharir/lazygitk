@@ -28,8 +28,8 @@ var Push = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Push)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Select(Contains("Push this branch")).
+			Title(Equals("Push")).
+			Select(Contains("Push")).
 			Confirm()
 
 		assertSuccessfullyPushed(t)

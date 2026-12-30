@@ -27,8 +27,8 @@ var PushSelectedBranchHistory = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Push)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Select(Contains("Push this branch")).
+			Title(Equals("Push")).
+			Select(Contains("Push")).
 			Confirm()
 		// Without a second confirmation, the remote-ref check below waits for the
 		// push to finish.

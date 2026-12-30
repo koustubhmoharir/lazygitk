@@ -1,6 +1,51 @@
 # Current work
 
-None. New work starts by writing its section here.
+## Wording of messages
+
+Prompts, warnings, errors and the other text of an operation say what is
+true, briefly and in natural words. Upstream's messages are included, above
+all where the fork changed how or when they are shown.
+
+Rules:
+
+- A question comes first, then its consequences, then what the user can do.
+- The tense tells whether something was done. Before the user agrees it is
+  "will" or "may"; afterwards it is the past. "The branches are moved" can be
+  read as either, so it is never used for what is only proposed.
+- A message about an action that stopped or is unavailable names the action, the
+  object and the actual reason: "Several branches are selected. Only one can be
+  pushed at a time.", not "Select one local branch." Different reasons have
+  different messages. Progress says what is being done to what.
+- Losses are counted where Git can tell: "5 commits may become unreachable."
+- Say what happens. Say what does not happen only where the user could
+  reasonably expect it.
+- Use Git's terms where they are well named. The others are decided one by one
+  and listed here.
+  - A branch *tracks* another one, its *tracking branch*; not "upstream".
+  - The *current branch*, not the checked-out one.
+  - "Lease" only in the label `Force push (with lease)`; the question explains
+    the effect.
+- An error says what is wrong and, where there is one, the way out. One that
+  only a bug can cause says that it is a bug in lazygitk, and keeps the details
+  that help to find it.
+- The same situation has the same words everywhere.
+- Changed upstream texts are set in `fork_english.go`, not in `english.go`.
+
+The work goes operation by operation, the most used first. For each one, every
+message on its paths is traced in the code, checked against the condition that
+shows it, and reviewed with the user as before and after. Batches:
+
+1. Push, update, fetch: `p`, `u`, `f`
+2. Files: Space, `c`, `a`, `x`, `i`, and continuing with `c c`
+3. Branches and commits: `m`, `r`, `s c`, `s d`, `n b`, F2, Delete
+4. Undo and reset: `z u`, `z r`, `s h`, `s m`, `s s`
+5. Diffs and conflicts: Enter, `d …`, `v …`, Ctrl+S, `e e`, `e m`
+6. History: `c p`, `g c`, `g i`, `<`, `>`, `b f`, `b t`
+7. Finding and filtering: `/`, `#`, `w …`, `y …`
+8. Creating and switching: `n …`, `s r`, `s n`, `s w`
+9. Three-key operations: `g l`, stash, submodules, custom patches, bisect,
+   `e d …`, `e p …`, `t …`
+10. Commands without a key, configuration and start-up errors
 
 ## Open follow-ups
 

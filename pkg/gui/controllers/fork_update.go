@@ -15,7 +15,7 @@ import (
 // captured target. Advanced pull remains available through its existing route.
 func (self *SyncController) handleFocusedBranchUpdate() error {
 	sources, problem := self.focusedBranchSyncSources()
-	if disabled := self.branchSyncSourceDisabledReason(problem); disabled != nil {
+	if disabled := self.branchSyncSourceDisabledReason(problem, branchSyncActionUpdate); disabled != nil {
 		return fmt.Errorf("%s", disabled.Text)
 	}
 	if len(sources) != 1 {
@@ -38,6 +38,7 @@ func (self *SyncController) chooseUpdateCommitTip(sources []branchSyncSource) er
 
 func (self *SyncController) startForkUpdate(source branchSyncSource) error {
 	target := newBranchSyncTarget(self.c, source)
+	target.action = branchSyncActionUpdate
 	return target.inspectWithInputGuard(true, func(info git_commands.BranchSyncInfo) error {
 		flow := &branchSyncUpdateFlow{target: target, info: info, options: branchSyncUpdateDefaults(info), currentMode: info.HeadRef == info.FullRef, quickUpdate: true}
 		return flow.quickStart()

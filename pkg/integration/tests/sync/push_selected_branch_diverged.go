@@ -22,7 +22,7 @@ var PushSelectedBranchDiverged = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		topicOID := t.Git().GetCommitHash("refs/heads/topic")
 		remoteTipOID := t.Git().GetCommitHash("refs/remotes/origin/topic")
-		disabledText := "origin/topic has commits that topic does not have; use Force with reviewed lease…"
+		disabledText := "origin/topic has commits that topic doesn't have. Merge them first, or force push."
 
 		t.Views().Branches().
 			Focus().
@@ -31,18 +31,18 @@ var PushSelectedBranchDiverged = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The plain push is shown but disabled, and pressing it explains why.
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
+			Title(Equals("Push")).
 			Content(Contains("Remote: origin")).
-			Select(Contains("Push this branch")).
+			Select(Contains("Push")).
 			Tooltip(Equals("Disabled: " + disabledText)).
 			Confirm().
 			Tap(func() {
 				t.ExpectToast(Equals("Disabled: " + disabledText))
 			})
 
-		// Force with the reviewed lease stays available. Its confirmation
+		// Force push (with lease) stays available. Its confirmation
 		// selects the push by default, so it is confirmed without Select.
-		t.ReviewBranchForcePush("topic", "topic", topicOID, "refs/remotes/origin/topic", remoteTipOID).Confirm()
+		t.ReviewBranchForcePush("topic", "topic", remoteTipOID).Confirm()
 
 		t.Shell().RunShellCommand("git --git-dir=../origin rev-parse --verify refs/heads/topic > .git/assert-push-selected-branch-diverged-topic")
 		t.FileSystem().FileContent(".git/assert-push-selected-branch-diverged-topic", Equals(topicOID+"\n"))

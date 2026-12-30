@@ -30,7 +30,6 @@ var ForcePushRemoteBranchNotStoredLocally = NewIntegrationTest(NewIntegrationTes
 		shell.CreateFileAndAdd("file1", "file1 content")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		sourceOID := t.Git().GetCommitHash("HEAD")
 		leaseOID := t.Git().GetCommitHash("refs/reviewed/remote-master")
 		t.Shell().RunShellCommand("test -z \"$(git for-each-ref refs/remotes/some-remote)\"")
 		t.Shell().RunShellCommand("cp .git/config .git/force-explicit-lease-config")
@@ -44,16 +43,16 @@ var ForcePushRemoteBranchNotStoredLocally = NewIntegrationTest(NewIntegrationTes
 		// Choose force explicitly. With no tracking cache, Git must not contact
 		// the remote to invent a lease: the user chooses a known local ref.
 		t.Views().Files().IsFocused().Press(keys.Universal.Push)
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
-			Select(Contains("Force with reviewed lease")).Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Full locally available lease reference")).
+		t.ExpectPopup().Menu().Title(Equals("Push")).
+			Select(Contains("Force push (with lease)")).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Force push only if the remote branch is at the same commit as this ref (e.g. refs/remotes/some-remote/master)")).
 			Type("refs/reviewed/remote-master").Confirm()
-		forceReview := t.ExpectPopup().Menu().Title(Equals("Confirm force with lease"))
-		t.Views().Menu().Content(Contains(sourceOID).Contains("refs/heads/master").
-			Contains("refs/reviewed/remote-master").Contains(leaseOID))
-		forceReview.ContainsLines(Contains("Push with reviewed lease").IsSelected())
+		forceReview := t.ExpectPopup().Menu().Title(Equals("Force push"))
+		t.Views().Menu().Content(Contains("Force push master to some-remote/master?").
+			Contains("at " + leaseOID[:8]))
+		forceReview.ContainsLines(Contains("Force push (with lease)").IsSelected())
 		t.Shell().RunShellCommand("test \"$(git --git-dir=../some-remote rev-parse master)\" = \"$(git rev-parse refs/reviewed/remote-master)\"")
-		forceReview.Select(Contains("Push with reviewed lease")).Confirm()
+		forceReview.Select(Contains("Force push (with lease)")).Confirm()
 		t.Views().Remotes().Focus().NavigateToLine(Contains("some-remote")).PressEnter()
 		t.Views().RemoteBranches().IsFocused().Lines(Contains("master")).PressEnter()
 		t.Views().SubCommits().IsFocused().Lines(Contains("one"))
@@ -73,7 +72,7 @@ var ForcePushRemoteBranchNotStoredLocally = NewIntegrationTest(NewIntegrationTes
 
 		// Pushing this works without needing to force push
 		t.Views().Files().IsFocused().Press(keys.Universal.Push)
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Select(Contains("Push this branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).Select(Contains("Push")).Confirm()
 		t.Views().Remotes().Focus().NavigateToLine(Contains("some-remote")).PressEnter()
 
 		t.Views().RemoteBranches().IsFocused().Lines(

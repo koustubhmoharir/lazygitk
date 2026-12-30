@@ -222,503 +222,535 @@ type ForkTranslationSet struct {
 	BranchActionDeleteForcePrompt        string
 	// Fork-owned integration strings are separate to avoid reformatting the
 	// upstream table when longer field names are added.
-	FilterCommitAncestors                 string
-	FilterCommitDescendants               string
-	CommitScopeSelectCommits              string
-	ShowingCommitAncestorsOne             string
-	ShowingCommitAncestorsMany            string
-	ShowingCommitDescendantsOne           string
-	ShowingCommitDescendantsMany          string
-	FilterRef                             string
-	ShowInCommits                         string
-	CommitNotInCommitsLog                 string
-	ShowInCommitsFilterPrompt             string
-	ShowInCommitsRemoveFilter             string
-	ShowInCommitsAllBranchesPrompt        string
-	ShowInCommitsAllBranches              string
-	ShowInCommitsRepositoryChanged        string
-	ShowInCommitsCreateBranchPrompt       string
-	ShowInCommitsCreateBranch             string
-	GoToRef                               string
-	GoToRefPrompt                         string
-	GoToRefNotFound                       string
-	GoToRefEmpty                          string
-	GoToRefRepositoryChanged              string
-	FilterByPath                          string
-	FilterByAuthor                        string
-	ClearLogFilter                        string
-	ToggleCommitSelection                 string
-	ClearCommitSelection                  string
-	NoCommitsSelected                     string
-	ClearCommitSelectionFirst             string
-	CommitSelectionNotOneRange            string
-	PrefixNothingAvailableNow             string
-	CommitSetCount                        string
-	CommitSetCountNotShown                string
-	CommitSetMissingNotice                string
-	CommitSetRewrittenNotice              string
-	CommitsNotInHead                      string
-	CommitScopeNoRef                      string
-	CommitScopeSelectBranch               string
-	ShowingBranchWithUpstream             string
-	ShowingBranchNoUpstream               string
-	ShowingRemoteBranchHistory            string
-	ShowingTagHistory                     string
-	RefScopeLocalWithUpstream             string
-	RefScopeTagLabel                      string
-	BranchSyncCurrentPullSummary          string
-	BranchSyncIntegrationMenu             string
-	BranchSyncIntegrationSummary          string
-	BranchSyncIntegrationDefault          string
-	BranchSyncIntegrationFFOnly           string
-	BranchSyncIntegrationMerge            string
-	BranchSyncIntegrationNoFF             string
-	BranchSyncIntegrationRebase           string
-	BranchSyncIntegrationMerges           string
-	BranchSyncIntegrationInteractive      string
-	BranchSyncIntegrationConfiguredMerge  string
-	BranchSyncIntegrationConfiguredRebase string
-	BranchSyncIntegrationReviewTitle      string
-	BranchSyncIntegrationReviewPrompt     string
-	BranchSyncIntegrationMergeOptions     string
-	BranchSyncIntegrationRebaseOptions    string
-	BranchSyncIntegrationReplayBase       string
-	BranchSyncIntegrationDefaultError     string
-	BranchSyncIntegrationIgnoredTitle     string
-	BranchSyncIntegrationIgnoredPrompt    string
-	BranchSyncIntegrationApproveIgnored   string
-	BranchSyncIntegrationStatus           string
-	BranchSyncMergeSelectedIntoCurrent    string
-	BranchSyncRebaseCurrentOntoSelected   string
-	BranchSyncResetCurrentToSelected      string
-	BranchRenameReviewPrompt              string
-	BranchUpstreamRefPrompt               string
-	BranchUpstreamMenuPrompt              string
-	BranchUpstreamReviewTitle             string
-	BranchUpstreamSetReviewPrompt         string
-	BranchUpstreamUnsetReviewPrompt       string
-	BranchUpstreamStatus                  string
-	BranchSyncStackReviewStatus           string
-	BranchSyncStackPreparePush            string
-	BranchSyncStackContinue               string
-	BranchSyncStackUpdateTitle            string
-	BranchSyncStackUpdateContext          string
-	BranchSyncStackUpdatePrompt           string
-	BranchSyncStackUpdateExecute          string
-	BranchSyncStackUpdateStatus           string
-	BranchSyncStackUpdateNoMembers        string
-	BranchSyncStackUpdateStopped          string
-	BranchSyncStackUpdateCurrentStopped   string
-	BranchSyncStackUpdatePreflightFailed  string
-	BranchSyncStackUpdateIgnoredApproved  string
-	BranchSyncStackUpdateCurrentLast      string
-	BranchSyncStackUpdateCurrentLabel     string
-	BranchSyncStackUpdateNoopLabel        string
-	BranchSyncStackUpdateChoice           string
-	BranchSyncFastForwardSelected         string
-	BranchSyncFastForwardTooltip          string
-	BranchSyncFastForwardSkippedTitle     string
-	BranchSyncFastForwardNoUpstream       string
-	BranchSyncFastForwardMissingRef       string
-	BranchSyncFastForwardDiverged         string
-	BranchSyncFastForwardIgnoredPrompt    string
-	OpenMergeToolSelected                 string
-	StageConflictsRangeDisabledNoKey      string
-	CheckoutAsBranch                      string
-	CreateMoveBranchHere                  string
-	CreateBranchAndCheckout               string
-	RebaseOntoSelectedCommit              string
-	ChangedFiles                          string
-	AllFiles                              string
-	AllFilesDynamicTitle                  string
-	SelectOneCommitForAllFiles            string
-	SelectedRebaseTooltip                 string
-	SelectedRebaseSelectCommit            string
-	SelectedRebaseRepositoryChanged       string
-	SelectedRebaseOrdinary                string
-	SelectedRebasePreserveMerges          string
-	SelectedRebaseConfirmTitle            string
-	SelectedRebaseConfirmPrompt           string
-	SelectedRebaseChangedTitle            string
-	SelectedRebaseChangedNote             string
-	SelectedRebaseChecking                string
-	SelectedRebaseApplying                string
-	SelectedRebaseIgnoredTitle            string
-	SelectedRebaseIgnoredPrompt           string
-	SelectedRebaseApproveIgnored          string
-	RebaseIgnoredChangedNote              string
-	RebaseIgnoredApprovalRequired         string
-	RebaseRiskAfterCommit                 string
-	NamedCheckoutNamePrompt               string
-	NamedCheckoutTooltip                  string
-	NamedCheckoutMoveTitle                string
-	NamedCheckoutMovePrompt               string
-	NamedCheckoutChangedTitle             string
-	NamedCheckoutChangedNote              string
-	NamedCheckoutCurrentStatePrompt       string
-	NamedCheckoutCreatePrompt             string
-	NamedCheckoutAttachPrompt             string
-	NamedCheckoutWorkingStatus            string
-	NamedCheckoutApplyingStatus           string
-	NamedCheckoutSelectCommit             string
-	NamedCheckoutRepositoryChanged        string
-	CheckoutByNameEmpty                   string
-	CheckoutByNameAmbiguous               string
-	CheckoutByNameNoRef                   string
-	CheckoutByNameRemoteNotLoaded         string
-	CheckoutRemoteBranchChanged           string
-	PlaceBranchNamePrompt                 string
-	PlaceBranchTooltip                    string
-	PlaceBranchMoveTitle                  string
-	PlaceBranchMovePrompt                 string
-	PlaceBranchChangedTitle               string
-	PlaceBranchChangedNote                string
-	PlaceBranchCreateAgainPrompt          string
-	PlaceBranchAlreadyHereTitle           string
-	PlaceBranchAlreadyHerePrompt          string
-	PlaceBranchWorkingStatus              string
-	PlaceBranchApplyingStatus             string
-	PlaceBranchSelectCommit               string
-	PlaceBranchRepositoryChanged          string
-	BranchSyncRepositoryChanged           string
-	ExternalToolChooseDiffTitle           string
-	ExternalToolChooseMergeTitle          string
-	ExternalToolUseTitle                  string
-	ExternalToolUseOnce                   string
-	ExternalToolSaveDiff                  string
-	ExternalToolSaveMerge                 string
-	ExternalToolNotFoundDiff              string
-	ExternalToolNotFoundMerge             string
-	ExternalToolSearching                 string
-	BranchSyncNoLongerCurrent             string
-	BranchSyncInspecting                  string
-	BranchSyncPushMenu                    string
-	BranchSyncPushSummary                 string
-	BranchSyncPushThisBranch              string
-	BranchSyncPushDiverged                string
-	BranchSyncChooseRemote                string
-	BranchSyncChooseDestination           string
-	BranchSyncSetUpstream                 string
-	BranchSyncUpstreamReplacement         string
-	BranchSyncUpstreamAmbiguousTitle      string
-	BranchSyncUpstreamAmbiguousPrompt     string
-	BranchSyncPushWithoutTracking         string
-	BranchSyncForceLease                  string
-	BranchSyncRemotePrompt                string
-	BranchSyncNamedRemoteRequired         string
-	BranchSyncDestinationPrompt           string
-	BranchSyncReviewTitle                 string
-	SubmoduleUpdateTitle                  string
-	UpdatingSubmodulesStatus              string
-	SubmodulesNotUpdatedTitle             string
-	SubmodulesLeftAtOwnCommit             string
-	SubmodulesStateUnreadable             string
-	SubmoduleLeftBehindOneCommit          string
-	SubmoduleLeftBehindCommits            string
-	SubmoduleLeftBehindConsequence        string
-	SubmoduleUpdateConfirm                string
-	SubmoduleAlreadyAtRecorded            string
-	SubmoduleCheckOutRecorded             string
-	SubmoduleStashAndCheckOutRecorded     string
-	SubmoduleStashChanges                 string
-	SubmoduleUnstagesCommit               string
-	SubmoduleUnstageCommit                string
-	InspectingSubmodulesStatus            string
-	NukeStashesSubmodules                 string
-	SubmoduleWillBeUnstaged               string
-	NukeKeepsNewSubmodules                string
-	SubmodulesChangedSinceConfirmation    string
-	SubmoduleFolderWouldBeOverwritten     string
-	SubmoduleFolderInTheWay               string
-	SubmoduleNestedFolderInTheWay         string
-	SubmoduleNestedFolderKept             string
-	SubmodulesWithChanges                 string
-	SubmoduleResetKeep                    string
-	SubmoduleResetKeepTooltip             string
-	SubmoduleResetStash                   string
-	SubmoduleResetStashTooltip            string
-	SubmoduleResetKeepsRemoved            string
-	SubmoduleResolveWithRecorded          string
-	SubmoduleResolvesConflict             string
-	SubmoduleNothingToDiscard             string
-	SubmoduleNotInHead                    string
-	SubmodulePushTitle                    string
-	SubmodulePushPrompt                   string
-	SubmodulePushOneCommit                string
-	SubmodulePushCommits                  string
-	SubmodulePushLine                     string
-	SubmodulePushLineNoBranch             string
-	SubmodulePushLineNoDestination        string
-	SubmodulePushLineDiverged             string
-	SubmodulePushThenBranch               string
-	SubmodulePushNoBranchReason           string
-	SubmodulePushNoDestinationReason      string
-	SubmodulePushDivergedReason           string
-	SubmodulePushEnter                    string
-	SubmodulePushFetch                    string
-	SubmodulePushStatus                   string
-	SubmodulePushFetchStatus              string
-	BranchSyncReviewPrompt                string
-	BranchSyncPushStatus                  string
-	BranchSyncLeasePrompt                 string
-	BranchSyncLeaseConfirmTitle           string
-	BranchSyncLeaseConfirmPrompt          string
-	BranchSyncLeaseUnmatchedTracking      string
-	BranchSyncMultipleURLsTitle           string
-	BranchSyncMultipleURLsPrompt          string
-	BranchSyncApproveMultipleURLs         string
-	BranchSyncForceConfirm                string
-	BranchSyncPushSelected                string
-	BranchSyncPushCurrent                 string
-	BranchSyncPullSelected                string
-	BranchSyncPullCurrent                 string
-	BranchSyncSelectOneLocalBranch        string
-	BranchSyncPushChooseTitle             string
-	BranchSyncPullChooseTitle             string
-	BranchSyncCommitTipPrompt             string
-	BranchSyncNoCurrentLocalBranch        string
-	BranchSyncCaptureTooltip              string
-	BranchSyncUpdateMenu                  string
-	BranchSyncUpdateSummary               string
-	BranchSyncFetchForReview              string
-	BranchSyncReviewLocalUpdate           string
-	BranchSyncChooseUpstreamBranch        string
-	BranchSyncUpstreamBranchPrompt        string
-	BranchSyncChooseTrackingRef           string
-	BranchSyncTrackingRefPrompt           string
-	BranchSyncFetchReviewTitle            string
-	BranchSyncFetchReviewPrompt           string
-	BranchSyncUpdateReviewTitle           string
-	BranchSyncUpdateReviewPrompt          string
-	BranchSyncAdvanceBranch               string
-	BranchSyncAlreadyAhead                string
-	BranchSyncOffBranchOnly               string
-	BranchSyncUpdateDiverged              string
-	ForkAuthRetry                         string
-	BranchSyncFetchStatus                 string
-	BranchSyncUpdateStatus                string
-	ContinueOperation                     string
-	ContinueOperationHint                 string
-	ContinueUnmergedFiles                 string
-	SkipCommittedPickDisabled             string
-	RecallOlderCommitDraft                string
-	RecallNewerCommitDraft                string
-	CommitDraftPosition                   string
-	CommitDraftNotSavedOnCancel           string
-	CommitDraftNotSavedBeforeSubmit       string
-	CommitDraftNotSavedBeforeEditor       string
-	CommitDraftNotSavedOnRecall           string
-	CommitDraftsMovedAside                string
-	RewordFailed                          string
-	RewordFailedRebaseStopped             string
-	RewordFailedRebaseStoppedNoKey        string
-	RewordFailedMessageKept               string
-	HistoryTargetChanged                  string
-	HistoryRepositoryChanged              string
-	MovePatchIntoNewCommitBeforeRoot      string
-	FindingCommitStatus                   string
-	LoadingCommitsStatus                  string
-	CommandPaletteFocusedSectionTitle     string
-	CommandPaletteAvailableIn             string
-	DiffWithWorkingTree                   string
-	DiffWithPreviousCommit                string
-	DiffWithSelectedCommit                string
-	HistoricalDiffCommitPrompt            string
-	DiffWithWorkingFile                   string
-	HistoricalDiffMissingSelection        string
-	HistoricalDiffRootCommit              string
-	HistoricalDiffSingleCommitOnly        string
-	HistoricalDiffFileOnly                string
-	HistoricalDiffWorkingFilePrompt       string
-	HistoricalDiffMissingWorkingFile      string
-	HistoricalDiffDeletedFile             string
-	HistoricalDiffStickyTool              string
-	DiffWorkingFileWithHead               string
-	DiffWorkingFileWithStaged             string
-	DiffWorkingFileWithCommit             string
-	WorkingFileCommitPrompt               string
-	WorkingFileUntracked                  string
-	WorkingFileNoUnstagedChanges          string
-	WorkingFileUnbornHead                 string
-	WorkingFileNoPathsMatchFilter         string
-	CopyCommitHash                        string
-	CopyAbbreviatedCommitHash             string
-	CopyCommitSubject                     string
-	CopyCommitMessage                     string
-	CopyCommitMessageBody                 string
-	CopyCommitURL                         string
-	CopyCommitDiff                        string
-	CopyCommitAuthor                      string
-	CopyCommitTags                        string
-	CopyFileNameToClipboard               string
-	CopyAbsoluteFilePathToClipboard       string
-	CopyFileDiffToClipboard               string
-	CopyAllFilesDiffToClipboard           string
-	CopyFileContentToClipboard            string
-	ForkDiscardChangePrompt               string
-	RepoSwitchLoading                     string
-	RepoSwitchOpenedToast                 string
-	CommandUsageReset                     string
-	IgnoredKeyConfig                      string
-	DiffRendererDeltaNotFound             string
-	ResetCommandUsageCounts               string
-	ResetCommandUsageCountsPrompt         string
-	OpenRepoByPath                        string
-	InspectFile                           string
-	InspectFileTooltip                    string
-	InspectResolveConflict                string
-	InspectEnterSubmodule                 string
-	InspectShowDiff                       string
-	InspectNotApplicable                  string
-	NoPreviousBranch                      string
-	PreviousCheckoutUnavailable           string
-	UndoCheckoutPrompt                    string
-	UndoCheckoutUnavailable               string
-	ResetIgnoredTitle                     string
-	ResetIgnoredPrompt                    string
-	ResetApproveIgnored                   string
-	ResetChangedTitle                     string
-	ResetIgnoredChangedNote               string
-	UndoResetEffect                       string
-	RedoResetEffect                       string
-	UndoRefuseTrackedChanges              string
-	RedoRefuseTrackedChanges              string
-	RepoPathPrompt                        string
-	CompareFiles                          string
-	CompareDirectories                    string
-	DirDiffTitle                          string
-	DirDiffComparing                      string
-	DirDiffNoDifferences                  string
-	DirDiffSummary                        string
-	DirDiffUnreadable                     string
-	DirDiffLeftPrompt                     string
-	DirDiffRightPrompt                    string
-	DirDiffSameDirectory                  string
-	DirDiffNoSuchDirectory                string
-	DirDiffNotDirectory                   string
-	DirDiffOpen                           string
-	DirActionMenuTitle                    string
-	DirActionLeftLabel                    string
-	DirActionRightLabel                   string
-	DirActionCopyToRight                  string
-	DirActionCopyToLeft                   string
-	DirActionDeleteLeft                   string
-	DirActionDeleteRight                  string
-	DirActionAllSame                      string
-	DirActionNoneOnLeft                   string
-	DirActionNoneOnRight                  string
-	DirActionChecking                     string
-	DirActionCopying                      string
-	DirActionDeleting                     string
-	DirActionFileCount                    string
-	DirActionConfirmCopy                  string
-	DirActionConfirmDelete                string
-	DirActionAndMore                      string
-	DirActionOverwritesNone               string
-	DirActionOverwrites                   string
-	DirActionEmptiedFolders               string
-	DirActionAbsentOnLeft                 string
-	DirActionAbsentOnRight                string
-	DirActionEqual                        string
-	DirActionRefused                      string
-	DirActionFolderNote                   string
-	DirActionCannotBeUndone               string
-	DirActionCopied                       string
-	DirActionDeleted                      string
-	DirActionFailed                       string
-	DirActionChanged                      string
-	DirActionBlocked                      string
-	DirActionIsDirectory                  string
-	DirActionSpecial                      string
-	LeaveComparison                       string
-	FileComparisonLeftPrompt              string
-	FileComparisonRightPrompt             string
-	FileComparisonNoSuchFile              string
-	FileComparisonNotRegular              string
-	FileComparisonSameFile                string
-	FileComparisonControlCharacter        string
-	FileComparisonNoDifferences           string
-	CompareScratch                        string
-	ScratchUntitledLeft                   string
-	ScratchUntitledRight                  string
-	ScratchNoDifferences                  string
-	ScratchSaveAsPrompt                   string
-	ScratchNoSuchDirectory                string
-	ScratchIsDirectory                    string
-	ScratchOtherSidesFile                 string
-	ScratchOverwriteTitle                 string
-	ScratchOverwritePrompt                string
-	ErrRepoPathNotDirectory               string
-	ErrRepoPathNotGitRepo                 string
-	NoConflictedFilesSelected             string
-	ForkCannotSelfUpdate                  string
-	ForkFetchAllRemotes                   string
-	ForkFetchNoRemotes                    string
-	ForkFetchMenuPrompt                   string
-	ForkFetchRefspecTitle                 string
-	ForkFetchRefspecPrompt                string
-	ForkFetchBackgroundSkippedToast       string
-	RebaseOntoTrackingBranch              string
-	RebaseOntoTrackingBranches            string
-	RebaseOntoTrackingBranchTooltip       string
-	RebaseOntoTrackingChooserTitle        string
-	RebaseOntoTrackingUpstreamChoice      string
-	RebaseOntoTrackingCheckoutFirst       string
-	RebaseOntoTrackingSelectCheckedOut    string
-	RebaseOntoTrackingNoCandidates        string
-	BuiltinDiffRendererName               string
-	DiffFoldedLines                       string
-	DiffNoFinalNewlineNote                string
-	DiffCarriageReturnNote                string
-	DiffNotBuiltinLargeSubtitle           string
-	ToggleWholeFileInDiffView             string
-	ToggleWholeFileInDiffViewTooltip      string
-	DiffWholeFileShown                    string
-	DiffContextShown                      string
-	WholeFileNeedsBuiltinDiffReason       string
-	CycleDiffLayoutInDiffView             string
-	CycleDiffLayoutInDiffViewTooltip      string
-	DiffLayoutMenuLabel                   string
-	DiffLayoutChanged                     string
-	DiffLayoutNeedsBuiltinDiffReason      string
-	DiffLayoutAutomatic                   string
-	DiffLayoutSideBySide                  string
-	DiffLayoutInline                      string
-	WorkingSideCommitted                  string
-	WorkingSideStaged                     string
-	WorkingSideWorking                    string
-	WorkingComparisonLabel                string
-	WorkingComparisonNoChanges            string
-	WorkingComparisonHiddenStaged         string
-	WorkingBuiltinReadOnlyReason          string
-	NextWorkingComparison                 string
-	NoWorkingComparisonReason             string
-	WorkingEditUnavailable                string
-	WorkingNothingToSave                  string
-	WorkingNothingToUndo                  string
-	WorkingNothingToRedo                  string
-	TakeWorkingLines                      string
-	SaveWorkingSide                       string
-	UndoWorkingEdit                       string
-	RedoWorkingEdit                       string
-	SwitchWorkingSide                     string
-	EditWorkingFile                       string
-	DiffEditorTitle                       string
-	BackToDiff                            string
-	WorkingEditingSide                    string
-	WorkingUnsavedSides                   string
-	WorkingSaveDeletesFile                string
-	WorkingSaveRemovesFromIndex           string
-	WorkingUnsavedTitle                   string
-	WorkingUnsavedPrompt                  string
-	WorkingUnsavedSave                    string
-	WorkingUnsavedDiscard                 string
-	WorkingUnsavedCancel                  string
-	WorkingChangedTitle                   string
-	WorkingChangedPrompt                  string
-	WorkingChangedOverwrite               string
-	WorkingChangedReload                  string
-	WorkingChangedCancel                  string
+	FilterCommitAncestors                    string
+	FilterCommitDescendants                  string
+	CommitScopeSelectCommits                 string
+	ShowingCommitAncestorsOne                string
+	ShowingCommitAncestorsMany               string
+	ShowingCommitDescendantsOne              string
+	ShowingCommitDescendantsMany             string
+	FilterRef                                string
+	ShowInCommits                            string
+	CommitNotInCommitsLog                    string
+	ShowInCommitsFilterPrompt                string
+	ShowInCommitsRemoveFilter                string
+	ShowInCommitsAllBranchesPrompt           string
+	ShowInCommitsAllBranches                 string
+	ShowInCommitsRepositoryChanged           string
+	ShowInCommitsCreateBranchPrompt          string
+	ShowInCommitsCreateBranch                string
+	GoToRef                                  string
+	GoToRefPrompt                            string
+	GoToRefNotFound                          string
+	GoToRefEmpty                             string
+	GoToRefRepositoryChanged                 string
+	FilterByPath                             string
+	FilterByAuthor                           string
+	ClearLogFilter                           string
+	ToggleCommitSelection                    string
+	ClearCommitSelection                     string
+	NoCommitsSelected                        string
+	ClearCommitSelectionFirst                string
+	CommitSelectionNotOneRange               string
+	PrefixNothingAvailableNow                string
+	CommitSetCount                           string
+	CommitSetCountNotShown                   string
+	CommitSetMissingNotice                   string
+	CommitSetRewrittenNotice                 string
+	CommitsNotInHead                         string
+	CommitScopeNoRef                         string
+	CommitScopeSelectBranch                  string
+	ShowingBranchWithUpstream                string
+	ShowingBranchNoUpstream                  string
+	ShowingRemoteBranchHistory               string
+	ShowingTagHistory                        string
+	RefScopeLocalWithUpstream                string
+	RefScopeTagLabel                         string
+	BranchSyncCurrentPullSummary             string
+	BranchSyncIntegrationMenu                string
+	BranchSyncIntegrationSummary             string
+	BranchSyncIntegrationDefault             string
+	BranchSyncIntegrationFFOnly              string
+	BranchSyncIntegrationMerge               string
+	BranchSyncIntegrationNoFF                string
+	BranchSyncIntegrationRebase              string
+	BranchSyncIntegrationMerges              string
+	BranchSyncIntegrationInteractive         string
+	BranchSyncIntegrationConfiguredMerge     string
+	BranchSyncIntegrationConfiguredRebase    string
+	BranchSyncIntegrationReviewTitle         string
+	BranchSyncIntegrationReviewPrompt        string
+	BranchSyncIntegrationMergeOptions        string
+	BranchSyncIntegrationRebaseOptions       string
+	BranchSyncIntegrationReplayBase          string
+	BranchSyncIntegrationDefaultError        string
+	BranchSyncIntegrationIgnoredTitle        string
+	BranchSyncIntegrationIgnoredPrompt       string
+	BranchSyncIntegrationApproveIgnored      string
+	BranchSyncIntegrationStatus              string
+	BranchSyncMergeSelectedIntoCurrent       string
+	BranchSyncRebaseCurrentOntoSelected      string
+	BranchSyncResetCurrentToSelected         string
+	BranchRenameReviewPrompt                 string
+	BranchUpstreamRefPrompt                  string
+	BranchUpstreamMenuPrompt                 string
+	BranchUpstreamReviewTitle                string
+	BranchUpstreamSetReviewPrompt            string
+	BranchUpstreamUnsetReviewPrompt          string
+	BranchUpstreamStatus                     string
+	BranchSyncStackReviewStatus              string
+	BranchSyncStackPreparePush               string
+	BranchSyncStackContinue                  string
+	BranchSyncStackUpdateTitle               string
+	BranchSyncStackUpdateContext             string
+	BranchSyncStackUpdatePrompt              string
+	BranchSyncStackUpdateExecute             string
+	BranchSyncStackUpdateStatus              string
+	BranchSyncStackUpdateNoMembers           string
+	BranchSyncStackUpdateStopped             string
+	BranchSyncStackUpdateCurrentStopped      string
+	BranchSyncStackUpdatePreflightFailed     string
+	BranchSyncStackUpdateIgnoredApproved     string
+	BranchSyncStackUpdateCurrentLast         string
+	BranchSyncStackUpdateCurrentLabel        string
+	BranchSyncStackUpdateNoopLabel           string
+	BranchSyncStackUpdateChoice              string
+	BranchSyncFastForwardSelected            string
+	BranchSyncFastForwardTooltip             string
+	BranchSyncFastForwardSkippedTitle        string
+	BranchSyncFastForwardNoUpstream          string
+	BranchSyncFastForwardMissingRef          string
+	BranchSyncFastForwardDiverged            string
+	BranchSyncFastForwardIgnoredPrompt       string
+	OpenMergeToolSelected                    string
+	StageConflictsRangeDisabledNoKey         string
+	CheckoutAsBranch                         string
+	CreateMoveBranchHere                     string
+	CreateBranchAndCheckout                  string
+	RebaseOntoSelectedCommit                 string
+	ChangedFiles                             string
+	AllFiles                                 string
+	AllFilesDynamicTitle                     string
+	SelectOneCommitForAllFiles               string
+	SelectedRebaseTooltip                    string
+	SelectedRebaseSelectCommit               string
+	SelectedRebaseRepositoryChanged          string
+	SelectedRebaseOrdinary                   string
+	SelectedRebasePreserveMerges             string
+	SelectedRebaseConfirmTitle               string
+	SelectedRebaseConfirmPrompt              string
+	SelectedRebaseChangedTitle               string
+	SelectedRebaseChangedNote                string
+	SelectedRebaseChecking                   string
+	SelectedRebaseApplying                   string
+	SelectedRebaseIgnoredTitle               string
+	SelectedRebaseIgnoredPrompt              string
+	SelectedRebaseApproveIgnored             string
+	RebaseIgnoredChangedNote                 string
+	RebaseIgnoredApprovalRequired            string
+	RebaseRiskAfterCommit                    string
+	NamedCheckoutNamePrompt                  string
+	NamedCheckoutTooltip                     string
+	NamedCheckoutMoveTitle                   string
+	NamedCheckoutMovePrompt                  string
+	NamedCheckoutChangedTitle                string
+	NamedCheckoutChangedNote                 string
+	NamedCheckoutCurrentStatePrompt          string
+	NamedCheckoutCreatePrompt                string
+	NamedCheckoutAttachPrompt                string
+	NamedCheckoutWorkingStatus               string
+	NamedCheckoutApplyingStatus              string
+	NamedCheckoutSelectCommit                string
+	NamedCheckoutRepositoryChanged           string
+	CheckoutByNameEmpty                      string
+	CheckoutByNameAmbiguous                  string
+	CheckoutByNameNoRef                      string
+	CheckoutByNameRemoteNotLoaded            string
+	CheckoutRemoteBranchChanged              string
+	PlaceBranchNamePrompt                    string
+	PlaceBranchTooltip                       string
+	PlaceBranchMoveTitle                     string
+	PlaceBranchMovePrompt                    string
+	PlaceBranchChangedTitle                  string
+	PlaceBranchChangedNote                   string
+	PlaceBranchCreateAgainPrompt             string
+	PlaceBranchAlreadyHereTitle              string
+	PlaceBranchAlreadyHerePrompt             string
+	PlaceBranchWorkingStatus                 string
+	PlaceBranchApplyingStatus                string
+	PlaceBranchSelectCommit                  string
+	PlaceBranchRepositoryChanged             string
+	BranchSyncRepositoryChanged              string
+	BranchSyncRepositoryChangedPush          string
+	BranchSyncRepositoryChangedUpdate        string
+	BranchSyncRepositoryChangedAfterGit      string
+	ExternalToolChooseDiffTitle              string
+	ExternalToolChooseMergeTitle             string
+	ExternalToolUseTitle                     string
+	ExternalToolUseOnce                      string
+	ExternalToolSaveDiff                     string
+	ExternalToolSaveMerge                    string
+	ExternalToolNotFoundDiff                 string
+	ExternalToolNotFoundMerge                string
+	ExternalToolSearching                    string
+	BranchSyncNoLongerCurrent                string
+	BranchSyncNoLongerCurrentPush            string
+	BranchSyncNoLongerCurrentUpdate          string
+	BranchSyncNoCommits                      string
+	BranchSyncNoCommitsPush                  string
+	BranchSyncNoCommitsUpdate                string
+	BranchSyncReadingTracking                string
+	BranchSyncComparingDestination           string
+	BranchSyncPreparingPush                  string
+	BranchSyncSeveralBranchesPush            string
+	BranchSyncSeveralBranchesUpdate          string
+	BranchSyncRemoteBranchPush               string
+	BranchSyncRemoteBranchUpdate             string
+	BranchSyncNotLocalBranchPush             string
+	BranchSyncNotLocalBranchUpdate           string
+	BranchSyncDetachedHeadPush               string
+	BranchSyncDetachedHeadUpdate             string
+	BranchSyncPushPrompt                     string
+	BranchSyncForcePushPrompt                string
+	BranchSyncTracksRemoteBranch             string
+	BranchSyncTracksInstead                  string
+	BranchSyncLeaseReplaces                  string
+	BranchSyncLeaseReplacesLoss              string
+	BranchSyncLeaseLossOne                   string
+	BranchSyncLeaseLossMany                  string
+	BranchSyncInspecting                     string
+	BranchSyncPushMenu                       string
+	BranchSyncPushSummary                    string
+	BranchSyncPushThisBranch                 string
+	BranchSyncPushDiverged                   string
+	BranchSyncPushDivergedUntracked          string
+	BranchSyncChooseRemote                   string
+	BranchSyncChooseDestination              string
+	BranchSyncSetUpstream                    string
+	BranchSyncUpstreamAmbiguousTitle         string
+	BranchSyncUpstreamAmbiguousPrompt        string
+	BranchSyncPushWithoutTracking            string
+	BranchSyncForceLease                     string
+	BranchSyncRemotePrompt                   string
+	BranchSyncNamedRemoteRequired            string
+	BranchSyncDestinationPrompt              string
+	BranchSyncReviewTitle                    string
+	SubmoduleUpdateTitle                     string
+	UpdatingSubmodulesStatus                 string
+	SubmodulesNotUpdatedTitle                string
+	SubmodulesLeftAtOwnCommit                string
+	SubmodulesStateUnreadable                string
+	SubmoduleLeftBehindOneCommit             string
+	SubmoduleLeftBehindCommits               string
+	SubmoduleLeftBehindConsequence           string
+	SubmoduleUpdateConfirm                   string
+	SubmoduleAlreadyAtRecorded               string
+	SubmoduleCheckOutRecorded                string
+	SubmoduleStashAndCheckOutRecorded        string
+	SubmoduleStashChanges                    string
+	SubmoduleUnstagesCommit                  string
+	SubmoduleUnstageCommit                   string
+	InspectingSubmodulesStatus               string
+	NukeStashesSubmodules                    string
+	SubmoduleWillBeUnstaged                  string
+	NukeKeepsNewSubmodules                   string
+	SubmodulesChangedSinceConfirmation       string
+	SubmoduleFolderWouldBeOverwritten        string
+	SubmoduleFolderInTheWay                  string
+	SubmoduleNestedFolderInTheWay            string
+	SubmoduleNestedFolderKept                string
+	SubmodulesWithChanges                    string
+	SubmoduleResetKeep                       string
+	SubmoduleResetKeepTooltip                string
+	SubmoduleResetStash                      string
+	SubmoduleResetStashTooltip               string
+	SubmoduleResetKeepsRemoved               string
+	SubmoduleResolveWithRecorded             string
+	SubmoduleResolvesConflict                string
+	SubmoduleNothingToDiscard                string
+	SubmoduleNotInHead                       string
+	SubmodulePushTitle                       string
+	SubmodulePushPrompt                      string
+	SubmodulePushOneCommit                   string
+	SubmodulePushCommits                     string
+	SubmodulePushLine                        string
+	SubmodulePushLineNoBranch                string
+	SubmodulePushLineNoDestination           string
+	SubmodulePushLineDiverged                string
+	SubmodulePushThenBranch                  string
+	SubmodulePushNoBranchReason              string
+	SubmodulePushNoDestinationReason         string
+	SubmodulePushDivergedReason              string
+	SubmodulePushEnter                       string
+	SubmodulePushFetch                       string
+	SubmodulePushStatus                      string
+	SubmodulePushFetchStatus                 string
+	BranchSyncPushStatus                     string
+	BranchSyncPushRejectedUnfetched          string
+	BranchSyncPushRejectedUnfetchedUntracked string
+	BranchSyncPushRejectedBehind             string
+	BranchSyncPushRejectedBehindUntracked    string
+	BranchSyncPushRejectedLease              string
+	BranchSyncLeasePrompt                    string
+	BranchSyncLeaseConfirmTitle              string
+	BranchSyncLeaseUnmatchedTracking         string
+	BranchSyncLeaseUnmatchedTrackingNoLoss   string
+	BranchSyncMultipleURLsTitle              string
+	BranchSyncMultipleURLsPrompt             string
+	BranchSyncApproveMultipleURLs            string
+	BranchSyncForceApproveMultipleURLs       string
+	BranchSyncForceConfirm                   string
+	BranchSyncPushSelected                   string
+	BranchSyncPushCurrent                    string
+	BranchSyncPullSelected                   string
+	BranchSyncPullCurrent                    string
+	BranchSyncSelectOneLocalBranch           string
+	BranchSyncPushChooseTitle                string
+	BranchSyncPullChooseTitle                string
+	BranchSyncCommitTipPrompt                string
+	BranchSyncNoCurrentLocalBranch           string
+	BranchSyncCaptureTooltip                 string
+	BranchSyncUpdateMenu                     string
+	BranchSyncUpdateSummary                  string
+	BranchSyncFetchForReview                 string
+	BranchSyncReviewLocalUpdate              string
+	BranchSyncChooseUpstreamBranch           string
+	BranchSyncUpstreamBranchPrompt           string
+	BranchSyncChooseTrackingRef              string
+	BranchSyncTrackingRefPrompt              string
+	BranchSyncFetchReviewTitle               string
+	BranchSyncFetchReviewPrompt              string
+	BranchSyncUpdateReviewTitle              string
+	BranchSyncUpdateReviewPrompt             string
+	BranchSyncAdvanceBranch                  string
+	BranchSyncAlreadyAhead                   string
+	BranchSyncOffBranchOnly                  string
+	BranchSyncUpdateDiverged                 string
+	ForkAuthRetry                            string
+	BranchSyncFetchStatus                    string
+	BranchSyncUpdateStatus                   string
+	ContinueOperation                        string
+	ContinueOperationHint                    string
+	ContinueUnmergedFiles                    string
+	SkipCommittedPickDisabled                string
+	RecallOlderCommitDraft                   string
+	RecallNewerCommitDraft                   string
+	CommitDraftPosition                      string
+	CommitDraftNotSavedOnCancel              string
+	CommitDraftNotSavedBeforeSubmit          string
+	CommitDraftNotSavedBeforeEditor          string
+	CommitDraftNotSavedOnRecall              string
+	CommitDraftsMovedAside                   string
+	RewordFailed                             string
+	RewordFailedRebaseStopped                string
+	RewordFailedRebaseStoppedNoKey           string
+	RewordFailedMessageKept                  string
+	HistoryTargetChanged                     string
+	HistoryRepositoryChanged                 string
+	MovePatchIntoNewCommitBeforeRoot         string
+	FindingCommitStatus                      string
+	LoadingCommitsStatus                     string
+	CommandPaletteFocusedSectionTitle        string
+	CommandPaletteAvailableIn                string
+	DiffWithWorkingTree                      string
+	DiffWithPreviousCommit                   string
+	DiffWithSelectedCommit                   string
+	HistoricalDiffCommitPrompt               string
+	DiffWithWorkingFile                      string
+	HistoricalDiffMissingSelection           string
+	HistoricalDiffRootCommit                 string
+	HistoricalDiffSingleCommitOnly           string
+	HistoricalDiffFileOnly                   string
+	HistoricalDiffWorkingFilePrompt          string
+	HistoricalDiffMissingWorkingFile         string
+	HistoricalDiffDeletedFile                string
+	HistoricalDiffStickyTool                 string
+	DiffWorkingFileWithHead                  string
+	DiffWorkingFileWithStaged                string
+	DiffWorkingFileWithCommit                string
+	WorkingFileCommitPrompt                  string
+	WorkingFileUntracked                     string
+	WorkingFileNoUnstagedChanges             string
+	WorkingFileUnbornHead                    string
+	WorkingFileNoPathsMatchFilter            string
+	CopyCommitHash                           string
+	CopyAbbreviatedCommitHash                string
+	CopyCommitSubject                        string
+	CopyCommitMessage                        string
+	CopyCommitMessageBody                    string
+	CopyCommitURL                            string
+	CopyCommitDiff                           string
+	CopyCommitAuthor                         string
+	CopyCommitTags                           string
+	CopyFileNameToClipboard                  string
+	CopyAbsoluteFilePathToClipboard          string
+	CopyFileDiffToClipboard                  string
+	CopyAllFilesDiffToClipboard              string
+	CopyFileContentToClipboard               string
+	ForkDiscardChangePrompt                  string
+	RepoSwitchLoading                        string
+	RepoSwitchOpenedToast                    string
+	CommandUsageReset                        string
+	IgnoredKeyConfig                         string
+	DiffRendererDeltaNotFound                string
+	ResetCommandUsageCounts                  string
+	ResetCommandUsageCountsPrompt            string
+	OpenRepoByPath                           string
+	InspectFile                              string
+	InspectFileTooltip                       string
+	InspectResolveConflict                   string
+	InspectEnterSubmodule                    string
+	InspectShowDiff                          string
+	InspectNotApplicable                     string
+	NoPreviousBranch                         string
+	PreviousCheckoutUnavailable              string
+	UndoCheckoutPrompt                       string
+	UndoCheckoutUnavailable                  string
+	ResetIgnoredTitle                        string
+	ResetIgnoredPrompt                       string
+	ResetApproveIgnored                      string
+	ResetChangedTitle                        string
+	ResetIgnoredChangedNote                  string
+	UndoResetEffect                          string
+	RedoResetEffect                          string
+	UndoRefuseTrackedChanges                 string
+	RedoRefuseTrackedChanges                 string
+	RepoPathPrompt                           string
+	CompareFiles                             string
+	CompareDirectories                       string
+	DirDiffTitle                             string
+	DirDiffComparing                         string
+	DirDiffNoDifferences                     string
+	DirDiffSummary                           string
+	DirDiffUnreadable                        string
+	DirDiffLeftPrompt                        string
+	DirDiffRightPrompt                       string
+	DirDiffSameDirectory                     string
+	DirDiffNoSuchDirectory                   string
+	DirDiffNotDirectory                      string
+	DirDiffOpen                              string
+	DirActionMenuTitle                       string
+	DirActionLeftLabel                       string
+	DirActionRightLabel                      string
+	DirActionCopyToRight                     string
+	DirActionCopyToLeft                      string
+	DirActionDeleteLeft                      string
+	DirActionDeleteRight                     string
+	DirActionAllSame                         string
+	DirActionNoneOnLeft                      string
+	DirActionNoneOnRight                     string
+	DirActionChecking                        string
+	DirActionCopying                         string
+	DirActionDeleting                        string
+	DirActionFileCount                       string
+	DirActionConfirmCopy                     string
+	DirActionConfirmDelete                   string
+	DirActionAndMore                         string
+	DirActionOverwritesNone                  string
+	DirActionOverwrites                      string
+	DirActionEmptiedFolders                  string
+	DirActionAbsentOnLeft                    string
+	DirActionAbsentOnRight                   string
+	DirActionEqual                           string
+	DirActionRefused                         string
+	DirActionFolderNote                      string
+	DirActionCannotBeUndone                  string
+	DirActionCopied                          string
+	DirActionDeleted                         string
+	DirActionFailed                          string
+	DirActionChanged                         string
+	DirActionBlocked                         string
+	DirActionIsDirectory                     string
+	DirActionSpecial                         string
+	LeaveComparison                          string
+	FileComparisonLeftPrompt                 string
+	FileComparisonRightPrompt                string
+	FileComparisonNoSuchFile                 string
+	FileComparisonNotRegular                 string
+	FileComparisonSameFile                   string
+	FileComparisonControlCharacter           string
+	FileComparisonNoDifferences              string
+	CompareScratch                           string
+	ScratchUntitledLeft                      string
+	ScratchUntitledRight                     string
+	ScratchNoDifferences                     string
+	ScratchSaveAsPrompt                      string
+	ScratchNoSuchDirectory                   string
+	ScratchIsDirectory                       string
+	ScratchOtherSidesFile                    string
+	ScratchOverwriteTitle                    string
+	ScratchOverwritePrompt                   string
+	ErrRepoPathNotDirectory                  string
+	ErrRepoPathNotGitRepo                    string
+	NoConflictedFilesSelected                string
+	ForkCannotSelfUpdate                     string
+	ForkFetchAllRemotes                      string
+	ForkFetchNoRemotes                       string
+	ForkFetchMenuPrompt                      string
+	ForkFetchRefspecTitle                    string
+	ForkFetchRefspecPrompt                   string
+	ForkFetchBackgroundSkippedToast          string
+	RebaseOntoTrackingBranch                 string
+	RebaseOntoTrackingBranches               string
+	RebaseOntoTrackingBranchTooltip          string
+	RebaseOntoTrackingChooserTitle           string
+	RebaseOntoTrackingUpstreamChoice         string
+	RebaseOntoTrackingCheckoutFirst          string
+	RebaseOntoTrackingSelectCheckedOut       string
+	RebaseOntoTrackingNoCandidates           string
+	BuiltinDiffRendererName                  string
+	DiffFoldedLines                          string
+	DiffNoFinalNewlineNote                   string
+	DiffCarriageReturnNote                   string
+	DiffNotBuiltinLargeSubtitle              string
+	ToggleWholeFileInDiffView                string
+	ToggleWholeFileInDiffViewTooltip         string
+	DiffWholeFileShown                       string
+	DiffContextShown                         string
+	WholeFileNeedsBuiltinDiffReason          string
+	CycleDiffLayoutInDiffView                string
+	CycleDiffLayoutInDiffViewTooltip         string
+	DiffLayoutMenuLabel                      string
+	DiffLayoutChanged                        string
+	DiffLayoutNeedsBuiltinDiffReason         string
+	DiffLayoutAutomatic                      string
+	DiffLayoutSideBySide                     string
+	DiffLayoutInline                         string
+	WorkingSideCommitted                     string
+	WorkingSideStaged                        string
+	WorkingSideWorking                       string
+	WorkingComparisonLabel                   string
+	WorkingComparisonNoChanges               string
+	WorkingComparisonHiddenStaged            string
+	WorkingBuiltinReadOnlyReason             string
+	NextWorkingComparison                    string
+	NoWorkingComparisonReason                string
+	WorkingEditUnavailable                   string
+	WorkingNothingToSave                     string
+	WorkingNothingToUndo                     string
+	WorkingNothingToRedo                     string
+	TakeWorkingLines                         string
+	SaveWorkingSide                          string
+	UndoWorkingEdit                          string
+	RedoWorkingEdit                          string
+	SwitchWorkingSide                        string
+	EditWorkingFile                          string
+	DiffEditorTitle                          string
+	BackToDiff                               string
+	WorkingEditingSide                       string
+	WorkingUnsavedSides                      string
+	WorkingSaveDeletesFile                   string
+	WorkingSaveRemovesFromIndex              string
+	WorkingUnsavedTitle                      string
+	WorkingUnsavedPrompt                     string
+	WorkingUnsavedSave                       string
+	WorkingUnsavedDiscard                    string
+	WorkingUnsavedCancel                     string
+	WorkingChangedTitle                      string
+	WorkingChangedPrompt                     string
+	WorkingChangedOverwrite                  string
+	WorkingChangedReload                     string
+	WorkingChangedCancel                     string
 
 	// Interactive rebase menu (g i): its two starts, and the reason that edit and move
 	// are disabled outside a rebase.
@@ -778,742 +810,774 @@ type ForkTranslationSet struct {
 // upstream table.
 func forkEnglishTranslationSet(set *TranslationSet) {
 	set.ForkTranslationSet = ForkTranslationSet{
-		BlameLoading:                          "Loading the blame...",
-		BlameBinaryFile:                       "Binary file: it has no lines to blame.",
-		BlameTitle:                            "Blame: %s (%s)",
-		BlameViewTitle:                        "Blame",
-		BlameWorkingFile:                      "working file",
-		BlameStagedFile:                       "staged",
-		BlameNotCommitted:                     "Not committed yet",
-		BlameShowMessage:                      "Show commit message",
-		BlameOpenCommitFiles:                  "Show the commit's changed files",
-		BlamePrevious:                         "Blame the version before this line's commit",
-		BlameCopyLine:                         "Copy the selected line",
-		BlameEditAtLine:                       "Edit the working file at this line",
-		BlameUncommittedReason:                "This line is not committed yet",
-		BlameNoHeadReason:                     "There is no commit to compare with",
-		BlameShallowReason:                    "The history before this commit is not in this clone",
-		BlameAddedFileReason:                  "This commit added the file",
-		BlameEditNotWorkingReason:             "Only the working file can be edited at a line",
-		BlameFile:                             "Blame the file",
-		BlameSubmoduleReason:                  "A submodule has no blame; enter it to blame its files",
-		BlameConflictedReason:                 "A conflicted file has no version to blame yet",
-		BlameNoCommitsReason:                  "The repository has no commits yet",
-		BlameUntrackedReason:                  "An untracked file has no history",
-		BlameNoRowReason:                      "Only a line of a file's diff can be blamed",
-		BlameNoSidesReason:                    "This diff has no file to blame a row of",
-		BlameNoVersionReason:                  "This side of the diff has no version to blame",
-		BlameOptionOutsideReason:              "Only in the blame view",
-		BlameDetectMoves:                      "Detect moved and copied lines",
-		FocusPanel:                            "Focus %s panel",
-		FileContentTitle:                      "File content",
-		FileContentDeletedTitle:               "File content before this commit (deleted)",
-		BinaryFileNote:                        "Binary file, not shown",
-		FileContentNotHighlightedLarge:        "Not highlighted: larger than 1 MiB",
-		BuiltinFileRendererName:               "Built-in highlighting",
-		PlainFileRendererName:                 "Plain text",
-		SelectedFileRenderers:                 "File renderer: {{.name}} ({{.current}} of {{.total}})",
-		CycleFileRenderersDisabledReason:      "No other file renderers configured",
-		CommitFileUnchanged:                   "This file is unchanged in this commit.",
-		CommitFolderUnchanged:                 "Nothing under this folder changed in this commit.",
-		FolderListingTitle:                    "Folder: {{.path}}",
-		FolderListingEntries:                  "({{.count}} entries)",
-		FolderListingEntry:                    "(1 entry)",
-		FolderListingSubmodule:                "(submodule)",
-		SubmoduleTitle:                        "Submodule: {{.path}}",
-		SubmoduleCommitLabel:                  "Commit:",
-		SubmodulePreviousLabel:                "Previous:",
-		SubmoduleRemoved:                      "none, removed by this commit",
-		CycleRenderersNoRendererReason:        "Folders and submodules show no diff or file to render",
-		ForkToggleFileStage:                   "Toggle staging of selected files",
-		ForkUnstageSelection:                  "Unstage selected changes",
-		ForkRemovePatchSelection:              "Remove selected lines from custom patch",
-		DiffRendererNamesNoLines:              "This diff renderer doesn't say which line each row is; switch renderer with t d n to act on lines",
-		CheckoutDetached:                      "Checkout detached HEAD",
-		MoveCommitsReadingStatus:              "Reading the branch to move commits from",
-		MoveCommitsFinishingStatus:            "Moving the old branch back to its upstream",
-		MoveCommitsTrackedChanges:             "Commit or discard the changes to tracked files first. Moving commits never stashes.",
-		MoveCommitsChanged:                    "The branch changed since the action started. Nothing was changed; start the action again.",
-		MoveCommitsNameOption:                 "A branch name cannot start with '-'. Choose another name.",
-		MoveCommitsNameExists:                 "A branch named %s already exists. Nothing was changed; choose another name.",
-		MoveCommitsCreateFailed:               "Could not create branch %s. Nothing was changed. Git said: %v",
-		MoveCommitsCheckoutFailed:             "Created branch %s, but could not check it out. The commits are on %s, and %s was not moved. Git said: %v",
-		MoveCommitsCreateFromBaseFailed:       "Could not create branch %s from the base branch. Nothing was changed. Git said: %v",
-		MoveCommitsOldBranchChanged:           "%s was not moved because it changed since the action started. Its commits are still on it, and %s has the moved commits.",
-		MoveCommitsOldBranchInUse:             "%s is checked out or reserved in another worktree, so it was not moved. Its commits are still on it, and %s has the moved commits.",
-		MoveCommitsIncomplete:                 "%s was not moved, because %s does not hold one commit for each moved commit (a pick was skipped, or the branch has other commits). Its commits are still on it.",
-		MoveCommitsOldBranchNotMoved:          "The moved commits are on %s, but %s was not moved. Git said: %v",
-		MoveCommitsNotFinishedTitle:           "Move commits not finished",
-		MoveCommitsNotFinishedOutside:         "The cherry-picks onto '" + promptmark.Branch("{{.newBranch}}") + "' ended outside lazygitk, so '" + promptmark.Branch("{{.oldBranch}}") + "' was not moved back and still has the commits.",
-		CherryPickChangedNote:                 "The destination or ignored-file risks changed. Review the fresh state before proceeding.",
-		CherryPickEndedOutsideLazygitk:        "The cherry-pick ended outside lazygitk, so the picked commits stay selected.",
-		CombineSelected:                       "Combine selected commits",
-		CombineSelectCommits:                  "Select at least two full commit IDs to combine.",
-		CombineChecking:                       "Inspecting selected commits",
-		CombineIgnoredTitle:                   "Review ignored files before combining commits",
-		CombineIgnoredPrompt:                  "Git " + promptmark.Warn("may overwrite these ignored files") + " while rewriting history. Cancel or explicitly approve this risk:\n%s",
-		CombineApproveIgnored:                 "Proceed and accept the reviewed ignored-file risks",
-		CombineReviewTitle:                    "Review commit combination",
-		CombineReviewPrompt:                   promptmark.Label("Current HEAD:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\n" + promptmark.Label("Keeper (earliest selected ancestor):") + " " + promptmark.Hash("%s") + "\nSelected commits, ancestor first:\n%s\n\n" + promptmark.Warn("Git will rewrite the keeper through HEAD.") + " Unselected commits remain separate. Git may stop for conflicts or hooks. No automatic stash, retry or rollback will run.",
-		CombineChanged:                        "The captured history or ignored-file risks changed. Review the fresh state before proceeding.",
-		CombineFreshReview:                    "Capture and review current history again using the same selected commit IDs",
-		CombineApplying:                       "Combining selected commits",
-		CombineRepositoryChanged:              "The repository changed while reviewing the commit combination.",
-		CombineKeeperTitle:                    "Combined commit summary",
-		CombineDescriptionTitle:               "Combined commit message (all selected messages, ancestor first)",
-		CombineErrorTitle:                     "Error",
-		CombineTodosReviewPrompt:              promptmark.Label("The combined commit takes the place of:") + " %s\n" + promptmark.Label("Selected commits, oldest first:") + "\n%s\n\nThis only changes the rebase's plan. The commits are combined when you continue the rebase, and any conflicts are resolved then.",
-		CombineTodosBranches:                  promptmark.Warn("These branches will contain the combined changes:") + " %s",
-		CombineTodosNotPending:                "Already replayed, so it can't be combined now. Combine after the rebase is finished: %s",
-		CombineTodosStopped:                   "The rebase is stopped on this commit's conflicts. Resolve them first.",
-		CombineTodosActionRefused:             "Commit %s is set to %s, which can't be combined. Set it back with %s first.",
-		CombineTodosMergeRefused:              "A merge commit can't be combined: %s",
-		CombineTodosBetweenRefused:            "A %s line lies between the selected commits. Select commits with no such line between them.",
-		CombineTodosNotCommit:                 "Only commits can be combined, not update-ref or exec lines.",
-		CombineTodosFixedRefused:              "Commit %s can't be combined: it is a fixup with no commit to go into.",
-		CherryPickMainlineTitle:               "Choose the merge parent to compare against",
-		CherryPickMainlinePrompt:              "The selected commits include merges. Choose the parent number used as the baseline for each merge. Pick merges separately if they require different parent numbers.",
-		CherryPickMainlineChoice:              "Use parent " + promptmark.Count("%d") + " of each selected merge",
-		CherryPickMergeParentDetail:           " (relative to parent %d: %s)",
-		CherryPickIgnoredPrompt:               "Cherry-picking " + promptmark.Warn("may overwrite these ignored paths") + ". Approve this risk to proceed to the commit review.",
-		CherryPickNotInCurrentView:            " (not in the current view)",
-		CherryPickNotInViewOne:                promptmark.Warn("%d of these commits is not in the current view."),
-		CherryPickNotInViewMany:               promptmark.Warn("%d of these commits are not in the current view."),
-		FilteredLogNeedsWholeLog:              "This needs the whole log.",
-		FilteredLogSelectRangeAgain:           "Select the range again afterwards.",
-		FilteredLogRemoveAndContinue:          "Remove the filter and continue",
-		FilteredLogRemove:                     "Remove the filter",
-		CherryPickReviewPrompt:                promptmark.Label("Current destination:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\nCherry-pick these commits in this order:\n%s\n\nGit may stop for conflicts. No automatic stash, retry or rollback will run.",
-		CollapseTreeNode:                      "Collapse directory or select parent",
-		ExpandTreeNode:                        "Expand directory or select first child",
-		BranchActionResetReviewPrompt:         promptmark.Label("Current HEAD:") + " %s at %s\n" + promptmark.Label("Selected source:") + " %s (%s) at %s\n\nReset affects current HEAD, with index/worktree effects determined by the chosen mode. It does not reset another selected branch.",
-		BranchActionResetHardWarning:          "Are you sure you want to do a hard reset? " + promptmark.Warn("This discards staged and unstaged tracked changes and may overwrite untracked or ignored paths") + " that obstruct the selected commit. No automatic retry or rollback will run.",
-		BranchActionDetachedHead:              "HEAD (detached)",
-		BranchActionUnbornHead:                "(unborn)",
-		BranchActionRebaseDefaultRange:        "No marked base (use the selected upstream)",
-		BranchActionRebaseReviewPrompt:        "Rebase current branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " onto selected source %q (%s) at " + promptmark.Hash("%s") + "?\n\n" + promptmark.Label("Mode:") + " %s\n" + promptmark.Label("Marked range base:") + " %s\n\nOnly the current branch is rebased. Commit tracked changes before proceeding.",
-		BranchActionRebasePausedError:         "The reviewed rebase is paused without unresolved conflicts. Inspect the pending commits, then open Rebase options to choose continue, skip or abort.",
-		BranchActionMergeReviewPrompt:         promptmark.Label("Current branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Selected source:") + " %s (%s) at " + promptmark.Hash("%s") + "\n\n" + promptmark.Label("Mode:") + " %s\n\nThe selected source is merged into the current branch. Its ref is not moved.",
-		BranchActionMergeConfigured:           "Merge using configured options",
-		BranchActionMergeAllowFF:              "Fast-forward only",
-		BranchActionMergeNoFF:                 "Merge (no fast-forward)",
-		BranchActionMergeDefaultMessage:       "Merge branch %q into %q",
-		BranchActionMergeOptions:              "\n\n" + promptmark.Label("Configured merge arguments:") + " %s",
-		BranchActionMergeMessageTitle:         "Squash commit message",
-		BranchActionMergeChosenMessage:        promptmark.Label("Chosen commit message:") + " %q",
-		BranchActionMergeStagedTitle:          "Include already-staged changes?",
-		BranchActionMergeStagedPrompt:         "The files below already have staged changes. Squash-and-commit " + promptmark.Warn("would include those staged changes") + " as well as the merge result. Cancel to manage them first, or explicitly approve their inclusion. Git may still refuse the merge if staged changes obstruct it.",
-		BranchActionMergeApproveStaged:        "Include the reviewed staged changes",
-		BranchActionMergeIgnoredTitle:         "Review ignored files before merging",
-		BranchActionMergeIgnoredPrompt:        "Git " + promptmark.Warn("may overwrite the ignored files") + " listed below while applying this merge. The list can include files Git leaves unchanged. Cancel to move or back up files first; approval explicitly accepts this risk.",
-		BranchActionMergeAllIgnoredPrompt:     "The configured merge strategy has no exact path preview here. All ignored files are listed as " + promptmark.Warn("potential overwrite risks") + ". Cancel to inspect or back up files first, or explicitly approve this conservative risk list. The configured strategy will be retained.",
-		BranchActionMergeApproveIgnored:       "Proceed and accept the reviewed ignored-file risks",
-		BranchActionMergeSquashConflicts:      "The squash left unresolved conflicts. Resolve them and explicitly commit the staged result. Git did not start a normal merge, so " + promptmark.Warn("merge --abort is unavailable") + ". No automatic commit ran.",
-		BranchActionCreateTitle:               "Create branch and check it out",
-		BranchActionCreateReview:              "Create branch %q and check it out.\n" + promptmark.Label("Source:") + " %s (%s)\n" + promptmark.Label("Current HEAD:") + " %s (%s)\nChoose upstream tracking:",
-		BranchActionCreateNoTracking:          "Do not set up upstream tracking",
-		BranchActionCreateConfiguredTracking:  "Use Git's configured tracking policy",
-		BranchActionCreateDirectTracking:      "Track the selected source branch directly",
-		BranchActionCreateDirectUnavailable:   "Direct tracking needs a local or remote branch source.",
-		BranchActionTagCreateReview:           "Tag " + promptmark.Tag("%q") + " currently names object " + promptmark.Hash("%s") + ".\n" + promptmark.Label("Source:") + " %s (" + promptmark.Hash("%s") + ").\n" + promptmark.Warn("Overwrite this tag") + " with the reviewed source commit?",
-		BranchActionDeleteSources:             "Selected refs:\n%s",
-		BranchActionDeleteHead:                "\n\n" + promptmark.Label("Current HEAD:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s"),
-		BranchActionDeleteReserved:            "%s is reserved by %s in Git directory %q. Finish the operation or manage that worktree explicitly before deleting its branch.",
-		BranchActionDeleteNoRemote:            "No configured remote is available. Configure a remote before deleting a server branch.",
-		BranchActionDeleteChooseRemoteRef:     "Choose remote branch to delete",
-		BranchActionDeleteNotBranch:           "This ref is not a remote branch under refs/heads/.",
-		BranchActionDeleteManualTitle:         "Choose an exact remote destination",
-		BranchActionDeleteManualAction:        "Choose remote and branch explicitly",
-		BranchActionDeleteRemoteNameTitle:     "Configured remote name",
-		BranchActionDeleteRemoteRefTitle:      "Full remote branch ref (refs/heads/...)",
-		BranchActionDeleteRemotePrompt:        "\n\nDelete these server branches?\n%s\n\nCached commit IDs may differ from the server's current tips. " + promptmark.Warn("This deletes the named server branches, including any newer commits they contain."),
-		BranchActionDeleteLocalUpstream:       "This upstream is a local ref. Select it in the branches pane to delete it, or choose a server branch explicitly.",
-		BranchActionDeleteForcePrompt:         "\n\nThese branches have " + promptmark.Warn("history not preserved by the remaining reviewed HEAD, upstream or main refs") + ":\n%s\n\nDelete these local branches anyway?",
-		FilterCommitAncestors:                 "Show selected commits and their ancestors",
-		FilterCommitDescendants:               "Show selected commits and their descendants",
-		CommitScopeSelectCommits:              "Select only commits to filter by their ancestors or descendants.",
-		ShowingCommitAncestorsOne:             "Showing ancestors of %d selected commit",
-		ShowingCommitAncestorsMany:            "Showing ancestors of %d selected commits",
-		ShowingCommitDescendantsOne:           "Showing descendants of %d selected commit",
-		ShowingCommitDescendantsMany:          "Showing descendants of %d selected commits",
-		FilterRef:                             "Show branch / tag",
-		ShowInCommits:                         "Show in Commits",
-		CommitNotInCommitsLog:                 "%s is not in the Commits log: no branch, tag or HEAD reaches it.",
-		ShowInCommitsFilterPrompt:             "A log filter hides %s: %s.",
-		ShowInCommitsRemoveFilter:             "Remove the filter and show it",
-		ShowInCommitsAllBranchesPrompt:        "Commits shows only the current branch, which does not reach %s.",
-		ShowInCommitsAllBranches:              "Show all branches and show it",
-		ShowInCommitsRepositoryChanged:        "The repository changed. Start the show in Commits again.",
-		ShowInCommitsCreateBranchPrompt:       "No branch, tag or HEAD reaches %s.",
-		ShowInCommitsCreateBranch:             "Create a branch here and show it",
-		GoToRef:                               "Go to branch, tag or commit",
-		GoToRefPrompt:                         "Go to branch, tag or commit",
-		GoToRefNotFound:                       "%s is not a branch, tag or commit.",
-		GoToRefEmpty:                          "Enter a branch, tag or commit.",
-		GoToRefRepositoryChanged:              "The repository changed. Start the go-to again.",
-		FilterByPath:                          "Filter by path",
-		FilterByAuthor:                        "Filter by author",
-		ClearLogFilter:                        "Clear the log filter",
-		ToggleCommitSelection:                 "Toggle selection",
-		ClearCommitSelection:                  "Clear selection",
-		NoCommitsSelected:                     "No commits selected",
-		ClearCommitSelectionFirst:             "Clear the selection first (t c)",
-		CommitSelectionNotOneRange:            "The selected commits are not one uninterrupted range",
-		PrefixNothingAvailableNow:             "Nothing here is available now",
-		CommitSetCount:                        "%d selected",
-		CommitSetCountNotShown:                "%d selected, %d not shown",
-		CommitSetMissingNotice:                "These selected commits no longer exist, so they were removed from the selection: %s",
-		CommitSetRewrittenNotice:              "No branch, tag or HEAD reaches these selected commits any more, as if they were rewritten outside the selection. They stay selected: %s",
-		CommitsNotInHead:                      "Not in the checked-out branch's history, so this can't change them: %s",
-		CommitScopeNoRef:                      "No branch or tag points at this commit.",
-		CommitScopeSelectBranch:               "Select a local branch to show it with its upstream.",
-		ShowingBranchWithUpstream:             "Showing %s and %s",
-		ShowingBranchNoUpstream:               "Showing %s (no tracking branch)",
-		ShowingRemoteBranchHistory:            "Showing %s and its history",
-		ShowingTagHistory:                     "Showing tag %s and its history",
-		RefScopeLocalWithUpstream:             promptmark.Branch("%s") + " and " + promptmark.RemoteBranch("%s"),
-		RefScopeTagLabel:                      "tag " + promptmark.Tag("%s"),
-		BranchSyncCurrentPullSummary:          promptmark.Label("Checked-out branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Upstream branch:") + " " + promptmark.RemoteBranch("%s") + "\n" + promptmark.Label("Local tracking storage:") + " " + promptmark.RemoteBranch("%s") + "\n\nFetch first, then review the exact incoming commit and integration method before changing files. Saved upstream settings will not change.",
-		BranchSyncIntegrationMenu:             "Integrate reviewed incoming commit",
-		BranchSyncIntegrationSummary:          promptmark.Label("Checked-out branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Reviewed incoming commit:") + " " + promptmark.Hash("%s") + "\n\nChoose an integration method. The default uses Git configuration; explicit choices replace the corresponding defaults. No second network pull or autostash will run.",
-		BranchSyncIntegrationDefault:          "Use Git's configured pull method",
-		BranchSyncIntegrationFFOnly:           "Fast-forward only",
-		BranchSyncIntegrationMerge:            "Merge (fast-forward if possible)",
-		BranchSyncIntegrationNoFF:             "Merge (create a merge commit)",
-		BranchSyncIntegrationRebase:           "Rebase (linear history)",
-		BranchSyncIntegrationMerges:           "Rebase preserving merges",
-		BranchSyncIntegrationInteractive:      "Interactive rebase",
-		BranchSyncIntegrationConfiguredMerge:  "Configured merge",
-		BranchSyncIntegrationConfiguredRebase: "Configured rebase",
-		BranchSyncIntegrationReviewTitle:      "Review current-branch integration",
-		BranchSyncIntegrationReviewPrompt:     "Integrate reviewed commit " + promptmark.Hash("%s") + " into checked-out branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " using %s?\n\nThis worktree's HEAD, index and files may change; conflicts may need resolution. Other local branch tips and nested submodule checkouts will not be updated automatically. No autostash or second network pull will run. Explicit merge choices replace branch.mergeOptions for this invocation only.",
-		BranchSyncIntegrationMergeOptions:     "\n\n" + promptmark.Label("Configured branch.mergeOptions:") + " %q\n" + promptmark.Label("pull.ff override:") + " %q",
-		BranchSyncIntegrationRebaseOptions:    "\n\nUsing configured rebase topology/autosquash options. Automatic updates of other branch refs remain disabled.",
-		BranchSyncIntegrationReplayBase:       "\n\n" + promptmark.Label("Replay base:") + " " + promptmark.Hash("%s") + " (the captured old upstream boundary). Only local commits after this boundary will be replayed.",
-		BranchSyncIntegrationDefaultError:     "\n\n" + promptmark.Label("Configured method unavailable:") + " %s\nChoose an explicit method or cancel.",
-		BranchSyncIntegrationIgnoredTitle:     "Ignored files may be overwritten",
-		BranchSyncIntegrationIgnoredPrompt:    "\n\nGit " + promptmark.Warn("may overwrite the listed ignored files") + " even with a clean working tree. Move or back up files first, or explicitly approve this risk.",
-		BranchSyncIntegrationApproveIgnored:   "Approve ignored-file overwrite risk and integrate",
-		BranchSyncIntegrationStatus:           "Integrating reviewed commit into branch %q",
-		BranchSyncMergeSelectedIntoCurrent:    "Merge selected branch into current…",
-		BranchSyncRebaseCurrentOntoSelected:   "Rebase current onto selected branch…",
-		BranchSyncResetCurrentToSelected:      "Reset checked-out branch to selected ref…",
-		BranchRenameReviewPrompt:              "Rename local branch " + promptmark.Branch("%q") + " to " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "?\n\nOnly branch metadata changes. Checked-out commits, index contents and files stay in place; linked worktrees using this branch will use its new name.",
-		BranchUpstreamRefPrompt:               "Full upstream tracking ref (e.g. refs/remotes/origin/main or refs/heads/main):",
-		BranchUpstreamMenuPrompt:              promptmark.Label("Selected branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream:") + " %s",
-		BranchUpstreamReviewTitle:             "Review selected branch upstream",
-		BranchUpstreamSetReviewPrompt:         "Set upstream of local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " to " + promptmark.RemoteBranch("%q") + " at " + promptmark.Hash("%s") + "?\n\n" + promptmark.Label("Previous upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Previous merge refs:") + " " + promptmark.RemoteBranch("%s") + "\n\nOnly saved tracking metadata changes. No fetch, push, checkout, integration or tip change will run. Existing rebase preferences stay unchanged.",
-		BranchUpstreamUnsetReviewPrompt:       "Unset upstream of local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "?\n\n" + promptmark.Label("Previous upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Previous merge refs:") + " " + promptmark.RemoteBranch("%s") + "\n\nOnly saved tracking metadata changes. Branch tips, index and files stay in place. Existing rebase preferences stay unchanged.",
-		BranchUpstreamStatus:                  "Updating upstream metadata for branch %q",
-		BranchSyncStackReviewStatus:           "Reviewing push for branch %q",
-		BranchSyncStackPreparePush:            "Review this branch's push",
-		BranchSyncStackContinue:               "Continue reviewing remaining branches",
-		BranchSyncStackUpdateTitle:            "Review branch updates",
-		BranchSyncStackUpdateContext:          "Update review: branch " + promptmark.Count("%d") + " of " + promptmark.Count("%d") + ". Approved fetches may update tracking refs. Local branch tips and worktree integration wait for final batch approval.\n\n",
-		BranchSyncStackUpdatePrompt:           "Approved fetches may have changed tracking refs; local tips and files have not changed.\n\nApply ref-only fast-forwards first, then the checked-out integration, in the order below. Targets stay pinned: updating a selected local upstream does not retarget another plan.\n\nNot atomic: " + promptmark.Warn("earlier advances remain after failure") + ". No automatic retries, rollback, stash, divergent resets or updates of other worktrees.",
-		BranchSyncStackUpdateExecute:          "Apply all reviewed branch updates",
-		BranchSyncStackUpdateStatus:           "Applying reviewed branch updates",
-		BranchSyncStackUpdateNoMembers:        "No other unmerged local branch tips were found below the selected branch. No fetch or update ran; use the one-branch update action instead.",
-		BranchSyncStackUpdateStopped:          "Branch updates stopped at %q. Ref-only branches already advanced: %q. Later updates were not attempted. Inspect refs before retrying; a failing native ref transaction may have committed.\n\n%w",
-		BranchSyncStackUpdateCurrentStopped:   "Checked-out branch integration for %q stopped. Ref-only branches already advanced: %q. Do not repeat the batch automatically; inspect the current state and review any remaining work explicitly.\n\n%w",
-		BranchSyncStackUpdatePreflightFailed:  "Update preflight failed for %q. No local branch tip or worktree integration was changed by this batch; approved fetches may have updated tracking refs.\n\n%w",
-		BranchSyncStackUpdateIgnoredApproved:  "\n\nIgnored-file overwrite risk was explicitly approved for %d paths. Changed contents invalidate that approval before execution.",
-		BranchSyncStackUpdateCurrentLast:      " (checked-out integration, last)",
-		BranchSyncStackUpdateCurrentLabel:     promptmark.Branch("%s") + ": integrate " + promptmark.Hash("%s") + " into " + promptmark.Hash("%s"),
-		BranchSyncStackUpdateNoopLabel:        promptmark.Branch("%s") + ": keep " + promptmark.Hash("%s") + " (already contains " + promptmark.Hash("%s") + ")",
-		BranchSyncStackUpdateChoice:           "Review updates for this branch and branches stacked below…",
-		BranchSyncFastForwardSelected:         "Fast-forward selected branches to upstreams (without fetch)",
-		BranchSyncFastForwardTooltip:          "Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end.",
-		BranchSyncFastForwardSkippedTitle:     "Not fast-forwarded",
-		BranchSyncFastForwardNoUpstream:       "no upstream",
-		BranchSyncFastForwardMissingRef:       "%s does not exist locally; fetch first",
-		BranchSyncFastForwardDiverged:         "has diverged from %s",
-		BranchSyncFastForwardIgnoredPrompt:    "Fast-forward checked-out branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to " + promptmark.Hash("%s") + ".",
-		OpenMergeToolSelected:                 "Open merge tool",
-		StageConflictsRangeDisabledNoKey:      "Cannot stage a selection that includes files with merge conflicts; resolve them individually first.",
-		CreateMoveBranchHere:                  "Create/move branch here…",
-		CreateBranchAndCheckout:               "Create branch and check it out…",
-		RebaseOntoSelectedCommit:              "Rebase current branch onto this commit…",
-		ChangedFiles:                          "Changed files",
-		AllFiles:                              "All files",
-		AllFilesDynamicTitle:                  "All files (%s)",
-		SelectOneCommitForAllFiles:            "Select one commit to list all its files.",
-		SelectedRebaseTooltip:                 "Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base.",
-		SelectedRebaseSelectCommit:            "Select one actual commit to rebase the current branch onto.",
-		SelectedRebaseRepositoryChanged:       "The repository changed. Start the rebase action again.",
-		SelectedRebaseOrdinary:                "Ordinary rebase (linear history)",
-		SelectedRebasePreserveMerges:          "Rebase preserving merge topology",
-		SelectedRebaseConfirmTitle:            "Rebase current branch?",
-		SelectedRebaseConfirmPrompt:           "Rebase current branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " onto commit " + promptmark.Hash("%s") + "?\n\n%s\n\n" + promptmark.Warn("This may rewrite history.") + " No changes will be stashed and no additional branch refs will be updated. The marked base is not used. Coordinate other Git writers while rebase runs.",
-		SelectedRebaseChangedTitle:            "Rebase changed; review again",
-		SelectedRebaseChangedNote:             "The source branch, tip or potentially affected ignored files changed. Review the fresh state; previous approvals no longer apply.",
-		SelectedRebaseChecking:                "Checking rebase",
-		SelectedRebaseApplying:                "Rebasing current branch",
-		SelectedRebaseIgnoredTitle:            "Ignored files may be overwritten",
-		SelectedRebaseIgnoredPrompt:           "Git " + promptmark.Warn("may overwrite the ignored files") + " listed below while checking out the target or replaying commits. This conservative list can include files Git leaves unchanged. Scroll to review all paths. Cancel to move or back up files first; approval explicitly accepts this risk.",
-		SelectedRebaseApproveIgnored:          "Approve ignored-file overwrite risk and rebase",
-		RebaseIgnoredChangedNote:              "The ignored-file risks of this rebase changed. Review the fresh list; previous approvals no longer apply.",
-		RebaseIgnoredApprovalRequired:         "Ignored files may be overwritten by this rebase. Review them and approve the risk before the rebase can start. Nothing was changed.",
-		RebaseRiskAfterCommit:                 "The new commit was created but was not moved: placing it would overwrite ignored files, so it stays where it was made. Review the ignored files, then move the commit yourself. Nothing else was changed.",
-		CheckoutAsBranch:                      "Checkout as branch",
-		NamedCheckoutNamePrompt:               "Local branch name for checkout at %s",
-		NamedCheckoutTooltip:                  "Check out the selected commit under a literal new or existing local branch name. Git carries dirty changes when safe; files are never forced and changes are never stashed. Coordinate with other Git writers while checkout runs.",
-		NamedCheckoutMoveTitle:                "Move branch and check out?",
-		NamedCheckoutMovePrompt:               "Move branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to " + promptmark.Hash("%s") + " and check it out?\n\nGit preserves local changes when safe; no files will be forced or changes stashed. Existing upstream settings are preserved.",
-		NamedCheckoutChangedTitle:             "Checkout changed; review again",
-		NamedCheckoutChangedNote:              "The destination branch or current checkout changed while this dialog was open. Review the fresh state before proceeding.",
-		NamedCheckoutCurrentStatePrompt:       "Current checkout: %s.",
-		NamedCheckoutCreatePrompt:             "Create and check out branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "? No changes will be stashed and no files will be forced.",
-		NamedCheckoutAttachPrompt:             "Check out existing branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "? Its tip will not change.",
-		NamedCheckoutWorkingStatus:            "Checking checkout",
-		NamedCheckoutApplyingStatus:           "Checking out named branch",
-		NamedCheckoutSelectCommit:             "Select one actual commit to check out under a branch name.",
-		NamedCheckoutRepositoryChanged:        "The repository changed. Start the named checkout again.",
-		CheckoutByNameEmpty:                   "Enter a branch name, remote branch, tag or commit.",
-		CheckoutByNameAmbiguous:               "%q is ambiguous: it names %s. Enter the full ref name instead.",
-		CheckoutByNameNoRef:                   "No such ref: %s. Enter a local branch, remote branch or tag ref that exists.",
-		CheckoutByNameRemoteNotLoaded:         "Remote branch %s is not loaded. Refresh the branches and try again.",
-		CheckoutRemoteBranchChanged:           "The remote branch changed after it was selected. Review it again before checking it out.",
-		PlaceBranchNamePrompt:                 "Local branch name at %s (without checkout)",
-		PlaceBranchTooltip:                    "Create or move a local branch to the selected commit without changing HEAD, the index or working files.",
-		PlaceBranchMoveTitle:                  "Move existing branch?",
-		PlaceBranchMovePrompt:                 "Move branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to " + promptmark.Hash("%s") + "?\n\nThis changes only the branch tip; it does not check out the branch. Existing upstream settings are preserved.",
-		PlaceBranchChangedTitle:               "Branch changed; review again",
-		PlaceBranchChangedNote:                "The branch changed while this dialog was open. Review its current state before proceeding.",
-		PlaceBranchCreateAgainPrompt:          "Branch " + promptmark.Branch("%q") + " no longer exists. Create it at " + promptmark.Hash("%s") + " without checkout?",
-		PlaceBranchAlreadyHereTitle:           "Branch already at selected commit",
-		PlaceBranchAlreadyHerePrompt:          "Branch " + promptmark.Branch("%q") + " already points to " + promptmark.Hash("%s") + ". Nothing changed.",
-		PlaceBranchWorkingStatus:              "Checking branch",
-		PlaceBranchApplyingStatus:             "Placing branch",
-		PlaceBranchSelectCommit:               "Select exactly one commit to create or move a branch.",
-		PlaceBranchRepositoryChanged:          "The repository changed. Start the branch placement again.",
-		BranchSyncRepositoryChanged:           "The repository changed. Start this action again.",
-		ExternalToolChooseDiffTitle:           "No diff tool is configured",
-		ExternalToolChooseMergeTitle:          "No merge tool is configured",
-		ExternalToolUseTitle:                  "Use %s",
-		ExternalToolUseOnce:                   "Just this time",
-		ExternalToolSaveDiff:                  "Save as Git's diff.tool in your global config, and use it",
-		ExternalToolSaveMerge:                 "Save as Git's merge.tool in your global config, and use it",
-		ExternalToolNotFoundDiff:              "No diff tool was found. Install one, or set diff.tool in Git's config.",
-		ExternalToolNotFoundMerge:             "No merge tool was found. Install one, or set merge.tool in Git's config.",
-		ExternalToolSearching:                 "Looking for tools Git can use",
-		BranchSyncNoLongerCurrent:             "Branch %q is no longer the checked-out branch. Start the action again.",
-		BranchSyncInspecting:                  "Inspecting branch target",
-		BranchSyncPushMenu:                    "Push selected branch",
-		BranchSyncPushSummary:                 promptmark.Label("Source:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Destination:") + " " + promptmark.RemoteBranch("%s") + "\nConfigured push mappings beyond this explicit destination will not be used.",
-		BranchSyncPushThisBranch:              "Push this branch",
-		BranchSyncPushDiverged:                "%s has commits that %s does not have; use Force with reviewed lease…",
-		BranchSyncChooseRemote:                "Choose remote…",
-		BranchSyncChooseDestination:           "Choose destination branch…",
-		BranchSyncSetUpstream:                 "Set upstream for selected local branch",
-		BranchSyncUpstreamReplacement:         "\n\nExisting upstream settings before this push: remote " + promptmark.Remote("%s") + "; merge refs " + promptmark.RemoteBranch("%q") + ".",
-		BranchSyncUpstreamAmbiguousTitle:      "Upstream settings need attention",
-		BranchSyncUpstreamAmbiguousPrompt:     "Source " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + ", remote " + promptmark.Remote("%q") + ", destination " + promptmark.RemoteBranch("%q") + ".\n\nThis branch has multiple, inherited, or invalid upstream settings that Git cannot safely replace with this push. No push has run and tracking settings are unchanged. Cancel, or prepare a new push review without changing tracking.",
-		BranchSyncPushWithoutTracking:         "Push without changing tracking",
-		BranchSyncForceLease:                  "Force with reviewed lease…",
-		BranchSyncRemotePrompt:                "Remote name",
-		BranchSyncNamedRemoteRequired:         "The configured push target is a URL. Enter a configured remote name to continue.",
-		BranchSyncDestinationPrompt:           "Destination branch name or refs/heads/...",
-		BranchSyncReviewTitle:                 "Review branch push",
-		SubmoduleUpdateTitle:                  "Update submodule",
-		UpdatingSubmodulesStatus:              "Updating submodules",
-		SubmodulesNotUpdatedTitle:             "Submodules not updated",
-		SubmodulesLeftAtOwnCommit:             "Left at its own commit: {{.paths}}",
-		SubmodulesStateUnreadable:             "The submodules' state could not be read: {{.error}}",
-		SubmoduleLeftBehindOneCommit:          "1 commit of submodule " + promptmark.Folder("{{.path}}") + " is on no branch.",
-		SubmoduleLeftBehindCommits:            promptmark.Count("{{.count}}") + " commits of submodule " + promptmark.Folder("{{.path}}") + " are on no branch.",
-		SubmoduleLeftBehindConsequence:        promptmark.Warn("Commits on no branch will be hard to find again after checking out another commit."),
-		SubmoduleUpdateConfirm:                "Check out recorded commit {{.commit}}?",
-		SubmoduleAlreadyAtRecorded:            "Submodule {{.path}} is already at its recorded commit",
-		SubmoduleCheckOutRecorded:             "Check out recorded commit {{.commit}}",
-		SubmoduleStashAndCheckOutRecorded:     "Stash uncommitted changes and check out recorded commit {{.commit}}",
-		SubmoduleStashChanges:                 "Stash uncommitted changes",
-		SubmoduleUnstagesCommit:               "Also unstages the submodule's new commit.",
-		SubmoduleUnstageCommit:                "Unstage the new commit",
-		InspectingSubmodulesStatus:            "Inspecting submodules",
-		NukeStashesSubmodules:                 "Uncommitted changes in these submodules will be stashed, untracked files included:\n{{.paths}}",
-		SubmoduleWillBeUnstaged:               "The staged change of submodule {{.path}} in {{.parent}} will be unstaged.",
-		NukeKeepsNewSubmodules:                "New submodules stay in their folders, untracked: {{.paths}}",
-		SubmodulesChangedSinceConfirmation:    "The submodules changed since the confirmation. Nothing was changed. Start this action again.",
-		SubmoduleFolderWouldBeOverwritten:     "Nothing was changed: {{.path}} is a new submodule where HEAD has a file or a directory, so its folder would be overwritten.",
-		SubmoduleFolderInTheWay:               "Nothing was changed: the commit has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
-		SubmoduleNestedFolderInTheWay:         "Nothing was changed: a commit to check out has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
-		SubmoduleNestedFolderKept:             "The commit to check out has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
-		SubmodulesWithChanges:                 "Submodules with changes: {{.paths}}",
-		SubmoduleResetKeep:                    "Keep submodule changes",
-		SubmoduleResetKeepTooltip:             "Resets the parent only. Submodules with changes keep their files, commits and checkout, so they may then differ from the commit that the parent records. The others follow the reset.",
-		SubmoduleResetStash:                   "Stash submodule changes",
-		SubmoduleResetStashTooltip:            "Stashes the changes in the submodules, resets, then checks out in the submodules the commits that the parent records after the reset.",
-		SubmoduleResetKeepsRemoved:            "Submodules that the commit does not have stay in their folders, as they are: {{.paths}}",
-		SubmoduleResolveWithRecorded:          "Resolve with recorded commit {{.commit}}",
-		SubmoduleResolvesConflict:             "Resolves the conflict with the recorded commit.",
-		SubmoduleNothingToDiscard:             "Submodule {{.path}} itself has nothing to discard; any changes are in its own submodules",
-		SubmoduleNotInHead:                    "HEAD records no submodule at this path, so there is no commit to go back to",
-		SubmodulePushTitle:                    "Submodule commits not pushed",
-		SubmodulePushPrompt:                   promptmark.Branch("%s") + " needs submodule commits that are on no remote, so others could not check the submodules out.",
-		SubmodulePushOneCommit:                promptmark.Count("1") + " commit",
-		SubmodulePushCommits:                  promptmark.Count("%d") + " commits",
-		SubmodulePushLine:                     promptmark.Folder("%s") + ": %s on " + promptmark.Branch("%s") + " to " + promptmark.RemoteBranch("%s"),
-		SubmodulePushLineNoBranch:             promptmark.Folder("%s") + ": %s, no branch to push",
-		SubmodulePushLineNoDestination:        promptmark.Folder("%s") + ": %s on " + promptmark.Branch("%s") + ", no push destination",
-		SubmodulePushLineDiverged:             promptmark.Folder("%s") + ": %s on " + promptmark.Branch("%s") + " to " + promptmark.RemoteBranch("%s") + ", which has diverged",
-		SubmodulePushThenBranch:               "Push submodules, then " + promptmark.Branch("%s"),
-		SubmodulePushNoBranchReason:           "%s: no branch to push; enter it and check out or create a branch with the commits",
-		SubmodulePushNoDestinationReason:      "%s: branch %s has no push destination",
-		SubmodulePushDivergedReason:           "%s: branch %s has diverged from %s",
-		SubmodulePushEnter:                    "Enter " + promptmark.Folder("%s"),
-		SubmodulePushFetch:                    "Fetch submodules and check again",
-		SubmodulePushStatus:                   "Pushing submodules for %q",
-		SubmodulePushFetchStatus:              "Fetching submodules for %q",
-		BranchSyncReviewPrompt:                "Push source " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " to remote " + promptmark.Remote("%q") + ", destination " + promptmark.RemoteBranch("%q") + "?\n\n" + promptmark.Label("Set upstream for selected local branch:") + " %t\n\nOnly this branch ref will be pushed. Configuration-wide push mappings, extra heads, and tags will not be pushed.",
-		BranchSyncPushStatus:                  "Pushing selected branch %q",
-		BranchSyncLeasePrompt:                 "Full locally available lease reference",
-		BranchSyncLeaseConfirmTitle:           "Confirm force with lease",
-		BranchSyncLeaseConfirmPrompt:          promptmark.Warn("Force push") + " source " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " to " + promptmark.RemoteBranch("%q") + " using lease " + promptmark.RemoteBranch("%q") + " at " + promptmark.Hash("%s") + "?\n\nCancel to leave the remote unchanged.",
-		BranchSyncLeaseUnmatchedTracking:      "\n\nThe lease comes from the fetched tracking branch %q. This remote pushes to different URLs than it fetches from, so that tracking branch may not describe the push destination. Git refuses the push unless the destination is at the lease.",
-		BranchSyncMultipleURLsTitle:           "Approve multiple push destinations",
-		BranchSyncMultipleURLsPrompt:          "The reviewed push will contact every destination shown below. Git " + promptmark.Warn("may partially succeed") + " when some destinations fail. No extra heads or tags are included.",
-		BranchSyncApproveMultipleURLs:         "Approve push to all listed destinations",
-		BranchSyncForceConfirm:                "Push with reviewed lease",
-		BranchSyncPushSelected:                "Push selected branch…",
-		BranchSyncPushCurrent:                 "Push checked-out branch",
-		BranchSyncPullSelected:                "Pull/update selected branch…",
-		BranchSyncPullCurrent:                 "Pull checked-out branch",
-		BranchSyncSelectOneLocalBranch:        "Select exactly one local branch.",
-		BranchSyncPushChooseTitle:             "Push which branch?",
-		BranchSyncPullChooseTitle:             "Pull which branch?",
-		BranchSyncCommitTipPrompt:             "Several local branches point at the selected commit.",
-		BranchSyncNoCurrentLocalBranch:        "There is no checked-out local branch.",
-		BranchSyncCaptureTooltip:              "Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation.",
-		BranchSyncUpdateMenu:                  "Update selected branch without checkout",
-		BranchSyncUpdateSummary:               promptmark.Label("Local branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Upstream branch:") + " " + promptmark.RemoteBranch("%s") + "\n" + promptmark.Label("Local tracking storage:") + " " + promptmark.RemoteBranch("%s") + "\n\nFetching does not move the local branch. A fast-forward needs a separate review. Saved upstream settings will not change.",
-		BranchSyncFetchForReview:              "Fetch upstream for review",
-		BranchSyncReviewLocalUpdate:           "Review local upstream update",
-		BranchSyncChooseUpstreamBranch:        "Choose upstream branch…",
-		BranchSyncUpstreamBranchPrompt:        "Upstream branch (full refs/heads/ ref or branch name)",
-		BranchSyncChooseTrackingRef:           "Choose local tracking storage…",
-		BranchSyncTrackingRefPrompt:           "Local tracking storage (full ref; never a local branch or tag)",
-		BranchSyncFetchReviewTitle:            "Review upstream fetch",
-		BranchSyncFetchReviewPrompt:           "Fetch remote " + promptmark.Remote("%q") + ", branch " + promptmark.RemoteBranch("%q") + " into local tracking ref " + promptmark.RemoteBranch("%q") + " for local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "?\n\nOnly this tracking ref will be updated. No checkout, branch advancement, integration, pruning, tag or submodule update will run. Review the fetched commit separately before moving the local branch.",
-		BranchSyncUpdateReviewTitle:           "Review branch fast-forward",
-		BranchSyncUpdateReviewPrompt:          "Advance local branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to reviewed commit " + promptmark.Hash("%s") + "?\n\nThis is a verified fast-forward. HEAD, index, files and unrelated local branch tips will not change. Moving the upstream later will not substitute a different commit.",
-		BranchSyncAdvanceBranch:               "Fast-forward this branch",
-		BranchSyncAlreadyAhead:                "Local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " already contains the reviewed upstream commit " + promptmark.Hash("%s") + ". No branch update is needed; it will not be rewound.",
-		BranchSyncOffBranchOnly:               "Branch %q is checked out here; use the current-branch fetch and integration review instead.",
-		BranchSyncUpdateDiverged:              "The upstream was inspected but local branch " + promptmark.Branch("%q") + " has diverged. No local branch was moved. Integration needs an explicit checkout; this action will not reset, merge, rebase, stash or create a worktree.",
-		ForkAuthRetry:                         "Authentication failed. Retrying with fresh credentials…",
-		BranchSyncFetchStatus:                 "Fetching upstream for selected branch %q",
-		BranchSyncUpdateStatus:                "Fast-forwarding selected branch %q",
-		ContinueOperation:                     "Continue the operation in progress",
-		ContinueOperationHint:                 "Continue %s",
-		ContinueUnmergedFiles:                 "Cannot continue yet. These files are still unmerged; resolve them and stage them first:\n\n- %s",
-		SkipCommittedPickDisabled:             "This pick is already committed, so there is nothing to skip",
-		RecallOlderCommitDraft:                "Recall older cancelled message",
-		RecallNewerCommitDraft:                "Recall newer cancelled message",
-		CommitDraftPosition:                   "Draft {{.index}} of {{.total}}",
-		CommitDraftNotSavedOnCancel:           "The draft could not be saved, so the message box stays open: {{.error}}",
-		CommitDraftNotSavedBeforeSubmit:       "The draft could not be saved, so the commit was not started and the message box stays open: {{.error}}",
-		CommitDraftNotSavedBeforeEditor:       "The draft could not be saved, so the message was not opened in the editor: {{.error}}",
-		CommitDraftNotSavedOnRecall:           "The draft could not be saved, so the shown text was not changed and the drafts did not move: {{.error}}",
-		CommitDraftsMovedAside:                "The commit drafts file could not be read, so it was moved to {{.path}}. The drafts start empty.",
-		RewordFailed:                          "Rewording failed: {{.error}}",
-		RewordFailedRebaseStopped:             "The rebase is still stopped. Press {{.key}} to abort or continue it before you try again.",
-		RewordFailedRebaseStoppedNoKey:        "The rebase is still stopped. Abort or continue it before you try again.",
-		RewordFailedMessageKept:               "Your message is saved. Press Up in the message box to get it back.",
-		HistoryTargetChanged:                  "The checked-out branch changed since this started. Nothing was changed. Start it again.",
-		HistoryRepositoryChanged:              "The repository changed since this started. Nothing was changed. Start it again.",
-		MovePatchIntoNewCommitBeforeRoot:      "Cannot move the patch into a commit before the first commit of the history.",
-		CommandPaletteFocusedSectionTitle:     "%s and global",
-		CommandPaletteAvailableIn:             "Available in %s",
-		FindingCommitStatus:                   "Finding commit",
-		LoadingCommitsStatus:                  "Loading commits",
-		DiffWithWorkingTree:                   "Diff with working tree",
-		DiffWithPreviousCommit:                "Diff with previous commit",
-		DiffWithSelectedCommit:                "Diff with commit…",
-		HistoricalDiffCommitPrompt:            "Compare selected %s (left) with commit hash (right)",
-		DiffWithWorkingFile:                   "Diff with working file…",
-		HistoricalDiffMissingSelection:        "Select a commit to compare.",
-		HistoricalDiffRootCommit:              "This commit has no available first parent to compare.",
-		HistoricalDiffSingleCommitOnly:        "Select exactly one commit to compare.",
-		HistoricalDiffFileOnly:                "Select a single historical file.",
-		HistoricalDiffWorkingFilePrompt:       "Compare %s:%s with working file (inside worktree)",
-		HistoricalDiffMissingWorkingFile:      "The working file is missing. Use Diff with working file… to choose another file.",
-		HistoricalDiffDeletedFile:             "This file was deleted in the selected commit; there is no historical blob to compare.",
-		HistoricalDiffStickyTool:              "Diff using current comparison mode",
-		DiffWorkingFileWithHead:               "Diff with HEAD",
-		DiffWorkingFileWithStaged:             "Diff with staged version",
-		DiffWorkingFileWithCommit:             "Diff with commit…",
-		WorkingFileCommitPrompt:               "Compare commit hash (left) with working file (right)",
-		WorkingFileUntracked:                  "untracked file: Git has no base version to compare",
-		WorkingFileNoUnstagedChanges:          "no unstaged changes",
-		WorkingFileUnbornHead:                 "HEAD has no commit yet",
-		WorkingFileNoPathsMatchFilter:         "no files in this directory match the current filter",
-		CopyCommitHash:                        "Copy commit hash",
-		CopyAbbreviatedCommitHash:             "Copy abbreviated commit hash",
-		CopyCommitSubject:                     "Copy commit subject",
-		CopyCommitMessage:                     "Copy commit message",
-		CopyCommitMessageBody:                 "Copy commit message body",
-		CopyCommitURL:                         "Copy commit URL",
-		CopyCommitDiff:                        "Copy commit diff",
-		CopyCommitAuthor:                      "Copy commit author",
-		CopyCommitTags:                        "Copy commit tags",
-		CopyFileNameToClipboard:               "Copy file name",
-		CopyAbsoluteFilePathToClipboard:       "Copy absolute path",
-		CopyFileDiffToClipboard:               "Copy file diff",
-		CopyAllFilesDiffToClipboard:           "Copy all files diff",
-		CopyFileContentToClipboard:            "Copy file content",
-		ForkDiscardChangePrompt:               "Discard the selected unstaged changes from the working tree? " + promptmark.Warn("This cannot be undone."),
-		RepoSwitchLoading:                     "Loading…",
-		RepoSwitchOpenedToast:                 "Opened {{.repo}}",
-		CommandUsageReset:                     "Command usage counts were unreadable and have been reset.",
-		IgnoredKeyConfig:                      "Key settings are fixed in lazygitk; ignored %s in %s",
-		DiffRendererDeltaNotFound:             "delta was not found on PATH; folders and whole commits show git's own diff",
-		ResetCommandUsageCounts:               "Reset command usage counts",
-		ResetCommandUsageCountsPrompt:         "Reset all command usage counts?",
-		OpenRepoByPath:                        "Open repository by path",
-		InspectFile:                           "Inspect file",
-		InspectFileTooltip:                    "Focus the selected file's diff. A conflicted file opens its resolution, and a submodule entry enters the submodule.",
-		InspectResolveConflict:                "Resolve conflict",
-		InspectEnterSubmodule:                 "Enter submodule",
-		InspectShowDiff:                       "Show diff",
-		InspectNotApplicable:                  "Not available for this entry",
-		NoPreviousBranch:                      "No branch was checked out before the current one.",
-		PreviousCheckoutUnavailable:           "The previous checkout %q is no longer a local branch or a commit, so it cannot be returned to. Check out the target explicitly.",
-		UndoCheckoutPrompt:                    "Check out '%s'? Uncommitted changes are carried over when Git can; nothing is stashed.",
-		UndoCheckoutUnavailable:               "Cannot return to %q: it is neither a local branch nor a commit ID that names one commit, so undo or redo refuses it. Check out the target explicitly.",
-		ResetIgnoredTitle:                     "Untracked or ignored files will be overwritten or removed",
-		ResetIgnoredPrompt:                    "The selected commit tracks paths where the untracked or ignored files listed below exist, so the hard reset " + promptmark.Warn("overwrites or removes them") + ". Scroll to review all paths. Cancel to move or back up files first; approval explicitly accepts this loss.",
-		ResetApproveIgnored:                   "Approve these overwrites and reset",
-		ResetChangedTitle:                     "Reset changed; review again",
-		ResetIgnoredChangedNote:               "The untracked or ignored files at risk from this reset changed. Review the fresh list; previous approvals no longer apply.",
-		UndoResetEffect:                       "Undo performs a hard reset. Tracked files have no changes, so none are discarded.",
-		RedoResetEffect:                       "Redo performs a hard reset. Tracked files have no changes, so none are discarded.",
-		UndoRefuseTrackedChanges:              "Commit or discard the changes to tracked files first. Undo never stashes.",
-		RedoRefuseTrackedChanges:              "Commit or discard the changes to tracked files first. Redo never stashes.",
-		RepoPathPrompt:                        "Repository path",
-		CompareFiles:                          "Compare two files",
-		CompareDirectories:                    "Compare two directories",
-		DirDiffTitle:                          "Compared directories",
-		DirDiffComparing:                      "Comparing…",
-		DirDiffNoDifferences:                  "No differences",
-		DirDiffSummary:                        "{{.name}}\n\n{{.added}} added, {{.deleted}} deleted, {{.modified}} modified",
-		DirDiffUnreadable:                     "{{.count}} could not be read. {{.reason}}",
-		DirDiffLeftPrompt:                     "Left directory",
-		DirDiffRightPrompt:                    "Right directory",
-		DirDiffSameDirectory:                  "Both are the same directory",
-		DirDiffNoSuchDirectory:                "No such directory: {{.path}}",
-		DirDiffNotDirectory:                   "Not a directory: {{.path}}",
-		DirDiffOpen:                           "Open folder or go to diff",
-		DirActionMenuTitle:                    "Copy or delete files",
-		DirActionLeftLabel:                    "Left:",
-		DirActionRightLabel:                   "Right:",
-		DirActionCopyToRight:                  "Copy left to right ({{.left}} → {{.right}})",
-		DirActionCopyToLeft:                   "Copy right to left ({{.right}} → {{.left}})",
-		DirActionDeleteLeft:                   "Delete from left ({{.name}})",
-		DirActionDeleteRight:                  "Delete from right ({{.name}})",
-		DirActionAllSame:                      "The selected files are the same on both sides",
-		DirActionNoneOnLeft:                   "No selected file is on the left",
-		DirActionNoneOnRight:                  "No selected file is on the right",
-		DirActionChecking:                     "Checking files",
-		DirActionCopying:                      "Copying",
-		DirActionDeleting:                     "Deleting",
-		DirActionFileCount:                    "{{.count}} files",
-		DirActionConfirmCopy:                  "Copy {{.what}} into {{.target}}, from {{.source}}?",
-		DirActionConfirmDelete:                "Delete {{.what}} from {{.target}}?",
-		DirActionAndMore:                      "and {{.count}} more",
-		DirActionOverwritesNone:               "No existing file is overwritten.",
-		DirActionOverwrites:                   "Existing files that are overwritten: {{.count}}.",
-		DirActionEmptiedFolders:               "Folders that this leaves empty are removed too.",
-		DirActionAbsentOnLeft:                 "Left alone, as they have no file on the left: {{.count}}.",
-		DirActionAbsentOnRight:                "Left alone, as they have no file on the right: {{.count}}.",
-		DirActionEqual:                        "Left alone, as they are now the same on both sides: {{.count}}.",
-		DirActionRefused:                      "Left alone, as they can't be changed: {{.count}}. First: {{.reason}}",
-		DirActionFolderNote:                   "A folder stands for the files that are listed in it and pass the filters. Ignored and equal files are not touched.",
-		DirActionCannotBeUndone:               "This can't be undone.",
-		DirActionCopied:                       "Files copied: {{.count}}.",
-		DirActionDeleted:                      "Files deleted: {{.count}}.",
-		DirActionFailed:                       "Failed or changed: {{.count}}. First: {{.reason}}",
-		DirActionChanged:                      "{{.path}} changed since the confirmation",
-		DirActionBlocked:                      "{{.path}} is below a link or a file",
-		DirActionIsDirectory:                  "{{.path}} is a directory",
-		DirActionSpecial:                      "{{.path}} is not a file or a link",
-		LeaveComparison:                       "Leave comparison",
-		FileComparisonLeftPrompt:              "Left file",
-		FileComparisonRightPrompt:             "Right file",
-		FileComparisonNoSuchFile:              "No such file: {{.path}}",
-		FileComparisonNotRegular:              "Not a regular file: {{.path}}",
-		FileComparisonSameFile:                "That is the left file; choose another",
-		FileComparisonControlCharacter:        "A path with a control character can't be compared: {{.path}}",
-		FileComparisonNoDifferences:           "The two files have the same content",
-		CompareScratch:                        "Compare typed text",
-		ScratchUntitledLeft:                   "Untitled left",
-		ScratchUntitledRight:                  "Untitled right",
-		ScratchNoDifferences:                  "There are no differences",
-		ScratchSaveAsPrompt:                   "Save %s as",
-		ScratchNoSuchDirectory:                "No such directory: {{.path}}",
-		ScratchIsDirectory:                    "That is a directory: {{.path}}",
-		ScratchOtherSidesFile:                 "That is the other side's file; choose another",
-		ScratchOverwriteTitle:                 "Overwrite file",
-		ScratchOverwritePrompt:                "{{.path}} already exists. Overwrite it?",
-		ErrRepoPathNotDirectory:               "Not a directory: {{.path}}",
-		ErrRepoPathNotGitRepo:                 "Not a Git repository: {{.path}}",
-		NoConflictedFilesSelected:             "No conflicted files selected",
-		ForkCannotSelfUpdate:                  "This build of lazygitk cannot update itself. Rebuild it from source to update.",
-		ForkFetchAllRemotes:                   "Fetch all remotes",
-		ForkFetchNoRemotes:                    "No remotes are configured. Add one in Remotes first.",
-		ForkFetchMenuPrompt:                   "No remote is named origin. Choose the remote to fetch, or fetch all of them.",
-		ForkFetchRefspecTitle:                 "Fetch will move local branches",
-		ForkFetchRefspecPrompt:                "These fetch refspecs write into local branches (refs/heads/):\n\n%s\n\nGit moves those local branches to match the remote, even when they are not checked out. A refspec with a leading + also " + promptmark.Warn("overwrites history the remote does not have") + ", which can take local commits off a branch; they stay in the reflog.\n\nFetch anyway?",
-		ForkFetchBackgroundSkippedToast:       "Automatic fetch skipped for remote(s) %s: a fetch refspec writes into local branches. Fetch with f to review that change.",
-		RebaseOntoTrackingBranch:              "Rebase onto tracking branch {{.ref}}", // the call site marks the ref (promptmark.RefAs)
-		RebaseOntoTrackingBranches:            "Rebase onto a tracking branch…",
-		RebaseOntoTrackingBranchTooltip:       "Rebase the checked-out branch onto its remote tracking branch.",
-		RebaseOntoTrackingChooserTitle:        "Rebase '{{.branch}}' onto",
-		RebaseOntoTrackingUpstreamChoice:      "{{.ref}} (upstream)",
-		RebaseOntoTrackingCheckoutFirst:       "Check out '{{.branch}}' first",
-		RebaseOntoTrackingSelectCheckedOut:    "Select the checked-out branch '{{.branch}}' in Branches first",
-		RebaseOntoTrackingNoCandidates:        "'{{.branch}}' has no remote tracking branch",
-		BuiltinDiffRendererName:               "built-in",
-		DiffFoldedLines:                       "⋯ %d unchanged lines",
-		DiffNoFinalNewlineNote:                "[no final newline]",
-		DiffCarriageReturnNote:                "␍",
-		DiffNotBuiltinLargeSubtitle:           "Too large for the built-in view, so git's diff is shown",
-		ToggleWholeFileInDiffView:             "Show the whole file",
-		ToggleWholeFileInDiffViewTooltip:      "Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session.",
-		DiffWholeFileShown:                    "Showing the whole file",
-		DiffContextShown:                      "Showing the changes, with context size %d",
-		WholeFileNeedsBuiltinDiffReason:       "Only the built-in diff view shows the whole file",
-		CycleDiffLayoutInDiffView:             "Cycle the diff layout",
-		CycleDiffLayoutInDiffViewTooltip:      "Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session.",
-		DiffLayoutMenuLabel:                   "Layout: %s",
-		DiffLayoutChanged:                     "Diff layout: %s",
-		DiffLayoutNeedsBuiltinDiffReason:      "Only the built-in diff view has a layout to choose",
-		DiffLayoutAutomatic:                   "automatic",
-		DiffLayoutSideBySide:                  "side by side",
-		DiffLayoutInline:                      "inline",
-		WorkingSideCommitted:                  "Committed",
-		WorkingSideStaged:                     "Staged",
-		WorkingSideWorking:                    "Working",
-		WorkingComparisonLabel:                "%s ↔ %s",
-		WorkingComparisonNoChanges:            "No changes between %s and %s",
-		WorkingComparisonHiddenStaged:         "staged changes undone in the working file are hidden; %s shows them",
-		WorkingBuiltinReadOnlyReason:          "This view changes a side with %s and saves it with %s; it doesn't stage or edit hunks",
-		NextWorkingComparison:                 "Next comparison of the file",
-		NoWorkingComparisonReason:             "Comparisons of a file are shown by the built-in view",
-		WorkingEditUnavailable:                "Git's diff of this file can't be edited; the built-in view shows it only for text files",
-		WorkingNothingToSave:                  "Nothing to save: the %s side has no unsaved changes",
-		WorkingNothingToUndo:                  "Nothing to undo in the %s side",
-		WorkingNothingToRedo:                  "Nothing to redo in the %s side",
-		TakeWorkingLines:                      "Take the other side's lines",
-		SaveWorkingSide:                       "Save the side",
-		UndoWorkingEdit:                       "Undo edit",
-		RedoWorkingEdit:                       "Redo edit",
-		SwitchWorkingSide:                     "Switch the side that is edited",
-		EditWorkingFile:                       "Edit the file",
-		DiffEditorTitle:                       "Editing the file in the diff",
-		BackToDiff:                            "Back to the diff",
-		WorkingEditingSide:                    "editing %s",
-		WorkingUnsavedSides:                   "unsaved: %s",
-		WorkingSaveDeletesFile:                "saving deletes the file from disk",
-		WorkingSaveRemovesFromIndex:           "saving takes the file out of the index",
-		WorkingUnsavedTitle:                   "Unsaved changes to %s",
-		WorkingUnsavedPrompt:                  "The %s side has changes that are not saved. Save them, discard them, or keep editing?",
-		WorkingUnsavedSave:                    "Save",
-		WorkingUnsavedDiscard:                 "Discard",
-		WorkingUnsavedCancel:                  "Cancel, and keep editing",
-		WorkingChangedTitle:                   "The %s side changed since it was loaded",
-		WorkingChangedPrompt:                  "Saving would overwrite that change. Overwrite it, reload the side and lose your edits, or cancel and keep editing?",
-		WorkingChangedOverwrite:               "Overwrite the other change",
-		WorkingChangedReload:                  "Reload it and lose my edits",
-		WorkingChangedCancel:                  "Cancel, and keep editing",
-		InteractiveRebaseBranchItem:           "All commits of the branch",
-		InteractiveRebaseSelectedItem:         "From the selected commit",
-		InteractiveRebaseCollapsedItem:        "From the %d selected commits",
-		DropCollapsedCommitsPrompt:            "Are you sure you want to drop the %d selected commits?",
-		RevertCollapsedCommitsPrompt:          "Are you sure you want to revert the %d selected commits?",
-		TitleWithCommitCount:                  "%s (%d commits)",
-		InteractiveRebaseItemWithCount:        "%s (%s)",
-		InteractiveRebaseSelectedTooltip:      "The rebase pauses right after the selected commit so you can change it. If a range is selected, it pauses after each of its commits. Only the commits above the oldest selected commit are replayed.",
-		ReplayCommitsOne:                      promptmark.Count("%d") + " commit to replay",
-		ReplayCommitsMany:                     promptmark.Count("%d") + " commits to replay",
-		StartInteractiveRebaseFirst:           "Start an interactive rebase first",
-		StartInteractiveRebaseFirstWithKey:    "Start an interactive rebase first (%s)",
-		SelectBranchCommitsNotInReflog:        "The reflog has no branch, so it has no branch commits to select",
-		SelectBranchCommitsNotInRow:           "This list is only a part of a branch; select the branch's commits in Commits",
-		ReadingReflog:                         "Reading the reflog",
-		BaseCommitNotInCheckedOutBranch:       "The base commit for this change is not in the history of the checked-out branch",
-		CommitViewTitle:                       "Commit",
-		CommitViewDate:                        "%s (%s ago)",
-		CommitViewCommitLabel:                 "commit",
-		CommitViewMergeLabel:                  "Merge:",
-		CommitViewAuthorLabel:                 "Author:",
-		CommitViewCommitterLabel:              "Committer:",
-		CommitViewDateLabel:                   "Date:",
-		CommitViewNotes:                       "Notes:",
-		CommitViewOneFileChanged:              "1 file changed",
-		CommitViewFilesChanged:                "%d files changed",
-		CommitViewBinaryCount:                 "Bin",
-		CommitViewLargeFile:                   "Large change, not shown: +%d -%d",
-		CommitViewLockFile:                    "Lock file, not shown: +%d -%d",
-		CommitViewGeneratedFile:               "Generated file, not shown: +%d -%d",
-		CommitViewSubmoduleMoved:              "Submodule %s → %s",
-		CommitViewSubmoduleAdded:              "Submodule added at %s",
-		CommitViewSubmoduleRemoved:            "Submodule removed, was at %s",
-		CommitViewSymlink:                     "Symbolic link, not shown",
-		CommitViewBinaryFile:                  "Binary file",
-		CommitViewTooLarge:                    "Too large to show",
-		CommitViewFiltered:                    "A Git filter applies to the file, so it is not shown",
-		CommitViewNotAFile:                    "Not a regular file",
-		CommitViewControlCharacters:           "Not shown: the path has control characters",
-		CommitViewEmptyFile:                   "Empty file",
-		CommitViewModeChanged:                 "Mode changed from %s to %s",
-		CommitViewCopied:                      "Copied without changes",
-		CommitViewRenamed:                     "Renamed without changes",
-		CommitViewNoPatchReason:               "Lines can't be added to the custom patch from the commit view; use Enter on the commit to open its files",
-		CommitViewEnter:                       "Go to the diff, or open the file, under the cursor",
-		CommitViewGoToDiffHint:                "Go to diff",
-		CommitViewOpenFileHint:                "Open file",
-		CommitViewSubmoduleNotOpened:          "A submodule has no file diff to open",
-		CommitViewFileNotListed:               "The commit's file list doesn't have this file",
-		BackToFileList:                        "Back to the file list",
-		WholeFileNeedsFileReason:              "Put the cursor on a file of the focused commit view",
-		LeaveComparisonConfirmTitle:           "Leave the comparison?",
-		LeaveMergeReviewConfirmTitle:          "Leave the merge review?",
-		DiscardCustomPatchConfirmTitle:        "Discard the custom patch?",
-		CustomPatchHasOneFile:                 "The patch has " + promptmark.Count("1") + " file.",
-		CustomPatchHasFiles:                   "The patch has " + promptmark.Count("%d") + " files.",
-		MultipleBaseCommitsFound:              "Multiple base commits found",
-		StatusPageForkOf:                      "A fork of lazygit by Jesse Duffield: %s",
-		StatusPageRepositories:                "Repositories",
-		StatusPageRecentRepositories:          "recent repositories",
-		StatusPageOpenByPath:                  "open a repository by path",
-		StatusPageFindYourWay:                 "Find your way",
-		StatusPageEveryCommand:                "every command, with its keys",
-		StatusPageSidePanes:                   "side panes",
-		StatusPageMainView:                    ", %s for the main view",
-		StatusPageSideTabs:                    "previous, next tab of a side pane",
-		StatusPageGoesIn:                      "%s goes in",
-		StatusPageGoesBack:                    "%s goes back",
-		StatusPageScreenModes:                 "enlarge or shrink the pane",
-		StatusPageMouse:                       "The mouse works too: click to select,\nright-click for a menu, and click the\nkeys in the bottom bar to run them",
-		StatusPageEveryday:                    "Everyday",
-		StatusPageFetch:                       "fetch",
-		StatusPageUpdate:                      "update",
-		StatusPagePush:                        "push",
-		StatusPageCommit:                      "commit (in Files)",
-		StatusPageUndo:                        "undo",
-		StatusPageRedo:                        "redo",
-		StatusPageCompare:                     "Compare",
-		StatusPageDirectories:                 "directories",
-		StatusPageFiles:                       "files",
-		StatusPageTypedText:                   "typed text",
-		StatusPageGuide:                       "Guide",
-		CollapsedCommitCount:                  "%d commits",
-		ListRowCommits:                        "List the row's commits",
-		SimplifiedGraph:                       "Simplified graph",
-		SimplifiedGraphWithLogFilter:          "A log filtered by path or author has no graph",
-		ExpandCommitRow:                       "Expand collapsed commits",
-		CollapseCommitRow:                     "Collapse commits",
+		BlameLoading:                             "Loading the blame...",
+		BlameBinaryFile:                          "Binary file: it has no lines to blame.",
+		BlameTitle:                               "Blame: %s (%s)",
+		BlameViewTitle:                           "Blame",
+		BlameWorkingFile:                         "working file",
+		BlameStagedFile:                          "staged",
+		BlameNotCommitted:                        "Not committed yet",
+		BlameShowMessage:                         "Show commit message",
+		BlameOpenCommitFiles:                     "Show the commit's changed files",
+		BlamePrevious:                            "Blame the version before this line's commit",
+		BlameCopyLine:                            "Copy the selected line",
+		BlameEditAtLine:                          "Edit the working file at this line",
+		BlameUncommittedReason:                   "This line is not committed yet",
+		BlameNoHeadReason:                        "There is no commit to compare with",
+		BlameShallowReason:                       "The history before this commit is not in this clone",
+		BlameAddedFileReason:                     "This commit added the file",
+		BlameEditNotWorkingReason:                "Only the working file can be edited at a line",
+		BlameFile:                                "Blame the file",
+		BlameSubmoduleReason:                     "A submodule has no blame; enter it to blame its files",
+		BlameConflictedReason:                    "A conflicted file has no version to blame yet",
+		BlameNoCommitsReason:                     "The repository has no commits yet",
+		BlameUntrackedReason:                     "An untracked file has no history",
+		BlameNoRowReason:                         "Only a line of a file's diff can be blamed",
+		BlameNoSidesReason:                       "This diff has no file to blame a row of",
+		BlameNoVersionReason:                     "This side of the diff has no version to blame",
+		BlameOptionOutsideReason:                 "Only in the blame view",
+		BlameDetectMoves:                         "Detect moved and copied lines",
+		FocusPanel:                               "Focus %s panel",
+		FileContentTitle:                         "File content",
+		FileContentDeletedTitle:                  "File content before this commit (deleted)",
+		BinaryFileNote:                           "Binary file, not shown",
+		FileContentNotHighlightedLarge:           "Not highlighted: larger than 1 MiB",
+		BuiltinFileRendererName:                  "Built-in highlighting",
+		PlainFileRendererName:                    "Plain text",
+		SelectedFileRenderers:                    "File renderer: {{.name}} ({{.current}} of {{.total}})",
+		CycleFileRenderersDisabledReason:         "No other file renderers configured",
+		CommitFileUnchanged:                      "This file is unchanged in this commit.",
+		CommitFolderUnchanged:                    "Nothing under this folder changed in this commit.",
+		FolderListingTitle:                       "Folder: {{.path}}",
+		FolderListingEntries:                     "({{.count}} entries)",
+		FolderListingEntry:                       "(1 entry)",
+		FolderListingSubmodule:                   "(submodule)",
+		SubmoduleTitle:                           "Submodule: {{.path}}",
+		SubmoduleCommitLabel:                     "Commit:",
+		SubmodulePreviousLabel:                   "Previous:",
+		SubmoduleRemoved:                         "none, removed by this commit",
+		CycleRenderersNoRendererReason:           "Folders and submodules show no diff or file to render",
+		ForkToggleFileStage:                      "Toggle staging of selected files",
+		ForkUnstageSelection:                     "Unstage selected changes",
+		ForkRemovePatchSelection:                 "Remove selected lines from custom patch",
+		DiffRendererNamesNoLines:                 "This diff renderer doesn't say which line each row is; switch renderer with t d n to act on lines",
+		CheckoutDetached:                         "Checkout detached HEAD",
+		MoveCommitsReadingStatus:                 "Reading the branch to move commits from",
+		MoveCommitsFinishingStatus:               "Moving the old branch back to its upstream",
+		MoveCommitsTrackedChanges:                "Commit or discard the changes to tracked files first. Moving commits never stashes.",
+		MoveCommitsChanged:                       "The branch changed since the action started. Nothing was changed; start the action again.",
+		MoveCommitsNameOption:                    "A branch name cannot start with '-'. Choose another name.",
+		MoveCommitsNameExists:                    "A branch named %s already exists. Nothing was changed; choose another name.",
+		MoveCommitsCreateFailed:                  "Could not create branch %s. Nothing was changed. Git said: %v",
+		MoveCommitsCheckoutFailed:                "Created branch %s, but could not check it out. The commits are on %s, and %s was not moved. Git said: %v",
+		MoveCommitsCreateFromBaseFailed:          "Could not create branch %s from the base branch. Nothing was changed. Git said: %v",
+		MoveCommitsOldBranchChanged:              "%s was not moved because it changed since the action started. Its commits are still on it, and %s has the moved commits.",
+		MoveCommitsOldBranchInUse:                "%s is checked out or reserved in another worktree, so it was not moved. Its commits are still on it, and %s has the moved commits.",
+		MoveCommitsIncomplete:                    "%s was not moved, because %s does not hold one commit for each moved commit (a pick was skipped, or the branch has other commits). Its commits are still on it.",
+		MoveCommitsOldBranchNotMoved:             "The moved commits are on %s, but %s was not moved. Git said: %v",
+		MoveCommitsNotFinishedTitle:              "Move commits not finished",
+		MoveCommitsNotFinishedOutside:            "The cherry-picks onto '" + promptmark.Branch("{{.newBranch}}") + "' ended outside lazygitk, so '" + promptmark.Branch("{{.oldBranch}}") + "' was not moved back and still has the commits.",
+		CherryPickChangedNote:                    "The destination or ignored-file risks changed. Review the fresh state before proceeding.",
+		CherryPickEndedOutsideLazygitk:           "The cherry-pick ended outside lazygitk, so the picked commits stay selected.",
+		CombineSelected:                          "Combine selected commits",
+		CombineSelectCommits:                     "Select at least two full commit IDs to combine.",
+		CombineChecking:                          "Inspecting selected commits",
+		CombineIgnoredTitle:                      "Review ignored files before combining commits",
+		CombineIgnoredPrompt:                     "Git " + promptmark.Warn("may overwrite these ignored files") + " while rewriting history. Cancel or explicitly approve this risk:\n%s",
+		CombineApproveIgnored:                    "Proceed and accept the reviewed ignored-file risks",
+		CombineReviewTitle:                       "Review commit combination",
+		CombineReviewPrompt:                      promptmark.Label("Current HEAD:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\n" + promptmark.Label("Keeper (earliest selected ancestor):") + " " + promptmark.Hash("%s") + "\nSelected commits, ancestor first:\n%s\n\n" + promptmark.Warn("Git will rewrite the keeper through HEAD.") + " Unselected commits remain separate. Git may stop for conflicts or hooks. No automatic stash, retry or rollback will run.",
+		CombineChanged:                           "The captured history or ignored-file risks changed. Review the fresh state before proceeding.",
+		CombineFreshReview:                       "Capture and review current history again using the same selected commit IDs",
+		CombineApplying:                          "Combining selected commits",
+		CombineRepositoryChanged:                 "The repository changed while reviewing the commit combination.",
+		CombineKeeperTitle:                       "Combined commit summary",
+		CombineDescriptionTitle:                  "Combined commit message (all selected messages, ancestor first)",
+		CombineErrorTitle:                        "Error",
+		CombineTodosReviewPrompt:                 promptmark.Label("The combined commit takes the place of:") + " %s\n" + promptmark.Label("Selected commits, oldest first:") + "\n%s\n\nThis only changes the rebase's plan. The commits are combined when you continue the rebase, and any conflicts are resolved then.",
+		CombineTodosBranches:                     promptmark.Warn("These branches will contain the combined changes:") + " %s",
+		CombineTodosNotPending:                   "Already replayed, so it can't be combined now. Combine after the rebase is finished: %s",
+		CombineTodosStopped:                      "The rebase is stopped on this commit's conflicts. Resolve them first.",
+		CombineTodosActionRefused:                "Commit %s is set to %s, which can't be combined. Set it back with %s first.",
+		CombineTodosMergeRefused:                 "A merge commit can't be combined: %s",
+		CombineTodosBetweenRefused:               "A %s line lies between the selected commits. Select commits with no such line between them.",
+		CombineTodosNotCommit:                    "Only commits can be combined, not update-ref or exec lines.",
+		CombineTodosFixedRefused:                 "Commit %s can't be combined: it is a fixup with no commit to go into.",
+		CherryPickMainlineTitle:                  "Choose the merge parent to compare against",
+		CherryPickMainlinePrompt:                 "The selected commits include merges. Choose the parent number used as the baseline for each merge. Pick merges separately if they require different parent numbers.",
+		CherryPickMainlineChoice:                 "Use parent " + promptmark.Count("%d") + " of each selected merge",
+		CherryPickMergeParentDetail:              " (relative to parent %d: %s)",
+		CherryPickIgnoredPrompt:                  "Cherry-picking " + promptmark.Warn("may overwrite these ignored paths") + ". Approve this risk to proceed to the commit review.",
+		CherryPickNotInCurrentView:               " (not in the current view)",
+		CherryPickNotInViewOne:                   promptmark.Warn("%d of these commits is not in the current view."),
+		CherryPickNotInViewMany:                  promptmark.Warn("%d of these commits are not in the current view."),
+		FilteredLogNeedsWholeLog:                 "This needs the whole log.",
+		FilteredLogSelectRangeAgain:              "Select the range again afterwards.",
+		FilteredLogRemoveAndContinue:             "Remove the filter and continue",
+		FilteredLogRemove:                        "Remove the filter",
+		CherryPickReviewPrompt:                   promptmark.Label("Current destination:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\nCherry-pick these commits in this order:\n%s\n\nGit may stop for conflicts. No automatic stash, retry or rollback will run.",
+		CollapseTreeNode:                         "Collapse directory or select parent",
+		ExpandTreeNode:                           "Expand directory or select first child",
+		BranchActionResetReviewPrompt:            promptmark.Label("Current HEAD:") + " %s at %s\n" + promptmark.Label("Selected source:") + " %s (%s) at %s\n\nReset affects current HEAD, with index/worktree effects determined by the chosen mode. It does not reset another selected branch.",
+		BranchActionResetHardWarning:             "Are you sure you want to do a hard reset? " + promptmark.Warn("This discards staged and unstaged tracked changes and may overwrite untracked or ignored paths") + " that obstruct the selected commit. No automatic retry or rollback will run.",
+		BranchActionDetachedHead:                 "HEAD (detached)",
+		BranchActionUnbornHead:                   "(unborn)",
+		BranchActionRebaseDefaultRange:           "No marked base (use the selected upstream)",
+		BranchActionRebaseReviewPrompt:           "Rebase current branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " onto selected source %q (%s) at " + promptmark.Hash("%s") + "?\n\n" + promptmark.Label("Mode:") + " %s\n" + promptmark.Label("Marked range base:") + " %s\n\nOnly the current branch is rebased. Commit tracked changes before proceeding.",
+		BranchActionRebasePausedError:            "The reviewed rebase is paused without unresolved conflicts. Inspect the pending commits, then open Rebase options to choose continue, skip or abort.",
+		BranchActionMergeReviewPrompt:            promptmark.Label("Current branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Selected source:") + " %s (%s) at " + promptmark.Hash("%s") + "\n\n" + promptmark.Label("Mode:") + " %s\n\nThe selected source is merged into the current branch. Its ref is not moved.",
+		BranchActionMergeConfigured:              "Merge using configured options",
+		BranchActionMergeAllowFF:                 "Fast-forward only",
+		BranchActionMergeNoFF:                    "Merge (no fast-forward)",
+		BranchActionMergeDefaultMessage:          "Merge branch %q into %q",
+		BranchActionMergeOptions:                 "\n\n" + promptmark.Label("Configured merge arguments:") + " %s",
+		BranchActionMergeMessageTitle:            "Squash commit message",
+		BranchActionMergeChosenMessage:           promptmark.Label("Chosen commit message:") + " %q",
+		BranchActionMergeStagedTitle:             "Include already-staged changes?",
+		BranchActionMergeStagedPrompt:            "The files below already have staged changes. Squash-and-commit " + promptmark.Warn("would include those staged changes") + " as well as the merge result. Cancel to manage them first, or explicitly approve their inclusion. Git may still refuse the merge if staged changes obstruct it.",
+		BranchActionMergeApproveStaged:           "Include the reviewed staged changes",
+		BranchActionMergeIgnoredTitle:            "Review ignored files before merging",
+		BranchActionMergeIgnoredPrompt:           "Git " + promptmark.Warn("may overwrite the ignored files") + " listed below while applying this merge. The list can include files Git leaves unchanged. Cancel to move or back up files first; approval explicitly accepts this risk.",
+		BranchActionMergeAllIgnoredPrompt:        "The configured merge strategy has no exact path preview here. All ignored files are listed as " + promptmark.Warn("potential overwrite risks") + ". Cancel to inspect or back up files first, or explicitly approve this conservative risk list. The configured strategy will be retained.",
+		BranchActionMergeApproveIgnored:          "Proceed and accept the reviewed ignored-file risks",
+		BranchActionMergeSquashConflicts:         "The squash left unresolved conflicts. Resolve them and explicitly commit the staged result. Git did not start a normal merge, so " + promptmark.Warn("merge --abort is unavailable") + ". No automatic commit ran.",
+		BranchActionCreateTitle:                  "Create branch and check it out",
+		BranchActionCreateReview:                 "Create branch %q and check it out.\n" + promptmark.Label("Source:") + " %s (%s)\n" + promptmark.Label("Current HEAD:") + " %s (%s)\nChoose upstream tracking:",
+		BranchActionCreateNoTracking:             "Do not set up upstream tracking",
+		BranchActionCreateConfiguredTracking:     "Use Git's configured tracking policy",
+		BranchActionCreateDirectTracking:         "Track the selected source branch directly",
+		BranchActionCreateDirectUnavailable:      "Direct tracking needs a local or remote branch source.",
+		BranchActionTagCreateReview:              "Tag " + promptmark.Tag("%q") + " currently names object " + promptmark.Hash("%s") + ".\n" + promptmark.Label("Source:") + " %s (" + promptmark.Hash("%s") + ").\n" + promptmark.Warn("Overwrite this tag") + " with the reviewed source commit?",
+		BranchActionDeleteSources:                "Selected refs:\n%s",
+		BranchActionDeleteHead:                   "\n\n" + promptmark.Label("Current HEAD:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s"),
+		BranchActionDeleteReserved:               "%s is reserved by %s in Git directory %q. Finish the operation or manage that worktree explicitly before deleting its branch.",
+		BranchActionDeleteNoRemote:               "No configured remote is available. Configure a remote before deleting a server branch.",
+		BranchActionDeleteChooseRemoteRef:        "Choose remote branch to delete",
+		BranchActionDeleteNotBranch:              "This ref is not a remote branch under refs/heads/.",
+		BranchActionDeleteManualTitle:            "Choose an exact remote destination",
+		BranchActionDeleteManualAction:           "Choose remote and branch explicitly",
+		BranchActionDeleteRemoteNameTitle:        "Configured remote name",
+		BranchActionDeleteRemoteRefTitle:         "Full remote branch ref (refs/heads/...)",
+		BranchActionDeleteRemotePrompt:           "\n\nDelete these server branches?\n%s\n\nCached commit IDs may differ from the server's current tips. " + promptmark.Warn("This deletes the named server branches, including any newer commits they contain."),
+		BranchActionDeleteLocalUpstream:          "This upstream is a local ref. Select it in the branches pane to delete it, or choose a server branch explicitly.",
+		BranchActionDeleteForcePrompt:            "\n\nThese branches have " + promptmark.Warn("history not preserved by the remaining reviewed HEAD, upstream or main refs") + ":\n%s\n\nDelete these local branches anyway?",
+		FilterCommitAncestors:                    "Show selected commits and their ancestors",
+		FilterCommitDescendants:                  "Show selected commits and their descendants",
+		CommitScopeSelectCommits:                 "Select only commits to filter by their ancestors or descendants.",
+		ShowingCommitAncestorsOne:                "Showing ancestors of %d selected commit",
+		ShowingCommitAncestorsMany:               "Showing ancestors of %d selected commits",
+		ShowingCommitDescendantsOne:              "Showing descendants of %d selected commit",
+		ShowingCommitDescendantsMany:             "Showing descendants of %d selected commits",
+		FilterRef:                                "Show branch / tag",
+		ShowInCommits:                            "Show in Commits",
+		CommitNotInCommitsLog:                    "%s is not in the Commits log: no branch, tag or HEAD reaches it.",
+		ShowInCommitsFilterPrompt:                "A log filter hides %s: %s.",
+		ShowInCommitsRemoveFilter:                "Remove the filter and show it",
+		ShowInCommitsAllBranchesPrompt:           "Commits shows only the current branch, which does not reach %s.",
+		ShowInCommitsAllBranches:                 "Show all branches and show it",
+		ShowInCommitsRepositoryChanged:           "The repository changed. Start the show in Commits again.",
+		ShowInCommitsCreateBranchPrompt:          "No branch, tag or HEAD reaches %s.",
+		ShowInCommitsCreateBranch:                "Create a branch here and show it",
+		GoToRef:                                  "Go to branch, tag or commit",
+		GoToRefPrompt:                            "Go to branch, tag or commit",
+		GoToRefNotFound:                          "%s is not a branch, tag or commit.",
+		GoToRefEmpty:                             "Enter a branch, tag or commit.",
+		GoToRefRepositoryChanged:                 "The repository changed. Start the go-to again.",
+		FilterByPath:                             "Filter by path",
+		FilterByAuthor:                           "Filter by author",
+		ClearLogFilter:                           "Clear the log filter",
+		ToggleCommitSelection:                    "Toggle selection",
+		ClearCommitSelection:                     "Clear selection",
+		NoCommitsSelected:                        "No commits selected",
+		ClearCommitSelectionFirst:                "Clear the selection first (t c)",
+		CommitSelectionNotOneRange:               "The selected commits are not one uninterrupted range",
+		PrefixNothingAvailableNow:                "Nothing here is available now",
+		CommitSetCount:                           "%d selected",
+		CommitSetCountNotShown:                   "%d selected, %d not shown",
+		CommitSetMissingNotice:                   "These selected commits no longer exist, so they were removed from the selection: %s",
+		CommitSetRewrittenNotice:                 "No branch, tag or HEAD reaches these selected commits any more, as if they were rewritten outside the selection. They stay selected: %s",
+		CommitsNotInHead:                         "Not in the checked-out branch's history, so this can't change them: %s",
+		CommitScopeNoRef:                         "No branch or tag points at this commit.",
+		CommitScopeSelectBranch:                  "Select a local branch to show it with its upstream.",
+		ShowingBranchWithUpstream:                "Showing %s and %s",
+		ShowingBranchNoUpstream:                  "Showing %s (no tracking branch)",
+		ShowingRemoteBranchHistory:               "Showing %s and its history",
+		ShowingTagHistory:                        "Showing tag %s and its history",
+		RefScopeLocalWithUpstream:                promptmark.Branch("%s") + " and " + promptmark.RemoteBranch("%s"),
+		RefScopeTagLabel:                         "tag " + promptmark.Tag("%s"),
+		BranchSyncCurrentPullSummary:             promptmark.Label("Checked-out branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Upstream branch:") + " " + promptmark.RemoteBranch("%s") + "\n" + promptmark.Label("Local tracking storage:") + " " + promptmark.RemoteBranch("%s") + "\n\nFetch first, then review the exact incoming commit and integration method before changing files. Saved upstream settings will not change.",
+		BranchSyncIntegrationMenu:                "Integrate reviewed incoming commit",
+		BranchSyncIntegrationSummary:             promptmark.Label("Checked-out branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Reviewed incoming commit:") + " " + promptmark.Hash("%s") + "\n\nChoose an integration method. The default uses Git configuration; explicit choices replace the corresponding defaults. No second network pull or autostash will run.",
+		BranchSyncIntegrationDefault:             "Use Git's configured pull method",
+		BranchSyncIntegrationFFOnly:              "Fast-forward only",
+		BranchSyncIntegrationMerge:               "Merge (fast-forward if possible)",
+		BranchSyncIntegrationNoFF:                "Merge (create a merge commit)",
+		BranchSyncIntegrationRebase:              "Rebase (linear history)",
+		BranchSyncIntegrationMerges:              "Rebase preserving merges",
+		BranchSyncIntegrationInteractive:         "Interactive rebase",
+		BranchSyncIntegrationConfiguredMerge:     "Configured merge",
+		BranchSyncIntegrationConfiguredRebase:    "Configured rebase",
+		BranchSyncIntegrationReviewTitle:         "Review current-branch integration",
+		BranchSyncIntegrationReviewPrompt:        "Integrate reviewed commit " + promptmark.Hash("%s") + " into checked-out branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " using %s?\n\nThis worktree's HEAD, index and files may change; conflicts may need resolution. Other local branch tips and nested submodule checkouts will not be updated automatically. No autostash or second network pull will run. Explicit merge choices replace branch.mergeOptions for this invocation only.",
+		BranchSyncIntegrationMergeOptions:        "\n\n" + promptmark.Label("Configured branch.mergeOptions:") + " %q\n" + promptmark.Label("pull.ff override:") + " %q",
+		BranchSyncIntegrationRebaseOptions:       "\n\nUsing configured rebase topology/autosquash options. Automatic updates of other branch refs remain disabled.",
+		BranchSyncIntegrationReplayBase:          "\n\n" + promptmark.Label("Replay base:") + " " + promptmark.Hash("%s") + " (the captured old upstream boundary). Only local commits after this boundary will be replayed.",
+		BranchSyncIntegrationDefaultError:        "\n\n" + promptmark.Label("Configured method unavailable:") + " %s\nChoose an explicit method or cancel.",
+		BranchSyncIntegrationIgnoredTitle:        "Ignored files may be overwritten",
+		BranchSyncIntegrationIgnoredPrompt:       "\n\nGit " + promptmark.Warn("may overwrite the listed ignored files") + " even with a clean working tree. Move or back up files first, or explicitly approve this risk.",
+		BranchSyncIntegrationApproveIgnored:      "Approve ignored-file overwrite risk and integrate",
+		BranchSyncIntegrationStatus:              "Integrating reviewed commit into branch %q",
+		BranchSyncMergeSelectedIntoCurrent:       "Merge selected branch into current…",
+		BranchSyncRebaseCurrentOntoSelected:      "Rebase current onto selected branch…",
+		BranchSyncResetCurrentToSelected:         "Reset checked-out branch to selected ref…",
+		BranchRenameReviewPrompt:                 "Rename local branch " + promptmark.Branch("%q") + " to " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "?\n\nOnly branch metadata changes. Checked-out commits, index contents and files stay in place; linked worktrees using this branch will use its new name.",
+		BranchUpstreamRefPrompt:                  "Full upstream tracking ref (e.g. refs/remotes/origin/main or refs/heads/main):",
+		BranchUpstreamMenuPrompt:                 promptmark.Label("Selected branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream:") + " %s",
+		BranchUpstreamReviewTitle:                "Review selected branch upstream",
+		BranchUpstreamSetReviewPrompt:            "Set upstream of local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " to " + promptmark.RemoteBranch("%q") + " at " + promptmark.Hash("%s") + "?\n\n" + promptmark.Label("Previous upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Previous merge refs:") + " " + promptmark.RemoteBranch("%s") + "\n\nOnly saved tracking metadata changes. No fetch, push, checkout, integration or tip change will run. Existing rebase preferences stay unchanged.",
+		BranchUpstreamUnsetReviewPrompt:          "Unset upstream of local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "?\n\n" + promptmark.Label("Previous upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Previous merge refs:") + " " + promptmark.RemoteBranch("%s") + "\n\nOnly saved tracking metadata changes. Branch tips, index and files stay in place. Existing rebase preferences stay unchanged.",
+		BranchUpstreamStatus:                     "Updating upstream metadata for branch %q",
+		BranchSyncStackReviewStatus:              "Reviewing push for branch %q",
+		BranchSyncStackPreparePush:               "Review this branch's push",
+		BranchSyncStackContinue:                  "Continue reviewing remaining branches",
+		BranchSyncStackUpdateTitle:               "Review branch updates",
+		BranchSyncStackUpdateContext:             "Update review: branch " + promptmark.Count("%d") + " of " + promptmark.Count("%d") + ". Approved fetches may update tracking refs. Local branch tips and worktree integration wait for final batch approval.\n\n",
+		BranchSyncStackUpdatePrompt:              "Approved fetches may have changed tracking refs; local tips and files have not changed.\n\nApply ref-only fast-forwards first, then the checked-out integration, in the order below. Targets stay pinned: updating a selected local upstream does not retarget another plan.\n\nNot atomic: " + promptmark.Warn("earlier advances remain after failure") + ". No automatic retries, rollback, stash, divergent resets or updates of other worktrees.",
+		BranchSyncStackUpdateExecute:             "Apply all reviewed branch updates",
+		BranchSyncStackUpdateStatus:              "Applying reviewed branch updates",
+		BranchSyncStackUpdateNoMembers:           "No other unmerged local branch tips were found below the selected branch. No fetch or update ran; use the one-branch update action instead.",
+		BranchSyncStackUpdateStopped:             "Branch updates stopped at %q. Ref-only branches already advanced: %q. Later updates were not attempted. Inspect refs before retrying; a failing native ref transaction may have committed.\n\n%w",
+		BranchSyncStackUpdateCurrentStopped:      "Checked-out branch integration for %q stopped. Ref-only branches already advanced: %q. Do not repeat the batch automatically; inspect the current state and review any remaining work explicitly.\n\n%w",
+		BranchSyncStackUpdatePreflightFailed:     "Update preflight failed for %q. No local branch tip or worktree integration was changed by this batch; approved fetches may have updated tracking refs.\n\n%w",
+		BranchSyncStackUpdateIgnoredApproved:     "\n\nIgnored-file overwrite risk was explicitly approved for %d paths. Changed contents invalidate that approval before execution.",
+		BranchSyncStackUpdateCurrentLast:         " (checked-out integration, last)",
+		BranchSyncStackUpdateCurrentLabel:        promptmark.Branch("%s") + ": integrate " + promptmark.Hash("%s") + " into " + promptmark.Hash("%s"),
+		BranchSyncStackUpdateNoopLabel:           promptmark.Branch("%s") + ": keep " + promptmark.Hash("%s") + " (already contains " + promptmark.Hash("%s") + ")",
+		BranchSyncStackUpdateChoice:              "Review updates for this branch and branches stacked below…",
+		BranchSyncFastForwardSelected:            "Fast-forward selected branches to upstreams (without fetch)",
+		BranchSyncFastForwardTooltip:             "Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end.",
+		BranchSyncFastForwardSkippedTitle:        "Not fast-forwarded",
+		BranchSyncFastForwardNoUpstream:          "no upstream",
+		BranchSyncFastForwardMissingRef:          "%s does not exist locally; fetch first",
+		BranchSyncFastForwardDiverged:            "has diverged from %s",
+		BranchSyncFastForwardIgnoredPrompt:       "Fast-forward checked-out branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to " + promptmark.Hash("%s") + ".",
+		OpenMergeToolSelected:                    "Open merge tool",
+		StageConflictsRangeDisabledNoKey:         "Cannot stage a selection that includes files with merge conflicts; resolve them individually first.",
+		CreateMoveBranchHere:                     "Create/move branch here…",
+		CreateBranchAndCheckout:                  "Create branch and check it out…",
+		RebaseOntoSelectedCommit:                 "Rebase current branch onto this commit…",
+		ChangedFiles:                             "Changed files",
+		AllFiles:                                 "All files",
+		AllFilesDynamicTitle:                     "All files (%s)",
+		SelectOneCommitForAllFiles:               "Select one commit to list all its files.",
+		SelectedRebaseTooltip:                    "Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base.",
+		SelectedRebaseSelectCommit:               "Select one actual commit to rebase the current branch onto.",
+		SelectedRebaseRepositoryChanged:          "The repository changed. Start the rebase action again.",
+		SelectedRebaseOrdinary:                   "Ordinary rebase (linear history)",
+		SelectedRebasePreserveMerges:             "Rebase preserving merge topology",
+		SelectedRebaseConfirmTitle:               "Rebase current branch?",
+		SelectedRebaseConfirmPrompt:              "Rebase current branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " onto commit " + promptmark.Hash("%s") + "?\n\n%s\n\n" + promptmark.Warn("This may rewrite history.") + " No changes will be stashed and no additional branch refs will be updated. The marked base is not used. Coordinate other Git writers while rebase runs.",
+		SelectedRebaseChangedTitle:               "Rebase changed; review again",
+		SelectedRebaseChangedNote:                "The source branch, tip or potentially affected ignored files changed. Review the fresh state; previous approvals no longer apply.",
+		SelectedRebaseChecking:                   "Checking rebase",
+		SelectedRebaseApplying:                   "Rebasing current branch",
+		SelectedRebaseIgnoredTitle:               "Ignored files may be overwritten",
+		SelectedRebaseIgnoredPrompt:              "Git " + promptmark.Warn("may overwrite the ignored files") + " listed below while checking out the target or replaying commits. This conservative list can include files Git leaves unchanged. Scroll to review all paths. Cancel to move or back up files first; approval explicitly accepts this risk.",
+		SelectedRebaseApproveIgnored:             "Approve ignored-file overwrite risk and rebase",
+		RebaseIgnoredChangedNote:                 "The ignored-file risks of this rebase changed. Review the fresh list; previous approvals no longer apply.",
+		RebaseIgnoredApprovalRequired:            "Ignored files may be overwritten by this rebase. Review them and approve the risk before the rebase can start. Nothing was changed.",
+		RebaseRiskAfterCommit:                    "The new commit was created but was not moved: placing it would overwrite ignored files, so it stays where it was made. Review the ignored files, then move the commit yourself. Nothing else was changed.",
+		CheckoutAsBranch:                         "Checkout as branch",
+		NamedCheckoutNamePrompt:                  "Local branch name for checkout at %s",
+		NamedCheckoutTooltip:                     "Check out the selected commit under a literal new or existing local branch name. Git carries dirty changes when safe; files are never forced and changes are never stashed. Coordinate with other Git writers while checkout runs.",
+		NamedCheckoutMoveTitle:                   "Move branch and check out?",
+		NamedCheckoutMovePrompt:                  "Move branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to " + promptmark.Hash("%s") + " and check it out?\n\nGit preserves local changes when safe; no files will be forced or changes stashed. Existing upstream settings are preserved.",
+		NamedCheckoutChangedTitle:                "Checkout changed; review again",
+		NamedCheckoutChangedNote:                 "The destination branch or current checkout changed while this dialog was open. Review the fresh state before proceeding.",
+		NamedCheckoutCurrentStatePrompt:          "Current checkout: %s.",
+		NamedCheckoutCreatePrompt:                "Create and check out branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "? No changes will be stashed and no files will be forced.",
+		NamedCheckoutAttachPrompt:                "Check out existing branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "? Its tip will not change.",
+		NamedCheckoutWorkingStatus:               "Checking checkout",
+		NamedCheckoutApplyingStatus:              "Checking out named branch",
+		NamedCheckoutSelectCommit:                "Select one actual commit to check out under a branch name.",
+		NamedCheckoutRepositoryChanged:           "The repository changed. Start the named checkout again.",
+		CheckoutByNameEmpty:                      "Enter a branch name, remote branch, tag or commit.",
+		CheckoutByNameAmbiguous:                  "%q is ambiguous: it names %s. Enter the full ref name instead.",
+		CheckoutByNameNoRef:                      "No such ref: %s. Enter a local branch, remote branch or tag ref that exists.",
+		CheckoutByNameRemoteNotLoaded:            "Remote branch %s is not loaded. Refresh the branches and try again.",
+		CheckoutRemoteBranchChanged:              "The remote branch changed after it was selected. Review it again before checking it out.",
+		PlaceBranchNamePrompt:                    "Local branch name at %s (without checkout)",
+		PlaceBranchTooltip:                       "Create or move a local branch to the selected commit without changing HEAD, the index or working files.",
+		PlaceBranchMoveTitle:                     "Move existing branch?",
+		PlaceBranchMovePrompt:                    "Move branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to " + promptmark.Hash("%s") + "?\n\nThis changes only the branch tip; it does not check out the branch. Existing upstream settings are preserved.",
+		PlaceBranchChangedTitle:                  "Branch changed; review again",
+		PlaceBranchChangedNote:                   "The branch changed while this dialog was open. Review its current state before proceeding.",
+		PlaceBranchCreateAgainPrompt:             "Branch " + promptmark.Branch("%q") + " no longer exists. Create it at " + promptmark.Hash("%s") + " without checkout?",
+		PlaceBranchAlreadyHereTitle:              "Branch already at selected commit",
+		PlaceBranchAlreadyHerePrompt:             "Branch " + promptmark.Branch("%q") + " already points to " + promptmark.Hash("%s") + ". Nothing changed.",
+		PlaceBranchWorkingStatus:                 "Checking branch",
+		PlaceBranchApplyingStatus:                "Placing branch",
+		PlaceBranchSelectCommit:                  "Select exactly one commit to create or move a branch.",
+		PlaceBranchRepositoryChanged:             "The repository changed. Start the branch placement again.",
+		BranchSyncRepositoryChanged:              "The repository changed. Start this action again.",
+		BranchSyncRepositoryChangedPush:          "%s was not pushed, because lazygitk switched to another repository.",
+		BranchSyncRepositoryChangedUpdate:        "%s was not updated, because lazygitk switched to another repository.",
+		BranchSyncRepositoryChangedAfterGit:      "lazygitk switched to another repository before it could check the result of updating %s. Look at %s there for conflicts.",
+		ExternalToolChooseDiffTitle:              "No diff tool is configured",
+		ExternalToolChooseMergeTitle:             "No merge tool is configured",
+		ExternalToolUseTitle:                     "Use %s",
+		ExternalToolUseOnce:                      "Just this time",
+		ExternalToolSaveDiff:                     "Save as Git's diff.tool in your global config, and use it",
+		ExternalToolSaveMerge:                    "Save as Git's merge.tool in your global config, and use it",
+		ExternalToolNotFoundDiff:                 "No diff tool was found. Install one, or set diff.tool in Git's config.",
+		ExternalToolNotFoundMerge:                "No merge tool was found. Install one, or set merge.tool in Git's config.",
+		ExternalToolSearching:                    "Looking for tools Git can use",
+		BranchSyncNoLongerCurrent:                "%s is no longer the current branch. Try again.",
+		BranchSyncNoLongerCurrentPush:            "%s was not pushed, because it is no longer the current branch.",
+		BranchSyncNoLongerCurrentUpdate:          "%s was not updated, because it is no longer the current branch.",
+		BranchSyncNoCommits:                      "%s has no commits yet.",
+		BranchSyncNoCommitsPush:                  "%s has no commits yet, so there is nothing to push.",
+		BranchSyncNoCommitsUpdate:                "%s has no commits yet, so it can't be updated.",
+		BranchSyncReadingTracking:                "Reading the tracking settings of %s",
+		BranchSyncComparingDestination:           "Comparing %s with %s/%s",
+		BranchSyncPreparingPush:                  "Preparing to push %s",
+		BranchSyncSeveralBranchesPush:            "Several branches are selected. Only one branch can be pushed at a time.",
+		BranchSyncSeveralBranchesUpdate:          "Several branches are selected. Only one branch can be updated at a time.",
+		BranchSyncRemoteBranchPush:               "This is a remote branch. Only local branches can be pushed.",
+		BranchSyncRemoteBranchUpdate:             "This is a remote branch. Only local branches can be updated.",
+		BranchSyncNotLocalBranchPush:             "These are not the commits of a local branch, so there is no branch to push.",
+		BranchSyncNotLocalBranchUpdate:           "These are not the commits of a local branch, so there is no branch to update.",
+		BranchSyncDetachedHeadPush:               "HEAD is detached, so there is no branch to push.",
+		BranchSyncDetachedHeadUpdate:             "HEAD is detached, so there is no branch to update.",
+		BranchSyncPushPrompt:                     "Push " + promptmark.Branch("%s") + " to " + promptmark.Remote("%s") + "/" + promptmark.RemoteBranch("%s") + "?",
+		BranchSyncForcePushPrompt:                promptmark.Warn("Force push") + " " + promptmark.Branch("%s") + " to " + promptmark.Remote("%s") + "/" + promptmark.RemoteBranch("%s") + "?",
+		BranchSyncTracksRemoteBranch:             promptmark.Branch("%s") + " will track " + promptmark.Remote("%s") + "/" + promptmark.RemoteBranch("%s") + ".",
+		BranchSyncTracksInstead:                  promptmark.Branch("%s") + " will track " + promptmark.Remote("%s") + "/" + promptmark.RemoteBranch("%s") + " instead of %s.",
+		BranchSyncLeaseReplaces:                  "This replaces the remote branch. The push will still be rejected if the remote branch is no longer at " + promptmark.Hash("%s") + ".",
+		BranchSyncLeaseReplacesLoss:              "This replaces the remote branch. %s The push will still be rejected if the remote branch is no longer at " + promptmark.Hash("%s") + ".",
+		BranchSyncLeaseLossOne:                   promptmark.Warn("1 commit on the remote branch may become unreachable."),
+		BranchSyncLeaseLossMany:                  promptmark.Warn("%d commits on the remote branch may become unreachable."),
+		BranchSyncInspecting:                     "Inspecting branch target",
+		BranchSyncPushMenu:                       "Push",
+		BranchSyncPushSummary:                    promptmark.Label("Branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Remote branch:") + " " + promptmark.RemoteBranch("%s"),
+		BranchSyncPushThisBranch:                 "Push",
+		BranchSyncPushDiverged:                   "%s has commits that %s doesn't have. Update %s first, or force push.",
+		BranchSyncPushDivergedUntracked:          "%s has commits that %s doesn't have. Merge them first, or force push.",
+		BranchSyncChooseRemote:                   "Choose remote…",
+		BranchSyncChooseDestination:              "Choose remote branch…",
+		BranchSyncSetUpstream:                    "Track this remote branch",
+		BranchSyncUpstreamAmbiguousTitle:         "Tracking settings can't be changed",
+		BranchSyncUpstreamAmbiguousPrompt:        "Nothing has been pushed. Git can't make " + promptmark.Branch("%s") + " track " + promptmark.Remote("%s") + "/" + promptmark.RemoteBranch("%s") + ", because its current tracking settings are duplicated, inherited or invalid.\n\nPush without changing them?",
+		BranchSyncPushWithoutTracking:            "Push without changing tracking",
+		BranchSyncForceLease:                     "Force push (with lease)…",
+		BranchSyncRemotePrompt:                   "Remote name",
+		BranchSyncNamedRemoteRequired:            "The configured push target is a URL. Enter a configured remote name to continue.",
+		BranchSyncDestinationPrompt:              "Remote branch",
+		BranchSyncReviewTitle:                    "Push",
+		SubmoduleUpdateTitle:                     "Update submodule",
+		UpdatingSubmodulesStatus:                 "Updating submodules",
+		SubmodulesNotUpdatedTitle:                "Submodules not updated",
+		SubmodulesLeftAtOwnCommit:                "Left at its own commit: {{.paths}}",
+		SubmodulesStateUnreadable:                "The submodules' state could not be read: {{.error}}",
+		SubmoduleLeftBehindOneCommit:             "1 commit of submodule " + promptmark.Folder("{{.path}}") + " is on no branch.",
+		SubmoduleLeftBehindCommits:               promptmark.Count("{{.count}}") + " commits of submodule " + promptmark.Folder("{{.path}}") + " are on no branch.",
+		SubmoduleLeftBehindConsequence:           promptmark.Warn("Commits on no branch will be hard to find again after checking out another commit."),
+		SubmoduleUpdateConfirm:                   "Check out recorded commit {{.commit}}?",
+		SubmoduleAlreadyAtRecorded:               "Submodule {{.path}} is already at its recorded commit",
+		SubmoduleCheckOutRecorded:                "Check out recorded commit {{.commit}}",
+		SubmoduleStashAndCheckOutRecorded:        "Stash uncommitted changes and check out recorded commit {{.commit}}",
+		SubmoduleStashChanges:                    "Stash uncommitted changes",
+		SubmoduleUnstagesCommit:                  "Also unstages the submodule's new commit.",
+		SubmoduleUnstageCommit:                   "Unstage the new commit",
+		InspectingSubmodulesStatus:               "Inspecting submodules",
+		NukeStashesSubmodules:                    "Uncommitted changes in these submodules will be stashed, untracked files included:\n{{.paths}}",
+		SubmoduleWillBeUnstaged:                  "The staged change of submodule {{.path}} in {{.parent}} will be unstaged.",
+		NukeKeepsNewSubmodules:                   "New submodules stay in their folders, untracked: {{.paths}}",
+		SubmodulesChangedSinceConfirmation:       "The submodules changed since the confirmation. Nothing was changed. Start this action again.",
+		SubmoduleFolderWouldBeOverwritten:        "Nothing was changed: {{.path}} is a new submodule where HEAD has a file or a directory, so its folder would be overwritten.",
+		SubmoduleFolderInTheWay:                  "Nothing was changed: the commit has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
+		SubmoduleNestedFolderInTheWay:            "Nothing was changed: a commit to check out has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
+		SubmoduleNestedFolderKept:                "The commit to check out has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
+		SubmodulesWithChanges:                    "Submodules with changes: {{.paths}}",
+		SubmoduleResetKeep:                       "Keep submodule changes",
+		SubmoduleResetKeepTooltip:                "Resets the parent only. Submodules with changes keep their files, commits and checkout, so they may then differ from the commit that the parent records. The others follow the reset.",
+		SubmoduleResetStash:                      "Stash submodule changes",
+		SubmoduleResetStashTooltip:               "Stashes the changes in the submodules, resets, then checks out in the submodules the commits that the parent records after the reset.",
+		SubmoduleResetKeepsRemoved:               "Submodules that the commit does not have stay in their folders, as they are: {{.paths}}",
+		SubmoduleResolveWithRecorded:             "Resolve with recorded commit {{.commit}}",
+		SubmoduleResolvesConflict:                "Resolves the conflict with the recorded commit.",
+		SubmoduleNothingToDiscard:                "Submodule {{.path}} itself has nothing to discard; any changes are in its own submodules",
+		SubmoduleNotInHead:                       "HEAD records no submodule at this path, so there is no commit to go back to",
+		SubmodulePushTitle:                       "Submodule commits not pushed",
+		SubmodulePushPrompt:                      promptmark.Branch("%s") + " needs submodule commits that are on no remote, so others could not check the submodules out.",
+		SubmodulePushOneCommit:                   promptmark.Count("1") + " commit",
+		SubmodulePushCommits:                     promptmark.Count("%d") + " commits",
+		SubmodulePushLine:                        promptmark.Folder("%s") + ": %s on " + promptmark.Branch("%s") + " to " + promptmark.RemoteBranch("%s"),
+		SubmodulePushLineNoBranch:                promptmark.Folder("%s") + ": %s, no branch to push",
+		SubmodulePushLineNoDestination:           promptmark.Folder("%s") + ": %s on " + promptmark.Branch("%s") + ", no push destination",
+		SubmodulePushLineDiverged:                promptmark.Folder("%s") + ": %s on " + promptmark.Branch("%s") + " to " + promptmark.RemoteBranch("%s") + ", which has diverged",
+		SubmodulePushThenBranch:                  "Push submodules, then " + promptmark.Branch("%s"),
+		SubmodulePushNoBranchReason:              "%s: no branch to push; enter it and check out or create a branch with the commits",
+		SubmodulePushNoDestinationReason:         "%s: branch %s has no push destination",
+		SubmodulePushDivergedReason:              "%s: branch %s has diverged from %s",
+		SubmodulePushEnter:                       "Enter " + promptmark.Folder("%s"),
+		SubmodulePushFetch:                       "Fetch submodules and check again",
+		SubmodulePushStatus:                      "Pushing submodules for %q",
+		SubmodulePushFetchStatus:                 "Fetching submodules for %q",
+		BranchSyncPushStatus:                     "Pushing %s",
+		BranchSyncPushRejectedUnfetched:          "%s was not pushed, because the remote branch has commits that you haven't fetched. Update %s (u), then push again.",
+		BranchSyncPushRejectedUnfetchedUntracked: "%s was not pushed, because the remote branch has commits that you haven't fetched. Fetch and merge them, then push again.",
+		BranchSyncPushRejectedBehind:             "%s was not pushed, because the remote branch has commits that %s doesn't have. Update %s (u), then push again.",
+		BranchSyncPushRejectedBehindUntracked:    "%s was not pushed, because the remote branch has commits that %s doesn't have. Merge them, then push again.",
+		BranchSyncPushRejectedLease:              "%s was not pushed. Git rejected the push, possibly because the remote branch is no longer at %s.",
+		BranchSyncLeasePrompt:                    "Force push only if the remote branch is at the same commit as this ref (e.g. refs/remotes/%s/%s)",
+		BranchSyncLeaseConfirmTitle:              "Force push",
+		BranchSyncLeaseUnmatchedTracking:         promptmark.Remote("%s") + " pushes to a different URL than it fetches from, so the remote branch may have other commits than the ones counted here.",
+		BranchSyncLeaseUnmatchedTrackingNoLoss:   promptmark.Remote("%s") + " pushes to a different URL than it fetches from, so the remote branch may have commits that were not fetched from there.",
+		BranchSyncMultipleURLsTitle:              "Push to several URLs",
+		BranchSyncMultipleURLsPrompt:             promptmark.Branch("%s") + " will be pushed to all the URLs below. If one push fails, the others may still succeed.",
+		BranchSyncApproveMultipleURLs:            "Push to all",
+		BranchSyncForceApproveMultipleURLs:       "Force push to all (with lease)",
+		BranchSyncForceConfirm:                   "Force push (with lease)",
+		BranchSyncPushSelected:                   "Push selected branch…",
+		BranchSyncPushCurrent:                    "Push checked-out branch",
+		BranchSyncPullSelected:                   "Pull/update selected branch…",
+		BranchSyncPullCurrent:                    "Pull checked-out branch",
+		BranchSyncSelectOneLocalBranch:           "Select exactly one local branch.",
+		BranchSyncPushChooseTitle:                "Push which branch?",
+		BranchSyncPullChooseTitle:                "Pull which branch?",
+		BranchSyncCommitTipPrompt:                "Several branches point at this commit.",
+		BranchSyncNoCurrentLocalBranch:           "There is no checked-out local branch.",
+		BranchSyncCaptureTooltip:                 "Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation.",
+		BranchSyncUpdateMenu:                     "Update selected branch without checkout",
+		BranchSyncUpdateSummary:                  promptmark.Label("Local branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Upstream branch:") + " " + promptmark.RemoteBranch("%s") + "\n" + promptmark.Label("Local tracking storage:") + " " + promptmark.RemoteBranch("%s") + "\n\nFetching does not move the local branch. A fast-forward needs a separate review. Saved upstream settings will not change.",
+		BranchSyncFetchForReview:                 "Fetch upstream for review",
+		BranchSyncReviewLocalUpdate:              "Review local upstream update",
+		BranchSyncChooseUpstreamBranch:           "Choose upstream branch…",
+		BranchSyncUpstreamBranchPrompt:           "Upstream branch (full refs/heads/ ref or branch name)",
+		BranchSyncChooseTrackingRef:              "Choose local tracking storage…",
+		BranchSyncTrackingRefPrompt:              "Local tracking storage (full ref; never a local branch or tag)",
+		BranchSyncFetchReviewTitle:               "Review upstream fetch",
+		BranchSyncFetchReviewPrompt:              "Fetch remote " + promptmark.Remote("%q") + ", branch " + promptmark.RemoteBranch("%q") + " into local tracking ref " + promptmark.RemoteBranch("%q") + " for local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "?\n\nOnly this tracking ref will be updated. No checkout, branch advancement, integration, pruning, tag or submodule update will run. Review the fetched commit separately before moving the local branch.",
+		BranchSyncUpdateReviewTitle:              "Review branch fast-forward",
+		BranchSyncUpdateReviewPrompt:             "Advance local branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to reviewed commit " + promptmark.Hash("%s") + "?\n\nThis is a verified fast-forward. HEAD, index, files and unrelated local branch tips will not change. Moving the upstream later will not substitute a different commit.",
+		BranchSyncAdvanceBranch:                  "Fast-forward this branch",
+		BranchSyncAlreadyAhead:                   "Local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " already contains the reviewed upstream commit " + promptmark.Hash("%s") + ". No branch update is needed; it will not be rewound.",
+		BranchSyncOffBranchOnly:                  "Branch %q is checked out here; use the current-branch fetch and integration review instead.",
+		BranchSyncUpdateDiverged:                 "The upstream was inspected but local branch " + promptmark.Branch("%q") + " has diverged. No local branch was moved. Integration needs an explicit checkout; this action will not reset, merge, rebase, stash or create a worktree.",
+		ForkAuthRetry:                            "Authentication failed. Retrying with fresh credentials…",
+		BranchSyncFetchStatus:                    "Fetching upstream for selected branch %q",
+		BranchSyncUpdateStatus:                   "Fast-forwarding selected branch %q",
+		ContinueOperation:                        "Continue the operation in progress",
+		ContinueOperationHint:                    "Continue %s",
+		ContinueUnmergedFiles:                    "Cannot continue yet. These files are still unmerged; resolve them and stage them first:\n\n- %s",
+		SkipCommittedPickDisabled:                "This pick is already committed, so there is nothing to skip",
+		RecallOlderCommitDraft:                   "Recall older cancelled message",
+		RecallNewerCommitDraft:                   "Recall newer cancelled message",
+		CommitDraftPosition:                      "Draft {{.index}} of {{.total}}",
+		CommitDraftNotSavedOnCancel:              "The draft could not be saved, so the message box stays open: {{.error}}",
+		CommitDraftNotSavedBeforeSubmit:          "The draft could not be saved, so the commit was not started and the message box stays open: {{.error}}",
+		CommitDraftNotSavedBeforeEditor:          "The draft could not be saved, so the message was not opened in the editor: {{.error}}",
+		CommitDraftNotSavedOnRecall:              "The draft could not be saved, so the shown text was not changed and the drafts did not move: {{.error}}",
+		CommitDraftsMovedAside:                   "The commit drafts file could not be read, so it was moved to {{.path}}. The drafts start empty.",
+		RewordFailed:                             "Rewording failed: {{.error}}",
+		RewordFailedRebaseStopped:                "The rebase is still stopped. Press {{.key}} to abort or continue it before you try again.",
+		RewordFailedRebaseStoppedNoKey:           "The rebase is still stopped. Abort or continue it before you try again.",
+		RewordFailedMessageKept:                  "Your message is saved. Press Up in the message box to get it back.",
+		HistoryTargetChanged:                     "The checked-out branch changed since this started. Nothing was changed. Start it again.",
+		HistoryRepositoryChanged:                 "The repository changed since this started. Nothing was changed. Start it again.",
+		MovePatchIntoNewCommitBeforeRoot:         "Cannot move the patch into a commit before the first commit of the history.",
+		CommandPaletteFocusedSectionTitle:        "%s and global",
+		CommandPaletteAvailableIn:                "Available in %s",
+		FindingCommitStatus:                      "Finding commit",
+		LoadingCommitsStatus:                     "Loading commits",
+		DiffWithWorkingTree:                      "Diff with working tree",
+		DiffWithPreviousCommit:                   "Diff with previous commit",
+		DiffWithSelectedCommit:                   "Diff with commit…",
+		HistoricalDiffCommitPrompt:               "Compare selected %s (left) with commit hash (right)",
+		DiffWithWorkingFile:                      "Diff with working file…",
+		HistoricalDiffMissingSelection:           "Select a commit to compare.",
+		HistoricalDiffRootCommit:                 "This commit has no available first parent to compare.",
+		HistoricalDiffSingleCommitOnly:           "Select exactly one commit to compare.",
+		HistoricalDiffFileOnly:                   "Select a single historical file.",
+		HistoricalDiffWorkingFilePrompt:          "Compare %s:%s with working file (inside worktree)",
+		HistoricalDiffMissingWorkingFile:         "The working file is missing. Use Diff with working file… to choose another file.",
+		HistoricalDiffDeletedFile:                "This file was deleted in the selected commit; there is no historical blob to compare.",
+		HistoricalDiffStickyTool:                 "Diff using current comparison mode",
+		DiffWorkingFileWithHead:                  "Diff with HEAD",
+		DiffWorkingFileWithStaged:                "Diff with staged version",
+		DiffWorkingFileWithCommit:                "Diff with commit…",
+		WorkingFileCommitPrompt:                  "Compare commit hash (left) with working file (right)",
+		WorkingFileUntracked:                     "untracked file: Git has no base version to compare",
+		WorkingFileNoUnstagedChanges:             "no unstaged changes",
+		WorkingFileUnbornHead:                    "HEAD has no commit yet",
+		WorkingFileNoPathsMatchFilter:            "no files in this directory match the current filter",
+		CopyCommitHash:                           "Copy commit hash",
+		CopyAbbreviatedCommitHash:                "Copy abbreviated commit hash",
+		CopyCommitSubject:                        "Copy commit subject",
+		CopyCommitMessage:                        "Copy commit message",
+		CopyCommitMessageBody:                    "Copy commit message body",
+		CopyCommitURL:                            "Copy commit URL",
+		CopyCommitDiff:                           "Copy commit diff",
+		CopyCommitAuthor:                         "Copy commit author",
+		CopyCommitTags:                           "Copy commit tags",
+		CopyFileNameToClipboard:                  "Copy file name",
+		CopyAbsoluteFilePathToClipboard:          "Copy absolute path",
+		CopyFileDiffToClipboard:                  "Copy file diff",
+		CopyAllFilesDiffToClipboard:              "Copy all files diff",
+		CopyFileContentToClipboard:               "Copy file content",
+		ForkDiscardChangePrompt:                  "Discard the selected unstaged changes from the working tree? " + promptmark.Warn("This cannot be undone."),
+		RepoSwitchLoading:                        "Loading…",
+		RepoSwitchOpenedToast:                    "Opened {{.repo}}",
+		CommandUsageReset:                        "Command usage counts were unreadable and have been reset.",
+		IgnoredKeyConfig:                         "Key settings are fixed in lazygitk; ignored %s in %s",
+		DiffRendererDeltaNotFound:                "delta was not found on PATH; folders and whole commits show git's own diff",
+		ResetCommandUsageCounts:                  "Reset command usage counts",
+		ResetCommandUsageCountsPrompt:            "Reset all command usage counts?",
+		OpenRepoByPath:                           "Open repository by path",
+		InspectFile:                              "Inspect file",
+		InspectFileTooltip:                       "Focus the selected file's diff. A conflicted file opens its resolution, and a submodule entry enters the submodule.",
+		InspectResolveConflict:                   "Resolve conflict",
+		InspectEnterSubmodule:                    "Enter submodule",
+		InspectShowDiff:                          "Show diff",
+		InspectNotApplicable:                     "Not available for this entry",
+		NoPreviousBranch:                         "No branch was checked out before the current one.",
+		PreviousCheckoutUnavailable:              "The previous checkout %q is no longer a local branch or a commit, so it cannot be returned to. Check out the target explicitly.",
+		UndoCheckoutPrompt:                       "Check out '%s'? Uncommitted changes are carried over when Git can; nothing is stashed.",
+		UndoCheckoutUnavailable:                  "Cannot return to %q: it is neither a local branch nor a commit ID that names one commit, so undo or redo refuses it. Check out the target explicitly.",
+		ResetIgnoredTitle:                        "Untracked or ignored files will be overwritten or removed",
+		ResetIgnoredPrompt:                       "The selected commit tracks paths where the untracked or ignored files listed below exist, so the hard reset " + promptmark.Warn("overwrites or removes them") + ". Scroll to review all paths. Cancel to move or back up files first; approval explicitly accepts this loss.",
+		ResetApproveIgnored:                      "Approve these overwrites and reset",
+		ResetChangedTitle:                        "Reset changed; review again",
+		ResetIgnoredChangedNote:                  "The untracked or ignored files at risk from this reset changed. Review the fresh list; previous approvals no longer apply.",
+		UndoResetEffect:                          "Undo performs a hard reset. Tracked files have no changes, so none are discarded.",
+		RedoResetEffect:                          "Redo performs a hard reset. Tracked files have no changes, so none are discarded.",
+		UndoRefuseTrackedChanges:                 "Commit or discard the changes to tracked files first. Undo never stashes.",
+		RedoRefuseTrackedChanges:                 "Commit or discard the changes to tracked files first. Redo never stashes.",
+		RepoPathPrompt:                           "Repository path",
+		CompareFiles:                             "Compare two files",
+		CompareDirectories:                       "Compare two directories",
+		DirDiffTitle:                             "Compared directories",
+		DirDiffComparing:                         "Comparing…",
+		DirDiffNoDifferences:                     "No differences",
+		DirDiffSummary:                           "{{.name}}\n\n{{.added}} added, {{.deleted}} deleted, {{.modified}} modified",
+		DirDiffUnreadable:                        "{{.count}} could not be read. {{.reason}}",
+		DirDiffLeftPrompt:                        "Left directory",
+		DirDiffRightPrompt:                       "Right directory",
+		DirDiffSameDirectory:                     "Both are the same directory",
+		DirDiffNoSuchDirectory:                   "No such directory: {{.path}}",
+		DirDiffNotDirectory:                      "Not a directory: {{.path}}",
+		DirDiffOpen:                              "Open folder or go to diff",
+		DirActionMenuTitle:                       "Copy or delete files",
+		DirActionLeftLabel:                       "Left:",
+		DirActionRightLabel:                      "Right:",
+		DirActionCopyToRight:                     "Copy left to right ({{.left}} → {{.right}})",
+		DirActionCopyToLeft:                      "Copy right to left ({{.right}} → {{.left}})",
+		DirActionDeleteLeft:                      "Delete from left ({{.name}})",
+		DirActionDeleteRight:                     "Delete from right ({{.name}})",
+		DirActionAllSame:                         "The selected files are the same on both sides",
+		DirActionNoneOnLeft:                      "No selected file is on the left",
+		DirActionNoneOnRight:                     "No selected file is on the right",
+		DirActionChecking:                        "Checking files",
+		DirActionCopying:                         "Copying",
+		DirActionDeleting:                        "Deleting",
+		DirActionFileCount:                       "{{.count}} files",
+		DirActionConfirmCopy:                     "Copy {{.what}} into {{.target}}, from {{.source}}?",
+		DirActionConfirmDelete:                   "Delete {{.what}} from {{.target}}?",
+		DirActionAndMore:                         "and {{.count}} more",
+		DirActionOverwritesNone:                  "No existing file is overwritten.",
+		DirActionOverwrites:                      "Existing files that are overwritten: {{.count}}.",
+		DirActionEmptiedFolders:                  "Folders that this leaves empty are removed too.",
+		DirActionAbsentOnLeft:                    "Left alone, as they have no file on the left: {{.count}}.",
+		DirActionAbsentOnRight:                   "Left alone, as they have no file on the right: {{.count}}.",
+		DirActionEqual:                           "Left alone, as they are now the same on both sides: {{.count}}.",
+		DirActionRefused:                         "Left alone, as they can't be changed: {{.count}}. First: {{.reason}}",
+		DirActionFolderNote:                      "A folder stands for the files that are listed in it and pass the filters. Ignored and equal files are not touched.",
+		DirActionCannotBeUndone:                  "This can't be undone.",
+		DirActionCopied:                          "Files copied: {{.count}}.",
+		DirActionDeleted:                         "Files deleted: {{.count}}.",
+		DirActionFailed:                          "Failed or changed: {{.count}}. First: {{.reason}}",
+		DirActionChanged:                         "{{.path}} changed since the confirmation",
+		DirActionBlocked:                         "{{.path}} is below a link or a file",
+		DirActionIsDirectory:                     "{{.path}} is a directory",
+		DirActionSpecial:                         "{{.path}} is not a file or a link",
+		LeaveComparison:                          "Leave comparison",
+		FileComparisonLeftPrompt:                 "Left file",
+		FileComparisonRightPrompt:                "Right file",
+		FileComparisonNoSuchFile:                 "No such file: {{.path}}",
+		FileComparisonNotRegular:                 "Not a regular file: {{.path}}",
+		FileComparisonSameFile:                   "That is the left file; choose another",
+		FileComparisonControlCharacter:           "A path with a control character can't be compared: {{.path}}",
+		FileComparisonNoDifferences:              "The two files have the same content",
+		CompareScratch:                           "Compare typed text",
+		ScratchUntitledLeft:                      "Untitled left",
+		ScratchUntitledRight:                     "Untitled right",
+		ScratchNoDifferences:                     "There are no differences",
+		ScratchSaveAsPrompt:                      "Save %s as",
+		ScratchNoSuchDirectory:                   "No such directory: {{.path}}",
+		ScratchIsDirectory:                       "That is a directory: {{.path}}",
+		ScratchOtherSidesFile:                    "That is the other side's file; choose another",
+		ScratchOverwriteTitle:                    "Overwrite file",
+		ScratchOverwritePrompt:                   "{{.path}} already exists. Overwrite it?",
+		ErrRepoPathNotDirectory:                  "Not a directory: {{.path}}",
+		ErrRepoPathNotGitRepo:                    "Not a Git repository: {{.path}}",
+		NoConflictedFilesSelected:                "No conflicted files selected",
+		ForkCannotSelfUpdate:                     "This build of lazygitk cannot update itself. Rebuild it from source to update.",
+		ForkFetchAllRemotes:                      "Fetch all remotes",
+		ForkFetchNoRemotes:                       "No remotes are configured. Add one in Remotes first.",
+		ForkFetchMenuPrompt:                      "No remote is named origin. Choose the remote to fetch, or fetch all of them.",
+		ForkFetchRefspecTitle:                    "Fetch will move local branches",
+		ForkFetchRefspecPrompt:                   "These fetch refspecs write into local branches (refs/heads/):\n\n%s\n\nGit moves those local branches to match the remote, even when they are not checked out. A refspec with a leading + also " + promptmark.Warn("overwrites history the remote does not have") + ", which can take local commits off a branch; they stay in the reflog.\n\nFetch anyway?",
+		ForkFetchBackgroundSkippedToast:          "Automatic fetch skipped for remote(s) %s: a fetch refspec writes into local branches. Fetch with f to review that change.",
+		RebaseOntoTrackingBranch:                 "Rebase onto tracking branch {{.ref}}", // the call site marks the ref (promptmark.RefAs)
+		RebaseOntoTrackingBranches:               "Rebase onto a tracking branch…",
+		RebaseOntoTrackingBranchTooltip:          "Rebase the checked-out branch onto its remote tracking branch.",
+		RebaseOntoTrackingChooserTitle:           "Rebase '{{.branch}}' onto",
+		RebaseOntoTrackingUpstreamChoice:         "{{.ref}} (upstream)",
+		RebaseOntoTrackingCheckoutFirst:          "Check out '{{.branch}}' first",
+		RebaseOntoTrackingSelectCheckedOut:       "Select the checked-out branch '{{.branch}}' in Branches first",
+		RebaseOntoTrackingNoCandidates:           "'{{.branch}}' has no remote tracking branch",
+		BuiltinDiffRendererName:                  "built-in",
+		DiffFoldedLines:                          "⋯ %d unchanged lines",
+		DiffNoFinalNewlineNote:                   "[no final newline]",
+		DiffCarriageReturnNote:                   "␍",
+		DiffNotBuiltinLargeSubtitle:              "Too large for the built-in view, so git's diff is shown",
+		ToggleWholeFileInDiffView:                "Show the whole file",
+		ToggleWholeFileInDiffViewTooltip:         "Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session.",
+		DiffWholeFileShown:                       "Showing the whole file",
+		DiffContextShown:                         "Showing the changes, with context size %d",
+		WholeFileNeedsBuiltinDiffReason:          "Only the built-in diff view shows the whole file",
+		CycleDiffLayoutInDiffView:                "Cycle the diff layout",
+		CycleDiffLayoutInDiffViewTooltip:         "Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session.",
+		DiffLayoutMenuLabel:                      "Layout: %s",
+		DiffLayoutChanged:                        "Diff layout: %s",
+		DiffLayoutNeedsBuiltinDiffReason:         "Only the built-in diff view has a layout to choose",
+		DiffLayoutAutomatic:                      "automatic",
+		DiffLayoutSideBySide:                     "side by side",
+		DiffLayoutInline:                         "inline",
+		WorkingSideCommitted:                     "Committed",
+		WorkingSideStaged:                        "Staged",
+		WorkingSideWorking:                       "Working",
+		WorkingComparisonLabel:                   "%s ↔ %s",
+		WorkingComparisonNoChanges:               "No changes between %s and %s",
+		WorkingComparisonHiddenStaged:            "staged changes undone in the working file are hidden; %s shows them",
+		WorkingBuiltinReadOnlyReason:             "This view changes a side with %s and saves it with %s; it doesn't stage or edit hunks",
+		NextWorkingComparison:                    "Next comparison of the file",
+		NoWorkingComparisonReason:                "Comparisons of a file are shown by the built-in view",
+		WorkingEditUnavailable:                   "Git's diff of this file can't be edited; the built-in view shows it only for text files",
+		WorkingNothingToSave:                     "Nothing to save: the %s side has no unsaved changes",
+		WorkingNothingToUndo:                     "Nothing to undo in the %s side",
+		WorkingNothingToRedo:                     "Nothing to redo in the %s side",
+		TakeWorkingLines:                         "Take the other side's lines",
+		SaveWorkingSide:                          "Save the side",
+		UndoWorkingEdit:                          "Undo edit",
+		RedoWorkingEdit:                          "Redo edit",
+		SwitchWorkingSide:                        "Switch the side that is edited",
+		EditWorkingFile:                          "Edit the file",
+		DiffEditorTitle:                          "Editing the file in the diff",
+		BackToDiff:                               "Back to the diff",
+		WorkingEditingSide:                       "editing %s",
+		WorkingUnsavedSides:                      "unsaved: %s",
+		WorkingSaveDeletesFile:                   "saving deletes the file from disk",
+		WorkingSaveRemovesFromIndex:              "saving takes the file out of the index",
+		WorkingUnsavedTitle:                      "Unsaved changes to %s",
+		WorkingUnsavedPrompt:                     "The %s side has changes that are not saved. Save them, discard them, or keep editing?",
+		WorkingUnsavedSave:                       "Save",
+		WorkingUnsavedDiscard:                    "Discard",
+		WorkingUnsavedCancel:                     "Cancel, and keep editing",
+		WorkingChangedTitle:                      "The %s side changed since it was loaded",
+		WorkingChangedPrompt:                     "Saving would overwrite that change. Overwrite it, reload the side and lose your edits, or cancel and keep editing?",
+		WorkingChangedOverwrite:                  "Overwrite the other change",
+		WorkingChangedReload:                     "Reload it and lose my edits",
+		WorkingChangedCancel:                     "Cancel, and keep editing",
+		InteractiveRebaseBranchItem:              "All commits of the branch",
+		InteractiveRebaseSelectedItem:            "From the selected commit",
+		InteractiveRebaseCollapsedItem:           "From the %d selected commits",
+		DropCollapsedCommitsPrompt:               "Are you sure you want to drop the %d selected commits?",
+		RevertCollapsedCommitsPrompt:             "Are you sure you want to revert the %d selected commits?",
+		TitleWithCommitCount:                     "%s (%d commits)",
+		InteractiveRebaseItemWithCount:           "%s (%s)",
+		InteractiveRebaseSelectedTooltip:         "The rebase pauses right after the selected commit so you can change it. If a range is selected, it pauses after each of its commits. Only the commits above the oldest selected commit are replayed.",
+		ReplayCommitsOne:                         promptmark.Count("%d") + " commit to replay",
+		ReplayCommitsMany:                        promptmark.Count("%d") + " commits to replay",
+		StartInteractiveRebaseFirst:              "Start an interactive rebase first",
+		StartInteractiveRebaseFirstWithKey:       "Start an interactive rebase first (%s)",
+		SelectBranchCommitsNotInReflog:           "The reflog has no branch, so it has no branch commits to select",
+		SelectBranchCommitsNotInRow:              "This list is only a part of a branch; select the branch's commits in Commits",
+		ReadingReflog:                            "Reading the reflog",
+		BaseCommitNotInCheckedOutBranch:          "The base commit for this change is not in the history of the checked-out branch",
+		CommitViewTitle:                          "Commit",
+		CommitViewDate:                           "%s (%s ago)",
+		CommitViewCommitLabel:                    "commit",
+		CommitViewMergeLabel:                     "Merge:",
+		CommitViewAuthorLabel:                    "Author:",
+		CommitViewCommitterLabel:                 "Committer:",
+		CommitViewDateLabel:                      "Date:",
+		CommitViewNotes:                          "Notes:",
+		CommitViewOneFileChanged:                 "1 file changed",
+		CommitViewFilesChanged:                   "%d files changed",
+		CommitViewBinaryCount:                    "Bin",
+		CommitViewLargeFile:                      "Large change, not shown: +%d -%d",
+		CommitViewLockFile:                       "Lock file, not shown: +%d -%d",
+		CommitViewGeneratedFile:                  "Generated file, not shown: +%d -%d",
+		CommitViewSubmoduleMoved:                 "Submodule %s → %s",
+		CommitViewSubmoduleAdded:                 "Submodule added at %s",
+		CommitViewSubmoduleRemoved:               "Submodule removed, was at %s",
+		CommitViewSymlink:                        "Symbolic link, not shown",
+		CommitViewBinaryFile:                     "Binary file",
+		CommitViewTooLarge:                       "Too large to show",
+		CommitViewFiltered:                       "A Git filter applies to the file, so it is not shown",
+		CommitViewNotAFile:                       "Not a regular file",
+		CommitViewControlCharacters:              "Not shown: the path has control characters",
+		CommitViewEmptyFile:                      "Empty file",
+		CommitViewModeChanged:                    "Mode changed from %s to %s",
+		CommitViewCopied:                         "Copied without changes",
+		CommitViewRenamed:                        "Renamed without changes",
+		CommitViewNoPatchReason:                  "Lines can't be added to the custom patch from the commit view; use Enter on the commit to open its files",
+		CommitViewEnter:                          "Go to the diff, or open the file, under the cursor",
+		CommitViewGoToDiffHint:                   "Go to diff",
+		CommitViewOpenFileHint:                   "Open file",
+		CommitViewSubmoduleNotOpened:             "A submodule has no file diff to open",
+		CommitViewFileNotListed:                  "The commit's file list doesn't have this file",
+		BackToFileList:                           "Back to the file list",
+		WholeFileNeedsFileReason:                 "Put the cursor on a file of the focused commit view",
+		LeaveComparisonConfirmTitle:              "Leave the comparison?",
+		LeaveMergeReviewConfirmTitle:             "Leave the merge review?",
+		DiscardCustomPatchConfirmTitle:           "Discard the custom patch?",
+		CustomPatchHasOneFile:                    "The patch has " + promptmark.Count("1") + " file.",
+		CustomPatchHasFiles:                      "The patch has " + promptmark.Count("%d") + " files.",
+		MultipleBaseCommitsFound:                 "Multiple base commits found",
+		StatusPageForkOf:                         "A fork of lazygit by Jesse Duffield: %s",
+		StatusPageRepositories:                   "Repositories",
+		StatusPageRecentRepositories:             "recent repositories",
+		StatusPageOpenByPath:                     "open a repository by path",
+		StatusPageFindYourWay:                    "Find your way",
+		StatusPageEveryCommand:                   "every command, with its keys",
+		StatusPageSidePanes:                      "side panes",
+		StatusPageMainView:                       ", %s for the main view",
+		StatusPageSideTabs:                       "previous, next tab of a side pane",
+		StatusPageGoesIn:                         "%s goes in",
+		StatusPageGoesBack:                       "%s goes back",
+		StatusPageScreenModes:                    "enlarge or shrink the pane",
+		StatusPageMouse:                          "The mouse works too: click to select,\nright-click for a menu, and click the\nkeys in the bottom bar to run them",
+		StatusPageEveryday:                       "Everyday",
+		StatusPageFetch:                          "fetch",
+		StatusPageUpdate:                         "update",
+		StatusPagePush:                           "push",
+		StatusPageCommit:                         "commit (in Files)",
+		StatusPageUndo:                           "undo",
+		StatusPageRedo:                           "redo",
+		StatusPageCompare:                        "Compare",
+		StatusPageDirectories:                    "directories",
+		StatusPageFiles:                          "files",
+		StatusPageTypedText:                      "typed text",
+		StatusPageGuide:                          "Guide",
+		CollapsedCommitCount:                     "%d commits",
+		ListRowCommits:                           "List the row's commits",
+		SimplifiedGraph:                          "Simplified graph",
+		SimplifiedGraphWithLogFilter:             "A log filtered by path or author has no graph",
+		ExpandCommitRow:                          "Expand collapsed commits",
+		CollapseCommitRow:                        "Collapse commits",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"
@@ -1530,6 +1594,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	// Fork: the commit finder finds the commit these changes belong to and shows it; it stages nothing.
 	set.FindBaseCommitForFixup = "Find the commit these changes belong to"
 	set.FindBaseCommitForFixupTooltip = "Find the commit in this branch that these changes belong to, and show it in Commits. It only finds: nothing is staged or changed."
+	// Fork: shown for u as well as for p, so the text is about the branch and not about the key that was pressed.
+	set.CantPullOrPushSameBranchTwice = "This branch is already being pushed or pulled."
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 }

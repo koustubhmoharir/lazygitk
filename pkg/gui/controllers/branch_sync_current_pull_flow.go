@@ -14,6 +14,7 @@ import (
 // Selected off-branch sources continue to use the established ref-only flow.
 func (self *SyncController) pullBranchSource(source branchSyncSource) error {
 	target := newBranchSyncTarget(self.c, source)
+	target.action = branchSyncActionUpdate
 	return target.inspect(func(info git_commands.BranchSyncInfo) error {
 		current := info.HeadRef == info.FullRef
 		flow := &branchSyncUpdateFlow{target: target, info: info, options: branchSyncUpdateDefaults(info), currentMode: current}
@@ -416,7 +417,7 @@ func (flow *branchSyncUpdateFlow) reinspectCurrent() error {
 	}
 	return flow.target.inspect(func(info git_commands.BranchSyncInfo) error {
 		if info.HeadRef != info.FullRef {
-			return fmt.Errorf(flow.target.c.Tr.BranchSyncNoLongerCurrent, info.Name)
+			return flow.target.noLongerCurrentError()
 		}
 		flow.info = info
 		flow.fetch, flow.update = nil, nil

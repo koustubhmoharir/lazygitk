@@ -31,7 +31,7 @@ var PushFollowTags = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Universal.Push)
 
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Select(Contains("Push this branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).Select(Contains("Push")).Confirm()
 		t.Views().Status().EventuallyContent(Equals("✓ repo → master"))
 		t.Shell().RunShellCommand("cp .git/config .git/follow-tags-config-after && git rev-parse HEAD > .git/follow-tags-head-after && git write-tree > .git/follow-tags-index-after && git diff --binary HEAD > .git/follow-tags-worktree-after && git status --porcelain --untracked-files=all > .git/follow-tags-status-after && cmp .git/follow-tags-config-before .git/follow-tags-config-after && cmp .git/follow-tags-head-before .git/follow-tags-head-after && cmp .git/follow-tags-index-before .git/follow-tags-index-after && cmp .git/follow-tags-worktree-before .git/follow-tags-worktree-after && cmp .git/follow-tags-status-before .git/follow-tags-status-after")
 		t.Git().RemoteTagNames("origin", []string{})

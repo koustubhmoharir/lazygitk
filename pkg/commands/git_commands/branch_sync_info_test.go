@@ -205,6 +205,21 @@ func TestBranchSyncInfoSelectedBranchWithUnbornCheckout(t *testing.T) {
 	assert.Empty(t, info.HeadOID)
 }
 
+func TestBranchSyncInfoUnbornCurrentBranchHasNoCommits(t *testing.T) {
+	root, _ := branchSyncTestRepo(t)
+	gitTest(t, root, "symbolic-ref", "HEAD", "refs/heads/unborn")
+	_, err := branchSyncTestCommands(t, root).InspectBranchSync("unborn")
+	assert.ErrorIs(t, err, ErrBranchHasNoCommits)
+}
+
+func TestBranchSyncInfoMissingBranchIsNotUnbornUnlessCurrent(t *testing.T) {
+	root, _ := branchSyncTestRepo(t)
+	gitTest(t, root, "symbolic-ref", "HEAD", "refs/heads/unborn")
+	_, err := branchSyncTestCommands(t, root).InspectBranchSync("missing")
+	assert.ErrorContains(t, err, `local branch "missing" does not exist`)
+	assert.NotErrorIs(t, err, ErrBranchHasNoCommits)
+}
+
 func mustRead(t *testing.T, path string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(path)

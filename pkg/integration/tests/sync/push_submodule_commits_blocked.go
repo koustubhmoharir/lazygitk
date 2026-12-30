@@ -19,8 +19,8 @@ var PushSubmoduleCommitsBlocked = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Branches().Focus().NavigateToLine(Contains("master")).Press(keys.Universal.Push)
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Select(Contains("Push this branch")).
+			Title(Equals("Push")).
+			Select(Contains("Push")).
 			Confirm()
 
 		t.ExpectPopup().Menu().
@@ -34,7 +34,7 @@ var PushSubmoduleCommitsBlocked = NewIntegrationTest(NewIntegrationTestArgs{
 			Confirm()
 		t.ExpectToast(Contains("sub: no branch to push"))
 		t.ExpectPopup().Menu().Title(Equals("Submodule commits not pushed")).Cancel()
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Cancel()
+		t.ExpectPopup().Menu().Title(Equals("Push")).Cancel()
 
 		t.Shell().RunShellCommand("git --git-dir=../sub_remote log -1 --format=%s master > .git/assert-sub-remote")
 		t.FileSystem().FileContent(".git/assert-sub-remote", Equals("sub base\n"))

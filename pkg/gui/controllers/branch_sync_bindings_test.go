@@ -11,6 +11,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/context/traits"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/stretchr/testify/assert"
 )
 
 type branchSyncBindingSide struct {
@@ -89,8 +90,8 @@ func TestBranchSyncBindingFocusedSourceAndIdentity(t *testing.T) {
 	}
 	controller.c.Context().(*branchSyncBindingSide).side = branchSyncBindingContext(guicontext.LOCAL_BRANCHES_CONTEXT_KEY)
 	controller.c.Contexts().Branches.SetSelectionRangeAndMode(1, 0, 1)
-	if _, problem := focusedSourceOf(controller); problem != branchSyncSelectOneLocalBranch {
-		t.Errorf("range selection problem = %v, want exactly one local branch", problem)
+	if _, problem := focusedSourceOf(controller); problem != branchSyncSourceSeveral {
+		t.Errorf("range selection problem = %v, want several branches", problem)
 	}
 	if got := controller.branchSyncCommandID("push"); got != "branch.push-selected" {
 		t.Errorf("invalid range command ID = %q, want selected scope", got)
@@ -131,8 +132,8 @@ func TestBranchSyncBindingHistoryAndInvalidContexts(t *testing.T) {
 		}
 	}
 	controller.c.Context().(*branchSyncBindingSide).side = branchSyncBindingContext(guicontext.REMOTE_BRANCHES_CONTEXT_KEY)
-	if _, problem := focusedSourceOf(controller); problem != branchSyncSelectOneLocalBranch {
-		t.Errorf("remote branch pane problem = %v; want local selection requirement", problem)
+	if _, problem := focusedSourceOf(controller); problem != branchSyncSourceRemoteBranch {
+		t.Errorf("remote branch pane problem = %v; want remote branch", problem)
 	}
 	if got := controller.branchSyncCommandID("push"); got != "branch.push-selected" {
 		t.Errorf("remote branch pane command ID = %q, want selected scope", got)
@@ -149,7 +150,7 @@ func TestBranchSyncBindingHistoryAndInvalidContexts(t *testing.T) {
 	}
 	controller.c.Context().(*branchSyncBindingSide).side = branchSyncBindingContext(guicontext.NORMAL_MAIN_CONTEXT_KEY)
 	controller.c.Model().Branches = []*models.Branch{{Name: "not-head"}, {Name: "detached", Head: true, DetachedHead: true}}
-	if _, problem := focusedSourceOf(controller); problem != branchSyncNoCurrentLocalBranch {
+	if _, problem := focusedSourceOf(controller); problem != branchSyncSourceDetachedHead {
 		t.Fatalf("missing attached HEAD problem = %v", problem)
 	}
 }
@@ -162,22 +163,41 @@ func TestBranchSyncBindingBusyOperationUsesSourceAndRepository(t *testing.T) {
 	git := controller.c.Git()
 	current := &models.Branch{Name: "current"}
 	state.operations[current.URN()] = types.ItemOperationPushing
-	if reason := controller.getDisabledReasonForBranchSync(); reason != nil {
+	if reason := controller.getDisabledReasonForBranchSync(branchSyncActionPush); reason != nil {
 		t.Fatalf("unrelated current branch operation disabled selected source: %v", reason)
 	}
 	state.operations[syncOperationItem(&commands.GitCommand{RepoPaths: git_commands.MockRepoPaths("/repo/other")}, "picked").URN()] = types.ItemOperationPushing
-	if reason := controller.getDisabledReasonForBranchSync(); reason != nil {
+	if reason := controller.getDisabledReasonForBranchSync(branchSyncActionPush); reason != nil {
 		t.Fatalf("same-name operation in another repository disabled source: %v", reason)
 	}
 	state.operations[syncOperationItem(git, "picked").URN()] = types.ItemOperationPulling
-	if reason := controller.getDisabledReasonForBranchSync(); reason == nil {
+	if reason := controller.getDisabledReasonForBranchSync(branchSyncActionPush); reason == nil {
 		t.Fatal("expected selected source's scoped operation to disable sync")
 	}
 	delete(state.operations, syncOperationItem(git, "picked").URN())
 	state.operations[branch.URN()] = types.ItemOperationPushing
-	if reason := controller.getDisabledReasonForBranchSync(); reason == nil {
+	if reason := controller.getDisabledReasonForBranchSync(branchSyncActionPush); reason == nil {
 		t.Fatal("expected legacy ordinary branch operation to disable sync")
 	}
+}
+
+func TestBranchSyncDisabledReasonNamesTheAction(t *testing.T) {
+	controller := branchSyncBindingFixture(branchSyncBindingContext(guicontext.LOCAL_BRANCHES_CONTEXT_KEY), nil, nil)
+	for _, tc := range []struct {
+		problem branchSyncSourceProblem
+		push    string
+		update  string
+	}{
+		{branchSyncSourceNoItem, "No item selected", "No item selected"},
+		{branchSyncSourceSeveral, "Several branches are selected. Only one branch can be pushed at a time.", "Several branches are selected. Only one branch can be updated at a time."},
+		{branchSyncSourceRemoteBranch, "This is a remote branch. Only local branches can be pushed.", "This is a remote branch. Only local branches can be updated."},
+		{branchSyncSourceNotLocalBranch, "These are not the commits of a local branch, so there is no branch to push.", "These are not the commits of a local branch, so there is no branch to update."},
+		{branchSyncSourceDetachedHead, "HEAD is detached, so there is no branch to push.", "HEAD is detached, so there is no branch to update."},
+	} {
+		assert.Equal(t, tc.push, controller.branchSyncSourceDisabledReason(tc.problem, branchSyncActionPush).Text)
+		assert.Equal(t, tc.update, controller.branchSyncSourceDisabledReason(tc.problem, branchSyncActionUpdate).Text)
+	}
+	assert.Nil(t, controller.branchSyncSourceDisabledReason(branchSyncSourceOK, branchSyncActionPush))
 }
 
 // focusedSourceOf returns the only focused source, or the zero source when
@@ -222,7 +242,7 @@ func TestBranchSyncBindingCommitTips(t *testing.T) {
 	if got := controller.branchSyncDescription(true); got != controller.c.Tr.BranchSyncPushSelected {
 		t.Errorf("tip push description = %q", got)
 	}
-	if reason := controller.getDisabledReasonForBranchSync(); reason != nil {
+	if reason := controller.getDisabledReasonForBranchSync(branchSyncActionPush); reason != nil {
 		t.Errorf("several tips disabled reason = %+v, want nil", reason)
 	}
 

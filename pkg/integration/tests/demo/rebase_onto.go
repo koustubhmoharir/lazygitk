@@ -72,9 +72,8 @@ var RebaseOnto = NewIntegrationTest(NewIntegrationTestArgs{
 		// Push the checked-out feature branch explicitly, not the master branch
 		// that remains selected as the source of the preceding rebase.
 		t.Views().Files().Focus().Press(keys.Universal.Push)
-		sourceOID := t.Git().GetCommitHash("refs/heads/feature/demo")
 		leaseOID := t.Git().GetCommitHash("refs/remotes/origin/feature/demo")
-		t.ReviewBranchForcePush("feature/demo", "feature/demo", sourceOID, "refs/remotes/origin/feature/demo", leaseOID).
-			Select(Contains("Push with reviewed lease")).Wait(500).Confirm()
+		t.ReviewBranchForcePush("feature/demo", "feature/demo", leaseOID).
+			Select(Contains("Force push (with lease)")).Wait(500).Confirm()
 	},
 })

@@ -6,7 +6,7 @@ import (
 )
 
 var ForkPushNewBranchSingleRemote = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "With one remote and no push remote, pushing a new branch starts with that remote: the menu names it, Push this branch pushes without a prompt, and Set upstream is on by default so the branch tracks the remote branch it pushed to",
+	Description: "With one remote and no push remote, pushing a new branch starts with that remote: the menu names it, Push pushes without a prompt, and Set upstream is on by default so the branch tracks the remote branch it pushed to",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -36,9 +36,9 @@ var ForkPushNewBranchSingleRemote = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The menu names the only remote as the destination, so no prompt is needed.
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
+			Title(Equals("Push")).
 			Content(Contains("Remote: origin")).
-			Select(Contains("Push this branch")).
+			Select(Contains("Push")).
 			Confirm()
 
 		// No remote prompt opens; the push completes from the menu alone.

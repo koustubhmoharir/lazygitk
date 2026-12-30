@@ -32,7 +32,7 @@ var PushWithCredentialPrompt = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().
 			IsFocused().
 			Press(keys.Universal.Push)
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Select(Contains("Push this branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).Select(Contains("Push")).Confirm()
 
 		// correct credentials are: username=username, password=password
 
@@ -59,7 +59,7 @@ var PushWithCredentialPrompt = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().
 			IsFocused().
 			Press(keys.Universal.Push)
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Select(Contains("Push this branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).Select(Contains("Push")).Confirm()
 
 		t.ExpectPopup().Prompt().
 			Title(Equals("Username")).

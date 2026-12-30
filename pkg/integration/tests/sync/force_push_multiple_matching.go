@@ -36,9 +36,9 @@ var ForcePushMultipleMatching = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Files().IsFocused().Press(keys.Universal.Push)
 
-		menu := t.ReviewBranchForcePush("master", "master", sourceOID, "refs/remotes/origin/master", leaseOID)
+		menu := t.ReviewBranchForcePush("master", "master", leaseOID)
 		t.Shell().RunShellCommand("test \"$(git --git-dir=../origin rev-parse refs/heads/master)\" = \"" + leaseOID + "\" && test \"$(git --git-dir=../origin rev-parse refs/heads/other_branch)\" = \"" + otherRemoteOID + "\"")
-		menu.Select(Contains("Push with reviewed lease")).Confirm()
+		menu.Select(Contains("Force push (with lease)")).Confirm()
 
 		t.Views().Commits().
 			Lines(

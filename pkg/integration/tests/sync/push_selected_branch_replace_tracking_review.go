@@ -30,23 +30,21 @@ var PushSelectedBranchReplaceTrackingReview = NewIntegrationTest(NewIntegrationT
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("topic")).Press(keys.Universal.Push)
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Select(Contains("Set upstream for selected local branch")).
+			Title(Equals("Push")).
+			Select(Contains("Track this remote branch")).
 			Confirm()
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Select(Contains("Choose destination branch")).
+			Title(Equals("Push")).
+			Select(Contains("Choose remote branch")).
 			Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Destination branch name or refs/heads/...")).Clear().Type("other").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Remote branch")).Clear().Type("other").Confirm()
 
 		// Destination other than the existing tracking replaces it, so the
 		// review is still shown and nothing is pushed before confirming.
 		review := t.ExpectPopup().Confirmation().
-			Title(Equals("Review branch push")).
-			Content(Contains(`source "topic"`).Contains(topicOID[:7]).
-				Contains(`destination "refs/heads/other"`).
-				Contains("Set upstream for selected local branch: true").
-				Contains("Existing upstream settings before this push"))
+			Title(Equals("Push")).
+			Content(Contains("Push topic to origin/other?").
+				Contains("topic will track origin/other instead of origin/topic."))
 		assertRemoteUnchanged()
 		t.Shell().RunShellCommand("git config --get branch.topic.merge > .git/assert-replace-tracking-during-merge")
 		t.FileSystem().FileContent(".git/assert-replace-tracking-during-merge", Equals("refs/heads/topic\n"))

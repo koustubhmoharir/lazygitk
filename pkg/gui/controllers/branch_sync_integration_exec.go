@@ -9,6 +9,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // runReviewedIntegration executes an already reviewed, pinned integration.
@@ -46,7 +47,7 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 		return report(err)
 	}
 	if plan.Name() != target.source.name {
-		return report(fmt.Errorf("integration plan for branch %q cannot run against captured branch %q", plan.Name(), target.source.name))
+		return report(utils.BugError("the integration plan for branch %q cannot run against captured branch %q", plan.Name(), target.source.name))
 	}
 	item := syncOperationItem(target.git, target.source.name)
 	ordinary := &models.Branch{Name: target.source.name}
@@ -104,14 +105,16 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 	captureSubmodules := func() {
 		follow = helpers.CaptureSubmodules(target.c.HelperCommon, target.git, target.generation)
 	}
+	// completeExecution runs after Git, so its repository checks use the message
+	// that does not claim the update was not made.
 	completeExecution := func(task gocui.Task) error {
-		if err := target.checkRepository(); err != nil {
+		if err := target.checkRepositoryAfterGit(); err != nil {
 			return finishWorker(errors.Join(nativeErr, err))
 		}
 		if afterExecution != nil {
 			runErr = afterExecution(runErr)
 		}
-		if err := target.checkRepository(); err != nil {
+		if err := target.checkRepositoryAfterGit(); err != nil {
 			return finishWorker(errors.Join(nativeErr, runErr, err))
 		}
 		follow.Follow(task, errors.Join(nativeErr, runErr))

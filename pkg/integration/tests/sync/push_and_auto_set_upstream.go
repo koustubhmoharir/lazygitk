@@ -33,14 +33,14 @@ var PushAndAutoSetUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 		// Set upstream starts on for a branch with no tracking. Turn it off so
 		// this test still checks that push.autoSetupRemote saves nothing; the
 		// menu reopens after the toggle.
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
-			Select(Contains("Set upstream for selected local branch")).Confirm()
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
-			Select(MatchesRegexp("Choose remote")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).
+			Select(Contains("Track this remote branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).
+			Select(Contains("Choose remote…")).Confirm()
 		// Choosing the remote returns to the push menu without pushing.
 		t.ExpectPopup().Menu().Title(Equals("Choose remote…")).Select(Contains("origin")).Confirm()
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).
-			Select(Contains("Push this branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).
+			Select(Contains("Push")).Confirm()
 		// Push completion refreshes the remote branch history; wait for that
 		// visible result before checking the bare remote and saved config.
 		t.Views().Remotes().Focus().Lines(Contains("origin")).PressEnter()

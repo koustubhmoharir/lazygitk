@@ -32,22 +32,22 @@ var PushSelectedBranchStaleReview = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("topic")).Press(keys.Universal.Push)
 		menu := t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
+			Title(Equals("Push")).
 			Content(Contains(oldTopicOID[:7]))
 
 		// The branch moves while the push menu is open. Choosing a push
 		// must prepare against the reviewed OID, so it reopens the menu with
 		// the fresh OID and does not contact the remote.
 		t.Shell().RunCommand([]string{"git", "update-ref", "refs/heads/topic", newTopicOID, oldTopicOID})
-		menu.Select(Contains("Push this branch")).Confirm()
+		menu.Select(Contains("Push")).Confirm()
 
 		freshMenu := t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
+			Title(Equals("Push")).
 			Content(Contains(newTopicOID[:7]))
 		assertRemoteUnchanged()
 
 		// The fresh menu already names origin, so it pushes directly.
-		freshMenu.Select(Contains("Push this branch")).Confirm()
+		freshMenu.Select(Contains("Push")).Confirm()
 
 		// Confirm waits for the push worker and its refresh to finish.
 		t.Shell().RunShellCommand("git --git-dir=../origin rev-parse --verify refs/heads/topic > .git/assert-push-stale-review-topic")

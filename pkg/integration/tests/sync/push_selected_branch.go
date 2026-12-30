@@ -31,11 +31,11 @@ var PushSelectedBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("topic")).
 			Press(keys.Universal.Push)
 
-		// The menu names the sole remote, so Push this branch needs no prompt.
+		// The menu names the sole remote, so Push needs no prompt.
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
+			Title(Equals("Push")).
 			Content(Contains("Remote: origin")).
-			Select(Contains("Push this branch")).
+			Select(Contains("Push")).
 			Confirm()
 
 		// The menu summary is the review for an ordinary push, so there is no

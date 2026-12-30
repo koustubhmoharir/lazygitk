@@ -38,7 +38,7 @@ func (self *SyncController) GetKeybindings(opts types.KeybindingsOpts) []*types.
 			CommandIDFunc: func() string { return self.branchSyncCommandID("update") },
 			Verb:          "update", Keys: []gocui.Key{gocui.NewKeyRune('u')},
 			Handler:           opts.Guards.NoPopupPanel(self.handleFocusedBranchUpdate),
-			GetDisabledReason: self.getDisabledReasonForBranchSync,
+			GetDisabledReason: func() *types.DisabledReason { return self.getDisabledReasonForBranchSync(branchSyncActionUpdate) },
 			Description:       "Update branch", Tooltip: self.c.Tr.BranchSyncCaptureTooltip, OpensMenu: true,
 		},
 		{
@@ -50,7 +50,7 @@ func (self *SyncController) GetKeybindings(opts types.KeybindingsOpts) []*types.
 			Verb:              "push",
 			Keys:              opts.GetKeys(opts.Config.Universal.Push),
 			Handler:           opts.Guards.NoPopupPanel(self.handleFocusedBranchPush),
-			GetDisabledReason: self.getDisabledReasonForBranchSync,
+			GetDisabledReason: func() *types.DisabledReason { return self.getDisabledReasonForBranchSync(branchSyncActionPush) },
 			Description:       self.c.Tr.Push,
 			DescriptionFunc:   func() string { return self.branchSyncDescription(true) },
 			Tooltip:           self.c.Tr.BranchSyncCaptureTooltip,
@@ -64,7 +64,7 @@ func (self *SyncController) GetKeybindings(opts types.KeybindingsOpts) []*types.
 			Verb:              "pull",
 			Keys:              opts.GetKeys(opts.Config.Universal.Pull),
 			Handler:           opts.Guards.NoPopupPanel(self.handleFocusedBranchPull),
-			GetDisabledReason: self.getDisabledReasonForBranchSync,
+			GetDisabledReason: func() *types.DisabledReason { return self.getDisabledReasonForBranchSync(branchSyncActionUpdate) },
 			Description:       self.c.Tr.Pull,
 			DescriptionFunc:   func() string { return self.branchSyncDescription(false) },
 			Tooltip:           self.c.Tr.BranchSyncCaptureTooltip,
@@ -80,7 +80,7 @@ func (self *SyncController) GetKeybindings(opts types.KeybindingsOpts) []*types.
 // A commit with several branch tips opens a menu to choose one of them first.
 func (self *SyncController) handleFocusedBranchPush() error {
 	sources, problem := self.focusedBranchSyncSources()
-	if disabled := self.branchSyncSourceDisabledReason(problem); disabled != nil {
+	if disabled := self.branchSyncSourceDisabledReason(problem, branchSyncActionPush); disabled != nil {
 		return errors.New(disabled.Text)
 	}
 	if len(sources) != 1 {
@@ -91,7 +91,7 @@ func (self *SyncController) handleFocusedBranchPush() error {
 
 func (self *SyncController) handleFocusedBranchPull() error {
 	sources, problem := self.focusedBranchSyncSources()
-	if disabled := self.branchSyncSourceDisabledReason(problem); disabled != nil {
+	if disabled := self.branchSyncSourceDisabledReason(problem, branchSyncActionUpdate); disabled != nil {
 		return errors.New(disabled.Text)
 	}
 	if len(sources) != 1 {

@@ -33,9 +33,11 @@ var ForcePush = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Status().Content(Equals("↓1 repo → master"))
 
 		t.Views().Files().IsFocused().Press(keys.Universal.Push)
-		menu := t.ReviewBranchForcePush("master", "master", sourceOID, "refs/remotes/origin/master", leaseOID)
+		menu := t.ReviewBranchForcePush("master", "master", leaseOID)
+		// The remote commit 'two' is the only one that the force push may make unreachable.
+		t.Views().Menu().Content(Contains("1 commit on the remote branch may become unreachable."))
 		t.Shell().RunShellCommand("test \"$(git --git-dir=../origin rev-parse refs/heads/master)\" = \"" + leaseOID + "\"")
-		menu.Select(Contains("Push with reviewed lease")).Confirm()
+		menu.Select(Contains("Force push (with lease)")).Confirm()
 
 		t.Views().Commits().
 			Lines(

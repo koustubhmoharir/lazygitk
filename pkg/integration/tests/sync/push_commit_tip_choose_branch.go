@@ -34,8 +34,8 @@ var PushCommitTipChooseBranch = NewIntegrationTest(NewIntegrationTestArgs{
 		chooser.Confirm()
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Content(Contains("Source: master")).
+			Title(Equals("Push")).
+			Content(Contains("Branch: master")).
 			Cancel()
 
 		t.Views().Commits().
@@ -48,9 +48,9 @@ var PushCommitTipChooseBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Confirm()
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Push selected branch")).
-			Content(Contains("Source: other")).
-			Select(Contains("Push this branch")).
+			Title(Equals("Push")).
+			Content(Contains("Branch: other")).
+			Select(Contains("Push")).
 			Confirm()
 
 		t.Shell().RunShellCommand("git --git-dir=../origin rev-parse --verify refs/heads/other > .git/assert-push-choose-other")

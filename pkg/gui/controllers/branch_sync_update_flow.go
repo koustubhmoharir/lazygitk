@@ -29,6 +29,7 @@ type branchSyncUpdateFlow struct {
 // and focused tests. Default binding integration is owned by the caller.
 func (self *SyncController) updateBranchSource(source branchSyncSource) error {
 	target := newBranchSyncTarget(self.c, source)
+	target.action = branchSyncActionUpdate
 	return target.inspect(func(info git_commands.BranchSyncInfo) error {
 		// An explicitly selected current branch is still the current checkout.
 		// This prototype only moves refs that are off this worktree.

@@ -47,25 +47,25 @@ var PushSelectedBranchPreserveTracking = NewIntegrationTest(NewIntegrationTestAr
 		openPushFlow := func() {
 			t.Views().Branches().Focus().NavigateToLine(Contains("topic")).Press(keys.Universal.Push)
 			t.ExpectPopup().Menu().
-				Title(Equals("Push selected branch")).
-				Select(Contains("Set upstream for selected local branch")).
+				Title(Equals("Push")).
+				Select(Contains("Track this remote branch")).
 				Confirm()
 			t.ExpectPopup().Menu().
-				Title(Equals("Push selected branch")).
-				Select(Contains("Push this branch")).
+				Title(Equals("Push")).
+				Select(Contains("Push")).
 				Confirm()
 		}
 
 		openPushFlow()
-		guard := t.ExpectPopup().Menu().Title(Equals("Upstream settings need attention"))
-		t.Views().Menu().SelectedLine(Contains("Cancel"))
+		guard := t.ExpectPopup().Menu().Title(Equals("Tracking settings can't be changed"))
+		t.Views().Menu().SelectedLine(Contains("Push without changing tracking"))
 		assertRemoteUnchanged()
 		assertConfigUnchanged()
-		guard.Confirm()
+		guard.Select(Contains("Cancel")).Confirm()
 
 		openPushFlow()
 		fallback := t.ExpectPopup().Menu().
-			Title(Equals("Upstream settings need attention"))
+			Title(Equals("Tracking settings can't be changed"))
 		// Dropping set-upstream makes this an ordinary push, so the menu summary
 		// is the review and the push runs without a second confirmation.
 		assertRemoteUnchanged()

@@ -213,7 +213,7 @@ func TestBranchSyncPushSelectedBranchExecutesWithoutConfirmation(t *testing.T) {
 	}
 	menu := f.ui.menus[0]
 	prompt := promptmark.Strip(menu.Prompt)
-	if !strings.Contains(prompt, "Source: topic") || !strings.Contains(prompt, "origin") || !strings.Contains(prompt, "topic") {
+	if !strings.Contains(prompt, "Branch: topic") || !strings.Contains(prompt, "Remote: origin") || !strings.Contains(prompt, "Remote branch: topic") {
 		t.Fatalf("menu omitted captured target/defaults: %q", menu.Prompt)
 	}
 	if menuItem(t, menu, "branch.push-selected.set-upstream").Widget != types.MenuWidgetCheckboxSelected {
@@ -510,7 +510,7 @@ func TestBranchSyncPushMultipleURLsApproveFirstThenCancel(t *testing.T) {
 	if len(urls.Items) < 4 || urls.Items[0].CommandID != "branch.push-selected.multiple-urls-approve" || urls.Items[1].Verb != "cancel" {
 		t.Fatalf("multi-URL review is not approve-first with Cancel second: %+v", urls.Items)
 	}
-	if !strings.Contains(urls.Prompt, "topic") || !strings.Contains(urls.Prompt, "origin") || !strings.Contains(urls.Prompt, "refs/heads/topic") {
+	if prompt := promptmark.Strip(urls.Prompt); !strings.Contains(prompt, "Force push topic to origin/topic?") || !strings.Contains(prompt, "topic will be pushed to all the URLs below") {
 		t.Fatalf("multi-URL menu omitted reviewed force context: %q", urls.Prompt)
 	}
 	if got := branchSyncPushGit(t, f.remote, "rev-parse", "refs/heads/topic"); got != oldTip {
@@ -642,10 +642,10 @@ func assertBranchSyncRemoteTip(t *testing.T, f *branchSyncPushFixture, want stri
 func branchSyncUpstreamRefusalMenu(t *testing.T, f *branchSyncPushFixture) types.CreateMenuOptions {
 	t.Helper()
 	menu := f.ui.menus[len(f.ui.menus)-1]
-	if menu.Title != "Upstream settings need attention" || !menu.HideCancel || len(menu.Items) != 2 || menu.Items[0].Label != f.sync.c.Tr.Cancel {
-		t.Fatalf("upstream refusal is not Cancel-first: %+v", menu)
+	if menu.Title != "Tracking settings can't be changed" || !menu.HideCancel || len(menu.Items) != 2 || menu.Items[1].Label != f.sync.c.Tr.Cancel {
+		t.Fatalf("upstream refusal is not fallback-first with Cancel second: %+v", menu)
 	}
-	if menu.Items[1].Label != "Push without changing tracking" || !strings.Contains(menu.Prompt, "new push review") {
+	if menu.Items[0].Label != "Push without changing tracking" || !strings.Contains(menu.Prompt, "Push without changing them?") {
 		t.Fatalf("upstream fallback did not explain another review: %+v", menu)
 	}
 	return menu
@@ -694,7 +694,7 @@ func TestBranchSyncPushAmbiguousUpstreamCancelAndFallback(t *testing.T) {
 				assertBranchSyncConfigUnchanged(t, configPath, before)
 				assertBranchSyncRemoteTip(t, f, "")
 				if !fallback {
-					if err := refusal.Items[0].OnPress(); err != nil {
+					if err := refusal.Items[1].OnPress(); err != nil {
 						t.Fatal(err)
 					}
 					if len(f.ui.workers) != 0 {
@@ -704,7 +704,7 @@ func TestBranchSyncPushAmbiguousUpstreamCancelAndFallback(t *testing.T) {
 					assertBranchSyncRemoteTip(t, f, "")
 					return
 				}
-				if err := refusal.Items[1].OnPress(); err != nil {
+				if err := refusal.Items[0].OnPress(); err != nil {
 					t.Fatal(err)
 				}
 				if err := f.ui.runWorker(t); err != nil {
@@ -758,7 +758,7 @@ func TestBranchSyncPushAmbiguousRemoteOrInheritedTrackingCancels(t *testing.T) {
 				t.Fatal(err)
 			}
 			refusal := branchSyncUpstreamRefusalMenu(t, f)
-			if err := refusal.Items[0].OnPress(); err != nil {
+			if err := refusal.Items[1].OnPress(); err != nil {
 				t.Fatal(err)
 			}
 			assertBranchSyncConfigUnchanged(t, configPath, before)
@@ -814,7 +814,7 @@ func TestBranchSyncPushAmbiguousUpstreamForceFallbackPreservesReviewedLease(t *t
 	refusal := branchSyncUpstreamRefusalMenu(t, f)
 	assertBranchSyncRemoteTip(t, f, oldTip)
 	assertBranchSyncConfigUnchanged(t, configPath, before)
-	if err := refusal.Items[1].OnPress(); err != nil {
+	if err := refusal.Items[0].OnPress(); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.ui.runWorker(t); err != nil {
@@ -825,7 +825,7 @@ func TestBranchSyncPushAmbiguousUpstreamForceFallbackPreservesReviewedLease(t *t
 	}
 	review := f.ui.menus[len(f.ui.menus)-1]
 	prompt := promptmark.Strip(review.Prompt)
-	for _, text := range []string{"Set upstream for selected local branch: false", "origin", "refs/heads/topic", leaseRef, oldTip[:7], f.sourceOID[:7]} {
+	for _, text := range []string{"Force push topic to origin/topic?", "origin", oldTip[:7]} {
 		if !strings.Contains(prompt, text) {
 			t.Fatalf("force fallback review omitted %q: %q", text, prompt)
 		}
@@ -877,7 +877,7 @@ func TestBranchSyncPushAmbiguousForceLeasePromptCapturesOptionsAndSource(t *test
 	flow.opts.Remote = "unconfigured-later-remote"
 	flow.opts.DestinationRef = "refs/heads/later-destination"
 	flow.info.OID = strings.Repeat("a", len(f.sourceOID))
-	if err := refusal.Items[1].OnPress(); err != nil {
+	if err := refusal.Items[0].OnPress(); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.ui.runWorker(t); err != nil {
@@ -943,10 +943,10 @@ func TestBranchSyncPushAmbiguousUpstreamRejectsStaleCallbacks(t *testing.T) {
 						t.Fatal("queued upstream refusal ignored repository change")
 					}
 				} else {
-					if err := refusal.Items[0].OnPress(); err == nil {
+					if err := refusal.Items[1].OnPress(); err == nil {
 						t.Fatal("stale refusal cancellation ignored repository change")
 					}
-					if err := refusal.Items[1].OnPress(); err == nil {
+					if err := refusal.Items[0].OnPress(); err == nil {
 						t.Fatal("stale refusal fallback ignored repository change")
 					}
 				}
@@ -969,8 +969,8 @@ func TestBranchSyncPushPromptEscapeReturnsToMenu(t *testing.T) {
 		item         string
 		prompt       string
 	}{
-		{name: "destination", item: "branch.push-selected.destination", prompt: "Destination branch name or refs/heads/..."},
-		{name: "lease", item: "branch.push-selected.force-with-lease", prompt: "Full locally available lease reference"},
+		{name: "destination", item: "branch.push-selected.destination", prompt: "Remote branch"},
+		{name: "lease", item: "branch.push-selected.force-with-lease", prompt: "Force push only if the remote branch is at the same commit as this ref (e.g. refs/remotes/origin/topic)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newBranchSyncPushFixture(t)
@@ -1179,11 +1179,13 @@ func TestBranchSyncPushForceLeaseReviewNamesUnmatchedTracking(t *testing.T) {
 				t.Fatal(err)
 			}
 			prompt := promptmark.Strip(f.ui.menus[len(f.ui.menus)-1].Prompt)
-			if !strings.Contains(prompt, "using lease \"refs/remotes/origin/topic\"") {
-				t.Fatalf("lease review does not name the tracking lease: %s", prompt)
+			// The lease is the tracking ref at refs/heads/main, so its commit is the one shown.
+			if leaseOID := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main"); !strings.Contains(prompt, leaseOID[:7]) {
+				t.Fatalf("lease review does not show the tracking lease commit: %s", prompt)
 			}
-			note := f.sync.c.Tr.BranchSyncLeaseUnmatchedTracking
-			note = note[:strings.Index(note, "%q")]
+			// Both wordings of the note begin with this clause.
+			note := strings.SplitN(promptmark.Strip(f.sync.c.Tr.BranchSyncLeaseUnmatchedTracking), ",", 2)[0]
+			note = strings.TrimPrefix(note, "%s")
 			if got := strings.Contains(prompt, note); got != tc.wantNotes {
 				t.Fatalf("unmatched tracking note present = %t, want %t: %s", got, tc.wantNotes, prompt)
 			}

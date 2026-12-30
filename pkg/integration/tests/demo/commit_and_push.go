@@ -51,7 +51,7 @@ var CommitAndPush = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().
 			IsFocused().
 			Press(keys.Universal.Push)
-		t.ExpectPopup().Menu().Title(Equals("Push selected branch")).Select(Contains("Push this branch")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Push")).Select(Contains("Push")).Confirm()
 		t.Views().Status().EventuallyContent(Contains("✓"))
 	},
 })

@@ -14,6 +14,10 @@ type BranchSyncReservation struct {
 	Kind    string
 }
 
+// ErrBranchHasNoCommits means the selected branch is the current branch, but it
+// has no commits yet, so it has nothing to push or update.
+var ErrBranchHasNoCommits = errors.New("the selected branch has no commits yet")
+
 // BranchSyncInfo is display and inspection data for a local branch. Callers
 // must revalidate all values before a mutation. PushRef may be only the first
 // configured push destination and is not guaranteed to be unique.
@@ -57,6 +61,15 @@ func (self *SyncCommands) InspectBranchSync(name string) (BranchSyncInfo, error)
 		return BranchSyncInfo{}, fmt.Errorf("branch %q is a symbolic alias; choose a direct local branch", name)
 	}
 	if !state.exists {
+		// An unborn current branch has no commits yet, which is not the same
+		// as a missing branch: HEAD names it, so the checkout is still valid.
+		headRef, _, err := branches.namedCheckoutHead()
+		if err != nil {
+			return BranchSyncInfo{}, err
+		}
+		if headRef == fullRef {
+			return BranchSyncInfo{}, ErrBranchHasNoCommits
+		}
 		return BranchSyncInfo{}, fmt.Errorf("local branch %q does not exist", name)
 	}
 	if err := branches.validateLiteralCommitOID(state.oid); err != nil {

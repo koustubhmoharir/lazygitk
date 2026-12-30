@@ -14,12 +14,22 @@ type branchSyncSource struct {
 	selected bool
 }
 
+// branchSyncSourceProblem says why no local branch is the source of an action.
+// Each problem has its own message, so that the user knows what to change.
 type branchSyncSourceProblem uint8
 
 const (
 	branchSyncSourceOK branchSyncSourceProblem = iota
-	branchSyncSelectOneLocalBranch
-	branchSyncNoCurrentLocalBranch
+	// branchSyncSourceNoItem: nothing is selected in Branches.
+	branchSyncSourceNoItem
+	// branchSyncSourceSeveral: several branches are selected in Branches.
+	branchSyncSourceSeveral
+	// branchSyncSourceRemoteBranch: a remote branch is selected.
+	branchSyncSourceRemoteBranch
+	// branchSyncSourceNotLocalBranch: the commits shown belong to something that is not a local branch.
+	branchSyncSourceNotLocalBranch
+	// branchSyncSourceDetachedHead: HEAD is detached, or the detached entry is selected or its commits are listed.
+	branchSyncSourceDetachedHead
 )
 
 // branchSyncCommitTips returns the local branches whose tip is the commit with
@@ -65,23 +75,36 @@ func resolveBranchSyncSource(
 	selected := false
 	switch key {
 	case context.LOCAL_BRANCHES_CONTEXT_KEY:
-		if len(selection) != 1 {
-			return nil, branchSyncSelectOneLocalBranch
+		switch {
+		case len(selection) == 0:
+			return nil, branchSyncSourceNoItem
+		case len(selection) > 1:
+			return nil, branchSyncSourceSeveral
+		case selection[0] == nil:
+			return nil, branchSyncSourceNoItem
 		}
 		branch, selected = selection[0], true
 	case context.SUB_COMMITS_CONTEXT_KEY:
-		branch, _ = history.(*models.Branch)
+		// The history of a remote branch, a tag or a commit is not a local branch.
+		var ok bool
+		branch, ok = history.(*models.Branch)
+		if !ok || branch == nil {
+			return nil, branchSyncSourceNotLocalBranch
+		}
 		selected = true
 	case context.REMOTE_BRANCHES_CONTEXT_KEY:
-		return nil, branchSyncSelectOneLocalBranch
+		return nil, branchSyncSourceRemoteBranch
 	default:
 		if current == nil || !current.Head || current.DetachedHead || current.Name == "" {
-			return nil, branchSyncNoCurrentLocalBranch
+			return nil, branchSyncSourceDetachedHead
 		}
 		branch = current
 	}
-	if branch == nil || branch.DetachedHead || branch.Name == "" {
-		return nil, branchSyncSelectOneLocalBranch
+	if branch.DetachedHead {
+		return nil, branchSyncSourceDetachedHead
+	}
+	if branch.Name == "" {
+		return nil, branchSyncSourceNotLocalBranch
 	}
 	return []branchSyncSource{{name: branch.Name, selected: selected}}, branchSyncSourceOK
 }

@@ -288,6 +288,9 @@ English values (`MustExitFilterModePrompt` and others). `english.go`
 differs from upstream only by the embed and that call, and the translation
 files match upstream. Add new fork strings there, never to `english.go`.
 
+Errors that only a bug can cause are made with `utils.BugError`
+(`pkg/utils/fork_bug_error.go`), which adds the place in the code.
+
 ## Merging
 
 1. Merge upstream into a branch and record the new base commit above.
