@@ -36,6 +36,18 @@ message on its paths is traced in the code, checked against the condition that
 shows it, and reviewed with the user as before and after. Batches:
 
 3. Branches and commits: `m`, `r`, `s c`, `s d`, `n b`, F2, Delete
+   Agreed changes of behaviour, each in its own commit before the wording:
+   - Squash is unavailable while there are staged changes. A squash that stopped
+     at conflicts can be aborted (`git reset --merge`) for as long as files have
+     conflicts.
+   - Deleting local branches asks only when commits would become unreachable from
+     any local or remote-tracking branch, and says how many.
+   - A remote branch is deleted with a lease on its remote-tracking branch.
+   - Typing a remote and a full ref to delete is removed. Without a tracking
+     branch the remote choices are unavailable.
+   - F2 renames without a confirmation.
+   - Rebase, drop and amend say how many commits will be rebased and how many of
+     them are pushed.
 4. Undo and reset: `z u`, `z r`, `s h`, `s m`, `s s`
 5. Diffs and conflicts: Enter, `d …`, `v …`, Ctrl+S, `e e`, `e m`
 6. History: `c p`, `g c`, `g i`, `<`, `>`, `b f`, `b t`
@@ -44,6 +56,11 @@ shows it, and reviewed with the user as before and after. Batches:
 9. Three-key operations: `g l`, stash, submodules, custom patches, bisect,
    `e d …`, `e p …`, `t …`
 10. Commands without a key, configuration and start-up errors
+
+After the messages: find the relatively common actions for which one still has to
+run a Git command, starting with those that messages send the user to Git for, and
+present the missing ones to the user before implementing. Adding a remote exists
+(`n r` in Remotes).
 
 ## Open follow-ups
 
