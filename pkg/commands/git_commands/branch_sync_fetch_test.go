@@ -197,7 +197,7 @@ func TestBranchFetchValidationAndRevalidation(t *testing.T) {
 	gitTest(t, h.root, "config", "--unset-all", "remote.push-only.url")
 	gitTest(t, h.root, "config", "remote.push-only.pushurl", h.bare)
 	_, err = commands.PrepareBranchFetch("selected", h.selected, BranchFetchOptions{Remote: "push-only", RemoteRef: opts.RemoteRef, TrackingRef: opts.TrackingRef})
-	assert.ErrorContains(t, err, "no configured fetch URL")
+	assert.ErrorContains(t, err, "push-only has no URL to fetch from.")
 
 	commands, plan := branchFetchPlan(t, h, opts)
 	foreign, err := branchSyncTestCommands(t, h.root).BranchFetchCommand(plan, nil)

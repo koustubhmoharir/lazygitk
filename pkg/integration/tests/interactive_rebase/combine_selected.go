@@ -53,7 +53,7 @@ var CombineSelected = NewIntegrationTest(NewIntegrationTestArgs{
 		panel.Clear().Type("approved combined subject")
 		t.Shell().UpdateFile("tail", "dirty tail\n")
 		panel.Confirm()
-		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("commit your changes first")).Confirm()
+		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("Commit them before you rebase.")).Confirm()
 		panel = t.ExpectPopup().CommitMessagePanel().InitialText(Equals("approved combined subject"))
 		unchanged()
 		t.Shell().RunCommand([]string{"git", "checkout", "--", "tail"})
@@ -66,7 +66,7 @@ var CombineSelected = NewIntegrationTest(NewIntegrationTestArgs{
 		// initial execution. No review authorizes an automatic retry.
 		t.Shell().UpdateFile("tail", "dirty during fresh review\n")
 		stale.Select(Contains("Capture and review current history again")).Confirm()
-		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("commit your changes first")).Confirm()
+		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("Commit them before you rebase.")).Confirm()
 		panel = t.ExpectPopup().CommitMessagePanel().InitialText(Equals("approved combined subject"))
 		t.Shell().RunCommand([]string{"git", "checkout", "--", "tail"})
 		panel.Confirm()

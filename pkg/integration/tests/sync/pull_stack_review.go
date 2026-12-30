@@ -94,8 +94,8 @@ var PullStackReview = NewIntegrationTest(NewIntegrationTestArgs{
 		}
 		integrationMenu.Select(Contains("Use Git's configured pull method")).Confirm()
 		integrationReview := t.ExpectPopup().Confirmation().
-			Title(Equals("Review current-branch integration")).
-			Content(Contains(topicOID[:7]).Contains(publisherOID[:7]))
+			Title(Equals("Update")).
+			Content(Contains(publisherOID[:7]))
 		assertReviewState()
 		integrationReview.Confirm()
 

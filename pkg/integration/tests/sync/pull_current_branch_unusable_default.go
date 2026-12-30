@@ -41,7 +41,7 @@ var PullCurrentBranchUnusableDefault = NewIntegrationTest(NewIntegrationTestArgs
 		integrationMenu.Select(Contains("Merge (fast-forward if possible)")).Confirm()
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Review current-branch integration")).
+			Title(Equals("Update")).
 			Content(Contains(incomingOID[:7])).
 			Confirm()
 		t.Views().Commits().EventuallyContent(Contains("incoming master"))

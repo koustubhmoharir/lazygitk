@@ -37,8 +37,8 @@ var PullStackedBranchesUpdateFails = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ConfirmFastForwardFetch("branch3", "origin", "branch3")
 		t.ExpectPopup().Menu().Title(Equals("Integrate reviewed incoming commit")).
 			Select(MatchesRegexp(`Use Git's configured pull method|Configured rebase`)).Confirm()
-		t.ExpectPopup().Confirmation().Title(Equals("Review current-branch integration")).
-			Content(Contains(branch3OID).Contains(target3OID)).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Update")).
+			Content(Contains(target3OID[:8])).Confirm()
 
 		t.ExpectPopup().Menu().Title(Equals("Update selected branch without checkout")).
 			Select(Contains("Fetch upstream for review")).Confirm()

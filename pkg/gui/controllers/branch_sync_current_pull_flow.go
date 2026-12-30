@@ -3,6 +3,7 @@ package controllers
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
@@ -53,7 +54,7 @@ func (flow *branchSyncUpdateFlow) prepareCurrentLocalUpdate() error {
 		return err
 	}
 	name, sourceOID, upstreamRef := flow.info.Name, flow.info.OID, flow.options.RemoteRef
-	return flow.waitInspect(func(gocui.Task) error {
+	return flow.waitInspect(fmt.Sprintf(flow.target.c.Tr.ForkUpdateComparing, name, flow.trackedName()), func(gocui.Task) error {
 		if err := flow.currentModeValid(); err != nil {
 			return err
 		}
@@ -82,7 +83,7 @@ func (flow *branchSyncUpdateFlow) chooseIntegration(review git_commands.CurrentP
 	if err := flow.currentModeValid(); err != nil {
 		return err
 	}
-	return flow.waitInspect(func(gocui.Task) error {
+	return flow.waitInspect(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
 		defaultPlan, defaultErr := flow.target.git.Sync.PrepareCurrentPullIntegration(review, targetOID, git_commands.PullIntegrationDefault)
 		if errors.Is(defaultErr, git_commands.ErrBranchSyncChanged) {
 			flow.target.c.OnUIThread(func() error { return flow.reinspectCurrent() })
@@ -172,7 +173,7 @@ func (flow *branchSyncUpdateFlow) prepareIntegration(review git_commands.Current
 	if err := flow.currentModeValid(); err != nil {
 		return err
 	}
-	return flow.waitInspect(func(gocui.Task) error {
+	return flow.waitInspect(fmt.Sprintf(flow.target.c.Tr.ForkUpdateCheckingOverwrites, review.Name()), func(gocui.Task) error {
 		plan, err := flow.target.git.Sync.PrepareCurrentPullIntegration(review, targetOID, requested)
 		if err != nil {
 			if errors.Is(err, git_commands.ErrBranchSyncChanged) {
@@ -208,18 +209,69 @@ func (flow *branchSyncUpdateFlow) reviewIntegration(plan git_commands.CurrentPul
 	return nil
 }
 
+// integrationReviewPrompt says what the integration will do, in paragraphs. The
+// question comes first, then the settings that Git applies on its own.
 func (flow *branchSyncUpdateFlow) integrationReviewPrompt(plan git_commands.CurrentPullIntegrationPlan) string {
-	prompt := flow.collectionContext() + fmt.Sprintf(flow.target.c.Tr.BranchSyncIntegrationReviewPrompt, plan.TargetOID(), plan.Name(), plan.SourceOID(), flow.integrationMethodLabel(plan))
+	tr := flow.target.c.Tr
+	paragraphs := []string{fmt.Sprintf(flow.integrationQuestion(plan), plan.Name(), flow.trackedMarkedName(), utils.ShortHash(plan.TargetOID()))}
 	if plan.UsesConfiguredRebaseOptions() {
-		prompt += flow.target.c.Tr.BranchSyncIntegrationRebaseOptions
+		paragraphs = append(paragraphs, tr.BranchSyncIntegrationRebaseOptions)
 	}
 	if plan.Method() == git_commands.PullIntegrationConfiguredMerge {
-		prompt += fmt.Sprintf(flow.target.c.Tr.BranchSyncIntegrationMergeOptions, plan.MergeOptions(), plan.ConfiguredMergeFF())
+		var lines []string
+		if plan.MergeOptions() != "" {
+			lines = append(lines, fmt.Sprintf(tr.BranchSyncIntegrationMergeOptionLine, plan.Name(), plan.MergeOptions()))
+		}
+		if plan.ConfiguredMergeFF() != "" {
+			lines = append(lines, fmt.Sprintf(tr.BranchSyncIntegrationFFOptionLine, plan.ConfiguredMergeFF()))
+		}
+		if len(lines) > 0 {
+			paragraphs = append(paragraphs, strings.Join(lines, "\n"))
+		}
 	}
 	if plan.ReplayBaseOID() != "" && plan.ReplayBaseOID() != plan.TargetOID() {
-		prompt += fmt.Sprintf(flow.target.c.Tr.BranchSyncIntegrationReplayBase, plan.ReplayBaseOID())
+		paragraphs = append(paragraphs, fmt.Sprintf(tr.BranchSyncIntegrationReplayBase, plan.Name(), utils.ShortHash(plan.ReplayBaseOID())))
 	}
-	return prompt
+	return flow.collectionContext() + strings.Join(paragraphs, "\n\n")
+}
+
+// integrationQuestion is the question that the integration prompt asks, for the
+// method that the plan resolved to.
+func (flow *branchSyncUpdateFlow) integrationQuestion(plan git_commands.CurrentPullIntegrationPlan) string {
+	tr := flow.target.c.Tr
+	switch {
+	case plan.UsesConfiguredRebaseOptions():
+		return tr.BranchSyncIntegrationAskConfiguredRebase
+	case plan.Method() == git_commands.PullIntegrationConfiguredMerge:
+		return tr.BranchSyncIntegrationAskConfiguredMerge
+	}
+	switch plan.Method() {
+	case git_commands.PullIntegrationFastForwardOnly:
+		return tr.BranchSyncIntegrationAskFastForward
+	case git_commands.PullIntegrationMergeNoFF:
+		return tr.BranchSyncIntegrationAskNoFF
+	case git_commands.PullIntegrationRebase:
+		return tr.BranchSyncIntegrationAskRebase
+	case git_commands.PullIntegrationRebaseMerges:
+		return tr.BranchSyncIntegrationAskRebaseMerges
+	case git_commands.PullIntegrationRebaseInteractive:
+		return tr.BranchSyncIntegrationAskInteractive
+	default:
+		return tr.BranchSyncIntegrationAskMerge
+	}
+}
+
+// integrationProgress says what the integration does while it runs.
+func (flow *branchSyncUpdateFlow) integrationProgress(plan git_commands.CurrentPullIntegrationPlan) string {
+	tr := flow.target.c.Tr
+	switch plan.Method() {
+	case git_commands.PullIntegrationFastForwardOnly:
+		return fmt.Sprintf(tr.BranchSyncUpdateStatus, plan.Name())
+	case git_commands.PullIntegrationRebase, git_commands.PullIntegrationRebaseMerges, git_commands.PullIntegrationRebaseInteractive:
+		return fmt.Sprintf(tr.ForkUpdateRebasingOnto, plan.Name(), flow.trackedName())
+	default:
+		return fmt.Sprintf(tr.ForkUpdateMergingTracked, flow.trackedName(), plan.Name())
+	}
 }
 
 func (flow *branchSyncUpdateFlow) reviewIgnoredIntegration(plan git_commands.CurrentPullIntegrationPlan) error {
@@ -251,28 +303,6 @@ func (target *branchSyncTarget) reviewIgnoredApproval(plan git_commands.CurrentP
 	return target.c.Menu(types.CreateMenuOptions{Title: target.c.Tr.BranchSyncIntegrationIgnoredTitle, Prompt: reviewPrompt + target.c.Tr.BranchSyncIntegrationIgnoredPrompt, HideCancel: true, Items: items, OnCancel: cancel})
 }
 
-func (flow *branchSyncUpdateFlow) integrationMethodLabel(plan git_commands.CurrentPullIntegrationPlan) string {
-	if plan.UsesConfiguredRebaseOptions() {
-		return flow.target.c.Tr.BranchSyncIntegrationConfiguredRebase
-	}
-	switch plan.Method() {
-	case git_commands.PullIntegrationFastForwardOnly:
-		return flow.target.c.Tr.BranchSyncIntegrationFFOnly
-	case git_commands.PullIntegrationMergeNoFF:
-		return flow.target.c.Tr.BranchSyncIntegrationNoFF
-	case git_commands.PullIntegrationRebase:
-		return flow.target.c.Tr.BranchSyncIntegrationRebase
-	case git_commands.PullIntegrationRebaseMerges:
-		return flow.target.c.Tr.BranchSyncIntegrationMerges
-	case git_commands.PullIntegrationRebaseInteractive:
-		return flow.target.c.Tr.BranchSyncIntegrationInteractive
-	case git_commands.PullIntegrationConfiguredMerge:
-		return flow.target.c.Tr.BranchSyncIntegrationConfiguredMerge
-	default:
-		return flow.target.c.Tr.BranchSyncIntegrationMerge
-	}
-}
-
 func (flow *branchSyncUpdateFlow) executeIntegration(plan git_commands.CurrentPullIntegrationPlan) error {
 	if err := flow.currentModeValid(); err != nil {
 		return err
@@ -280,7 +310,7 @@ func (flow *branchSyncUpdateFlow) executeIntegration(plan git_commands.CurrentPu
 	if flow.collector != nil {
 		return flow.collectIntegration(plan)
 	}
-	return flow.target.runReviewedIntegration(plan, func(err error) error {
+	return flow.target.runReviewedIntegration(plan, flow.integrationProgress(plan), func(err error) error {
 		if errors.Is(err, git_commands.ErrBranchSyncChanged) {
 			return flow.reprepareAfterChange(plan)
 		}
@@ -293,7 +323,7 @@ func (flow *branchSyncUpdateFlow) executeIntegration(plan git_commands.CurrentPu
 
 func (flow *branchSyncUpdateFlow) reprepareAfterChange(plan git_commands.CurrentPullIntegrationPlan) error {
 	review := plan.Review()
-	return flow.waitInspect(func(gocui.Task) error {
+	return flow.waitInspect(fmt.Sprintf(flow.target.c.Tr.ForkUpdateCheckingOverwrites, plan.Name()), func(gocui.Task) error {
 		fresh, err := flow.target.git.Sync.PrepareCurrentPullIntegration(review, plan.TargetOID(), plan.RequestedMethod())
 		flow.target.c.OnUIThread(func() error {
 			if errors.Is(err, git_commands.ErrBranchSyncChanged) {
@@ -320,7 +350,7 @@ func (flow *branchSyncUpdateFlow) prepareCurrentFetch() error {
 		return flow.prepareLocalUpdate()
 	}
 	name, sourceOID, options := flow.info.Name, flow.info.OID, flow.options
-	return flow.waitInspect(func(task gocui.Task) error {
+	return flow.waitInspect(flow.preparingFetchMessage(), func(task gocui.Task) error {
 		if err := flow.currentModeValid(); err != nil {
 			return err
 		}
@@ -372,7 +402,7 @@ func (flow *branchSyncUpdateFlow) executeCurrentFetch(review git_commands.Curren
 	if err := flow.currentModeValid(); err != nil {
 		return err
 	}
-	return flow.target.withOperationInputGuard(types.ItemOperationPulling, flow.target.c.Tr.BranchSyncFetchStatus, flow.quickUpdate, func(task gocui.Task) error {
+	return flow.target.withOperationInputGuard(types.ItemOperationPulling, flow.fetchingMessage(), flow.quickUpdate, func(task gocui.Task) error {
 		cmd, err := flow.target.git.Sync.BranchFetchCommand(plan, task)
 		if err != nil {
 			if errors.Is(err, git_commands.ErrBranchSyncChanged) {
@@ -407,7 +437,7 @@ func (flow *branchSyncUpdateFlow) executeCurrentFetch(review git_commands.Curren
 
 func (flow *branchSyncUpdateFlow) reinspectCurrent() error {
 	if flow.quickUpdate {
-		return git_commands.ErrBranchSyncChanged
+		return flow.changedError()
 	}
 	if err := flow.target.checkRepository(); err != nil {
 		return err

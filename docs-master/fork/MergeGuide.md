@@ -68,6 +68,9 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   (`execute`) run the validated command with `cmd.Run()` on the worker and do
   not call `RunSubprocess`. Their other methods still use the terminal. Keep
   that split when merging upstream, since a fast-forward needs no terminal.
+- `helpers/fork_tracking_merge.go` (`TrackingPrompt`, `TrackingStatus`) takes the
+  translation set, because its text is in `fork_english.go`. The captured merge
+  in `helpers/captured_merge.go` calls both, so keep those calls together.
 - `fork_tracking_commit.go` (`fastForwardCommitTipBinding`): on a commit that is
   no local branch tip, the reason is copied without `Inapplicable`, so `b` stays
   open and shows why. Keep it that way: an Inapplicable reason hides the group,

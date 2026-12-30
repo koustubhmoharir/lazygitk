@@ -101,7 +101,7 @@ func TestBranchSyncTargetQueuedWorkIsRepositoryScoped(t *testing.T) {
 	state.generation++
 	target = newBranchSyncTarget(c, branchSyncSource{name: "topic", selected: true})
 	called := false
-	if err := target.withOperation(types.ItemOperationPushing, "Pushing %q", func(gocui.Task) error { called = true; return errors.New("operation failure") }); err != nil {
+	if err := target.withOperation(types.ItemOperationPushing, "Pushing branch", func(gocui.Task) error { called = true; return errors.New("operation failure") }); err != nil {
 		t.Fatal(err)
 	}
 	oldItem := syncOperationItem(first, "topic")
@@ -128,7 +128,7 @@ func TestBranchSyncTargetQueuedWorkIsRepositoryScoped(t *testing.T) {
 	ui.git = first
 	state.generation--
 	target = newBranchSyncTarget(c, branchSyncSource{name: "topic", selected: true})
-	if err := target.withOperation(types.ItemOperationPushing, "Pushing %q", func(gocui.Task) error { return errors.New("expected") }); err != nil {
+	if err := target.withOperation(types.ItemOperationPushing, "Pushing branch", func(gocui.Task) error { return errors.New("expected") }); err != nil {
 		t.Fatal(err)
 	}
 	if err := ui.workers[2](nil); err == nil {

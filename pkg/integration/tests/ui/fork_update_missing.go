@@ -16,7 +16,7 @@ var ForkUpdateMissing = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
 		before := t.Git().GetCommitHash("HEAD")
 		t.Views().Files().Focus().Press(config.Keybinding{"u"})
-		t.Views().Menu().IsFocused().Content(Contains("Set tracking branch").Contains("Advanced pull")).PressEscape()
+		t.Views().Menu().IsFocused().Content(Contains("Set tracking branch…").Contains("Pull with options…").Contains("but that branch no longer exists there")).PressEscape()
 		if t.Git().GetCommitHash("HEAD") != before {
 			t.Fail("missing upstream moved HEAD")
 		}

@@ -101,7 +101,7 @@ func (flow *capturedMergeFlow) prompt(choice capturedMergeChoice) string {
 		promptmark.RefAs(sourceRef, ShortBranchName(sourceRef)), promptmark.RefAs(sourceRef, sourceRef),
 		target.SourceOID(), mode)
 	if flow.trackingComparison != nil {
-		text = TrackingPrompt(ShortBranchName(target.HeadRef()), target.HeadOID(), sourceRef, target.SourceOID(), *flow.trackingComparison)
+		text = TrackingPrompt(flow.repository.c.Tr, ShortBranchName(target.HeadRef()), target.HeadOID(), sourceRef, target.SourceOID(), *flow.trackingComparison)
 	}
 	args := flow.review.Arguments()
 	if len(args) > 0 {
@@ -121,7 +121,7 @@ func (flow *capturedMergeFlow) menu() error {
 	c := flow.repository.c
 	target := flow.review.Target()
 	if comparison := flow.trackingComparison; comparison != nil && comparison.Behind == 0 {
-		c.Toast(TrackingStatus(*comparison))
+		c.Toast(TrackingStatus(c.Tr, *comparison))
 		return nil
 	}
 	var disabled *types.DisabledReason

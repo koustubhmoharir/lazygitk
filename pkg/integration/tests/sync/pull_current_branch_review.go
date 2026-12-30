@@ -74,7 +74,7 @@ var PullCurrentBranchReview = NewIntegrationTest(NewIntegrationTestArgs{
 		integrationMenu.Select(Contains("Use Git's configured pull method")).Confirm()
 
 		review := t.ExpectPopup().Confirmation().
-			Title(Equals("Review current-branch integration")).
+			Title(Equals("Update")).
 			Content(Contains(incomingOID[:7]))
 		assertBeforeIntegration()
 		t.Shell().RunShellCommand("cmp .git/config .git/pull-current-branch-review-config")

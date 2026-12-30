@@ -134,6 +134,7 @@ func syncOperationItem(git *commands.GitCommand, branchName string) types.HasUrn
 	return branchSyncOperationItem{urn: "fork:branch-sync:" + git.RepoPaths.WorktreePath() + "\x00" + branchName}
 }
 
+// withOperation and its variants take the progress text already formatted.
 func (target *branchSyncTarget) withOperation(operation types.ItemOperation, message string, run func(gocui.Task) error) error {
 	return target.withOperationInputGuard(operation, message, false, run)
 }
@@ -155,8 +156,7 @@ func (target *branchSyncTarget) withOperationThen(operation types.ItemOperation,
 	}
 	// Mark synchronously on the UI thread, before the worker is dispatched.
 	target.c.State().SetItemOperation(item, operation)
-	status := fmt.Sprintf(message, target.source.name)
-	err := target.wait(block, status, func(task gocui.Task) (err error) {
+	err := target.wait(block, message, func(task gocui.Task) (err error) {
 		// Deferred first, so that it runs after the flag is cleared.
 		defer func() {
 			if err == nil && then != nil {

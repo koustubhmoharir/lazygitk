@@ -1729,21 +1729,32 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 - **Fetch refspecs that write local branches.** For the standalone fetch command, the
   remotes' fetch refspecs are checked. A refspec whose destination is under
   `refs/heads/` makes Git move those local branches, even when they are not
-  checked out. The confirmation names each remote and refspec, and says that
-  Git will move those branches. Fetch is the default; Cancel and Escape fetch
-  nothing. Remotes without such a refspec fetch at once.
+  checked out. The confirmation, titled "Fetch will change local branches",
+  names each remote and refspec. It says that Git will fast-forward those
+  branches. A refspec with a leading `+` makes Git set them to the commit of
+  the remote branch, so **local commits that are not on the remote are removed
+  from the branch** (they stay in the reflog). Fetch is the default; Cancel and
+  Escape fetch nothing. Remotes without such a refspec fetch at once.
 - **Update** (`u`) fetches the tracked branch immediately with one remote.
-  With several, the tracking remote is selected in a chooser. Choosing a
-  different remote opens target setup. A local upstream needs no fetch.
-  Without tracking, choose to set it or configure an advanced pull.
-  Update fetches the specific tracking ref and refuses a destination that
-  would write a local branch.
+  With several, a chooser asks which remote to fetch from; the tracked remote
+  is selected and marked "(tracked by …)". Choosing a different remote opens
+  target setup. A local tracking branch needs no fetch. When the branch cannot be
+  updated, the menu says why: it doesn't track any branch; it tracks a URL
+  rather than a named remote; there is no remote with the configured name; the
+  remote's fetch refspecs don't include the branch; the local branch it tracks
+  doesn't exist; or the branch is gone from the remote. The menu then offers
+  **Set tracking branch…** and **Pull with options…**. Update fetches the
+  specific tracking ref and refuses a destination that would write a local
+  branch.
 - After the fetch, compare the two tips. Escape leaves the fetched refs in
   place and the local branch unchanged. When behind, choose `f` to
-  fast-forward or `m` for merge options. After divergence choose `r` for
-  rebase, `m` for merge or `o` for other methods. If the branch is current or
-  ahead, Update stops there. A branch that is not checked out can only
-  fast-forward here. A fast-forward runs inside the app, with no prompt to
+  fast-forward or `m` for **Merge options…**. After divergence choose `r` for
+  rebase, or `m` for merge; `o` opens **More options…**, which offers merge
+  with a merge commit, rebase keeping merge commits, interactive rebase and
+  **As configured in Git**. If the branch is current or ahead, Update stops
+  there. A branch that is not checked out can only fast-forward here; when it
+  has diverged, Update says to check it out to merge or rebase it. A
+  fast-forward runs inside the app, with no prompt to
   return. Other merges and rebases return by themselves on success or when they
   stop on conflicts, which the app then shows. Any other failure waits for
   Enter, so Git's output can be read.

@@ -10,6 +10,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
@@ -300,7 +301,7 @@ func TestBranchSyncCurrentPullFetchThenReviewsPinnedFastForward(t *testing.T) {
 	branchSyncPushGit(t, f.root, "fetch", "-q", "--no-tags", "--no-write-fetch-head", "origin", next)
 	branchSyncPushGit(t, f.root, "update-ref", cache, next)
 	final := branchSyncCurrentPullChoose(t, f, choices, "branch.pull-current.default")
-	if !strings.Contains(final.Prompt, incoming) || strings.Contains(final.Prompt, next) {
+	if !strings.Contains(final.Prompt, utils.ShortHash(incoming)) || strings.Contains(final.Prompt, utils.ShortHash(next)) {
 		t.Fatalf("final review did not pin fetched OID: %s", final.Prompt)
 	}
 	if err := branchSyncCurrentPullRunReviewed(t, ui, final); err != nil {
@@ -499,7 +500,7 @@ func TestBranchSyncCurrentPullExplicitMergeOverridesConfiguredRebase(t *testing.
 	branchSyncPushGit(t, f.root, "config", "branch.main.rebase", "true")
 	choices := branchSyncCurrentPullToChoices(t, f)
 	final := branchSyncCurrentPullChoose(t, f, choices, "branch.pull-current.merge")
-	if strings.Contains(final.Prompt, f.sync.c.Tr.BranchSyncIntegrationRebaseOptions) || !strings.Contains(final.Prompt, f.sync.c.Tr.BranchSyncIntegrationMerge) {
+	if stripped := promptmark.Strip(final.Prompt); strings.Contains(final.Prompt, f.sync.c.Tr.BranchSyncIntegrationRebaseOptions) || !strings.HasPrefix(stripped, "Merge origin/main (") || !strings.Contains(stripped, ") into main?") {
 		t.Fatalf("explicit merge review is inaccurate: %s", final.Prompt)
 	}
 	if err := branchSyncCurrentPullRunReviewed(t, ui, final); err != nil {
@@ -521,10 +522,12 @@ func TestBranchSyncCurrentPullConfiguredMergeOptionsAreQuoted(t *testing.T) {
 		t.Fatalf("configured merge label %q", defaultItem.Label)
 	}
 	final := branchSyncCurrentPullChoose(t, f, choices, "branch.pull-current.default")
-	for _, expected := range []string{`"--no-ff --log=7"`, `pull.ff override: ""`} {
-		if !strings.Contains(promptmark.Strip(final.Prompt), expected) {
-			t.Errorf("configured merge details missing %q: %s", expected, final.Prompt)
-		}
+	stripped := promptmark.Strip(final.Prompt)
+	if !strings.Contains(stripped, "branch.main.mergeOptions: --no-ff --log=7") {
+		t.Errorf("configured merge options missing: %s", final.Prompt)
+	}
+	if strings.Contains(stripped, "pull.ff:") {
+		t.Errorf("empty pull.ff is shown: %s", final.Prompt)
 	}
 }
 
@@ -548,7 +551,7 @@ func TestBranchSyncCurrentPullIgnoredRiskCancelAndReapprovalAfterChange(t *testi
 	if risk.Items[0].CommandID != "branch.pull-current.approve-ignored-risk" || risk.Items[1].Verb != "cancel" {
 		t.Fatalf("risk actions are not approve-first with Cancel second: first=%q second=%q", risk.Items[0].CommandID, risk.Items[1].Verb)
 	}
-	if !strings.Contains(risk.Prompt, "Integrate reviewed commit") || !branchSyncCurrentPullRiskListsPath(risk.Items, "collision") {
+	if !strings.Contains(promptmark.Strip(risk.Prompt), "into main?") || !branchSyncCurrentPullRiskListsPath(risk.Items, "collision") {
 		t.Fatalf("risk review omitted full context or quoted collision path: prompt=%s items=%v", risk.Prompt, risk.Items)
 	}
 	if err := menuItem(t, risk, "branch.pull-current.cancel-ignored-risk").OnPress(); err != nil {
@@ -646,7 +649,7 @@ func TestBranchSyncCurrentPullLocalUpstreamPinsCommitWithoutFetch(t *testing.T) 
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(f.ui.confirms[len(f.ui.confirms)-1].Prompt, upstream) {
+	if !strings.Contains(f.ui.confirms[len(f.ui.confirms)-1].Prompt, utils.ShortHash(upstream)) {
 		t.Fatal("local upstream integration did not pin full commit ID")
 	}
 	if _, err := os.Stat(filepath.Join(f.root, ".git", "refs", "remotes", "origin")); !os.IsNotExist(err) {

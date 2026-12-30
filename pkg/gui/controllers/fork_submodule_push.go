@@ -125,7 +125,7 @@ func (flow *branchSyncPushFlow) thenCheckAgain(
 	opts git_commands.BranchPushOptions, sourceOID string, submodules []git_commands.SubmodulePush,
 	run func(git_commands.SubmodulePush, gocui.Task) error,
 ) error {
-	return flow.target.withOperationThen(operation, status, false, func(task gocui.Task) error {
+	return flow.target.withOperationThen(operation, fmt.Sprintf(status, flow.target.source.name), false, func(task gocui.Task) error {
 		for _, submodule := range submodules {
 			if err := flow.target.checkRepository(); err != nil {
 				return err

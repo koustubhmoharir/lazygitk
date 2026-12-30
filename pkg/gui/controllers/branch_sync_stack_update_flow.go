@@ -335,7 +335,11 @@ func (batch *branchStackUpdateFlow) integrateCurrent(plan git_commands.CurrentPu
 		c: batch.target.c, git: batch.target.git, generation: batch.target.generation,
 		source: branchSyncSource{name: plan.Name(), selected: true},
 	}
-	return target.runReviewedIntegrationReporting(plan, nil, target.integrationSubprocessResult, stopped)
+	status := fmt.Sprintf(target.c.Tr.BranchSyncIntegrationStatus, plan.Name())
+	if plan.Method() == git_commands.PullIntegrationFastForwardOnly {
+		status = target.c.Tr.FastForwarding
+	}
+	return target.runReviewedIntegrationReporting(plan, status, nil, target.integrationSubprocessResult, stopped)
 }
 
 type branchUpdateProgressError struct {

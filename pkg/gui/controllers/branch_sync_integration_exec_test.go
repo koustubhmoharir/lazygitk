@@ -162,8 +162,9 @@ func integrationExecFixture(t *testing.T) (*branchSyncPushFixture, *branchSyncTa
 func TestBranchSyncIntegrationExecFastForwardRunsInProcess(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
 	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
+	const status = "Fast-forwarding main"
 	afterCalls := 0
-	if err := target.runReviewedIntegration(plan, nil, func(err error) error {
+	if err := target.runReviewedIntegration(plan, status, nil, func(err error) error {
 		afterCalls++
 		return err
 	}); err != nil {
@@ -184,8 +185,8 @@ func TestBranchSyncIntegrationExecFastForwardRunsInProcess(t *testing.T) {
 	if f.ui.state.GetItemOperation(syncOperationItem(f.git, "main")) != types.ItemOperationNone {
 		t.Fatal("fast-forward left branch busy")
 	}
-	if len(ui.statuses) != 1 || ui.statuses[0] != f.sync.c.Tr.FastForwarding {
-		t.Fatalf("fast-forward status = %q, want %q", ui.statuses, f.sync.c.Tr.FastForwarding)
+	if len(ui.statuses) != 1 || ui.statuses[0] != status {
+		t.Fatalf("fast-forward status = %q, want %q", ui.statuses, status)
 	}
 }
 
@@ -206,7 +207,7 @@ func TestBranchSyncIntegrationExecFastForwardRefusedByGit(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(f.root, "incoming"), []byte("untracked\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := ui.runBlockingWorker(t); err == nil {
@@ -226,14 +227,14 @@ func TestBranchSyncIntegrationExecFastForwardRefusedByGit(t *testing.T) {
 func TestBranchSyncIntegrationExecHandoffAndMerge(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
 	plan := integrationExecTerminalPlan(t, f)
-	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	item := syncOperationItem(f.git, "main")
 	if f.ui.state.GetItemOperation(item) != types.ItemOperationPulling {
 		t.Fatal("branch was not marked busy before worker dispatch")
 	}
-	if err := target.runReviewedIntegration(plan, nil, nil); err == nil {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, nil); err == nil {
 		t.Fatal("concurrent invocation was accepted")
 	}
 	if err := ui.runBlockingWorker(t); err != nil {
@@ -263,7 +264,7 @@ func TestBranchSyncIntegrationExecRejectsPlanForDifferentBranch(t *testing.T) {
 	f, _, ui := integrationExecFixture(t)
 	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
 	otherTarget := newBranchSyncTarget(f.sync.c, branchSyncSource{name: "topic"})
-	if err := otherTarget.runReviewedIntegration(plan, nil, nil); err == nil {
+	if err := otherTarget.runReviewedIntegration(plan, "Merging", nil, nil); err == nil {
 		t.Fatal("plan for another branch was accepted")
 	}
 	if len(ui.blockingWorkers) != 0 || len(ui.ui) != 0 || ui.subprocessCalls != 0 {
@@ -278,7 +279,7 @@ func TestBranchSyncIntegrationExecAfterExecutionRunsOnWorker(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
 	plan := integrationExecTerminalPlan(t, f)
 	called := false
-	if err := target.runReviewedIntegration(plan, nil, func(actual error) error {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, func(actual error) error {
 		called = true
 		if actual != nil {
 			return actual
@@ -308,7 +309,7 @@ func TestBranchSyncIntegrationExecPreparationErrorsCleanup(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
 	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
 	branchSyncPushGit(t, f.root, "update-ref", "refs/heads/main", plan.TargetOID())
-	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := ui.runBlockingWorker(t); !errors.Is(err, git_commands.ErrBranchSyncChanged) {
@@ -327,7 +328,7 @@ func TestBranchSyncIntegrationExecReviewCallbackIsQueued(t *testing.T) {
 	plan := integrationExecPlan(t, f, git_commands.PullIntegrationFastForwardOnly)
 	branchSyncPushGit(t, f.root, "update-ref", "refs/heads/main", plan.TargetOID())
 	called := false
-	if err := target.runReviewedIntegration(plan, func(error) error { called = true; return nil }, nil); err != nil {
+	if err := target.runReviewedIntegration(plan, "Merging", func(error) error { called = true; return nil }, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := ui.runBlockingWorker(t); err != nil {
@@ -347,7 +348,7 @@ func TestBranchSyncIntegrationExecReviewCallbackIsQueued(t *testing.T) {
 func TestBranchSyncIntegrationExecRepositorySwitchRefusal(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
 	plan := integrationExecTerminalPlan(t, f)
-	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	other := newBranchSyncPushFixture(t)
@@ -372,7 +373,7 @@ func TestBranchSyncIntegrationExecGenerationChangeRefusal(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
 	plan := integrationExecTerminalPlan(t, f)
 	originalTip := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main")
-	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := ui.runBlockingWorker(t); err != nil {
@@ -397,7 +398,7 @@ func TestBranchSyncIntegrationExecHeadChangeBeforeTerminalRefusesLaunch(t *testi
 	f, target, ui := integrationExecFixture(t)
 	plan := integrationExecTerminalPlan(t, f)
 	reviewCalled := false
-	if err := target.runReviewedIntegration(plan, func(err error) error {
+	if err := target.runReviewedIntegration(plan, "Merging", func(err error) error {
 		reviewCalled = errors.Is(err, git_commands.ErrBranchSyncChanged)
 		return nil
 	}, nil); err != nil {
@@ -422,7 +423,7 @@ func TestBranchSyncIntegrationExecRepositorySwitchAfterTerminal(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
 	plan := integrationExecTerminalPlan(t, f)
 	called := false
-	if err := target.runReviewedIntegration(plan, nil, func(err error) error {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, func(err error) error {
 		called = true
 		return err
 	}); err != nil {
@@ -455,7 +456,7 @@ func TestBranchSyncIntegrationExecNativeFailureCleanup(t *testing.T) {
 	f, target, ui := integrationExecFixture(t)
 	plan := integrationExecTerminalPlan(t, f)
 	ui.subprocessErr = errors.New("terminal failure")
-	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := ui.runBlockingWorker(t); err != nil {
@@ -478,7 +479,7 @@ func TestBranchSyncIntegrationExecPostTerminalDispatchFailureCleanup(t *testing.
 	nativeErr := errors.New("terminal native failure")
 	ui.subprocessErr = nativeErr
 	ui.dispatchFailAt = 2
-	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := ui.runBlockingWorker(t); err != nil {
@@ -503,7 +504,7 @@ func TestBranchSyncIntegrationExecUIPhaseRunsOnlyHandoffCheck(t *testing.T) {
 	plan := integrationExecTerminalPlan(t, f)
 	ui.runs.phases = map[string][]string{}
 	ui.runs.phase = "queue"
-	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	ui.runs.phase = "worker"
@@ -558,7 +559,7 @@ func TestBranchSyncIntegrationExecInteractiveCommandUsesTerminal(t *testing.T) {
 	branchSyncPushGit(t, f.root, "config", "core.editor", "true")
 	branchSyncPushGit(t, f.root, "config", "sequence.editor", "true")
 	plan := integrationExecPlan(t, f, git_commands.PullIntegrationRebaseInteractive)
-	if err := target.runReviewedIntegration(plan, nil, nil); err != nil {
+	if err := target.runReviewedIntegration(plan, "Merging", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := ui.runBlockingWorker(t); err != nil {

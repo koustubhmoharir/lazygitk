@@ -216,7 +216,7 @@ func TestBranchSyncInfoMissingBranchIsNotUnbornUnlessCurrent(t *testing.T) {
 	root, _ := branchSyncTestRepo(t)
 	gitTest(t, root, "symbolic-ref", "HEAD", "refs/heads/unborn")
 	_, err := branchSyncTestCommands(t, root).InspectBranchSync("missing")
-	assert.ErrorContains(t, err, `local branch "missing" does not exist`)
+	assert.ErrorContains(t, err, "There is no local branch missing.")
 	assert.NotErrorIs(t, err, ErrBranchHasNoCommits)
 }
 

@@ -28,6 +28,17 @@ func (self *SyncCommands) PrepareLocalBranchUpdate(name, expectedOID, upstreamRe
 	return self.PrepareBranchFastForward(name, info.OID, upstreamOID)
 }
 
+// LocalUpstreamBranchExists reports whether the local branch named by fullRef
+// exists. A symbolic alias counts as existing, so that the caller's later
+// inspection can refuse it with its own message.
+func (self *SyncCommands) LocalUpstreamBranchExists(fullRef string) (bool, error) {
+	state, err := NewBranchCommands(self.GitCommon).readPlacementRef(fullRef)
+	if err != nil {
+		return false, err
+	}
+	return state.exists, nil
+}
+
 // inspectLocalBranchSyncRef resolves only an exact direct local branch ref.
 // It deliberately avoids revision parsing, DWIM lookup, and symbolic aliases.
 func (self *SyncCommands) inspectLocalBranchSyncRef(fullRef string) (string, error) {
@@ -43,10 +54,10 @@ func (self *SyncCommands) inspectLocalBranchSyncRef(fullRef string) (string, err
 		return "", err
 	}
 	if state.symbolic != "" {
-		return "", fmt.Errorf("local upstream ref %q is a symbolic alias", fullRef)
+		return "", fmt.Errorf("The tracked branch %s is a symbolic ref to another branch. Track that branch instead.", strings.TrimPrefix(fullRef, "refs/heads/"))
 	}
 	if !state.exists {
-		return "", fmt.Errorf("local upstream ref %q does not exist", fullRef)
+		return "", fmt.Errorf("The tracked branch %s doesn't exist.", strings.TrimPrefix(fullRef, "refs/heads/"))
 	}
 	if err := NewBranchCommands(self.GitCommon).validateLiteralCommitOID(state.oid); err != nil {
 		return "", fmt.Errorf("local upstream ref %q does not point directly to a commit: %w", fullRef, err)

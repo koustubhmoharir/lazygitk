@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
@@ -74,16 +75,19 @@ func MergeFetchedTrackingAt(c *HelperCommon, branchRef, headOID string) error {
 	})
 }
 
-func TrackingPrompt(name, current, ref, tracking string, c git_commands.ForkUpdateComparison) string {
+// TrackingPrompt describes a branch and the commit it tracks, with how far
+// apart they are. The branch need not be checked out.
+func TrackingPrompt(tr *i18n.TranslationSet, name, current, ref, tracking string, c git_commands.ForkUpdateComparison) string {
 	subject := func(s string) string { return utils.TruncateWithEllipsis(presentation.MergeSafe(s), 60) }
-	return fmt.Sprintf("%s %s  %s  %s\n%s %s  %s  %s\nAhead: %d  Behind: %d",
-		promptmark.Label("Current:"), promptmark.Branch(name), promptmark.Hash(current[:min(8, len(current))]), subject(c.CurrentSubject),
-		promptmark.Label("Tracking:"), promptmark.RefAs(ref, ShortBranchName(ref)), promptmark.Hash(tracking[:min(8, len(tracking))]), subject(c.TrackingSubject), c.Ahead, c.Behind)
+	return fmt.Sprintf(tr.ForkTrackingPrompt,
+		promptmark.Branch(name), promptmark.Hash(current[:min(8, len(current))]), subject(c.CurrentSubject),
+		promptmark.RefAs(ref, ShortBranchName(ref)), promptmark.Hash(tracking[:min(8, len(tracking))]), subject(c.TrackingSubject), c.Ahead, c.Behind)
 }
 
-func TrackingStatus(c git_commands.ForkUpdateComparison) string {
+// TrackingStatus says that a branch needs no update from the commit it tracks.
+func TrackingStatus(tr *i18n.TranslationSet, c git_commands.ForkUpdateComparison) string {
 	if c.Ahead > 0 {
-		return fmt.Sprintf("Already up to date (ahead by %d)", c.Ahead)
+		return fmt.Sprintf(tr.ForkTrackingAhead, c.Ahead)
 	}
-	return "Already up to date"
+	return tr.ForkTrackingUpToDate
 }

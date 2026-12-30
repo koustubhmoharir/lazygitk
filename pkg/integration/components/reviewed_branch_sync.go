@@ -1,6 +1,10 @@
 package components
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/jesseduffield/lazygit/pkg/utils"
+)
 
 // ReviewCurrentBranchPull covers the standard named-remote tracking namespace.
 // It approves only the fetch and configured method, returning the checked final
@@ -12,8 +16,8 @@ func (self *TestDriver) ReviewCurrentBranchPull(name, remote, upstream, sourceOI
 	self.ConfirmFastForwardFetch(name, remote, upstream)
 	self.ExpectPopup().Menu().Title(Equals("Integrate reviewed incoming commit")).
 		Select(MatchesRegexp(`Use Git's configured pull method|Configured (merge|rebase)`)).Confirm()
-	return self.ExpectPopup().Confirmation().Title(Equals("Review current-branch integration")).
-		Content(Contains(fmt.Sprintf("branch %q", name)).Contains(sourceOID).Contains(targetOID))
+	return self.ExpectPopup().Confirmation().Title(Equals("Update")).
+		Content(Contains(name).Contains(utils.ShortHash(targetOID)))
 }
 
 // ReviewBranchForcePush returns the reviewed force push menu, asserting that

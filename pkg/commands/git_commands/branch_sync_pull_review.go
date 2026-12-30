@@ -156,7 +156,7 @@ func (self *SyncCommands) validateCurrentPullSource(name, expectedOID string) er
 		return err
 	}
 	if bare {
-		return fmt.Errorf("cannot integrate a fetched commit in a bare repository")
+		return fmt.Errorf("A branch can't be merged or rebased in a bare repository.")
 	}
 	info, err := self.InspectBranchSync(name)
 	if err != nil {
@@ -165,11 +165,11 @@ func (self *SyncCommands) validateCurrentPullSource(name, expectedOID string) er
 	if info.HeadRef != info.FullRef || info.OID != strings.ToLower(expectedOID) {
 		return ErrBranchSyncChanged
 	}
-	if err := self.rejectWorktreeOperation("integrate a fetched commit"); err != nil {
+	if err := self.rejectWorktreeOperation("update the branch"); err != nil {
 		return err
 	}
 	if info.Reservation.Kind != "" {
-		return fmt.Errorf("branch %q is reserved by a worktree or operation", name)
+		return fmt.Errorf("%s is in use by another worktree or by a Git operation in progress.", name)
 	}
 	return nil
 }

@@ -479,7 +479,7 @@ func (flow *branchSyncPushFlow) execute(plan git_commands.BranchPushPlan) error 
 		// the callback into final batch approval; execution claims all flags.
 		return flow.target.c.WithWaitingStatus(fmt.Sprintf(flow.target.c.Tr.BranchSyncStackReviewStatus, plan.Name()), run)
 	}
-	return flow.target.withOperation(types.ItemOperationPushing, flow.target.c.Tr.BranchSyncPushStatus, run)
+	return flow.target.withOperation(types.ItemOperationPushing, fmt.Sprintf(flow.target.c.Tr.BranchSyncPushStatus, flow.target.source.name), run)
 }
 
 func (flow *branchSyncPushFlow) multipleURLsPrompt(plan git_commands.BranchPushPlan) string {

@@ -39,7 +39,7 @@ var FastForwardCheckedOutIgnoredFileInTheWay = NewIntegrationTest(NewIntegration
 
 		// The ignored-file risk is shown first, with the approval selected by default.
 		risk := t.ExpectPopup().Menu().Title(Equals("Ignored files may be overwritten"))
-		t.Views().Menu().SelectedLine(Contains("Approve ignored-file overwrite risk and integrate")).
+		t.Views().Menu().SelectedLine(Contains("Update anyway")).
 			Content(Contains("Cancel").Contains("\"ignored-incoming\""))
 		risk.Select(Contains("Cancel")).Confirm()
 
@@ -54,7 +54,7 @@ var FastForwardCheckedOutIgnoredFileInTheWay = NewIntegrationTest(NewIntegration
 
 		t.Views().Branches().Press(keys.Branches.FastForward)
 		t.ExpectPopup().Menu().Title(Equals("Ignored files may be overwritten")).
-			Select(Contains("Approve ignored-file overwrite risk and integrate")).
+			Select(Contains("Update anyway")).
 			Confirm()
 
 		t.Views().Branches().

@@ -9,7 +9,7 @@ import (
 
 // ErrRebaseRequiresClean is returned when a rebase cannot start because the
 // index or worktree has changes. Commit those changes before rebasing.
-var ErrRebaseRequiresClean = errors.New("Cannot start rebase: commit your changes first")
+var ErrRebaseRequiresClean = errors.New("You have uncommitted changes. Commit them before you rebase.")
 
 func (self *GitCommon) requireCleanRebaseStart() error {
 	cmdObj := self.cmd.New(cleanRebaseStatusCommand().ToArgv()).DontLog()

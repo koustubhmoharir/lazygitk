@@ -27,7 +27,7 @@ var RebaseOntoSelectedCommitConflict = NewIntegrationTest(NewIntegrationTestArgs
 		}
 		t.Shell().UpdateFile("shared", "dirty tracked bytes\n")
 		open()
-		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("commit your changes first")).Confirm()
+		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("Commit them before you rebase.")).Confirm()
 		t.FileSystem().FileContent("shared", Equals("dirty tracked bytes\n"))
 		t.Shell().RunCommandExpectError([]string{"git", "show-ref", "--verify", "--quiet", "refs/stash"})
 		t.Shell().RunCommand([]string{"git", "restore", "--worktree", "shared"})

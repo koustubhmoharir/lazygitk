@@ -35,7 +35,6 @@ The work goes operation by operation, the most used first. For each one, every
 message on its paths is traced in the code, checked against the condition that
 shows it, and reviewed with the user as before and after. Batches:
 
-1. Push, update, fetch: `p`, `u`, `f`
 2. Files: Space, `c`, `a`, `x`, `i`, and continuing with `c c`
 3. Branches and commits: `m`, `r`, `s c`, `s d`, `n b`, F2, Delete
 4. Undo and reset: `z u`, `z r`, `s h`, `s m`, `s s`

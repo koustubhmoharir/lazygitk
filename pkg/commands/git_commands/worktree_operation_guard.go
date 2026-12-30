@@ -27,7 +27,7 @@ func rejectOperationInGitDir(gitDir, action string) error {
 	for _, marker := range markers {
 		_, err := os.Lstat(filepath.Join(gitDir, marker.name))
 		if err == nil {
-			return fmt.Errorf("cannot %s while a %s is in progress; finish or abort it first", action, marker.operation)
+			return fmt.Errorf("Can't %s while a %s is in progress. Finish or abort it first.", action, marker.operation)
 		}
 		if !os.IsNotExist(err) {
 			return fmt.Errorf("inspect %s operation state: %w", marker.name, err)

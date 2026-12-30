@@ -104,7 +104,7 @@ func TestSelectedCommitRebaseRejectsDirtyDetachedAndOperationStates(t *testing.T
 		t.Fatal(err)
 	}
 	_, err = commands.PrepareSelectedCommitRebase(target, false)
-	assert.ErrorContains(t, err, "cannot start a rebase while a rebase is in progress")
+	assert.ErrorContains(t, err, "Can't start a rebase while a rebase is in progress. Finish or abort it first.")
 }
 
 func TestSelectedCommitRebaseContinuationWithStagedResolution(t *testing.T) {

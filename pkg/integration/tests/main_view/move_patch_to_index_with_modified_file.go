@@ -48,7 +48,7 @@ var MovePatchToIndexWithModifiedFile = NewIntegrationTest(NewIntegrationTestArgs
 		t.Common().SelectPatchOption(Contains("Move patch out into index"))
 
 		t.ExpectPopup().Alert().Title(Equals("Error")).
-			Content(Contains("Cannot start rebase: commit your changes first")).
+			Content(Contains("You have uncommitted changes. Commit them before you rebase.")).
 			Confirm()
 		t.Views().Secondary().Content(Contains("-1\n+11\n"))
 

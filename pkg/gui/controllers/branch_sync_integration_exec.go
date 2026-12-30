@@ -2,7 +2,6 @@ package controllers
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
@@ -15,12 +14,14 @@ import (
 // runReviewedIntegration executes an already reviewed, pinned integration.
 // The native command runs through the UI terminal so interactive rebase and
 // signing can use the terminal lifecycle. It never retries or changes the plan.
+// status is the progress text that the caller chose for the plan.
 func (target *branchSyncTarget) runReviewedIntegration(
 	plan git_commands.CurrentPullIntegrationPlan,
+	status string,
 	onReviewRequired func(error) error,
 	afterExecution func(error) error,
 ) error {
-	return target.runReviewedIntegrationReporting(plan, onReviewRequired, afterExecution, nil)
+	return target.runReviewedIntegrationReporting(plan, status, onReviewRequired, afterExecution, nil)
 }
 
 // runReviewedIntegrationReporting executes a reviewed integration on a worker.
@@ -33,6 +34,7 @@ func (target *branchSyncTarget) runReviewedIntegration(
 // already reported error through the outer dispatch result as well.
 func (target *branchSyncTarget) runReviewedIntegrationReporting(
 	plan git_commands.CurrentPullIntegrationPlan,
+	status string,
 	onReviewRequired func(error) error,
 	afterExecution func(error) error,
 	reportFailure func(error) error,
@@ -55,10 +57,6 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 		return report(errors.New(target.c.Tr.CantPullOrPushSameBranchTwice))
 	}
 	fastForward := plan.Method() == git_commands.PullIntegrationFastForwardOnly
-	waitingStatus := fmt.Sprintf(target.c.Tr.BranchSyncIntegrationStatus, plan.Name())
-	if fastForward {
-		waitingStatus = target.c.Tr.FastForwarding
-	}
 	target.c.State().SetItemOperation(item, types.ItemOperationPulling)
 	active := true
 	clear := func() {
@@ -122,7 +120,7 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 		follow.Report()
 		return result
 	}
-	err := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: waitingStatus}, func(task gocui.Task) error {
+	err := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: status}, func(task gocui.Task) error {
 		if err := target.checkRepository(); err != nil {
 			return finishWorker(err)
 		}
@@ -171,7 +169,7 @@ func (target *branchSyncTarget) runReviewedIntegrationReporting(
 			// it returns without the prompt.
 			_, runErr = target.c.RunSubprocess(target.git.Rebase.ReturnToAppOnConflict(cmd))
 			nativeErr = runErr
-			dispatchErr := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: waitingStatus}, completeExecution)
+			dispatchErr := target.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: status}, completeExecution)
 			if dispatchErr != nil {
 				return finishUI(errors.Join(runErr, dispatchErr))
 			}

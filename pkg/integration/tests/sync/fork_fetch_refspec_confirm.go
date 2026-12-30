@@ -29,7 +29,7 @@ var ForkFetchRefspecConfirm = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Files.Fetch)
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Fetch will move local branches")).
+			Title(Equals("Fetch will change local branches")).
 			Content(Contains("- origin: +refs/heads/topic:refs/heads/topic")).
 			Cancel()
 
@@ -40,7 +40,7 @@ var ForkFetchRefspecConfirm = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Files.Fetch)
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Fetch will move local branches")).
+			Title(Equals("Fetch will change local branches")).
 			Content(Contains("- origin: +refs/heads/topic:refs/heads/topic")).
 			Confirm()
 

@@ -1,6 +1,10 @@
 package components
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/jesseduffield/lazygit/pkg/utils"
+)
 
 // ReviewFastForwardFetch opens and approves the fetch review.
 func (self *TestDriver) ReviewFastForwardFetch(branchName, remote, upstreamName string) {
@@ -30,11 +34,11 @@ func (self *TestDriver) ConfirmFastForwardFetch(branchName, remote, upstreamName
 func (self *TestDriver) ExpectFastForwardReview(branchName, sourceOID, targetOID string, current bool) *ConfirmationDriver {
 	title := "Review branch fast-forward"
 	if current {
-		title = "Review current-branch integration"
+		title = "Update"
 	}
 	content := Contains(fmt.Sprintf("branch %q", branchName)).Contains(sourceOID).Contains(targetOID)
 	if current {
-		content = content.Contains("Fast-forward only")
+		content = Contains(fmt.Sprintf("Fast-forward %s to ", branchName)).Contains(utils.ShortHash(targetOID))
 	}
 	return self.ExpectPopup().Confirmation().Title(Equals(title)).Content(content)
 }

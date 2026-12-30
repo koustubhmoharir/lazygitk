@@ -37,6 +37,12 @@ type BranchSyncInfo struct {
 	// above omit such a branch, so callers that must not replace existing
 	// tracking should check this field instead.
 	HasTrackingConfig bool
+	// ConfiguredRemote and ConfiguredMerge are the values of branch.<name>.remote
+	// and branch.<name>.merge, as written. Unlike the %(upstream) atoms, they
+	// name a remote that does not exist, or a URL. Both are empty when the
+	// tracking settings are ambiguous, which HasTrackingConfig still reports.
+	ConfiguredRemote string
+	ConfiguredMerge  string
 	// SoleRemote is the only configured remote, as git remote reports it in
 	// the same snapshot as the branch metadata above. It is empty when zero or
 	// several remotes are configured. A string keeps the struct comparable.
@@ -58,7 +64,7 @@ func (self *SyncCommands) InspectBranchSync(name string) (BranchSyncInfo, error)
 		return BranchSyncInfo{}, err
 	}
 	if state.symbolic != "" {
-		return BranchSyncInfo{}, fmt.Errorf("branch %q is a symbolic alias; choose a direct local branch", name)
+		return BranchSyncInfo{}, fmt.Errorf("%s is a symbolic ref to another branch. Use that branch instead.", name)
 	}
 	if !state.exists {
 		// An unborn current branch has no commits yet, which is not the same
@@ -70,7 +76,7 @@ func (self *SyncCommands) InspectBranchSync(name string) (BranchSyncInfo, error)
 		if headRef == fullRef {
 			return BranchSyncInfo{}, ErrBranchHasNoCommits
 		}
-		return BranchSyncInfo{}, fmt.Errorf("local branch %q does not exist", name)
+		return BranchSyncInfo{}, fmt.Errorf("There is no local branch %s.", name)
 	}
 	if err := branches.validateLiteralCommitOID(state.oid); err != nil {
 		return BranchSyncInfo{}, fmt.Errorf("local branch %q does not point to a commit: %w", name, err)
@@ -90,7 +96,7 @@ func (self *SyncCommands) InspectBranchSync(name string) (BranchSyncInfo, error)
 		return BranchSyncInfo{}, err
 	}
 	if info.OID != state.oid {
-		return BranchSyncInfo{}, fmt.Errorf("branch %q changed while being inspected; retry inspection", name)
+		return BranchSyncInfo{}, fmt.Errorf("%s changed while it was being read. Try again.", name)
 	}
 	remotes, err := self.remoteNames()
 	if err != nil {
@@ -109,6 +115,7 @@ func (self *SyncCommands) InspectBranchSync(name string) (BranchSyncInfo, error)
 		return BranchSyncInfo{}, err
 	default:
 		info.HasTrackingConfig = previousRemote != "" || previousMerge != ""
+		info.ConfiguredRemote, info.ConfiguredMerge = previousRemote, previousMerge
 	}
 	info.Name = name
 	info.HeadRef, info.HeadOID = headRef, headOID
@@ -170,7 +177,7 @@ func parseBranchSyncInfoRows(stdout, exactRef string) (BranchSyncInfo, error) {
 		result = BranchSyncInfo{FullRef: fields[0], OID: strings.ToLower(fields[1]), UpstreamTrackingRef: fields[2], UpstreamRemote: fields[3], UpstreamRef: fields[4], PushRemote: fields[5], PushRef: fields[6]}
 	}
 	if !found {
-		return BranchSyncInfo{}, fmt.Errorf("local branch disappeared while being inspected; retry inspection")
+		return BranchSyncInfo{}, errors.New("The branch was deleted or renamed while it was being read.")
 	}
 	return result, nil
 }

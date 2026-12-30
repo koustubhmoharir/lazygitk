@@ -76,7 +76,7 @@ func (self *SyncCommands) prepareBranchFetch(name, expectedOID string, opts Bran
 		return BranchFetchPlan{}, err
 	}
 	if len(remote.URLs) == 0 {
-		return BranchFetchPlan{}, fmt.Errorf("remote %q has no configured fetch URL; a push-only URL is not safe for fetching", opts.Remote)
+		return BranchFetchPlan{}, fmt.Errorf("%s has no URL to fetch from.", opts.Remote)
 	}
 	return BranchFetchPlan{
 		owner: self.GitCommon, name: name, sourceOID: expectedOID, options: opts,
@@ -112,7 +112,7 @@ func (self *SyncCommands) BranchFetchCommand(plan BranchFetchPlan, task gocui.Ta
 // ref-only fast-forward plan.
 func (self *SyncCommands) PrepareFetchedBranchUpdate(plan BranchFetchPlan) (BranchFastForwardPlan, error) {
 	if plan.current {
-		return BranchFastForwardPlan{}, fmt.Errorf("current-branch fetch plans cannot be applied as ref-only updates")
+		return BranchFastForwardPlan{}, utils.BugError("current-branch fetch plans cannot be applied as ref-only updates (branch %q)", plan.name)
 	}
 	tip, err := self.FetchedBranchTip(plan)
 	if err != nil {

@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/samber/lo"
 )
@@ -110,17 +111,37 @@ func forkReviewFetchRefspecs(c *ControllerCommon, remotes []string, fetch func()
 	}
 	c.Confirm(types.ConfirmOpts{
 		Title:         c.Tr.ForkFetchRefspecTitle,
-		Prompt:        forkFetchRefspecPrompt(c, risks),
+		Prompt:        forkFetchRefspecPrompt(c.Tr, risks),
 		HandleConfirm: fetch,
 	})
 	return nil
 }
 
-func forkFetchRefspecPrompt(c *ControllerCommon, risks []git_commands.FetchRefspecRisk) string {
+// forkFetchRefspecPrompt lists the refspecs and says what the fetch does to the
+// local branches. Refspecs with a leading + may overwrite local commits, so the
+// consequence is stated separately for them.
+func forkFetchRefspecPrompt(tr *i18n.TranslationSet, risks []git_commands.FetchRefspecRisk) string {
 	lines := lo.Map(risks, func(risk git_commands.FetchRefspecRisk, _ int) string {
-		return fmt.Sprintf("- %s: %s", promptmark.Remote(risk.Remote), risk.Refspec)
+		return fmt.Sprintf(tr.ForkFetchRefspecItem, promptmark.Remote(risk.Remote), risk.Refspec)
 	})
-	return fmt.Sprintf(c.Tr.ForkFetchRefspecPrompt, strings.Join(lines, "\n"))
+	forced, plain := false, false
+	for _, risk := range risks {
+		if strings.HasPrefix(risk.Refspec, "+") {
+			forced = true
+		} else {
+			plain = true
+		}
+	}
+	paragraphs := []string{tr.ForkFetchRefspecIntro, strings.Join(lines, "\n")}
+	switch {
+	case forced && plain:
+		paragraphs = append(paragraphs, tr.ForkFetchRefspecBoth)
+	case forced:
+		paragraphs = append(paragraphs, tr.ForkFetchRefspecForced)
+	default:
+		paragraphs = append(paragraphs, tr.ForkFetchRefspecFastForward)
+	}
+	return strings.Join(append(paragraphs, tr.ForkFetchRefspecConfirm), "\n\n")
 }
 
 // Fork: forkRunFetch runs a fetch on a worker and then refreshes the branches.
@@ -131,10 +152,6 @@ func forkRunFetch(c *ControllerCommon, fetch func(gocui.Task) error) error {
 	return c.WithWaitingStatus(c.Tr.FetchingStatus, func(task gocui.Task) error {
 		c.LogAction("Fetch")
 		err := fetch(task)
-
-		if err != nil && strings.Contains(err.Error(), "exit status 128") {
-			return errors.New(c.Tr.PassUnameWrong)
-		}
 
 		return c.Helpers().BranchesHelper.PostFetchRefresh(err, false, fetchGeneration)
 	})

@@ -279,8 +279,16 @@ type ForkTranslationSet struct {
 	BranchSyncIntegrationConfiguredMerge     string
 	BranchSyncIntegrationConfiguredRebase    string
 	BranchSyncIntegrationReviewTitle         string
-	BranchSyncIntegrationReviewPrompt        string
-	BranchSyncIntegrationMergeOptions        string
+	BranchSyncIntegrationAskFastForward      string
+	BranchSyncIntegrationAskMerge            string
+	BranchSyncIntegrationAskNoFF             string
+	BranchSyncIntegrationAskRebase           string
+	BranchSyncIntegrationAskRebaseMerges     string
+	BranchSyncIntegrationAskInteractive      string
+	BranchSyncIntegrationAskConfiguredMerge  string
+	BranchSyncIntegrationAskConfiguredRebase string
+	BranchSyncIntegrationMergeOptionLine     string
+	BranchSyncIntegrationFFOptionLine        string
 	BranchSyncIntegrationRebaseOptions       string
 	BranchSyncIntegrationReplayBase          string
 	BranchSyncIntegrationDefaultError        string
@@ -508,6 +516,38 @@ type ForkTranslationSet struct {
 	BranchSyncPushChooseTitle                string
 	BranchSyncPullChooseTitle                string
 	BranchSyncCommitTipPrompt                string
+	ForkUpdateTitle                          string
+	ForkUpdateChooseTitle                    string
+	ForkUpdateNoTracking                     string
+	ForkUpdateTrackingUnclear                string
+	ForkUpdateTrackingURL                    string
+	ForkUpdateNoRemote                       string
+	ForkUpdateNoRefspec                      string
+	ForkUpdateNoLocalBranch                  string
+	ForkUpdateBranchGone                     string
+	ForkUpdateSetTracking                    string
+	ForkUpdatePullOptions                    string
+	ForkUpdateChooseRemote                   string
+	ForkUpdateTrackedRemote                  string
+	ForkUpdateMergeOptions                   string
+	ForkUpdateMoreOptions                    string
+	ForkUpdateFastForward                    string
+	ForkUpdateMerge                          string
+	ForkUpdateRebase                         string
+	ForkUpdateMergeAlways                    string
+	ForkUpdateRebaseMerges                   string
+	ForkUpdateInteractiveRebase              string
+	ForkUpdateConfiguredDefault              string
+	ForkUpdateCheckoutToIntegrate            string
+	ForkUpdateChanged                        string
+	ForkUpdateComparing                      string
+	ForkUpdateCheckingOverwrites             string
+	ForkUpdatePreparingFetch                 string
+	ForkUpdateMergingTracked                 string
+	ForkUpdateRebasingOnto                   string
+	ForkTrackingPrompt                       string
+	ForkTrackingAhead                        string
+	ForkTrackingUpToDate                     string
 	BranchSyncNoCurrentLocalBranch           string
 	BranchSyncCaptureTooltip                 string
 	BranchSyncUpdateMenu                     string
@@ -688,7 +728,12 @@ type ForkTranslationSet struct {
 	ForkFetchNoRemotes                       string
 	ForkFetchMenuPrompt                      string
 	ForkFetchRefspecTitle                    string
-	ForkFetchRefspecPrompt                   string
+	ForkFetchRefspecIntro                    string
+	ForkFetchRefspecItem                     string
+	ForkFetchRefspecFastForward              string
+	ForkFetchRefspecForced                   string
+	ForkFetchRefspecBoth                     string
+	ForkFetchRefspecConfirm                  string
 	ForkFetchBackgroundSkippedToast          string
 	RebaseOntoTrackingBranch                 string
 	RebaseOntoTrackingBranches               string
@@ -1017,15 +1062,23 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncIntegrationInteractive:         "Interactive rebase",
 		BranchSyncIntegrationConfiguredMerge:     "Configured merge",
 		BranchSyncIntegrationConfiguredRebase:    "Configured rebase",
-		BranchSyncIntegrationReviewTitle:         "Review current-branch integration",
-		BranchSyncIntegrationReviewPrompt:        "Integrate reviewed commit " + promptmark.Hash("%s") + " into checked-out branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " using %s?\n\nThis worktree's HEAD, index and files may change; conflicts may need resolution. Other local branch tips and nested submodule checkouts will not be updated automatically. No autostash or second network pull will run. Explicit merge choices replace branch.mergeOptions for this invocation only.",
-		BranchSyncIntegrationMergeOptions:        "\n\n" + promptmark.Label("Configured branch.mergeOptions:") + " %q\n" + promptmark.Label("pull.ff override:") + " %q",
-		BranchSyncIntegrationRebaseOptions:       "\n\nUsing configured rebase topology/autosquash options. Automatic updates of other branch refs remain disabled.",
-		BranchSyncIntegrationReplayBase:          "\n\n" + promptmark.Label("Replay base:") + " " + promptmark.Hash("%s") + " (the captured old upstream boundary). Only local commits after this boundary will be replayed.",
+		BranchSyncIntegrationReviewTitle:         "Update",
+		BranchSyncIntegrationAskFastForward:      "Fast-forward " + promptmark.Branch("%[1]s") + " to %[2]s (" + promptmark.Hash("%[3]s") + ")?",
+		BranchSyncIntegrationAskMerge:            "Merge %[2]s (" + promptmark.Hash("%[3]s") + ") into " + promptmark.Branch("%[1]s") + "?",
+		BranchSyncIntegrationAskNoFF:             "Merge %[2]s (" + promptmark.Hash("%[3]s") + ") into " + promptmark.Branch("%[1]s") + " with a merge commit?",
+		BranchSyncIntegrationAskRebase:           "Rebase " + promptmark.Branch("%[1]s") + " onto %[2]s (" + promptmark.Hash("%[3]s") + ")?",
+		BranchSyncIntegrationAskRebaseMerges:     "Rebase " + promptmark.Branch("%[1]s") + " onto %[2]s (" + promptmark.Hash("%[3]s") + "), keeping merge commits?",
+		BranchSyncIntegrationAskInteractive:      "Start an interactive rebase of " + promptmark.Branch("%[1]s") + " onto %[2]s (" + promptmark.Hash("%[3]s") + ")?",
+		BranchSyncIntegrationAskConfiguredMerge:  "Merge %[2]s (" + promptmark.Hash("%[3]s") + ") into " + promptmark.Branch("%[1]s") + " as configured in Git?",
+		BranchSyncIntegrationAskConfiguredRebase: "Rebase " + promptmark.Branch("%[1]s") + " onto %[2]s (" + promptmark.Hash("%[3]s") + ") as configured in Git?",
+		BranchSyncIntegrationMergeOptionLine:     promptmark.Label("branch.%s.mergeOptions:") + " %s",
+		BranchSyncIntegrationFFOptionLine:        promptmark.Label("pull.ff:") + " %s",
+		BranchSyncIntegrationRebaseOptions:       "The rebase will use your rebase settings in Git, except rebase.updateRefs, which will be off: other branches will not be moved.",
+		BranchSyncIntegrationReplayBase:          "The tracked branch was rewritten, so only the commits of " + promptmark.Branch("%s") + " after " + promptmark.Hash("%s") + " will be rebased.",
 		BranchSyncIntegrationDefaultError:        "\n\n" + promptmark.Label("Configured method unavailable:") + " %s\nChoose an explicit method or cancel.",
 		BranchSyncIntegrationIgnoredTitle:        "Ignored files may be overwritten",
-		BranchSyncIntegrationIgnoredPrompt:       "\n\nGit " + promptmark.Warn("may overwrite the listed ignored files") + " even with a clean working tree. Move or back up files first, or explicitly approve this risk.",
-		BranchSyncIntegrationApproveIgnored:      "Approve ignored-file overwrite risk and integrate",
+		BranchSyncIntegrationIgnoredPrompt:       "\n\n" + promptmark.Warn("The ignored files below may be overwritten.") + " Git has no copies of them, so they can't be recovered.",
+		BranchSyncIntegrationApproveIgnored:      "Update anyway",
 		BranchSyncIntegrationStatus:              "Integrating reviewed commit into branch %q",
 		BranchSyncMergeSelectedIntoCurrent:       "Merge selected branch into current…",
 		BranchSyncRebaseCurrentOntoSelected:      "Rebase current onto selected branch…",
@@ -1247,6 +1300,38 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncPushChooseTitle:                "Push which branch?",
 		BranchSyncPullChooseTitle:                "Pull which branch?",
 		BranchSyncCommitTipPrompt:                "Several branches point at this commit.",
+		ForkUpdateTitle:                          "Update",
+		ForkUpdateChooseTitle:                    "Update which branch?",
+		ForkUpdateNoTracking:                     promptmark.Branch("%s") + " doesn't track any branch.",
+		ForkUpdateTrackingUnclear:                promptmark.Branch("%s") + " can't be updated, because its tracking settings are duplicated, inherited or invalid.",
+		ForkUpdateTrackingURL:                    promptmark.Branch("%s") + " tracks " + promptmark.RemoteBranch("%s") + " at a URL and not on a named remote, so it can't be updated here.",
+		ForkUpdateNoRemote:                       promptmark.Branch("%s") + " tracks " + promptmark.RemoteBranch("%s") + " on " + promptmark.Remote("%s") + ", but there is no remote with that name.",
+		ForkUpdateNoRefspec:                      promptmark.Branch("%s") + " tracks " + promptmark.RemoteBranch("%s") + " on " + promptmark.Remote("%s") + ", but the fetch refspecs of " + promptmark.Remote("%s") + " don't include that branch.",
+		ForkUpdateNoLocalBranch:                  promptmark.Branch("%s") + " tracks the local branch " + promptmark.Branch("%s") + ", which doesn't exist.",
+		ForkUpdateBranchGone:                     promptmark.Branch("%s") + " tracks " + promptmark.RemoteBranch("%s") + " on " + promptmark.Remote("%s") + ", but that branch no longer exists there.",
+		ForkUpdateSetTracking:                    "Set tracking branch…",
+		ForkUpdatePullOptions:                    "Pull with options…",
+		ForkUpdateChooseRemote:                   "Choose the remote to fetch from.",
+		ForkUpdateTrackedRemote:                  "%s (tracked by %s)",
+		ForkUpdateMergeOptions:                   "Merge options…",
+		ForkUpdateMoreOptions:                    "More options…",
+		ForkUpdateFastForward:                    "Fast-forward",
+		ForkUpdateMerge:                          "Merge",
+		ForkUpdateRebase:                         "Rebase",
+		ForkUpdateMergeAlways:                    "Merge (always create a merge commit)",
+		ForkUpdateRebaseMerges:                   "Rebase, keeping merge commits",
+		ForkUpdateInteractiveRebase:              "Interactive rebase",
+		ForkUpdateConfiguredDefault:              "As configured in Git",
+		ForkUpdateCheckoutToIntegrate:            "Check out " + promptmark.Branch("%s") + " to merge or rebase it.",
+		ForkUpdateChanged:                        "%s was not updated, because the branch or its remote settings changed in the meantime. Try again.",
+		ForkUpdateComparing:                      "Comparing %s with %s",
+		ForkUpdateCheckingOverwrites:             "Checking which files the update of %s would overwrite",
+		ForkUpdatePreparingFetch:                 "Preparing to fetch %s from %s",
+		ForkUpdateMergingTracked:                 "Merging %s into %s",
+		ForkUpdateRebasingOnto:                   "Rebasing %s onto %s",
+		ForkTrackingPrompt:                       promptmark.Label("Branch:") + " %s  %s  %s\n" + promptmark.Label("Tracking:") + " %s  %s  %s\nAhead: %d  Behind: %d",
+		ForkTrackingAhead:                        "Already up to date (ahead by %d)",
+		ForkTrackingUpToDate:                     "Already up to date",
 		BranchSyncNoCurrentLocalBranch:           "There is no checked-out local branch.",
 		BranchSyncCaptureTooltip:                 "Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation.",
 		BranchSyncUpdateMenu:                     "Update selected branch without checkout",
@@ -1266,8 +1351,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncOffBranchOnly:                  "Branch %q is checked out here; use the current-branch fetch and integration review instead.",
 		BranchSyncUpdateDiverged:                 "The upstream was inspected but local branch " + promptmark.Branch("%q") + " has diverged. No local branch was moved. Integration needs an explicit checkout; this action will not reset, merge, rebase, stash or create a worktree.",
 		ForkAuthRetry:                            "Authentication failed. Retrying with fresh credentials…",
-		BranchSyncFetchStatus:                    "Fetching upstream for selected branch %q",
-		BranchSyncUpdateStatus:                   "Fast-forwarding selected branch %q",
+		BranchSyncFetchStatus:                    "Fetching %s from %s",
+		BranchSyncUpdateStatus:                   "Fast-forwarding %s",
 		ContinueOperation:                        "Continue the operation in progress",
 		ContinueOperationHint:                    "Continue %s",
 		ContinueUnmergedFiles:                    "Cannot continue yet. These files are still unmerged; resolve them and stage them first:\n\n- %s",
@@ -1425,10 +1510,15 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ForkCannotSelfUpdate:                     "This build of lazygitk cannot update itself. Rebuild it from source to update.",
 		ForkFetchAllRemotes:                      "Fetch all remotes",
 		ForkFetchNoRemotes:                       "No remotes are configured. Add one in Remotes first.",
-		ForkFetchMenuPrompt:                      "No remote is named origin. Choose the remote to fetch, or fetch all of them.",
-		ForkFetchRefspecTitle:                    "Fetch will move local branches",
-		ForkFetchRefspecPrompt:                   "These fetch refspecs write into local branches (refs/heads/):\n\n%s\n\nGit moves those local branches to match the remote, even when they are not checked out. A refspec with a leading + also " + promptmark.Warn("overwrites history the remote does not have") + ", which can take local commits off a branch; they stay in the reflog.\n\nFetch anyway?",
-		ForkFetchBackgroundSkippedToast:          "Automatic fetch skipped for remote(s) %s: a fetch refspec writes into local branches. Fetch with f to review that change.",
+		ForkFetchMenuPrompt:                      "There is no remote named origin. Which one do you want to fetch?",
+		ForkFetchRefspecTitle:                    "Fetch will change local branches",
+		ForkFetchRefspecIntro:                    "Fetching will also change your local branches, because these remotes have refspecs that write to them:",
+		ForkFetchRefspecItem:                     "- %s: %s",
+		ForkFetchRefspecFastForward:              "Git will fast-forward these local branches to the remote branches.",
+		ForkFetchRefspecForced:                   "Git will set each of these local branches to the commit of the remote branch. " + promptmark.Warn("Local commits that are not on the remote will be removed from the branch") + ", but can still be found in the reflog.",
+		ForkFetchRefspecBoth:                     "Git will fast-forward these local branches to the remote branches. Where the refspec starts with +, it will set the branch to the commit of the remote branch even if that is no fast-forward: " + promptmark.Warn("local commits that are not on the remote will be removed from the branch") + ", but can still be found in the reflog.",
+		ForkFetchRefspecConfirm:                  "Fetch anyway?",
+		ForkFetchBackgroundSkippedToast:          "Not fetched automatically: %s, because that would also change local branches. To review and fetch, press f in Remotes.",
 		RebaseOntoTrackingBranch:                 "Rebase onto tracking branch {{.ref}}", // the call site marks the ref (promptmark.RefAs)
 		RebaseOntoTrackingBranches:               "Rebase onto a tracking branch…",
 		RebaseOntoTrackingBranchTooltip:          "Rebase the checked-out branch onto its remote tracking branch.",
