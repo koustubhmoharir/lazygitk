@@ -27,7 +27,7 @@ var FailHooksThenCommitNoHooks = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().CommitMessagePanel().Type("my message").Confirm()
 
-				t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("Git command failed")).Confirm()
+				t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("The commit failed")).Confirm()
 			}).
 			Press(keys.Files.CommitChangesWithoutHook).
 			Tap(func() {

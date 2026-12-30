@@ -1207,6 +1207,33 @@ re-apply it if upstream changes that code.
   (upstream gives Reflog no changed-files route; its double-click keeps
   entering Sub-commits).
 
+- `controllers/files_controller.go` `handleAmendCommitPress` is a call to
+  `amendHead` (`fork_amend.go`), which is where the amend question, its refusals
+  and the conflict menu are. Its binding has `GetDisabledReason`
+  (`amendDisabledReason`). Upstream's question (`SureToAmend`) and its
+  confirmation are not shown; the question is `AmendHeadPrompt`.
+- `controllers/files_controller.go` `ignoreOrExcludeFile` and `ignore`/`exclude`
+  take an `ignoreRule` (`fork_ignore_prompt.go`); the question for a tracked
+  file comes from `trackedIgnorePrompt`, which asks Git through
+  `AnyPathInHead` (`git_commands/fork_ignore.go`). `ignoreFilteredFolder`
+  (`fork_glob_filter.go`) takes the rule too.
+- `controllers/files_controller.go` `isResolvingConflicts` is replaced by
+  `conflictedOperationRow` (`fork_files_conflicts.go`), which returns the row.
+- `controllers/files_controller.go` `toggleStaged` says why a submodule can't
+  be staged through `nothingToStageForSubmoduleError`; the unstaged discard
+  item has two disabled reasons (`remove`).
+- `controllers/local_commits_controller.go` `amendTo` passes a `CommitPurpose`
+  naming the commit to `WithEnsureCommittableFiles`. Its own confirmation
+  is upstream's, and still says "this commit".
+- `helpers/working_tree_helper.go` `WithEnsureCommittableFiles` takes a
+  `CommitPurpose` (`helpers/fork_commit_purpose.go`), which every caller
+  passes, and `promptToStageAllAndRetry` asks with it. The commit failure
+  is named by its action, which `WithGpgHandling` and
+  `WithGpgHandlingAndSelectHeadCommit` take as `failedAction`; `amend_helper.go`
+  and `fork_reword_target.go` pass theirs.
+- `helpers/merge_and_rebase_helper.go` `PromptToContinueRebase` formats the
+  unstaged-files question with the operation's name.
+
 ### Difftool launches
 
 Every difftool launch goes through `helpers/fork_external_tool.go`

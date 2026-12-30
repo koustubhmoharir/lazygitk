@@ -30,7 +30,7 @@ var DraftKeptWhenRewordFails = NewIntegrationTest(NewIntegrationTestArgs{
 			InitialText(Equals("commit 3")).
 			Type(" new text").
 			Confirm()
-		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("Git command failed")).Confirm()
+		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("Rewording failed")).Confirm()
 
 		// The text is recalled in a new box, which opens with the old message.
 		t.Views().Commits().Focus().NavigateToLine(Contains("commit 3")).Press(config.Keybinding{"<f2>"})

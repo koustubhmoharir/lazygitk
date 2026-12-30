@@ -1,8 +1,6 @@
 package helpers
 
 import (
-	"fmt"
-
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
@@ -19,16 +17,19 @@ func NewGpgHelper(c *HelperCommon) *GpgHelper {
 	}
 }
 
+// failedAction names what failed in the error, such as "The commit failed"; see
+// commitFailedError.
 func (self *GpgHelper) WithGpgHandling(
 	cmdObj *oscommands.CmdObj,
 	configKey git_commands.GpgConfigKey,
 	waitingStatus string,
+	failedAction string,
 	onSuccess func() error,
 	refreshScope []types.RefreshableView,
 ) error {
 	refreshOptions := types.RefreshOptions{Scope: refreshScope}
 	return self.withGpgHandling(
-		cmdObj, configKey, waitingStatus, onSuccess, refreshOptions, refreshOptions)
+		cmdObj, configKey, waitingStatus, failedAction, onSuccess, refreshOptions, refreshOptions)
 }
 
 // WithGpgHandlingAndSelectHeadCommit is like WithGpgHandling, but on success it
@@ -38,12 +39,13 @@ func (self *GpgHelper) WithGpgHandlingAndSelectHeadCommit(
 	cmdObj *oscommands.CmdObj,
 	configKey git_commands.GpgConfigKey,
 	waitingStatus string,
+	failedAction string,
 	onSuccess func() error,
 ) error {
 	failureRefreshOptions := types.RefreshOptions{}
 	successRefreshOptions := types.RefreshOptions{CommitSelection: types.SelectHeadCommit}
 	return self.withGpgHandling(
-		cmdObj, configKey, waitingStatus, onSuccess, failureRefreshOptions, successRefreshOptions)
+		cmdObj, configKey, waitingStatus, failedAction, onSuccess, failureRefreshOptions, successRefreshOptions)
 }
 
 // Currently there is a bug where if we switch to a subprocess from within
@@ -54,6 +56,7 @@ func (self *GpgHelper) withGpgHandling(
 	cmdObj *oscommands.CmdObj,
 	configKey git_commands.GpgConfigKey,
 	waitingStatus string,
+	failedAction string,
 	onSuccess func() error,
 	failureRefreshOptions types.RefreshOptions,
 	successRefreshOptions types.RefreshOptions,
@@ -76,12 +79,13 @@ func (self *GpgHelper) withGpgHandling(
 	}
 
 	return self.runAndStream(
-		cmdObj, waitingStatus, onSuccess, failureRefreshOptions, successRefreshOptions)
+		cmdObj, waitingStatus, failedAction, onSuccess, failureRefreshOptions, successRefreshOptions)
 }
 
 func (self *GpgHelper) runAndStream(
 	cmdObj *oscommands.CmdObj,
 	waitingStatus string,
+	failedAction string,
 	onSuccess func() error,
 	failureRefreshOptions types.RefreshOptions,
 	successRefreshOptions types.RefreshOptions,
@@ -89,10 +93,7 @@ func (self *GpgHelper) runAndStream(
 	return self.c.WithWaitingStatus(waitingStatus, func(gocui.Task) error {
 		if err := cmdObj.StreamOutput().Run(); err != nil {
 			self.c.RefreshFromWorker(failureRefreshOptions)
-			return fmt.Errorf(
-				// Fork: the options menu is reached through its command path, not the legacy key field.
-				self.c.Tr.GitCommandFailed, self.c.CommandKeyLabel("command-log.options-menu", ""),
-			)
+			return self.commitFailedError(failedAction)
 		}
 
 		if onSuccess != nil {

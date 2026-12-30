@@ -95,7 +95,7 @@ func (self *Common) AcknowledgeConflicts() {
 func (self *Common) ContinueOnConflictsResolved(command string) {
 	self.t.ExpectPopup().Confirmation().
 		Title(Equals("Continue")).
-		Content(Contains(fmt.Sprintf("All merge conflicts resolved. Continue the %s?", command))).
+		Content(Contains(fmt.Sprintf("All conflicts are resolved. Continue the %s?", command))).
 		Confirm()
 }
 

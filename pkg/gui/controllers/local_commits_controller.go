@@ -14,6 +14,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/context/traits"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
@@ -1173,11 +1174,17 @@ func (self *LocalCommitsController) amendTo(commit *models.Commit) error {
 	if err != nil {
 		return err
 	}
+	// Fork: the question about nothing being staged names the commit that is amended.
+	subject, err := self.c.Git().Commit.GetCommitSubject(commit.Hash())
+	if err != nil {
+		return err
+	}
+	purpose := helpers.CommitPurpose{Amend: &helpers.AmendPurpose{Commit: presentation.CommitLabel(commit.Hash(), subject)}}
 	var handleCommit func() error
 
 	if target.targets.TargetsHead() {
 		handleCommit = func() error {
-			return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(func() error {
+			return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(purpose, func() error {
 				if err := target.verify(); err != nil {
 					return target.refuse(err)
 				}
@@ -1190,7 +1197,7 @@ func (self *LocalCommitsController) amendTo(commit *models.Commit) error {
 		}
 	} else {
 		handleCommit = func() error {
-			return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(func() error {
+			return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(purpose, func() error {
 				return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
 					Message:              self.c.Tr.AmendingStatus,
 					HideWorkingTreeState: true,

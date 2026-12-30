@@ -201,6 +201,41 @@ discard, as when only its own submodules have changes, a notice says so. `x` is
 crossed out for a submodule that HEAD does not record at this path (new or
 moved), and, as before, when more than one changed item is selected.
 
+For files, the menu of `x` says how many go back to the last commit and how
+many are new and will be deleted. It also says why "Discard unstaged changes"
+is unavailable: with nothing staged it would be the same as discarding all
+changes, and with no unstaged changes there is nothing to discard.
+
+#### Amending the last commit
+
+`a` amends HEAD with the staged changes. It is crossed out, with the reason,
+when Git would refuse: during a merge, during a cherry-pick that is stopped at
+a conflict, while files still have conflicts, and when there is no commit yet.
+The question names the commit. When nothing is staged, the one question asks to
+stage all changes, including untracked files, and amend with them. When the
+current branch tracks a remote branch that already has the commit, the question
+adds that you will have to force push. If HEAD moves while the question is
+open, nothing is amended and a message says so.
+
+When a rebase or revert has stopped at a conflict and you have resolved and
+staged it, `a` asks how to go on, with
+Continue (the same as `c c`) selected, then Amend the previous commit, then
+Cancel. Amending squashes the resolution into the previous commit, as the
+question says. For a pick of a rebase, the message and author of the
+conflicting commit are lost; the rebase can still be continued. When that
+commit is the first of the rebase, its previous commit is the onto commit,
+which is not one of the commits being rebased, so the branch gets a changed copy
+of it. A squash or fixup keeps only the previous commit's message. A revert
+gets no commit of its own.
+
+#### Ignoring and excluding
+
+`i` adds a file or folder to `.gitignore`, or to `.git/info/exclude`. A tracked
+file or folder is first taken out of the repository's index, and the question
+says whether its deletion from the repository will be staged: it is when HEAD
+has the file. A file that is only staged as new is just unstaged. The files
+stay on disk either way. `.gitignore` itself can't be ignored or excluded.
+
 ### Diff views
 
 In the main view of a working file (staging), of a commit (patch building, or

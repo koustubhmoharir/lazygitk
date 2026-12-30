@@ -26,10 +26,17 @@ var AmendAtConflictUnderPathFilter = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().
 			Focus().
 			Press(keys.Files.AmendLastCommit)
+		t.ExpectToast(Equals("Disabled: Some files still have conflicts. Resolve and stage them before you amend."))
+
+		t.Shell().UpdateFileAndAdd("file", "resolved\n")
+		t.Views().Files().
+			Press(keys.Files.RefreshFiles).
+			Lines(Contains("M  file")).
+			Press(keys.Files.AmendLastCommit)
 
 		t.ExpectPopup().Menu().
 			Title(Equals("Amend commit")).
-			Select(Contains("No, continue rebase")).
+			Select(Contains("Continue the rebase")).
 			Cancel()
 	},
 })

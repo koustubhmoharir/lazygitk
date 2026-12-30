@@ -573,229 +573,284 @@ type ForkTranslationSet struct {
 	ContinueOperationHint                    string
 	ContinueUnmergedFiles                    string
 	SkipCommittedPickDisabled                string
-	RecallOlderCommitDraft                   string
-	RecallNewerCommitDraft                   string
-	CommitDraftPosition                      string
-	CommitDraftNotSavedOnCancel              string
-	CommitDraftNotSavedBeforeSubmit          string
-	CommitDraftNotSavedBeforeEditor          string
-	CommitDraftNotSavedOnRecall              string
-	CommitDraftsMovedAside                   string
-	RewordFailed                             string
-	RewordFailedRebaseStopped                string
-	RewordFailedRebaseStoppedNoKey           string
-	RewordFailedMessageKept                  string
-	HistoryTargetChanged                     string
-	HistoryRepositoryChanged                 string
-	MovePatchIntoNewCommitBeforeRoot         string
-	FindingCommitStatus                      string
-	LoadingCommitsStatus                     string
-	CommandPaletteFocusedSectionTitle        string
-	CommandPaletteAvailableIn                string
-	DiffWithWorkingTree                      string
-	DiffWithPreviousCommit                   string
-	DiffWithSelectedCommit                   string
-	HistoricalDiffCommitPrompt               string
-	DiffWithWorkingFile                      string
-	HistoricalDiffMissingSelection           string
-	HistoricalDiffRootCommit                 string
-	HistoricalDiffSingleCommitOnly           string
-	HistoricalDiffFileOnly                   string
-	HistoricalDiffWorkingFilePrompt          string
-	HistoricalDiffMissingWorkingFile         string
-	HistoricalDiffDeletedFile                string
-	HistoricalDiffStickyTool                 string
-	DiffWorkingFileWithHead                  string
-	DiffWorkingFileWithStaged                string
-	DiffWorkingFileWithCommit                string
-	WorkingFileCommitPrompt                  string
-	WorkingFileUntracked                     string
-	WorkingFileNoUnstagedChanges             string
-	WorkingFileUnbornHead                    string
-	WorkingFileNoPathsMatchFilter            string
-	CopyCommitHash                           string
-	CopyAbbreviatedCommitHash                string
-	CopyCommitSubject                        string
-	CopyCommitMessage                        string
-	CopyCommitMessageBody                    string
-	CopyCommitURL                            string
-	CopyCommitDiff                           string
-	CopyCommitAuthor                         string
-	CopyCommitTags                           string
-	CopyFileNameToClipboard                  string
-	CopyAbsoluteFilePathToClipboard          string
-	CopyFileDiffToClipboard                  string
-	CopyAllFilesDiffToClipboard              string
-	CopyFileContentToClipboard               string
-	ForkDiscardChangePrompt                  string
-	RepoSwitchLoading                        string
-	RepoSwitchOpenedToast                    string
-	CommandUsageReset                        string
-	IgnoredKeyConfig                         string
-	DiffRendererDeltaNotFound                string
-	ResetCommandUsageCounts                  string
-	ResetCommandUsageCountsPrompt            string
-	OpenRepoByPath                           string
-	InspectFile                              string
-	InspectFileTooltip                       string
-	InspectResolveConflict                   string
-	InspectEnterSubmodule                    string
-	InspectShowDiff                          string
-	InspectNotApplicable                     string
-	NoPreviousBranch                         string
-	PreviousCheckoutUnavailable              string
-	UndoCheckoutPrompt                       string
-	UndoCheckoutUnavailable                  string
-	ResetIgnoredTitle                        string
-	ResetIgnoredPrompt                       string
-	ResetApproveIgnored                      string
-	ResetChangedTitle                        string
-	ResetIgnoredChangedNote                  string
-	UndoResetEffect                          string
-	RedoResetEffect                          string
-	UndoRefuseTrackedChanges                 string
-	RedoRefuseTrackedChanges                 string
-	RepoPathPrompt                           string
-	CompareFiles                             string
-	CompareDirectories                       string
-	DirDiffTitle                             string
-	DirDiffComparing                         string
-	DirDiffNoDifferences                     string
-	DirDiffSummary                           string
-	DirDiffUnreadable                        string
-	DirDiffLeftPrompt                        string
-	DirDiffRightPrompt                       string
-	DirDiffSameDirectory                     string
-	DirDiffNoSuchDirectory                   string
-	DirDiffNotDirectory                      string
-	DirDiffOpen                              string
-	DirActionMenuTitle                       string
-	DirActionLeftLabel                       string
-	DirActionRightLabel                      string
-	DirActionCopyToRight                     string
-	DirActionCopyToLeft                      string
-	DirActionDeleteLeft                      string
-	DirActionDeleteRight                     string
-	DirActionAllSame                         string
-	DirActionNoneOnLeft                      string
-	DirActionNoneOnRight                     string
-	DirActionChecking                        string
-	DirActionCopying                         string
-	DirActionDeleting                        string
-	DirActionFileCount                       string
-	DirActionConfirmCopy                     string
-	DirActionConfirmDelete                   string
-	DirActionAndMore                         string
-	DirActionOverwritesNone                  string
-	DirActionOverwrites                      string
-	DirActionEmptiedFolders                  string
-	DirActionAbsentOnLeft                    string
-	DirActionAbsentOnRight                   string
-	DirActionEqual                           string
-	DirActionRefused                         string
-	DirActionFolderNote                      string
-	DirActionCannotBeUndone                  string
-	DirActionCopied                          string
-	DirActionDeleted                         string
-	DirActionFailed                          string
-	DirActionChanged                         string
-	DirActionBlocked                         string
-	DirActionIsDirectory                     string
-	DirActionSpecial                         string
-	LeaveComparison                          string
-	FileComparisonLeftPrompt                 string
-	FileComparisonRightPrompt                string
-	FileComparisonNoSuchFile                 string
-	FileComparisonNotRegular                 string
-	FileComparisonSameFile                   string
-	FileComparisonControlCharacter           string
-	FileComparisonNoDifferences              string
-	CompareScratch                           string
-	ScratchUntitledLeft                      string
-	ScratchUntitledRight                     string
-	ScratchNoDifferences                     string
-	ScratchSaveAsPrompt                      string
-	ScratchNoSuchDirectory                   string
-	ScratchIsDirectory                       string
-	ScratchOtherSidesFile                    string
-	ScratchOverwriteTitle                    string
-	ScratchOverwritePrompt                   string
-	ErrRepoPathNotDirectory                  string
-	ErrRepoPathNotGitRepo                    string
-	NoConflictedFilesSelected                string
-	ForkCannotSelfUpdate                     string
-	ForkFetchAllRemotes                      string
-	ForkFetchNoRemotes                       string
-	ForkFetchMenuPrompt                      string
-	ForkFetchRefspecTitle                    string
-	ForkFetchRefspecIntro                    string
-	ForkFetchRefspecItem                     string
-	ForkFetchRefspecFastForward              string
-	ForkFetchRefspecForced                   string
-	ForkFetchRefspecBoth                     string
-	ForkFetchRefspecConfirm                  string
-	ForkFetchBackgroundSkippedToast          string
-	RebaseOntoTrackingBranch                 string
-	RebaseOntoTrackingBranches               string
-	RebaseOntoTrackingBranchTooltip          string
-	RebaseOntoTrackingChooserTitle           string
-	RebaseOntoTrackingUpstreamChoice         string
-	RebaseOntoTrackingCheckoutFirst          string
-	RebaseOntoTrackingSelectCheckedOut       string
-	RebaseOntoTrackingNoCandidates           string
-	BuiltinDiffRendererName                  string
-	DiffFoldedLines                          string
-	DiffNoFinalNewlineNote                   string
-	DiffCarriageReturnNote                   string
-	DiffNotBuiltinLargeSubtitle              string
-	ToggleWholeFileInDiffView                string
-	ToggleWholeFileInDiffViewTooltip         string
-	DiffWholeFileShown                       string
-	DiffContextShown                         string
-	WholeFileNeedsBuiltinDiffReason          string
-	CycleDiffLayoutInDiffView                string
-	CycleDiffLayoutInDiffViewTooltip         string
-	DiffLayoutMenuLabel                      string
-	DiffLayoutChanged                        string
-	DiffLayoutNeedsBuiltinDiffReason         string
-	DiffLayoutAutomatic                      string
-	DiffLayoutSideBySide                     string
-	DiffLayoutInline                         string
-	WorkingSideCommitted                     string
-	WorkingSideStaged                        string
-	WorkingSideWorking                       string
-	WorkingComparisonLabel                   string
-	WorkingComparisonNoChanges               string
-	WorkingComparisonHiddenStaged            string
-	WorkingBuiltinReadOnlyReason             string
-	NextWorkingComparison                    string
-	NoWorkingComparisonReason                string
-	WorkingEditUnavailable                   string
-	WorkingNothingToSave                     string
-	WorkingNothingToUndo                     string
-	WorkingNothingToRedo                     string
-	TakeWorkingLines                         string
-	SaveWorkingSide                          string
-	UndoWorkingEdit                          string
-	RedoWorkingEdit                          string
-	SwitchWorkingSide                        string
-	EditWorkingFile                          string
-	DiffEditorTitle                          string
-	BackToDiff                               string
-	WorkingEditingSide                       string
-	WorkingUnsavedSides                      string
-	WorkingSaveDeletesFile                   string
-	WorkingSaveRemovesFromIndex              string
-	WorkingUnsavedTitle                      string
-	WorkingUnsavedPrompt                     string
-	WorkingUnsavedSave                       string
-	WorkingUnsavedDiscard                    string
-	WorkingUnsavedCancel                     string
-	WorkingChangedTitle                      string
-	WorkingChangedPrompt                     string
-	WorkingChangedOverwrite                  string
-	WorkingChangedReload                     string
-	WorkingChangedCancel                     string
+	// The Files panel's commit, amend, discard, ignore and staging texts.
+	NoChangesToCommit                  string
+	NoChangesToAmend                   string
+	NothingStagedNestedRepository      string
+	NothingStagedNestedWorktree        string
+	NothingStagedAmendPrompt           string
+	CommitFailedAction                 string
+	AmendFailedAction                  string
+	RewordFailedAction                 string
+	GitCommandFailedNoKey              string
+	AmendNotDuringOperation            string
+	AmendUnmergedFiles                 string
+	AmendPushedNote                    string
+	AmendHeadPrompt                    string
+	AmendHeadMoved                     string
+	AmendConflictContinueRebase        string
+	AmendConflictContinueRevert        string
+	AmendConflictAmendPrevious         string
+	AmendConflictRebaseStopped         string
+	AmendConflictRebaseContinue        string
+	AmendConflictRebaseSquash          string
+	AmendConflictOntoHead              string
+	AmendConflictSquashStopped         string
+	AmendConflictSquashContinue        string
+	AmendConflictSquashAmend           string
+	AmendConflictRevertStopped         string
+	AmendConflictRevertContinue        string
+	AmendConflictRevertSquash          string
+	NoOperationToContinue              string
+	DiscardUnstagedNothingStaged       string
+	DiscardFilePrompt                  string
+	DiscardFilesPrompt                 string
+	DiscardItemsPrompt                 string
+	DiscardFileRestored                string
+	DiscardFileDeleted                 string
+	DiscardFolderDeleted               string
+	DiscardOneRestored                 string
+	DiscardManyRestored                string
+	DiscardOneDeleted                  string
+	DiscardOneFolderDeleted            string
+	DiscardManyDeleted                 string
+	DiscardManyItemsDeleted            string
+	DiscardCannotBeUndone              string
+	DiscardUnstagedKeepsStaged         string
+	DiscardOneUntrackedDeleted         string
+	DiscardOneUntrackedFolderDeleted   string
+	DiscardManyUntrackedDeleted        string
+	DiscardManyUntrackedItemsDeleted   string
+	AmendPushedNoteNamed               string
+	NothingToStageForSubmodules        string
+	IgnoreTrackedKeepPrompt            string
+	IgnoreTrackedFolderPrompt          string
+	IgnoreTrackedFolderKeepPrompt      string
+	IgnoreTrackedFilteredPrompt        string
+	IgnoreTrackedFilteredKeepPrompt    string
+	RecallOlderCommitDraft             string
+	RecallNewerCommitDraft             string
+	CommitDraftPosition                string
+	CommitDraftNotSavedOnCancel        string
+	CommitDraftNotSavedBeforeSubmit    string
+	CommitDraftNotSavedBeforeEditor    string
+	CommitDraftNotSavedOnRecall        string
+	CommitDraftsMovedAside             string
+	RewordFailed                       string
+	RewordFailedRebaseStopped          string
+	RewordFailedRebaseStoppedNoKey     string
+	RewordFailedMessageKept            string
+	HistoryTargetChanged               string
+	HistoryRepositoryChanged           string
+	MovePatchIntoNewCommitBeforeRoot   string
+	FindingCommitStatus                string
+	LoadingCommitsStatus               string
+	CommandPaletteFocusedSectionTitle  string
+	CommandPaletteAvailableIn          string
+	DiffWithWorkingTree                string
+	DiffWithPreviousCommit             string
+	DiffWithSelectedCommit             string
+	HistoricalDiffCommitPrompt         string
+	DiffWithWorkingFile                string
+	HistoricalDiffMissingSelection     string
+	HistoricalDiffRootCommit           string
+	HistoricalDiffSingleCommitOnly     string
+	HistoricalDiffFileOnly             string
+	HistoricalDiffWorkingFilePrompt    string
+	HistoricalDiffMissingWorkingFile   string
+	HistoricalDiffDeletedFile          string
+	HistoricalDiffStickyTool           string
+	DiffWorkingFileWithHead            string
+	DiffWorkingFileWithStaged          string
+	DiffWorkingFileWithCommit          string
+	WorkingFileCommitPrompt            string
+	WorkingFileUntracked               string
+	WorkingFileNoUnstagedChanges       string
+	WorkingFileUnbornHead              string
+	WorkingFileNoPathsMatchFilter      string
+	CopyCommitHash                     string
+	CopyAbbreviatedCommitHash          string
+	CopyCommitSubject                  string
+	CopyCommitMessage                  string
+	CopyCommitMessageBody              string
+	CopyCommitURL                      string
+	CopyCommitDiff                     string
+	CopyCommitAuthor                   string
+	CopyCommitTags                     string
+	CopyFileNameToClipboard            string
+	CopyAbsoluteFilePathToClipboard    string
+	CopyFileDiffToClipboard            string
+	CopyAllFilesDiffToClipboard        string
+	CopyFileContentToClipboard         string
+	ForkDiscardChangePrompt            string
+	RepoSwitchLoading                  string
+	RepoSwitchOpenedToast              string
+	CommandUsageReset                  string
+	IgnoredKeyConfig                   string
+	DiffRendererDeltaNotFound          string
+	ResetCommandUsageCounts            string
+	ResetCommandUsageCountsPrompt      string
+	OpenRepoByPath                     string
+	InspectFile                        string
+	InspectFileTooltip                 string
+	InspectResolveConflict             string
+	InspectEnterSubmodule              string
+	InspectShowDiff                    string
+	InspectNotApplicable               string
+	NoPreviousBranch                   string
+	PreviousCheckoutUnavailable        string
+	UndoCheckoutPrompt                 string
+	UndoCheckoutUnavailable            string
+	ResetIgnoredTitle                  string
+	ResetIgnoredPrompt                 string
+	ResetApproveIgnored                string
+	ResetChangedTitle                  string
+	ResetIgnoredChangedNote            string
+	UndoResetEffect                    string
+	RedoResetEffect                    string
+	UndoRefuseTrackedChanges           string
+	RedoRefuseTrackedChanges           string
+	RepoPathPrompt                     string
+	CompareFiles                       string
+	CompareDirectories                 string
+	DirDiffTitle                       string
+	DirDiffComparing                   string
+	DirDiffNoDifferences               string
+	DirDiffSummary                     string
+	DirDiffUnreadable                  string
+	DirDiffLeftPrompt                  string
+	DirDiffRightPrompt                 string
+	DirDiffSameDirectory               string
+	DirDiffNoSuchDirectory             string
+	DirDiffNotDirectory                string
+	DirDiffOpen                        string
+	DirActionMenuTitle                 string
+	DirActionLeftLabel                 string
+	DirActionRightLabel                string
+	DirActionCopyToRight               string
+	DirActionCopyToLeft                string
+	DirActionDeleteLeft                string
+	DirActionDeleteRight               string
+	DirActionAllSame                   string
+	DirActionNoneOnLeft                string
+	DirActionNoneOnRight               string
+	DirActionChecking                  string
+	DirActionCopying                   string
+	DirActionDeleting                  string
+	DirActionFileCount                 string
+	DirActionConfirmCopy               string
+	DirActionConfirmDelete             string
+	DirActionAndMore                   string
+	DirActionOverwritesNone            string
+	DirActionOverwrites                string
+	DirActionEmptiedFolders            string
+	DirActionAbsentOnLeft              string
+	DirActionAbsentOnRight             string
+	DirActionEqual                     string
+	DirActionRefused                   string
+	DirActionFolderNote                string
+	DirActionCannotBeUndone            string
+	DirActionCopied                    string
+	DirActionDeleted                   string
+	DirActionFailed                    string
+	DirActionChanged                   string
+	DirActionBlocked                   string
+	DirActionIsDirectory               string
+	DirActionSpecial                   string
+	LeaveComparison                    string
+	FileComparisonLeftPrompt           string
+	FileComparisonRightPrompt          string
+	FileComparisonNoSuchFile           string
+	FileComparisonNotRegular           string
+	FileComparisonSameFile             string
+	FileComparisonControlCharacter     string
+	FileComparisonNoDifferences        string
+	CompareScratch                     string
+	ScratchUntitledLeft                string
+	ScratchUntitledRight               string
+	ScratchNoDifferences               string
+	ScratchSaveAsPrompt                string
+	ScratchNoSuchDirectory             string
+	ScratchIsDirectory                 string
+	ScratchOtherSidesFile              string
+	ScratchOverwriteTitle              string
+	ScratchOverwritePrompt             string
+	ErrRepoPathNotDirectory            string
+	ErrRepoPathNotGitRepo              string
+	NoConflictedFilesSelected          string
+	ForkCannotSelfUpdate               string
+	ForkFetchAllRemotes                string
+	ForkFetchNoRemotes                 string
+	ForkFetchMenuPrompt                string
+	ForkFetchRefspecTitle              string
+	ForkFetchRefspecIntro              string
+	ForkFetchRefspecItem               string
+	ForkFetchRefspecFastForward        string
+	ForkFetchRefspecForced             string
+	ForkFetchRefspecBoth               string
+	ForkFetchRefspecConfirm            string
+	ForkFetchBackgroundSkippedToast    string
+	RebaseOntoTrackingBranch           string
+	RebaseOntoTrackingBranches         string
+	RebaseOntoTrackingBranchTooltip    string
+	RebaseOntoTrackingChooserTitle     string
+	RebaseOntoTrackingUpstreamChoice   string
+	RebaseOntoTrackingCheckoutFirst    string
+	RebaseOntoTrackingSelectCheckedOut string
+	RebaseOntoTrackingNoCandidates     string
+	BuiltinDiffRendererName            string
+	DiffFoldedLines                    string
+	DiffNoFinalNewlineNote             string
+	DiffCarriageReturnNote             string
+	DiffNotBuiltinLargeSubtitle        string
+	ToggleWholeFileInDiffView          string
+	ToggleWholeFileInDiffViewTooltip   string
+	DiffWholeFileShown                 string
+	DiffContextShown                   string
+	WholeFileNeedsBuiltinDiffReason    string
+	CycleDiffLayoutInDiffView          string
+	CycleDiffLayoutInDiffViewTooltip   string
+	DiffLayoutMenuLabel                string
+	DiffLayoutChanged                  string
+	DiffLayoutNeedsBuiltinDiffReason   string
+	DiffLayoutAutomatic                string
+	DiffLayoutSideBySide               string
+	DiffLayoutInline                   string
+	WorkingSideCommitted               string
+	WorkingSideStaged                  string
+	WorkingSideWorking                 string
+	WorkingComparisonLabel             string
+	WorkingComparisonNoChanges         string
+	WorkingComparisonHiddenStaged      string
+	WorkingBuiltinReadOnlyReason       string
+	NextWorkingComparison              string
+	NoWorkingComparisonReason          string
+	WorkingEditUnavailable             string
+	WorkingNothingToSave               string
+	WorkingNothingToUndo               string
+	WorkingNothingToRedo               string
+	TakeWorkingLines                   string
+	SaveWorkingSide                    string
+	UndoWorkingEdit                    string
+	RedoWorkingEdit                    string
+	SwitchWorkingSide                  string
+	EditWorkingFile                    string
+	DiffEditorTitle                    string
+	BackToDiff                         string
+	WorkingEditingSide                 string
+	WorkingUnsavedSides                string
+	WorkingSaveDeletesFile             string
+	WorkingSaveRemovesFromIndex        string
+	WorkingUnsavedTitle                string
+	WorkingUnsavedPrompt               string
+	WorkingUnsavedSave                 string
+	WorkingUnsavedDiscard              string
+	WorkingUnsavedCancel               string
+	WorkingChangedTitle                string
+	WorkingChangedPrompt               string
+	WorkingChangedOverwrite            string
+	WorkingChangedReload               string
+	WorkingChangedCancel               string
 
 	// Interactive rebase menu (g i): its two starts, and the reason that edit and move
 	// are disabled outside a rebase.
@@ -1115,7 +1170,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncFastForwardDiverged:            "has diverged from %s",
 		BranchSyncFastForwardIgnoredPrompt:       "Fast-forward checked-out branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to " + promptmark.Hash("%s") + ".",
 		OpenMergeToolSelected:                    "Open merge tool",
-		StageConflictsRangeDisabledNoKey:         "Cannot stage a selection that includes files with merge conflicts; resolve them individually first.",
+		StageConflictsRangeDisabledNoKey:         "The selection includes files with conflicts. Resolve them one by one first.",
 		CreateMoveBranchHere:                     "Create/move branch here…",
 		CreateBranchAndCheckout:                  "Create branch and check it out…",
 		RebaseOntoSelectedCommit:                 "Rebase current branch onto this commit…",
@@ -1355,8 +1410,62 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncUpdateStatus:                   "Fast-forwarding %s",
 		ContinueOperation:                        "Continue the operation in progress",
 		ContinueOperationHint:                    "Continue %s",
-		ContinueUnmergedFiles:                    "Cannot continue yet. These files are still unmerged; resolve them and stage them first:\n\n- %s",
-		SkipCommittedPickDisabled:                "This pick is already committed, so there is nothing to skip",
+		ContinueUnmergedFiles:                    "The %s can't continue, because these files still have conflicts. Resolve and stage them first:\n\n- %s",
+		SkipCommittedPickDisabled:                "This commit has already been applied, so there is nothing to skip.",
+		NoChangesToCommit:                        "There are no changes to commit.",
+		NoChangesToAmend:                         "There are no changes to amend the commit with.",
+		NothingStagedNestedRepository:            "Nothing is staged, and lazygitk can't stage everything, because %s is a Git repository of its own. Stage the files you want to %s, or ignore %s (%s).",
+		NothingStagedNestedWorktree:              "Nothing is staged, and lazygitk can't stage everything, because %s is a worktree. Stage the files you want to %s, or ignore %s (%s).",
+		NothingStagedAmendPrompt:                 "Nothing is staged. Stage all changes, including untracked files, and amend %s with them?",
+		CommitFailedAction:                       "The commit failed",
+		AmendFailedAction:                        "Amending failed",
+		RewordFailedAction:                       "Rewording failed",
+		GitCommandFailedNoKey:                    "%s. Git's output is in the command log.",
+		AmendNotDuringOperation:                  "A commit can't be amended during a %s. Continue or abort the %s first.",
+		AmendUnmergedFiles:                       "Some files still have conflicts. Resolve and stage them before you amend.",
+		AmendPushedNote:                          "It is already on %s, so you will have to force push.",
+		AmendHeadPrompt:                          "Amend %s with the staged changes?",
+		AmendHeadMoved:                           "Not amended, because HEAD moved to another commit in the meantime. Try again.",
+		AmendConflictContinueRebase:              "Continue the rebase",
+		AmendConflictContinueRevert:              "Continue the revert",
+		AmendConflictAmendPrevious:               "Amend the previous commit",
+		AmendConflictRebaseStopped:               "The rebase stopped at a conflict in %s.",
+		AmendConflictRebaseContinue:              "Continuing will commit your resolution as that commit.",
+		AmendConflictRebaseSquash:                "Amending will " + promptmark.Warn("squash it into the previous commit") + ", %s. The message and author of %s will be lost. You can still continue the rebase afterwards.",
+		AmendConflictOntoHead:                    "Amending will " + promptmark.Warn("squash it into ") + "%s" + promptmark.Warn(", which is not one of the commits being rebased") + ". Your branch will get a changed copy of that commit instead of the original. The message and author of %s will be lost. You can still continue the rebase afterwards.",
+		AmendConflictSquashStopped:               "The rebase stopped at a conflict while squashing %s into %s.",
+		AmendConflictSquashContinue:              "Continuing will squash your resolution into it and combine the messages as the rebase asks.",
+		AmendConflictSquashAmend:                 "Amending will squash it too, but keep only the message of the previous commit. You can still continue the rebase afterwards.",
+		AmendConflictRevertStopped:               "The revert of %s stopped at a conflict.",
+		AmendConflictRevertContinue:              "Continuing will commit your resolution as its own commit.",
+		AmendConflictRevertSquash:                "Amending will " + promptmark.Warn("squash it into the previous commit") + ", %s, so the revert will have no commit of its own.",
+		NoOperationToContinue:                    "There is no merge, rebase, cherry-pick or revert to continue.",
+		DiscardUnstagedNothingStaged:             "Nothing is staged here, so this would be the same as discarding all changes.",
+		DiscardFilePrompt:                        "Discard the changes to %s?",
+		DiscardFilesPrompt:                       "Discard the changes to %d files?",
+		DiscardItemsPrompt:                       "Discard the changes to %d files and folders?",
+		DiscardFileRestored:                      "It will go back to the last commit.",
+		DiscardFileDeleted:                       promptmark.Warn("It is a new file and will be deleted."),
+		DiscardFolderDeleted:                     promptmark.Warn("It is a new folder and will be deleted."),
+		DiscardOneRestored:                       "1 file will go back to the last commit.",
+		DiscardManyRestored:                      "%d files will go back to the last commit.",
+		DiscardOneDeleted:                        promptmark.Warn("1 new file will be deleted."),
+		DiscardOneFolderDeleted:                  promptmark.Warn("1 new folder will be deleted."),
+		DiscardManyDeleted:                       promptmark.Warn("%d new files will be deleted."),
+		DiscardManyItemsDeleted:                  promptmark.Warn("%d new files and folders will be deleted."),
+		DiscardCannotBeUndone:                    "This can't be undone.",
+		DiscardUnstagedKeepsStaged:               "Discarding only the unstaged changes will keep what is staged.",
+		DiscardOneUntrackedDeleted:               promptmark.Warn("1 untracked file will be deleted."),
+		DiscardOneUntrackedFolderDeleted:         promptmark.Warn("1 untracked folder will be deleted."),
+		DiscardManyUntrackedDeleted:              promptmark.Warn("%d untracked files will be deleted."),
+		DiscardManyUntrackedItemsDeleted:         promptmark.Warn("%d untracked files and folders will be deleted."),
+		AmendPushedNoteNamed:                     "%s is already on %s, so you will have to force push.",
+		NothingToStageForSubmodules:              "Only a new commit of a submodule can be staged. Commit the changes inside the submodules first.",
+		IgnoreTrackedKeepPrompt:                  "Stop tracking {{.path}} and add it to {{.rule}}? The file will stay on your disk.",
+		IgnoreTrackedFolderPrompt:                "Stop tracking {{.path}} and add it to {{.rule}}? The files will stay on your disk, but their deletion from the repository will be staged.",
+		IgnoreTrackedFolderKeepPrompt:            "Stop tracking {{.path}} and add it to {{.rule}}? The files will stay on your disk.",
+		IgnoreTrackedFilteredPrompt:              "Stop tracking the {{.count}} matching files in {{.path}} and add them to {{.rule}}? The files will stay on your disk, but their deletion from the repository will be staged.",
+		IgnoreTrackedFilteredKeepPrompt:          "Stop tracking the {{.count}} matching files in {{.path}} and add them to {{.rule}}? The files will stay on your disk.",
 		RecallOlderCommitDraft:                   "Recall older cancelled message",
 		RecallNewerCommitDraft:                   "Recall newer cancelled message",
 		CommitDraftPosition:                      "Draft {{.index}} of {{.total}}",
@@ -1686,6 +1795,28 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.FindBaseCommitForFixupTooltip = "Find the commit in this branch that these changes belong to, and show it in Commits. It only finds: nothing is staged or changed."
 	// Fork: shown for u as well as for p, so the text is about the branch and not about the key that was pressed.
 	set.CantPullOrPushSameBranchTwice = "This branch is already being pushed or pulled."
+	// Fork: the Files panel's texts, changed in the wording pass (docs-master/fork/Tracker.md).
+	set.NoCommitToAmend = "There is no commit to amend yet."
+	set.NoFilesStagedTitle = "Nothing staged"
+	set.NoFilesStagedPrompt = "Nothing is staged. Stage all changes, including untracked files, and commit them?"
+	set.CommitWithoutMessageErr = "Enter a commit message."
+	set.CommitPrefixPatternError = "The commitPrefix pattern in your configuration is not a valid regular expression: %s"
+	set.GitCommandFailed = "%s. Git's output is in the command log (%s)."
+	set.StageConflictsRangeDisabled = "The selection includes files with conflicts. Resolve them one by one first ({{.goIntoKey}})."
+	set.NothingToStageForSubmodule = "Only a new commit of a submodule can be staged. Commit the changes inside {{.path}} first."
+	set.NotMergingOrRebasing = "There is no merge, rebase, cherry-pick or revert in progress."
+	set.ConflictsResolved = "All conflicts are resolved. Continue the %s?"
+	set.UnstagedFilesAfterConflictsResolved = "Some files have unstaged changes. Stage them and continue the %s?"
+	set.ErrStageDirWithInlineMergeConflicts = "The selection has unresolved conflicts. Resolve them first."
+	set.DiscardUnstagedDisabled = "There are no unstaged changes here."
+	set.MultiSelectNotSupportedForSubmodules = "The selection includes a submodule. Discard its changes separately."
+	set.MultiSelectNotSupportedForWorktrees = "The selection includes a worktree. Remove it separately."
+	set.DiscardNestedRepositoriesPrompt = "Discard these too? " + promptmark.Warn("They can't be recovered:")
+	set.CheckingNestedRepositories = "Checking nested repositories for uncommitted changes"
+	set.IgnoreTrackedPrompt = "Stop tracking {{.path}} and add it to .gitignore? The file will stay on your disk, but its deletion from the repository will be staged."
+	set.ExcludeTrackedPrompt = "Stop tracking {{.path}} and add it to .git/info/exclude? The file will stay on your disk, but its deletion from the repository will be staged."
+	set.Actions.IgnoreFileErr = ".gitignore can't be ignored from here."
+	set.Actions.ExcludeGitIgnoreErr = ".gitignore can't be excluded from here."
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 }

@@ -39,7 +39,7 @@ var RememberCommitMessageAfterFail = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().CommitMessagePanel().Type("my message").Confirm()
 
-				t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("Git command failed")).Confirm()
+				t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("The commit failed")).Confirm()
 			}).
 			NavigateToLine(Contains("bad")).
 			Press(keys.Universal.Remove). // remove file that triggers pre-commit hook to fail

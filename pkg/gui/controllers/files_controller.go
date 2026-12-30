@@ -102,6 +102,8 @@ func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types
 			Verb:        "amend",
 			Handler:     self.handleAmendCommitPress,
 			Description: self.c.Tr.AmendLastCommit,
+			// Fork: a says why it can't amend, see fork_amend.go.
+			GetDisabledReason: self.amendDisabledReason,
 		},
 		{
 			Keys:        opts.GetKeys(opts.Config.Files.CommitChangesWithEditor),
@@ -702,7 +704,7 @@ func (self *FilesController) toggleStaged(
 	// If there's nothing staged to unstage either, then the only thing we acted
 	// on was an unstageable submodule and nothing happened, so say why.
 	if !someNodesHaveStagedChanges(nodes) {
-		return errors.New(self.c.Tr.NothingToStageForSubmodule)
+		return self.nothingToStageForSubmoduleError(nodes)
 	}
 
 	self.c.LogAction(unstageAction)
@@ -712,6 +714,26 @@ func (self *FilesController) toggleStaged(
 	}
 
 	return unstage(nodes)
+}
+
+// nothingToStageForSubmoduleError says that the submodules among the nodes can't be staged,
+// naming the submodule when there is only one.
+func (self *FilesController) nothingToStageForSubmoduleError(nodes []*filetree.FileNode) error {
+	var submodulePaths []string
+	for _, node := range nodes {
+		_ = node.ForEachFile(func(file *models.File) error {
+			if file.IsSubmodule(self.c.Model().Submodules) {
+				submodulePaths = append(submodulePaths, file.Path)
+			}
+			return nil
+		})
+	}
+	if len(submodulePaths) == 1 {
+		return errors.New(utils.ResolvePlaceholderString(self.c.Tr.NothingToStageForSubmodule, map[string]string{
+			"path": submodulePaths[0],
+		}))
+	}
+	return errors.New(self.c.Tr.NothingToStageForSubmodules)
 }
 
 func (self *FilesController) pressWithLock(selectedNodes []*filetree.FileNode) error {
@@ -1224,15 +1246,20 @@ func (self *FilesController) ignoreOrExcludeUntracked(node *filetree.FileNode, t
 	return nil
 }
 
-func (self *FilesController) ignoreOrExcludeFile(node *filetree.FileNode, trText string, trPrompt string, trAction string, f func(string) error) error {
+func (self *FilesController) ignoreOrExcludeFile(node *filetree.FileNode, trText string, rule ignoreRule, trAction string, f func(string) error) error {
 	// Fork: a directory rule or git rm -r would also affect hidden files.
 	if !node.IsFile() && self.context().Glob() != nil {
-		return self.ignoreFilteredFolder(node, trText, trPrompt, trAction, f)
+		return self.ignoreFilteredFolder(node, trText, rule, trAction, f)
 	}
 	if node.GetIsTracked() {
+		// Fork: the question says whether the deletion is staged; see fork_ignore_prompt.go.
+		prompt, err := self.trackedIgnorePrompt(node, rule)
+		if err != nil {
+			return err
+		}
 		self.c.Confirm(types.ConfirmOpts{
 			Title:  trText,
-			Prompt: trPrompt,
+			Prompt: prompt,
 			HandleConfirm: func() error {
 				return self.ignoreOrExcludeTracked(node, trAction, f)
 			},
@@ -1244,18 +1271,20 @@ func (self *FilesController) ignoreOrExcludeFile(node *filetree.FileNode, trText
 }
 
 func (self *FilesController) ignore(node *filetree.FileNode) error {
+	rule := self.gitignoreRule()
 	if node.GetPath() == ".gitignore" {
-		return errors.New(self.c.Tr.Actions.IgnoreFileErr)
+		return errors.New(rule.refusal)
 	}
-	return self.ignoreOrExcludeFile(node, self.c.Tr.IgnoreTracked, self.c.Tr.IgnoreTrackedPrompt, self.c.Tr.Actions.IgnoreExcludeFile, self.c.Git().WorkingTree.Ignore)
+	return self.ignoreOrExcludeFile(node, self.c.Tr.IgnoreTracked, rule, self.c.Tr.Actions.IgnoreExcludeFile, self.c.Git().WorkingTree.Ignore)
 }
 
 func (self *FilesController) exclude(node *filetree.FileNode) error {
+	rule := self.excludeRule()
 	if node.GetPath() == ".gitignore" {
-		return errors.New(self.c.Tr.Actions.ExcludeGitIgnoreErr)
+		return errors.New(rule.refusal)
 	}
 
-	return self.ignoreOrExcludeFile(node, self.c.Tr.ExcludeTracked, self.c.Tr.ExcludeTrackedPrompt, self.c.Tr.Actions.ExcludeFile, self.c.Git().WorkingTree.Exclude)
+	return self.ignoreOrExcludeFile(node, self.c.Tr.ExcludeTracked, rule, self.c.Tr.Actions.ExcludeFile, self.c.Git().WorkingTree.Exclude)
 }
 
 func (self *FilesController) ignoreOrExcludeMenu(node *filetree.FileNode) error {
@@ -1295,65 +1324,9 @@ func (self *FilesController) refresh() error {
 	return nil
 }
 
+// Fork: a is in fork_amend.go, which asks about the amend and refuses what Git would refuse.
 func (self *FilesController) handleAmendCommitPress() error {
-	doAmend := func() error {
-		return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(func() error {
-			if len(self.c.Model().Commits) == 0 {
-				return errors.New(self.c.Tr.NoCommitToAmend)
-			}
-
-			return self.c.Helpers().AmendHelper.AmendHead()
-		})
-	}
-
-	// Fork: the conflict state is read from Git, see fork_files_conflicts.go.
-	resolving, err := self.isResolvingConflicts()
-	if err != nil {
-		return err
-	}
-	if resolving {
-		return self.c.Menu(types.CreateMenuOptions{
-			Title:      self.c.Tr.AmendCommitTitle,
-			Prompt:     self.c.Tr.AmendCommitWithConflictsMenuPrompt,
-			HideCancel: true, // We want the cancel item first, so we add one manually
-			Items: []*types.MenuItem{
-				{
-					Label:     self.c.Tr.Cancel,
-					CommandID: "menu.cancel",
-					Verb:      "cancel",
-					OnPress: func() error {
-						return nil
-					},
-				},
-				{
-					Label:     self.c.Tr.AmendCommitWithConflictsContinue,
-					CommandID: "operation.continue",
-					Verb:      "continue",
-					OnPress: func() error {
-						return self.c.Helpers().MergeAndRebase.ContinueRebase()
-					},
-				},
-				{
-					Label:     self.c.Tr.AmendCommitWithConflictsAmend,
-					CommandID: "commit.amend-head",
-					Verb:      "amend",
-					OnPress: func() error {
-						return doAmend()
-					},
-				},
-			},
-		})
-	}
-
-	return self.c.ConfirmIf(!self.c.UserConfig().Gui.SkipAmendWarning,
-		types.ConfirmOpts{
-			Title:  self.c.Tr.AmendLastCommitTitle,
-			Prompt: self.c.Tr.SureToAmend,
-			HandleConfirm: func() error {
-				return doAmend()
-			},
-		},
-	)
+	return self.amendHead()
 }
 
 func (self *FilesController) handleStatusFilterPressed() error {
@@ -1957,7 +1930,10 @@ func (self *FilesController) remove(selectedNodes []*filetree.FileNode) error {
 		),
 	}
 
-	if !someNodesHaveStagedChanges(selectedNodes) || !someNodesHaveUnstagedChanges(selectedNodes) {
+	// Without anything staged, discarding the unstaged changes is the same as discarding all of them.
+	if !someNodesHaveStagedChanges(selectedNodes) {
+		discardUnstagedChangesItem.DisabledReason = &types.DisabledReason{Text: self.c.Tr.DiscardUnstagedNothingStaged}
+	} else if !someNodesHaveUnstagedChanges(selectedNodes) {
 		discardUnstagedChangesItem.DisabledReason = &types.DisabledReason{Text: self.c.Tr.DiscardUnstagedDisabled}
 	}
 
@@ -1966,7 +1942,12 @@ func (self *FilesController) remove(selectedNodes []*filetree.FileNode) error {
 		&discardUnstagedChangesItem,
 	}
 
-	return self.c.Menu(types.CreateMenuOptions{Title: self.c.Tr.DiscardChangesTitle, Items: menuItems})
+	return self.c.Menu(types.CreateMenuOptions{
+		Title: self.c.Tr.DiscardChangesTitle,
+		// Fork: see fork_discard_prompt.go.
+		Prompt: discardPrompt(self.c.Tr, selectedNodes, discardUnstagedChangesItem.DisabledReason == nil),
+		Items:  menuItems,
+	})
 }
 
 // confirmDiscardingNestedRepositories calls discard, but asks first if

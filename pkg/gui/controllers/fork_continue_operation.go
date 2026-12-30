@@ -23,7 +23,7 @@ func forkContinueOperationBinding(c *ControllerCommon, opts types.KeybindingsOpt
 
 func forkContinueOperationDisabledReason(c *ControllerCommon) *types.DisabledReason {
 	if c.Model().WorkingTreeStateAtLastCommitRefresh.None() {
-		return &types.DisabledReason{Text: c.Tr.NotMergingOrRebasing, Inapplicable: true}
+		return &types.DisabledReason{Text: c.Tr.NoOperationToContinue, Inapplicable: true}
 	}
 	return nil
 }
@@ -34,7 +34,7 @@ func forkContinueOperation(c *ControllerCommon) error {
 		return err
 	}
 	if len(paths) > 0 {
-		return fmt.Errorf(c.Tr.ContinueUnmergedFiles, strings.Join(paths, "\n- "))
+		return fmt.Errorf(c.Tr.ContinueUnmergedFiles, c.Git().Status.WorkingTreeState().CommandName(), strings.Join(paths, "\n- "))
 	}
 	return c.Helpers().MergeAndRebase.ContinueRebase()
 }

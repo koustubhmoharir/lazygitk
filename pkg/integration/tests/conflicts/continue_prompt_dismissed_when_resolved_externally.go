@@ -32,7 +32,7 @@ var ContinuePromptDismissedWhenResolvedExternally = NewIntegrationTest(NewIntegr
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Continue")).
-			Content(Contains("All merge conflicts resolved. Continue the merge?"))
+			Content(Contains("All conflicts are resolved. Continue the merge?"))
 
 		// While the prompt is up, the merge is continued outside lazygit (e.g. by
 		// a coding agent).

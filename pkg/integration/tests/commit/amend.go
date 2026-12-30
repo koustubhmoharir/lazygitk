@@ -27,7 +27,7 @@ var Amend = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Confirmation().Title(
 			Equals("Amend last commit")).
-			Content(Contains("Are you sure you want to amend last commit?")).
+			Content(Contains(`"first commit" with the staged changes?`)).
 			Confirm()
 
 		t.Views().Commits().

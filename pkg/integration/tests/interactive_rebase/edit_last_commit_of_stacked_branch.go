@@ -60,7 +60,7 @@ var EditLastCommitOfStackedBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Files.AmendLastCommit)
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Amend last commit")).
-			Content(Contains("Are you sure you want to amend last commit?")).
+			Content(Contains(`"commit-03" with the staged changes?`)).
 			Confirm()
 
 		t.Common().ContinueRebase()

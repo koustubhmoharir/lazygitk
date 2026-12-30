@@ -29,7 +29,7 @@ var DiscardRangeWithWorktree = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.RangeSelectDown).
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectToast(Equals("Disabled: Multiselection not supported for worktrees"))
+				t.ExpectToast(Equals("Disabled: The selection includes a worktree. Remove it separately."))
 			})
 	},
 })

@@ -70,7 +70,7 @@ var ContinueRefusesUnmerged = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Contains("Cannot continue yet. These files are still unmerged; resolve them and stage them first:\n\n- file")).
+			Content(Contains("The cherry-pick can't continue, because these files still have conflicts. Resolve and stage them first:\n\n- file")).
 			Confirm()
 
 		// Removing the markers is not enough: the file must be staged too.
@@ -82,7 +82,7 @@ var ContinueRefusesUnmerged = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Contains("Cannot continue yet. These files are still unmerged; resolve them and stage them first:\n\n- file")).
+			Content(Contains("The cherry-pick can't continue, because these files still have conflicts. Resolve and stage them first:\n\n- file")).
 			Confirm()
 
 		t.Views().Status().Content(Contains("(cherry-picking)"))

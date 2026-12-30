@@ -104,8 +104,6 @@ var upstreamPromptMarks = []upstreamPromptMark{
 	{func(s *TranslationSet) *string { return &s.ForcePushPrompt }, "{{.confirmKey}}", promptmark.Key, "", false},
 	{func(s *TranslationSet) *string { return &s.ForcePushPrompt }, "force push", promptmark.Warn, "", false},
 
-	{func(s *TranslationSet) *string { return &s.DiscardNestedRepositoriesPrompt }, "Discarding this also discards the following", promptmark.Warn, "", false},
-
 	{func(s *TranslationSet) *string { return &s.DropUpdateRefPrompt }, "This is irreversible", promptmark.Warn, "", false},
 	{func(s *TranslationSet) *string { return &s.DropMergeCommitPrompt }, "it will also drop all the commits that were merged in by it", promptmark.Warn, "", false},
 
@@ -140,8 +138,6 @@ var upstreamPromptMarks = []upstreamPromptMark{
 	{func(s *TranslationSet) *string { return &s.ForceDeleteBranchesMessage }, "are not fully merged", promptmark.Warn, "", false},
 
 	{func(s *TranslationSet) *string { return &s.SubmoduleMergeConflictDescription }, "{{.path}}", promptmark.Folder, "", false},
-
-	{func(s *TranslationSet) *string { return &s.AmendCommitWithConflictsMenuPrompt }, "amend the last finished commit", promptmark.Warn, "", false},
 
 	{func(s *TranslationSet) *string { return &s.MoveCommitsToNewBranchMenuPrompt }, "{{.baseBranchName}}", promptmark.Branch, "", false},
 

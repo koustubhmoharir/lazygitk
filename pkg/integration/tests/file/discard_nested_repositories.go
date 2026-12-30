@@ -40,7 +40,7 @@ var DiscardNestedRepositories = NewIntegrationTest(NewIntegrationTestArgs{
 
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Discard changes")).
-					Content(Equals("Discarding this also discards the following. Are you sure?\n\n" +
+					Content(Equals("Discard these too? They can't be recovered:\n\n" +
 						"- 'modules/sub': uncommitted changes\n" +
 						"- 'nested': the repository with all of its history")).
 					Cancel()
@@ -58,7 +58,9 @@ var DiscardNestedRepositories = NewIntegrationTest(NewIntegrationTestArgs{
 
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Discard changes")).
-					Content(Contains("Are you sure?")).
+					Content(Equals("Discard these too? They can't be recovered:\n\n" +
+						"- 'modules/sub': uncommitted changes\n" +
+						"- 'nested': the repository with all of its history")).
 					Confirm()
 			}).
 			IsEmpty()

@@ -31,14 +31,14 @@ var Gitignore = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().Title(Equals("Ignore or exclude file")).Select(Contains("Add to .git/info/exclude")).Confirm()
 
-				t.ExpectPopup().Alert().Title(Equals("Error")).Content(Equals("Cannot exclude .gitignore")).Confirm()
+				t.ExpectPopup().Alert().Title(Equals("Error")).Content(Equals(".gitignore can't be excluded from here.")).Confirm()
 			}).
 			Press(keys.Files.IgnoreFile).
 			// ensure we can't ignore the .gitignore file
 			Tap(func() {
 				t.ExpectPopup().Menu().Title(Equals("Ignore or exclude file")).Select(Contains("Add to .gitignore")).Confirm()
 
-				t.ExpectPopup().Alert().Title(Equals("Error")).Content(Equals("Cannot ignore .gitignore")).Confirm()
+				t.ExpectPopup().Alert().Title(Equals("Error")).Content(Equals(".gitignore can't be ignored from here.")).Confirm()
 
 				t.FileSystem().FileContent(".gitignore", Equals(""))
 				t.FileSystem().FileContent(".git/info/exclude", DoesNotContain(".gitignore"))

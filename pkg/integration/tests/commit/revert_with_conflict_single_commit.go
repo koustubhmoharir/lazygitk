@@ -64,7 +64,7 @@ var RevertWithConflictSingleCommit = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Continue")).
-			Content(Contains("All merge conflicts resolved. Continue the revert?")).
+			Content(Contains("All conflicts are resolved. Continue the revert?")).
 			Confirm()
 
 		t.Views().Commits().

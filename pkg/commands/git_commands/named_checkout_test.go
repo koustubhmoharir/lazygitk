@@ -303,7 +303,7 @@ func TestNamedCheckoutRejectsChangedSnapshotAndOperation(t *testing.T) {
 		err = commands.ApplyNamedCheckout(plan)
 		assert.Error(t, err)
 		assert.False(t, errors.Is(err, ErrNamedCheckoutChanged))
-		assert.Contains(t, err.Error(), "finish or abort")
+		assert.Contains(t, err.Error(), "Finish or abort")
 	})
 
 	for _, marker := range []string{"rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "sequencer", "BISECT_START"} {

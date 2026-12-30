@@ -170,7 +170,7 @@ func TestGpgSubprocessReturnsOnlyOnFailure(t *testing.T) {
 	gpg := NewGpgHelper(helper.c)
 
 	ui.subprocessErr = nil
-	assert.NoError(t, gpg.withGpgHandling(cmd, git_commands.CommitGpgSign, "", nil, refresh, refresh))
+	assert.NoError(t, gpg.withGpgHandling(cmd, git_commands.CommitGpgSign, "", "", nil, refresh, refresh))
 	if !assert.Len(t, ui.cmds, 1) {
 		return
 	}
@@ -178,7 +178,7 @@ func TestGpgSubprocessReturnsOnlyOnFailure(t *testing.T) {
 
 	failure := errors.New("gpg failed")
 	ui.subprocessErr = failure
-	assert.ErrorIs(t, gpg.withGpgHandling(cmd, git_commands.CommitGpgSign, "", nil, refresh, refresh), failure)
+	assert.ErrorIs(t, gpg.withGpgHandling(cmd, git_commands.CommitGpgSign, "", "", nil, refresh, refresh), failure)
 	if !assert.Len(t, ui.cmds, 2) {
 		return
 	}

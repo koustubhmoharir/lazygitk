@@ -54,7 +54,7 @@ var RebaseConflictsFixBuildErrors = NewIntegrationTest(NewIntegrationTestArgs{
 
 		popup := t.ExpectPopup().Confirmation().
 			Title(Equals("Continue")).
-			Content(Contains("All merge conflicts resolved. Continue the rebase?"))
+			Content(Contains("All conflicts are resolved. Continue the rebase?"))
 
 		// While the popup is showing, fix some build errors
 		t.Shell().UpdateFile("file", "make it compile again")
@@ -64,7 +64,7 @@ var RebaseConflictsFixBuildErrors = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Continue")).
-			Content(Contains("Files have been modified since conflicts were resolved. Auto-stage them and continue?")).
+			Content(Contains("Some files have unstaged changes. Stage them and continue the rebase?")).
 			Confirm()
 
 		t.Views().Information().Content(DoesNotContain("Rebasing"))

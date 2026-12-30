@@ -77,7 +77,7 @@ var ForkDefaultCherryPickPaste = NewIntegrationTest(NewIntegrationTestArgs{
 		// refuses an empty index: it opens no menu and changes nothing.
 		pastedHead := t.Git().GetCommitHash("HEAD")
 		t.Views().Files().Focus().Press(config.Keybinding{"c"})
-		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("No files staged")).Confirm()
+		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("There are no changes to commit.")).Confirm()
 		t.Views().Menu().IsInvisible()
 		t.Views().Prompt().IsInvisible()
 		t.Views().Files().IsFocused()

@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
@@ -82,11 +83,11 @@ func promptGlob(c *ControllerCommon, list globList) {
 
 // A filtered folder is a set of files. Capture the visible leaves before
 // asking for confirmation and never remove the directory from the index.
-func (self *FilesController) ignoreFilteredFolder(node *filetree.FileNode, title, prompt, action string, addRule func(string) error) error {
+func (self *FilesController) ignoreFilteredFolder(node *filetree.FileNode, title string, rule ignoreRule, action string, addRule func(string) error) error {
 	var files []*models.File
 	if err := node.ForEachFile(func(file *models.File) error {
 		if file.Path == ".gitignore" {
-			return fmt.Errorf("cannot ignore .gitignore")
+			return errors.New(rule.refusal)
 		}
 		files = append(files, file)
 		return nil
@@ -117,6 +118,10 @@ func (self *FilesController) ignoreFilteredFolder(node *filetree.FileNode, title
 	if !node.GetIsTracked() {
 		return apply()
 	}
-	self.c.Confirm(types.ConfirmOpts{Title: title, Prompt: fmt.Sprintf("%s\n\nOnly the %d matching files will be affected.", prompt, len(files)), HandleConfirm: apply})
+	prompt, err := self.trackedIgnorePrompt(node, rule)
+	if err != nil {
+		return err
+	}
+	self.c.Confirm(types.ConfirmOpts{Title: title, Prompt: prompt, HandleConfirm: apply})
 	return nil
 }

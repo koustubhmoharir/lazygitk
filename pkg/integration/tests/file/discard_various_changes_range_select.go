@@ -43,7 +43,7 @@ var DiscardVariousChangesRangeSelect = NewIntegrationTest(NewIntegrationTestArgs
 
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Continue")).
-					Content(Contains("All merge conflicts resolved. Continue the merge?")).
+					Content(Contains("All conflicts are resolved. Continue the merge?")).
 					Cancel()
 			}).
 			Lines(

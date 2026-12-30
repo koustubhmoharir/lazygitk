@@ -52,7 +52,7 @@ var ResolveNoAutoStage = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Alert().
 					Title(Equals("Error")).
-					Content(Contains("Cannot stage/unstage directory containing files with inline merge conflicts.")).
+					Content(Contains("The selection has unresolved conflicts. Resolve them first.")).
 					Confirm()
 			}).
 			PressEnter()

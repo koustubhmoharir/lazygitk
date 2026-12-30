@@ -63,7 +63,7 @@ func doTheRebaseForAmendTests(t *TestDriver, keys config.KeybindingConfig) {
 
 	t.ExpectPopup().Confirmation().
 		Title(Equals("Continue")).
-		Content(Contains("All merge conflicts resolved. Continue the rebase?")).
+		Content(Contains("All conflicts are resolved. Continue the rebase?")).
 		Cancel()
 }
 
@@ -91,7 +91,7 @@ func checkBlockingHook(t *TestDriver, keys config.KeybindingConfig) {
 
 	t.ExpectPopup().Alert().
 		Title(Equals("Error")).
-		Content(Contains("Git command failed.")).
+		Content(Contains("The commit failed.")).
 		Confirm()
 
 	// Clear the message

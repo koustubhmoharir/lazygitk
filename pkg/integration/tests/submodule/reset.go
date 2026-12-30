@@ -83,7 +83,7 @@ var Reset = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectToast(Contains("Disabled: Multiselection not supported for submodules"))
+				t.ExpectToast(Contains("Disabled: The selection includes a submodule. Discard its changes separately."))
 			}).
 			Press(keys.Universal.ToggleRangeSelect).
 			Lines(

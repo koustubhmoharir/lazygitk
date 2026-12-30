@@ -45,7 +45,7 @@ var SpaceOnNonTextualConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("foo")).
 			PressPrimaryAction().
 			Tap(func() {
-				t.ExpectToast(Contains("Cannot stage a selection that includes files with merge conflicts"))
+				t.ExpectToast(Contains("The selection includes files with conflicts. Resolve them one by one first"))
 			}).
 			// Entering a range selection is disabled too, with the usual toast.
 			Press(keys.Universal.GoInto).

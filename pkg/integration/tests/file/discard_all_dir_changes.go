@@ -99,7 +99,7 @@ var DiscardAllDirChanges = NewIntegrationTest(NewIntegrationTestArgs{
 				t.Common().ContinueOnConflictsResolved("merge")
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Continue")).
-					Content(Contains("Files have been modified since conflicts were resolved. Auto-stage them and continue?")).
+					Content(Contains("Some files have unstaged changes. Stage them and continue the merge?")).
 					Cancel()
 				t.GlobalPress(keys.Universal.CreateRebaseOptionsMenu)
 				t.ExpectPopup().Menu().

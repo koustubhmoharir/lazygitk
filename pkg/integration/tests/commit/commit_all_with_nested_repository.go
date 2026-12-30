@@ -28,7 +28,7 @@ var CommitAllWithNestedRepository = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Alert().
 					Title(Equals("Error")).
-					Content(Equals("Can't stage 'nested' because it is a git repository of its own. Discard it with d, or ignore it with i.")).
+					Content(Equals("Nothing is staged, and lazygitk can't stage everything, because nested is a Git repository of its own. Stage the files you want to commit, or ignore nested (i).")).
 					Confirm()
 			}).
 			// Once something is staged, committing works as usual

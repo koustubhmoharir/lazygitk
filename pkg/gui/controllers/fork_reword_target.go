@@ -36,6 +36,7 @@ func (target *rewordTarget) submit(summary string, description string) error {
 		return target.lc.c.Helpers().GPG.WithGpgHandling(target.git.Commit.RewordLastCommit(summary, description),
 			git_commands.CommitGpgSign,
 			target.lc.c.Tr.RewordingStatus,
+			target.lc.c.Tr.RewordFailedAction,
 			// Fork: the reword has succeeded.
 			func() error {
 				reportSuccess()

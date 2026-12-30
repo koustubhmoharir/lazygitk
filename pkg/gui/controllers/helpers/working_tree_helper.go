@@ -1,7 +1,6 @@
 package helpers
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -172,7 +171,7 @@ func (self *WorkingTreeHelper) OpenMergeTool(paths []string) error {
 }
 
 func (self *WorkingTreeHelper) HandleCommitPressWithMessage(initialMessage string, forceSkipHooks bool) error {
-	return self.WithEnsureCommittableFiles(func() error {
+	return self.WithEnsureCommittableFiles(CommitPurpose{}, func() error {
 		self.commitsHelper.OpenCommitMessagePanel(
 			&OpenCommitMessagePanelOpts{
 				CommitIndex:      context.NoCommitIndex,
@@ -203,6 +202,7 @@ func (self *WorkingTreeHelper) handleCommit(summary string, description string, 
 	cmdObj := self.c.Git().Commit.CommitCmdObj(summary, description, forceSkipHooks)
 	self.c.LogAction(self.c.Tr.Actions.Commit)
 	return self.gpgHelper.WithGpgHandlingAndSelectHeadCommit(cmdObj, git_commands.CommitGpgSign, self.c.Tr.CommittingStatus,
+		self.c.Tr.CommitFailedAction,
 		func() error {
 			// This runs on a worker when the commit output is streamed, so
 			// bounce the preserved-message write to the UI thread.
@@ -237,7 +237,7 @@ func (self *WorkingTreeHelper) switchFromCommitMessagePanelToEditor(filepath str
 // HandleCommitEditorPress - handle when the user wants to commit changes via
 // their editor rather than via the popup panel
 func (self *WorkingTreeHelper) HandleCommitEditorPress() error {
-	return self.WithEnsureCommittableFiles(func() error {
+	return self.WithEnsureCommittableFiles(CommitPurpose{}, func() error {
 		// See reasoning in switchFromCommitMessagePanelToEditor for why it makes sense
 		// to clear this message before calling into the editor
 		self.commitsHelper.ClearPreservedCommitMessage()
@@ -273,7 +273,7 @@ func (self *WorkingTreeHelper) HandleCommitPress() error {
 			branchName := self.refHelper.GetCheckedOutRef().Name
 			rgx, err := regexp.Compile(prefixPattern)
 			if err != nil {
-				return fmt.Errorf("%s: %s", self.c.Tr.CommitPrefixPatternError, err.Error())
+				return fmt.Errorf(self.c.Tr.CommitPrefixPatternError, err.Error())
 			}
 
 			if rgx.MatchString(branchName) {
@@ -286,14 +286,17 @@ func (self *WorkingTreeHelper) HandleCommitPress() error {
 	return self.HandleCommitPressWithMessage(initialMessage, false)
 }
 
-func (self *WorkingTreeHelper) WithEnsureCommittableFiles(handler func() error) error {
+// WithEnsureCommittableFiles runs handler once something is staged for the
+// purpose. When nothing is, it asks to stage everything first; see
+// fork_commit_purpose.go for the texts.
+func (self *WorkingTreeHelper) WithEnsureCommittableFiles(purpose CommitPurpose, handler func() error) error {
 	if len(self.c.Model().Files) == 0 {
-		return errors.New(self.c.Tr.NoFilesStagedTitle)
+		return self.noChangesError(purpose)
 	}
 
 	if !self.AnyStagedFiles() {
-		if nestedRepository, ok := lo.Find(self.c.Model().Files, (*models.File).IsNestedRepository); ok {
-			return errors.New(self.CantStageNestedRepository(nestedRepository).Text)
+		if nestedRepository, ok := nestedRepositoryOf(self.c.Model().Files); ok {
+			return self.nothingStagedNestedRepositoryError(nestedRepository, purpose)
 		}
 
 		if self.c.UserConfig().Gui.SkipNoStagedFilesWarning {
@@ -308,16 +311,16 @@ func (self *WorkingTreeHelper) WithEnsureCommittableFiles(handler func() error) 
 			return nil
 		}
 
-		return self.promptToStageAllAndRetry(handler)
+		return self.promptToStageAllAndRetry(purpose, handler)
 	}
 
 	return handler()
 }
 
-func (self *WorkingTreeHelper) promptToStageAllAndRetry(retry func() error) error {
+func (self *WorkingTreeHelper) promptToStageAllAndRetry(purpose CommitPurpose, retry func() error) error {
 	self.c.Confirm(types.ConfirmOpts{
 		Title:  self.c.Tr.NoFilesStagedTitle,
-		Prompt: self.c.Tr.NoFilesStagedPrompt,
+		Prompt: self.nothingStagedQuestion(purpose),
 		HandleConfirm: func() error {
 			self.c.LogAction(self.c.Tr.Actions.StageAllFiles)
 			if err := self.c.Git().WorkingTree.StageAll(false); err != nil {

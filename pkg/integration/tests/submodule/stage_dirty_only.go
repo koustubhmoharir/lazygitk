@@ -31,7 +31,7 @@ var StageDirtyOnly = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Alert().
 					Title(Equals("Error")).
-					Content(Contains("Nothing to stage")).
+					Content(Contains("Commit the changes inside my_submodule_path first.")).
 					Confirm()
 			}).
 			// The status is unchanged: nothing got staged.
@@ -43,7 +43,7 @@ var StageDirtyOnly = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Alert().
 					Title(Equals("Error")).
-					Content(Contains("Nothing to stage")).
+					Content(Contains("Commit the changes inside my_submodule_path first.")).
 					Confirm()
 			}).
 			Lines(

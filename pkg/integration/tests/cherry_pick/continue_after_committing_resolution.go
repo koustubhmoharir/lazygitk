@@ -107,7 +107,7 @@ var ContinueAfterCommittingResolution = NewIntegrationTest(NewIntegrationTestArg
 			Title(Equals("Cherry-pick options")).
 			Select(Contains("skip")).
 			Confirm()
-		t.ExpectToast(Equals("Disabled: This pick is already committed, so there is nothing to skip"))
+		t.ExpectToast(Equals("Disabled: This commit has already been applied, so there is nothing to skip."))
 
 		t.ExpectPopup().Menu().
 			Title(Equals("Cherry-pick options")).

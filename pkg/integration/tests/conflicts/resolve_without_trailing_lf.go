@@ -47,7 +47,7 @@ var ResolveWithoutTrailingLf = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Continue")).
-			Content(Contains("All merge conflicts resolved. Continue the merge?")).
+			Content(Contains("All conflicts are resolved. Continue the merge?")).
 			Cancel()
 
 		t.Views().Files().
