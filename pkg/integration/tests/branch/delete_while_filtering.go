@@ -38,7 +38,7 @@ var DeleteWhileFiltering = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().
 					Menu().
-					Title(Equals("Delete branch 'branch2'?")).
+					Title(Equals("Delete branch2?")).
 					Select(MatchesRegexp(`^[[:space:]]*c → Delete local branch`)).
 					Confirm()
 			}).

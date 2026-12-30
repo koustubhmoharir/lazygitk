@@ -3,6 +3,7 @@ package branch
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
@@ -44,10 +45,8 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			Checkout("current-head")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		branch04OID := t.Git().GetCommitHash("refs/heads/branch-04")
-		branch05OID := t.Git().GetCommitHash("refs/heads/branch-05")
-		branch06OID := t.Git().GetCommitHash("refs/heads/branch-06")
-		currentHeadOID := t.Git().GetCommitHash("refs/heads/current-head")
+		branch05OID := t.Git().GetCommitHash("refs/remotes/origin/branch-05")
+		branch06OID := t.Git().GetCommitHash("refs/remotes/other-remote/branch-06")
 		t.Views().Branches().
 			Focus().
 			Lines(
@@ -65,24 +64,22 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			// A selected range containing the checked-out branch cannot delete local refs.
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.Common().ReviewBranchDeleteMenu("Delete selected branches?", "refs/heads/current-head", currentHeadOID, "refs/heads/current-head", currentHeadOID, true).Cancel()
+				t.Common().ReviewBranchDeleteMenu("Delete 2 branches?").Cancel()
 			}).
 
-			// Delete branch-03 and branch-04. 04 is not fully merged, so we get
-			// a confirmation popup.
+			// Delete branch-03 and branch-04. branch-04 has one commit that no other branch
+			// reaches, so the confirmation counts it.
 			NavigateToLine(Contains("branch-03")).
 			Press(keys.Universal.RangeSelectDown).
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete selected branches?")).
+				t.Common().ReviewBranchDeleteMenu("Delete 2 branches?").
 					Select(MatchesRegexp(`^[[:space:]]*c → Delete local branches`)).
 					Confirm()
 				t.ExpectPopup().
 					Confirmation().
-					Title(Equals("Force delete branch")).
-					Content(Contains("not preserved by the remaining reviewed HEAD, upstream or main refs").Contains("refs/heads/branch-04").Contains(branch04OID)).
+					Title(Equals("Delete local branches")).
+					Content(Contains("Delete 2 branches?").Contains("branch-03").Contains("branch-04").Contains("1 commit would become unreachable from any branch.")).
 					Confirm()
 			}).
 			EventuallyContent(Contains("branch-05 ✓").DoesNotContain("branch-03").DoesNotContain("branch-04")).Lines(
@@ -94,22 +91,24 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			Contains("master"),
 		).
 
-			// Delete remote branches of branch-05 and branch-06. They are on different remotes.
+			// Delete remote branches of branch-05 and branch-06. They are on different remotes,
+			// and each confirmation line names the commit the server branch must still be at.
 			NavigateToLine(Contains("branch-05")).
 			Press(keys.Universal.RangeSelectDown).
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete selected branches?")).
+				t.Common().ReviewBranchDeleteMenu("Delete 2 branches?").
 					Select(MatchesRegexp(`^[[:space:]]*r → Delete remote branches`)).
 					Confirm()
 			}).
 			Tap(func() {
 				t.ExpectPopup().
 					Confirmation().
-					Title(Equals("Delete selected branches?")).
-					Content(Contains("refs/heads/branch-05").Contains("origin -> refs/heads/branch-05").Contains("refs/heads/branch-06").Contains("other-remote -> refs/heads/branch-06").Contains("Cached commit IDs may differ from the server's current tips")).
+					Title(Equals("Delete remote branches")).
+					Content(Contains("Delete 2 remote branches?").
+						Contains("branch-05 on origin (" + utils.ShortHash(branch05OID) + ")").
+						Contains("branch-06 on other-remote (" + utils.ShortHash(branch06OID) + ")").
+						Contains("Each deletion will be rejected if the branch on the remote is no longer at the commit shown.")).
 					Confirm()
 			}).
 			Tap(func() {
@@ -131,40 +130,22 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			Contains("master"),
 		).
 
-			// The upstream refs can still be reviewed after the cached branch-05 ref was removed.
-			Press(keys.Universal.Remove).
-			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete selected branches?")).
-					Select(MatchesRegexp(`^[[:space:]]*b → Delete local and remote branches`)).
-					Confirm()
-				confirmation := t.ExpectPopup().Confirmation()
-				confirmation.Title(Equals("Delete selected branches?"))
-				confirmation.Content(Contains("refs/heads/branch-05").Contains(branch05OID).
-					Contains("origin -> refs/heads/branch-05").
-					Contains("refs/heads/branch-06").Contains(branch06OID).
-					Contains("other-remote -> refs/heads/branch-06").
-					Contains("Cached commit IDs may differ from the server's current tips").
-					Contains("not preserved by the remaining reviewed HEAD, upstream or main refs"))
-				confirmation.Cancel()
-			}).
-
-			// Delete both local and remote branches of branch-01 and branch-02. We get
-			// the force-delete warning because branch-01 it is not fully merged.
+			// Delete both local and remote branches of branch-01 and branch-02. branch-01 has one
+			// commit that no other branch reaches, so the confirmation counts it.
 			NavigateToLine(Contains("branch-01")).
 			Press(keys.Universal.RangeSelectDown).
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete selected branches?")).
+				t.Common().ReviewBranchDeleteMenu("Delete 2 branches?").
 					Select(MatchesRegexp(`^[[:space:]]*b → Delete local and remote branches`)).
 					Confirm()
 				t.ExpectPopup().
 					Confirmation().
-					Title(Equals("Delete selected branches?")).
-					Content(Contains("refs/heads/branch-01").Contains("origin -> refs/heads/branch-01").Contains("refs/heads/branch-02").Contains("origin -> refs/heads/branch-02").Contains("Cached commit IDs may differ from the server's current tips").Contains("not preserved by the remaining reviewed HEAD, upstream or main refs")).
+					Title(Equals("Delete local and remote branches")).
+					Content(Contains("Delete 2 branches and their remote branches?").
+						Contains("branch-01, and branch-01 on origin (").
+						Contains("branch-02, and branch-02 on origin (").
+						Contains("3 commits would become unreachable from any branch.")).
 					Confirm()
 			}).
 			EventuallyContent(Contains("branch-05 (upstream gone)")).Lines(

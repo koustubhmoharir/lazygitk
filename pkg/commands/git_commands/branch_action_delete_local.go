@@ -3,42 +3,43 @@ package git_commands
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
-
-var ErrBranchDeleteForceApprovalRequired = errors.New("deleting unmerged branches requires explicit force approval")
 
 // BranchActionLocalDeleteSource is native inspection data for a selected local branch.
 type BranchActionLocalDeleteSource struct {
 	Target BranchActionTarget
 	Info   BranchSyncInfo
-	Merged bool
 }
 
-type branchDeleteProof struct {
-	ref    string
-	oid    string
-	exists bool
-}
-
-// BranchActionLocalDeletePlan is an opaque, read-only review snapshot.
+// BranchActionLocalDeletePlan is an opaque, read-only review snapshot. Its
+// unreachable count is the number of commits that the selected branches reach
+// and no remaining local or remote-tracking branch reaches.
 type BranchActionLocalDeletePlan struct {
-	owner                       *GitCommon
-	targets                     []BranchActionTarget
-	mainRefs, excludedProofRefs []string
-	sources                     []BranchActionLocalDeleteSource
-	proofs                      []branchDeleteProof
-	configSignature             string
-	forceApproved, prepared     bool
+	owner           *GitCommon
+	targets         []BranchActionTarget
+	excludedRefs    []string
+	sources         []BranchActionLocalDeleteSource
+	unreachable     int
+	configSignature string
+	forceApproved   bool
+	prepared        bool
 }
 
 func (plan BranchActionLocalDeletePlan) Sources() []BranchActionLocalDeleteSource {
 	return slices.Clone(plan.sources)
+}
+
+// Unreachable is the number of commits that deleting the sources would leave
+// reachable from no branch.
+func (plan BranchActionLocalDeletePlan) Unreachable() int {
+	return plan.unreachable
 }
 
 func (plan BranchActionLocalDeletePlan) WithForceApproved() BranchActionLocalDeletePlan {
@@ -46,18 +47,21 @@ func (plan BranchActionLocalDeletePlan) WithForceApproved() BranchActionLocalDel
 	return plan
 }
 
-func (self *BranchCommands) PrepareBranchActionLocalDelete(targets []BranchActionTarget, mainRefs, excludedProofRefs []string) (BranchActionLocalDeletePlan, error) {
+// PrepareBranchActionLocalDelete inspects the targets. excludedRefs are the
+// remote-tracking refs that a companion remote deletion removes, so they do
+// not keep commits reachable.
+func (self *BranchCommands) PrepareBranchActionLocalDelete(targets []BranchActionTarget, excludedRefs []string) (BranchActionLocalDeletePlan, error) {
 	if len(targets) == 0 {
-		return BranchActionLocalDeletePlan{}, fmt.Errorf("select at least one local branch")
+		return BranchActionLocalDeletePlan{}, utils.BugError("local deletion was given no branch")
 	}
-	plan := BranchActionLocalDeletePlan{owner: self.GitCommon, targets: slices.Clone(targets), mainRefs: slices.Clone(mainRefs), excludedProofRefs: slices.Clone(excludedProofRefs), prepared: true}
+	plan := BranchActionLocalDeletePlan{owner: self.GitCommon, targets: slices.Clone(targets), excludedRefs: slices.Clone(excludedRefs), prepared: true}
 	seen := map[string]bool{}
 	for _, target := range targets {
 		if target.owner != self.GitCommon || !strings.HasPrefix(target.sourceRef, "refs/heads/") {
-			return BranchActionLocalDeletePlan{}, fmt.Errorf("local deletion requires a captured local branch from this repository")
+			return BranchActionLocalDeletePlan{}, utils.BugError("local deletion requires a captured local branch from this repository")
 		}
 		if seen[target.sourceRef] {
-			return BranchActionLocalDeletePlan{}, fmt.Errorf("duplicate local branch target")
+			return BranchActionLocalDeletePlan{}, utils.BugError("duplicate local branch target %q", target.sourceRef)
 		}
 		seen[target.sourceRef] = true
 		if target.headRef != targets[0].headRef || target.headOID != targets[0].headOID {
@@ -84,87 +88,15 @@ func (self *BranchCommands) PrepareBranchActionLocalDelete(targets []BranchActio
 		}
 		plan.sources = append(plan.sources, BranchActionLocalDeleteSource{Target: target, Info: info})
 	}
-	for _, ref := range append(slices.Clone(mainRefs), excludedProofRefs...) {
-		if err := self.validateDeleteProofRef(ref); err != nil {
-			return BranchActionLocalDeletePlan{}, err
-		}
-	}
 	config, err := self.deleteConfigSignature()
 	if err != nil {
 		return BranchActionLocalDeletePlan{}, err
 	}
 	plan.configSignature = config
-	excluded := map[string]bool{}
-	for _, source := range plan.sources {
-		excluded[source.Info.FullRef] = true
-	}
-	for _, ref := range excludedProofRefs {
-		excluded[ref] = true
-	}
-	proofRefs := []string{}
-	add := func(ref string) {
-		if ref != "" && !excluded[ref] {
-			proofRefs = append(proofRefs, ref)
-		}
-	}
-	for _, source := range plan.sources {
-		add(source.Info.UpstreamTrackingRef)
-	}
-	for _, ref := range mainRefs {
-		add(ref)
-	}
-	if targets[0].headRef != "" {
-		add(targets[0].headRef)
-	} else if targets[0].headOID != "" {
-		plan.proofs = append(plan.proofs, branchDeleteProof{oid: targets[0].headOID, exists: true})
-	}
-	slices.Sort(proofRefs)
-	proofRefs = slices.Compact(proofRefs)
-	for _, ref := range proofRefs {
-		proof, err := self.readDeleteProof(ref)
-		if err != nil {
-			return BranchActionLocalDeletePlan{}, err
-		}
-		plan.proofs = append(plan.proofs, proof)
-	}
-	proofByRef := make(map[string]branchDeleteProof, len(plan.proofs))
-	for _, proof := range plan.proofs {
-		if proof.ref != "" {
-			proofByRef[proof.ref] = proof
-		}
-	}
-	for i := range plan.sources {
-		sourceProofs := []branchDeleteProof{}
-		if targets[0].headRef == "" && targets[0].headOID != "" {
-			sourceProofs = append(sourceProofs, branchDeleteProof{oid: targets[0].headOID, exists: true})
-		}
-		for _, ref := range mainRefs {
-			if ref != targets[0].headRef && !excluded[ref] {
-				sourceProofs = append(sourceProofs, proofByRef[ref])
-			}
-		}
-		if head := targets[0].headRef; head != "" && !excluded[head] {
-			sourceProofs = append(sourceProofs, proofByRef[head])
-		}
-		upstream := plan.sources[i].Info.UpstreamTrackingRef
-		if upstream != "" && !excluded[upstream] && upstream != targets[0].headRef {
-			sourceProofs = append(sourceProofs, proofByRef[upstream])
-		}
-		if len(sourceProofs) == 0 {
-			plan.sources[i].Merged = false
-			continue
-		}
-		args := []string{"rev-list", "--max-count=1", plan.sources[i].Info.OID + "^{commit}"}
-		for _, proof := range sourceProofs {
-			if proof.exists {
-				args = append(args, "^"+proof.oid+"^{commit}")
-			}
-		}
-		out, _, err := self.cmd.New(NewGitCmd(args[0]).Arg(args[1:]...).ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
-		if err != nil {
-			return BranchActionLocalDeletePlan{}, err
-		}
-		plan.sources[i].Merged = trimTerminalLineEnding(out) == ""
+	starts, deleted := plan.countInputs()
+	plan.unreachable, err = self.countUnreachableCommits(starts, deleted)
+	if err != nil {
+		return BranchActionLocalDeletePlan{}, err
 	}
 	for _, target := range targets {
 		if err := self.CheckBranchActionTarget(target); err != nil {
@@ -174,31 +106,55 @@ func (self *BranchCommands) PrepareBranchActionLocalDelete(targets []BranchActio
 	return plan, nil
 }
 
-func (self *BranchCommands) validateDeleteProofRef(ref string) error {
-	if !strings.HasPrefix(ref, "refs/") || ref == "refs/" {
-		return fmt.Errorf("proof must be a full ref name")
+// countInputs are the starting commits and the deleted refs of the local
+// count: the selected branches, and the excluded refs of a companion deletion.
+func (plan BranchActionLocalDeletePlan) countInputs() (starts []string, deleted []string) {
+	for _, source := range plan.sources {
+		starts = append(starts, source.Info.OID)
+		deleted = append(deleted, source.Info.FullRef)
 	}
-	return self.cmd.New(NewGitCmd("check-ref-format").Arg(ref).ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().Run()
+	return starts, append(deleted, plan.excludedRefs...)
 }
 
-func (self *BranchCommands) readDeleteProof(ref string) (branchDeleteProof, error) {
-	state, err := self.readPlacementRef(ref)
+// countUnreachableCommits counts the commits reachable from starts and from no
+// branch that remains: every local and remote-tracking branch except the
+// deleted refs. The starts are commit IDs. Symbolic refs such as origin/HEAD
+// are skipped: they only name other refs. Tags, stashes and a detached HEAD
+// are not branches. The refs are fed to rev-list on stdin, so many branches do
+// not overflow the command line.
+func (self *BranchCommands) countUnreachableCommits(starts []string, deletedRefs []string) (int, error) {
+	deleted := map[string]bool{}
+	for _, ref := range deletedRefs {
+		deleted[ref] = true
+	}
+	output, _, err := self.cmd.New(NewGitCmd("for-each-ref").Arg("--format=%(refname)%00%(objectname)%00%(symref)", "refs/heads", "refs/remotes").ToArgv()).
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
 	if err != nil {
-		return branchDeleteProof{}, err
+		return 0, err
 	}
-	p := branchDeleteProof{ref: ref, exists: state.exists}
-	if !state.exists {
-		return p, nil
+	var input strings.Builder
+	for _, oid := range starts {
+		input.WriteString(oid + "\n")
 	}
-	output, _, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", ref+"^{commit}").ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
+	for _, record := range strings.Split(trimTerminalLineEnding(output), "\n") {
+		if record == "" {
+			continue
+		}
+		fields := strings.Split(record, "\x00")
+		if len(fields) != 3 {
+			return 0, fmt.Errorf("malformed ref query output")
+		}
+		if fields[2] != "" || deleted[fields[0]] {
+			continue
+		}
+		input.WriteString("^" + fields[1] + "\n")
+	}
+	output, _, err = self.cmd.New(NewGitCmd("rev-list").Arg("--count", "--stdin").ToArgv()).
+		SetWd(self.repoPaths.WorktreePath()).SetStdin(input.String()).DontLog().RunWithOutputs()
 	if err != nil {
-		return branchDeleteProof{}, err
+		return 0, err
 	}
-	p.oid = strings.ToLower(trimTerminalLineEnding(output))
-	if err := NewBranchCommands(self.GitCommon).validateLiteralCommitOID(p.oid); err != nil {
-		return branchDeleteProof{}, err
-	}
-	return p, nil
+	return strconv.Atoi(trimTerminalLineEnding(output))
 }
 
 func (self *BranchCommands) deleteConfigSignature() (string, error) {
@@ -227,19 +183,22 @@ func (self *BranchCommands) CheckBranchActionLocalDeleteReview(plan BranchAction
 	return nil
 }
 
+// sameReview accepts a smaller unreachable count than the reviewed one, which
+// loses less history. A larger one means commits lost their other branches
+// after review, so the reviewed approval does not cover them.
 func (plan BranchActionLocalDeletePlan) sameReview(fresh BranchActionLocalDeletePlan) bool {
-	return fresh.configSignature == plan.configSignature && slices.Equal(fresh.sources, plan.sources) && slices.Equal(fresh.proofs, plan.proofs)
+	return fresh.configSignature == plan.configSignature && slices.Equal(fresh.sources, plan.sources) && fresh.unreachable <= plan.unreachable
 }
 
 func (self *BranchCommands) refreshBranchActionLocalDeleteReview(plan BranchActionLocalDeletePlan) (BranchActionLocalDeletePlan, error) {
 	if plan.owner != self.GitCommon || !plan.prepared {
-		return BranchActionLocalDeletePlan{}, fmt.Errorf("local delete plan was not prepared by this repository instance")
+		return BranchActionLocalDeletePlan{}, utils.BugError("local delete plan was not prepared by this repository instance")
 	}
-	return self.PrepareBranchActionLocalDelete(plan.targets, plan.mainRefs, plan.excludedProofRefs)
+	return self.PrepareBranchActionLocalDelete(plan.targets, plan.excludedRefs)
 }
 
 func (self *BranchCommands) BranchActionLocalDeleteCommand(plan BranchActionLocalDeletePlan) (*oscommands.CmdObj, error) {
-	// Reprepare from captured inputs to keep upstream metadata and proof identities fresh.
+	// Reprepare from captured inputs to keep upstream metadata and the commit count fresh.
 	fresh, err := self.refreshBranchActionLocalDeleteReview(plan)
 	if err != nil {
 		return nil, err
@@ -252,10 +211,8 @@ func (self *BranchCommands) BranchActionLocalDeleteCommand(plan BranchActionLoca
 	if !plan.sameReview(fresh) {
 		return nil, ErrBranchActionChanged
 	}
-	for _, source := range fresh.sources {
-		if !source.Merged && !plan.forceApproved {
-			return nil, ErrBranchDeleteForceApprovalRequired
-		}
+	if fresh.unreachable > 0 && !plan.forceApproved {
+		return nil, utils.BugError("deleting %d unreachable commits was not approved", fresh.unreachable)
 	}
 	args := []string{"-D", "--"}
 	for _, source := range fresh.sources {

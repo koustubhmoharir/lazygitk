@@ -3,6 +3,7 @@ package branch
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 var DeleteRemoteBranchWithDifferentName = NewIntegrationTest(NewIntegrationTestArgs{
@@ -19,7 +20,7 @@ var DeleteRemoteBranchWithDifferentName = NewIntegrationTest(NewIntegrationTestA
 		shell.Checkout("master")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		sourceOID := t.Git().GetCommitHash("refs/heads/mybranch-local")
+		sourceOID := t.Git().GetCommitHash("refs/remotes/origin/mybranch-remote")
 		t.Views().Branches().
 			Focus().
 			Lines(
@@ -31,15 +32,15 @@ var DeleteRemoteBranchWithDifferentName = NewIntegrationTest(NewIntegrationTestA
 			Tap(func() {
 				t.ExpectPopup().
 					Menu().
-					Title(Equals("Delete branch 'mybranch-local'?")).
-					Select(MatchesRegexp(`^[[:space:]]*r → Delete remote branch`)).
+					Title(Equals("Delete mybranch-local?")).
+					Select(MatchesRegexp(`^[[:space:]]*r → Delete remote branch origin/mybranch-remote`)).
 					Confirm()
 			}).
 			Tap(func() {
 				t.ExpectPopup().
 					Confirmation().
 					Title(Equals("Delete remote branch")).
-					Content(Contains("refs/heads/mybranch-local").Contains(sourceOID).Contains("refs/heads/mybranch-remote").Contains("Current HEAD:").Contains("Cached commit IDs may differ from the server's current tips")).
+					Content(Contains("Delete mybranch-remote on origin?").Contains(utils.ShortHash(sourceOID)).Contains("This will be rejected if mybranch-remote on origin is no longer at")).
 					Confirm()
 			}).
 			EventuallyContent(Contains("mybranch-local (upstream gone)")).Lines(

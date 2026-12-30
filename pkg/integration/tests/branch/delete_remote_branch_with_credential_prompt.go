@@ -3,6 +3,7 @@ package branch
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 var DeleteRemoteBranchWithCredentialPrompt = NewIntegrationTest(NewIntegrationTestArgs{
@@ -26,7 +27,7 @@ var DeleteRemoteBranchWithCredentialPrompt = NewIntegrationTest(NewIntegrationTe
 		shell.CopyHelpFile("pre-push", ".git/hooks/pre-push")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		sourceOID := t.Git().GetCommitHash("refs/heads/mybranch")
+		sourceOID := t.Git().GetCommitHash("refs/remotes/origin/mybranch")
 		deleteBranch := func() {
 			t.Views().Branches().
 				Focus().
@@ -34,14 +35,14 @@ var DeleteRemoteBranchWithCredentialPrompt = NewIntegrationTest(NewIntegrationTe
 
 			t.ExpectPopup().
 				Menu().
-				Title(Equals("Delete branch 'mybranch'?")).
-				Select(MatchesRegexp(`^[[:space:]]*r → Delete remote branch`)).
+				Title(Equals("Delete mybranch?")).
+				Select(MatchesRegexp(`^[[:space:]]*r → Delete remote branch origin/mybranch`)).
 				Confirm()
 
 			t.ExpectPopup().
 				Confirmation().
 				Title(Equals("Delete remote branch")).
-				Content(Contains("refs/heads/mybranch").Contains(sourceOID).Contains("Current HEAD:").Contains("Cached commit IDs may differ from the server's current tips")).
+				Content(Contains("Delete mybranch on origin?").Contains(utils.ShortHash(sourceOID)).Contains("This will be rejected if mybranch on origin is no longer at")).
 				Confirm()
 		}
 

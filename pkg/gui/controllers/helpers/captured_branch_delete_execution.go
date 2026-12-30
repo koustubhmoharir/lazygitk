@@ -4,10 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/samber/lo"
 )
 
 func (review *capturedBranchDeleteReview) execute() error {
@@ -30,7 +33,7 @@ func (review *capturedBranchDeleteReview) execute() error {
 		if review.mode == capturedDeleteRemote || review.mode == capturedDeleteBoth {
 			c.LogAction(c.Tr.Actions.DeleteRemoteBranch)
 			if err := repository.git.Sync.RunBranchActionRemoteDelete(review.remotePlan, task, repository.checkRepository); err != nil {
-				return review.finish(err)
+				return review.finish(flow.remoteDeleteError(err))
 			}
 		}
 		if review.mode == capturedDeleteLocal || review.mode == capturedDeleteBoth {
@@ -38,8 +41,8 @@ func (review *capturedBranchDeleteReview) execute() error {
 				return err
 			}
 			// Remote pushes may have intentionally removed tracking-cache refs.
-			// The compound plan excluded those from its retained-history proofs;
-			// its local targets, HEAD, config and other proofs remain bound.
+			// The compound plan excluded those from its unreachable count; its
+			// local targets, HEAD, config and count remain bound.
 			cmd, err := repository.git.Branch.BranchActionLocalDeleteCommand(review.localPlan)
 			if err != nil {
 				return review.finish(err)
@@ -94,6 +97,20 @@ func (review *capturedBranchDeleteReview) finish(result error) error {
 		return nil
 	})
 	return result
+}
+
+// remoteDeleteError gives Git's refusal of out-of-date server branches the
+// wording of the GUI. The other errors are Git's own, and are shown as they are.
+func (flow *capturedBranchDeleteFlow) remoteDeleteError(err error) error {
+	var stale git_commands.BranchActionRemoteDeleteStaleError
+	if !errors.As(err, &stale) {
+		return err
+	}
+	tr := flow.repository.c.Tr
+	lines := lo.Map(stale.Refusals, func(refusal git_commands.BranchActionRemoteDeleteLease, _ int) string {
+		return fmt.Sprintf(tr.BranchActionDeleteStale, ShortBranchName(refusal.RemoteRef), refusal.Remote, utils.ShortHash(refusal.OID))
+	})
+	return errors.New(strings.Join(lines, "\n") + "\n\n" + strings.TrimSpace(stale.Output))
 }
 
 func (flow *capturedBranchDeleteFlow) selectionUnchanged() bool {

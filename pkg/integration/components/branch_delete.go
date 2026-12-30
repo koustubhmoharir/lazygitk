@@ -2,33 +2,43 @@ package components
 
 import (
 	"fmt"
-	"strings"
 )
 
-// ReviewBranchDeleteMenu checks the captured refs/HEAD shown by branch deletion
-// and the stable accelerator-prefixed menu entries.
-func (self *Common) ReviewBranchDeleteMenu(title, sourceRef, sourceOID, headRef, headOID string, reserved bool) *MenuDriver {
+// ReviewBranchDeleteMenu checks the title and the accelerator-prefixed menu
+// entries of a branch deletion. The reasons that disable an entry are checked
+// by the caller, as tooltips.
+func (self *Common) ReviewBranchDeleteMenu(title string) *MenuDriver {
 	menu := self.t.ExpectPopup().Menu()
 	menu.Title(Equals(title))
-	menu.getViewDriver().Content(Contains(sourceRef + " (" + sourceOID + ")").Contains("Current HEAD:").Contains(fmt.Sprintf("%s at %s", headRef, headOID)).DoesNotContain("Detach worktree").DoesNotContain("Remove worktree"))
 	menu.ContainsLines(
-		MatchesRegexp(`^[[:space:]]*c → Delete local branch`),
-		MatchesRegexp(`^[[:space:]]*r → Delete remote branch`),
-		MatchesRegexp(`^[[:space:]]*b → Delete local and remote branch`),
+		MatchesRegexp(`^[[:space:]]*c → Delete local`),
+		MatchesRegexp(`^[[:space:]]*r → Delete remote`),
+		MatchesRegexp(`^[[:space:]]*b → Delete local and remote`),
 	)
-	if reserved {
-		reservation := Contains("reserved").Contains(strings.TrimPrefix(sourceRef, "refs/heads/"))
-		menu.Select(MatchesRegexp(`^[[:space:]]*c → Delete local branch`)).Tooltip(reservation)
-		menu.Select(MatchesRegexp(`^[[:space:]]*b → Delete local and remote branch`)).Tooltip(reservation)
-	}
 	return menu
 }
 
-// ReviewBranchDeleteConfirmation checks the captured ref and history warning.
-func (self *Common) ReviewBranchDeleteConfirmation(title, sourceRef, sourceOID, headOID string) *ConfirmationDriver {
-	return self.t.ExpectPopup().Confirmation().
-		Title(Equals(title)).
-		Content(Contains(fmt.Sprintf("%s (%s)", sourceRef, sourceOID)).Contains(headOID))
+// ReviewCurrentBranchDeleteMenu also checks that the local and compound entries
+// are disabled because the branch is the current one.
+func (self *Common) ReviewCurrentBranchDeleteMenu(title, branch string) *MenuDriver {
+	menu := self.ReviewBranchDeleteMenu(title)
+	reason := Contains("Can't delete " + branch + ": it is the current branch.")
+	menu.Select(MatchesRegexp(`^[[:space:]]*c → Delete local`)).Tooltip(reason)
+	menu.Select(MatchesRegexp(`^[[:space:]]*b → Delete local and remote`)).Tooltip(reason)
+	return menu
+}
+
+// ReviewCheckedOutBranchDeleteMenu also checks that the local and compound
+// entries are disabled because another worktree has the branch checked out.
+// The reason names that worktree's path, which must not be its Git directory.
+func (self *Common) ReviewCheckedOutBranchDeleteMenu(title, branch, worktreeName string) *MenuDriver {
+	menu := self.ReviewBranchDeleteMenu(title)
+	reason := Contains("Can't delete " + branch + ": it is checked out in the worktree at ").
+		Contains("/" + worktreeName).
+		DoesNotContain("/.git/")
+	menu.Select(MatchesRegexp(`^[[:space:]]*c → Delete local`)).Tooltip(reason)
+	menu.Select(MatchesRegexp(`^[[:space:]]*b → Delete local and remote`)).Tooltip(reason)
+	return menu
 }
 
 // AssertRefOID checks a fully-qualified Git ref without resolving an ambiguous name.

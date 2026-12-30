@@ -3,6 +3,7 @@ package branch
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 var Delete = NewIntegrationTest(NewIntegrationTestArgs{
@@ -44,10 +45,9 @@ var Delete = NewIntegrationTest(NewIntegrationTestArgs{
 			Checkout("current-head")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		currentHeadOID := t.Git().GetCommitHash("refs/heads/current-head")
-		branchFourOID := t.Git().GetCommitHash("refs/heads/branch-four")
-		branchFiveOID := t.Git().GetCommitHash("refs/heads/branch-five")
-		branchSixOID := t.Git().GetCommitHash("refs/heads/branch-six")
+		branchOneRemoteOID := t.Git().GetCommitHash("refs/remotes/origin/branch-one")
+		branchFiveRemoteOID := t.Git().GetCommitHash("refs/remotes/origin/branch-five")
+		branchSixRemoteOID := t.Git().GetCommitHash("refs/remotes/origin/branch-six")
 		t.Views().Branches().
 			Focus().
 			Lines(
@@ -61,26 +61,24 @@ var Delete = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("branch-one ↑1"),
 			).
 
-			// The checked-out branch is reserved by the main worktree.
+			// The checked-out branch is reserved by the main worktree, so local deletion is refused.
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.Common().ReviewBranchDeleteMenu("Delete branch 'current-head'?", "refs/heads/current-head", currentHeadOID, "refs/heads/current-head", currentHeadOID, true).Cancel()
+				t.Common().ReviewCurrentBranchDeleteMenu("Delete current-head?", "current-head").Cancel()
 			}).
 
-			// Delete branch-four. This is the only branch that is not fully merged, so we get
-			// a confirmation popup.
+			// Delete branch-four. Only its own commit is reachable from no other branch, so
+			// the confirmation says how many commits would become unreachable.
 			NavigateToLine(Contains("branch-four")).
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete branch 'branch-four'?")).
+				t.Common().ReviewBranchDeleteMenu("Delete branch-four?").
 					Select(MatchesRegexp(`^[[:space:]]*c → Delete local branch`)).
 					Confirm()
 				t.ExpectPopup().
 					Confirmation().
-					Title(Equals("Force delete branch")).
-					Content(Contains("refs/heads/branch-four").Contains(branchFourOID).Contains("not preserved by the remaining reviewed HEAD, upstream or main refs")).
+					Title(Equals("Delete local branch")).
+					Content(Contains("Delete branch-four?").Contains("1 commit would become unreachable from any branch.")).
 					Confirm()
 			}).
 			EventuallyContent(Contains("branch-three").DoesNotContain("branch-four")).Lines(
@@ -97,9 +95,7 @@ var Delete = NewIntegrationTest(NewIntegrationTestArgs{
 			// without any confirmation.
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete branch 'branch-three'?")).
+				t.Common().ReviewBranchDeleteMenu("Delete branch-three?").
 					Select(MatchesRegexp(`^[[:space:]]*c → Delete local branch`)).
 					Confirm()
 			}).
@@ -116,9 +112,7 @@ var Delete = NewIntegrationTest(NewIntegrationTestArgs{
 			// without any confirmation.
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete branch 'branch-two'?")).
+				t.Common().ReviewBranchDeleteMenu("Delete branch-two?").
 					Select(MatchesRegexp(`^[[:space:]]*c → Delete local branch`)).
 					Confirm()
 			}).
@@ -130,21 +124,20 @@ var Delete = NewIntegrationTest(NewIntegrationTestArgs{
 			Contains("branch-one ↑1"),
 		).
 
-			// Delete remote branch of branch-one. We only get the normal remote branch confirmation for this one.
+			// Delete remote branch of branch-one. The remote branch is named by its tracking ref,
+			// and the confirmation names the commit that the server branch must still be at.
 			SelectNextItem().
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete branch 'branch-one'?")).
-					Select(MatchesRegexp(`^[[:space:]]*r → Delete remote branch`)).
+				t.Common().ReviewBranchDeleteMenu("Delete branch-one?").
+					Select(MatchesRegexp(`^[[:space:]]*r → Delete remote branch origin/branch-one`)).
 					Confirm()
 			}).
 			Tap(func() {
 				t.ExpectPopup().
 					Confirmation().
 					Title(Equals("Delete remote branch")).
-					Content(Contains("refs/heads/branch-one").Contains(t.Git().GetCommitHash("refs/heads/branch-one")).Contains("Current HEAD:").Contains("Cached commit IDs may differ from the server's current tips")).
+					Content(Equals("Delete branch-one on origin?\n\nThis will be rejected if branch-one on origin is no longer at " + utils.ShortHash(branchOneRemoteOID) + ".")).
 					Confirm()
 			}).
 			Tap(func() {
@@ -167,9 +160,7 @@ var Delete = NewIntegrationTest(NewIntegrationTestArgs{
 			// because it is contained in master.
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete branch 'branch-one'?")).
+				t.Common().ReviewBranchDeleteMenu("Delete branch-one?").
 					Select(MatchesRegexp(`^[[:space:]]*c → Delete local branch`)).
 					Confirm()
 			}).
@@ -180,19 +171,18 @@ var Delete = NewIntegrationTest(NewIntegrationTestArgs{
 			Contains("master").IsSelected(),
 		).
 
-			// Delete both local and remote branch of branch-six. We get the force-delete warning because it is not fully merged.
+			// Delete both local and remote branch of branch-six. Its own commits are reachable
+			// from no other branch, so the confirmation counts them.
 			NavigateToLine(Contains("branch-six")).
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete branch 'branch-six'?")).
+				t.Common().ReviewBranchDeleteMenu("Delete branch-six?").
 					Select(MatchesRegexp(`^[[:space:]]*b → Delete local and remote branch`)).
 					Confirm()
 				t.ExpectPopup().
 					Confirmation().
 					Title(Equals("Delete local and remote branch")).
-					Content(Contains("refs/heads/branch-six").Contains(branchSixOID).Contains("origin -> refs/heads/branch-six").Contains("not preserved by the remaining reviewed HEAD, upstream or main refs").Contains("Cached commit IDs may differ from the server's current tips")).
+					Content(Equals("Delete branch-six and branch-six on origin?\n\n2 commits would become unreachable from any branch.\n\nThis will be rejected if branch-six on origin is no longer at " + utils.ShortHash(branchSixRemoteOID) + ".")).
 					Confirm()
 			}).
 			EventuallyContent(Contains("branch-five ✓").DoesNotContain("branch-six")).Lines(
@@ -202,18 +192,16 @@ var Delete = NewIntegrationTest(NewIntegrationTestArgs{
 		).
 
 			// Delete both local and remote branch of branch-five. The upstream cache is removed too, so
-			// its history is not preserved by any remaining reviewed ref.
+			// its own commit is reachable from no remaining branch.
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectPopup().
-					Menu().
-					Title(Equals("Delete branch 'branch-five'?")).
+				t.Common().ReviewBranchDeleteMenu("Delete branch-five?").
 					Select(MatchesRegexp(`^[[:space:]]*b → Delete local and remote branch`)).
 					Confirm()
 				t.ExpectPopup().
 					Confirmation().
 					Title(Equals("Delete local and remote branch")).
-					Content(Contains("refs/heads/branch-five").Contains(branchFiveOID).Contains("origin -> refs/heads/branch-five").Contains("not preserved by the remaining reviewed HEAD, upstream or main refs").Contains("Cached commit IDs may differ from the server's current tips")).
+					Content(Contains("Delete branch-five and branch-five on origin?").Contains("1 commit would become unreachable from any branch.").Contains(utils.ShortHash(branchFiveRemoteOID))).
 					Confirm()
 			}).
 			EventuallyContent(Contains("master").DoesNotContain("branch-five")).Lines(

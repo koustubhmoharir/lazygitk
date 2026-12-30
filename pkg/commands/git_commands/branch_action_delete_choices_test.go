@@ -115,6 +115,9 @@ func TestBranchActionDeleteChoicesNoUpstreamAndStaleLocalConfig(t *testing.T) {
 	gitTest(t, root, "remote", "add", "origin", filepath.Join(root, "unused.git"))
 	gitTest(t, root, "config", "branch.selected.remote", "origin")
 	gitTest(t, root, "config", "branch.selected.merge", "refs/heads/review")
+	_, err = commands.InspectBranchActionLocalDeleteUpstreams(target)
+	assert.ErrorContains(t, err, "doesn't exist here")
+	gitTest(t, root, "update-ref", "refs/remotes/origin/review", oid)
 	choices, err := commands.InspectBranchActionLocalDeleteUpstreams(target)
 	if !assert.NoError(t, err) {
 		t.Fatal(err)

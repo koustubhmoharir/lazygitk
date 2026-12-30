@@ -1217,9 +1217,23 @@ the reason. These actions are outside Git. **Nothing can be undone.**
   both called `origin/topic`) is refused; enter the full ref, such as
   `refs/tags/origin/topic`. A full ref that does not exist is refused. Any
   other name offers to create a branch with that name from the selected branch.
-- Deleting a branch offers local, remote or both, refuses branches checked out
-  in any worktree, and asks before deleting unmerged history. For both, the
-  remote branch is deleted first; a remote failure keeps the local branch.
+- Deleting a branch offers local, remote or both, and refuses a branch that is
+  checked out or used by a rebase in any worktree. Its menu title names the
+  branch, or says how many are selected. A deletion counts the commits that it
+  would leave unreachable from any branch (tags, stashes and a detached HEAD do
+  not count); when there are some, the confirmation says how many, after the
+  question and before the lease. A local branch is deleted without a question
+  when that count is zero. A remote deletion counts the commits of its
+  remote-tracking branch, and a combined deletion counts the local and remote
+  commits together. A remote branch is the one its local branch tracks, shown
+  as `origin/topic`; a branch that tracks none, or tracks a branch that is not
+  fetched here, has its remote choices crossed out with the reason. A remote deletion is refused, and the
+  server branch kept, when it is no longer at the commit that was reviewed; a
+  branch already gone on the server is removed from the remote-tracking refs
+  without an error. For both, the remote branch is deleted first; a remote
+  failure keeps the local branch. In the Remotes pane, `Delete` deletes that
+  remote branch; if the fetch settings do not say which branch on the remote it
+  stands for, it is refused with the reason. Remote names are never typed.
 
 ### Submodules
 

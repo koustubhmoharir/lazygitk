@@ -2,7 +2,6 @@ package controllers
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +12,7 @@ import (
 	guicontext "github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
@@ -96,10 +96,9 @@ func branchActionDeleteChoose(t *testing.T, ui *branchActionMergeUI, menu types.
 	}
 }
 
-func TestBranchActionDeleteFlowMenuCapturesFullRefsAndCancelPreservesRepository(t *testing.T) {
+func TestBranchActionDeleteFlowMenuNamesBranchAndCancelPreservesRepository(t *testing.T) {
 	f, ui := branchActionMergeFixture(t)
 	menu := branchActionDeleteStart(t, f, ui)
-	head := branchActionMergeGit(t, f.root, "rev-parse", "HEAD")
 	if len(menu.Items) != 3 {
 		t.Fatalf("delete choices=%d, want three", len(menu.Items))
 	}
@@ -108,15 +107,15 @@ func TestBranchActionDeleteFlowMenuCapturesFullRefsAndCancelPreservesRepository(
 			t.Fatalf("choice %d ID=%q, want %q", i, menu.Items[i].CommandID, id)
 		}
 	}
-	if !strings.Contains(menu.Prompt, "refs/heads/topic") || !strings.Contains(menu.Prompt, f.sourceOID) || !strings.Contains(menu.Prompt, "refs/heads/main") || !strings.Contains(menu.Prompt, head) {
-		t.Fatalf("menu omitted captured source/current identities: %q", menu.Prompt)
+	if menu.Prompt != "" {
+		t.Fatalf("single-branch menu has a prompt: %q", menu.Prompt)
 	}
-	if !strings.Contains(menu.Title, "topic") {
-		t.Fatalf("delete title did not substitute selected branch: %q", menu.Title)
+	if menu.Title != "Delete topic?" {
+		t.Fatalf("delete title=%q, want the short branch name", menu.Title)
 	}
 	branchActionDeleteChoose(t, ui, menu)
-	if len(f.ui.confirms) != 1 || !strings.Contains(f.ui.confirms[0].Prompt, fmt.Sprintf("%q", "refs/heads/topic")) || !strings.Contains(f.ui.confirms[0].Prompt, f.sourceOID) {
-		t.Fatalf("force confirmation omitted source identity: %+v", f.ui.confirms)
+	if prompt := promptmark.Strip(f.ui.confirms[0].Prompt); len(f.ui.confirms) != 1 || !strings.HasPrefix(prompt, "Delete topic?") || !strings.Contains(prompt, "would become unreachable from any branch.") {
+		t.Fatalf("local confirmation did not name the branch and the count: %+v", f.ui.confirms)
 	}
 	before := branchSyncCurrentPullReadSnapshot(t, f)
 	if err := f.ui.confirms[0].HandleClose(); err != nil {
@@ -209,6 +208,9 @@ func TestBranchActionDeleteFlowPreservesWorktreeWhenDeletingMergedSource(t *test
 func TestBranchActionDeleteFlowOccupiedLocalOffersRemoteOnly(t *testing.T) {
 	f, ui := branchActionMergeFixture(t)
 	branchActionDeleteContexts(f, ui)
+	branchActionDeleteAttachRemote(t, f)
+	branchActionMergeGit(t, f.root, "config", "branch.topic.remote", "origin")
+	branchActionMergeGit(t, f.root, "config", "branch.topic.merge", "refs/heads/topic")
 	linked := filepath.Join(t.TempDir(), "linked")
 	branchActionMergeGit(t, f.root, "worktree", "add", "-q", linked, "topic")
 	menu := branchActionDeleteStart(t, f, ui)
@@ -233,8 +235,13 @@ func TestBranchActionDeleteFlowRemoteOnlyDeletesCapturedServerRef(t *testing.T) 
 	f, ui := branchActionMergeFixture(t)
 	remoteRef := branchActionDeleteAttachRemote(t, f)
 	branchActionDeleteRemoteStart(t, f, ui, remoteRef, "origin")
-	if len(f.ui.confirms) != 1 || !strings.Contains(f.ui.confirms[0].Prompt, "origin") || !strings.Contains(f.ui.confirms[0].Prompt, "refs/heads/topic") || !strings.Contains(f.ui.confirms[0].Prompt, remoteRef) {
-		t.Fatalf("remote confirmation omitted explicit server target: %+v", f.ui.confirms)
+	if len(f.ui.confirms) != 1 {
+		t.Fatalf("remote confirmations=%d, want one", len(f.ui.confirms))
+	}
+	// The local topic still reaches the server commit, so there is no count paragraph.
+	want := "Delete topic on origin?\n\nThis will be rejected if topic on origin is no longer at " + utils.ShortHash(f.sourceOID) + "."
+	if prompt := promptmark.Strip(f.ui.confirms[0].Prompt); prompt != want {
+		t.Fatalf("remote prompt=%q, want %q", prompt, want)
 	}
 	if err := branchActionDeleteApprove(t, f, ui); err != nil {
 		t.Fatal(err)
@@ -250,6 +257,23 @@ func TestBranchActionDeleteFlowRemoteOnlyDeletesCapturedServerRef(t *testing.T) 
 	}
 	if ui.subprocessCalls != 0 || len(ui.refresh) != 1 {
 		t.Fatalf("remote deletion terminal path/refreshes: %d/%d", ui.subprocessCalls, len(ui.refresh))
+	}
+}
+
+// The unreachable count of a remote-only deletion comes between the question and
+// the lease, and counts only the commits that the tracking ref alone reaches.
+func TestBranchActionDeleteFlowRemoteOnlyCountParagraphOrder(t *testing.T) {
+	f, ui := branchActionMergeFixture(t)
+	remoteRef := branchActionDeleteAttachRemote(t, f)
+	parent := branchActionMergeGit(t, f.root, "rev-parse", f.sourceOID+"^")
+	branchActionMergeGit(t, f.root, "update-ref", "refs/heads/topic", parent)
+	branchActionDeleteRemoteStart(t, f, ui, remoteRef, "origin")
+	if len(f.ui.confirms) != 1 {
+		t.Fatalf("remote confirmations=%d, want one", len(f.ui.confirms))
+	}
+	want := "Delete topic on origin?\n\n1 commit would become unreachable from any branch.\n\nThis will be rejected if topic on origin is no longer at " + utils.ShortHash(f.sourceOID) + "."
+	if prompt := promptmark.Strip(f.ui.confirms[0].Prompt); prompt != want {
+		t.Fatalf("remote prompt=%q, want %q", prompt, want)
 	}
 }
 
@@ -277,9 +301,9 @@ func TestBranchActionDeleteFlowBothWarnsAndKeepsLocalOnRemoteRejection(t *testin
 	if len(f.ui.confirms) != 1 {
 		t.Fatalf("compound delete confirmations=%d", len(f.ui.confirms))
 	}
-	prompt := promptmark.Strip(f.ui.confirms[0].Prompt)
-	if !strings.Contains(prompt, fmt.Sprintf("%q", "refs/heads/topic")) || !strings.Contains(prompt, f.sourceOID) || !strings.Contains(prompt, "origin -> refs/heads/topic") {
-		t.Fatalf("compound approval omitted force or remote destination: %q", prompt)
+	want := "Delete topic and topic on origin?\n\n1 commit would become unreachable from any branch.\n\nThis will be rejected if topic on origin is no longer at " + utils.ShortHash(f.sourceOID) + "."
+	if prompt := promptmark.Strip(f.ui.confirms[0].Prompt); prompt != want {
+		t.Fatalf("compound prompt=%q, want %q", prompt, want)
 	}
 	err := branchActionDeleteApprove(t, f, ui)
 	if err == nil || !strings.Contains(strings.ToLower(err.Error()), "pre-receive") {
@@ -338,13 +362,8 @@ func TestBranchActionDeleteFlowBothExcludesScheduledCacheAndPreservesCheckout(t 
 		t.Fatalf("compound confirmations=%d", len(f.ui.confirms))
 	}
 	prompt := promptmark.Strip(f.ui.confirms[0].Prompt)
-	if !strings.Contains(prompt, "history not preserved") || !strings.Contains(prompt, "Delete these local branches anyway?") {
-		t.Fatalf("compound warning omitted force-delete rationale: %q", prompt)
-	}
-	for _, part := range []string{fmt.Sprintf("%q", "refs/heads/topic"), f.sourceOID, "origin -> refs/heads/topic"} {
-		if !strings.Contains(prompt, part) {
-			t.Fatalf("compound warning omitted %q: %q", part, prompt)
-		}
+	if !strings.HasPrefix(prompt, "Delete topic and topic on origin?") || !strings.Contains(prompt, "would become unreachable from any branch.") || !strings.Contains(prompt, utils.ShortHash(f.sourceOID)) {
+		t.Fatalf("compound warning omitted the count or the server branch's reviewed commit: %q", prompt)
 	}
 	if err := branchActionDeleteApprove(t, f, ui); err != nil {
 		t.Fatal(err)
@@ -403,43 +422,32 @@ func TestBranchActionDeleteFlowRejectsCurrentHeadChangeAtQueuedExecution(t *test
 	}
 }
 
-func TestBranchActionDeleteFlowManualRemoteFallbackAndMultipleChoicesCancel(t *testing.T) {
-	t.Run("manual fallback", func(t *testing.T) {
+func TestBranchActionDeleteFlowCrossesOutRemoteWithoutTrackingBranch(t *testing.T) {
+	t.Run("tracks a local branch", func(t *testing.T) {
 		f, ui := branchActionMergeFixture(t)
 		branchActionMergeGit(t, f.root, "config", "branch.topic.remote", ".")
-		branchActionDeleteStart(t, f, ui)
-		if err := menuItem(t, f.ui.menus[0], "remote-branch.delete").OnPress(); err != nil {
-			t.Fatal(err)
+		menu := branchActionDeleteStart(t, f, ui)
+		const want = "topic doesn't track a remote branch. To delete one, select it in Remotes."
+		remote := menuItem(t, menu, "remote-branch.delete")
+		both := menuItem(t, menu, "branch.delete-local-and-remote")
+		if remote.DisabledReason == nil || remote.DisabledReason.Text != want || both.DisabledReason == nil || both.DisabledReason.Text != want {
+			t.Fatalf("remote choices gates remote=%v both=%v, want %q", remote.DisabledReason, both.DisabledReason, want)
 		}
-		if len(f.ui.menus) < 2 {
-			t.Fatalf("manual remote chooser not shown: %+v", f.ui.menus)
+		if err := remote.OnPress(); err == nil || err.Error() != want {
+			t.Fatalf("programmatic remote delete bypassed the crossed-out reason: %v", err)
 		}
-		manual := f.ui.menus[len(f.ui.menus)-1]
-		if err := menuItem(t, manual, "branch.delete.choose-remote-ref").OnPress(); err != nil {
-			t.Fatal(err)
+		if len(f.ui.confirms) != 0 || ui.subprocessCalls != 0 {
+			t.Fatal("refused remote delete reached confirmation or subprocess")
 		}
-		if len(ui.prompts) != 1 {
-			t.Fatalf("remote name prompts=%d; menu title=%q prompt=%q items=%+v", len(ui.prompts), manual.Title, manual.Prompt, manual.Items)
-		}
-		if err := ui.prompts[0].HandleConfirm("origin"); err != nil {
-			t.Fatal(err)
-		}
-		if len(ui.prompts) != 2 {
-			t.Fatalf("remote ref prompts=%d", len(ui.prompts))
-		}
-		if err := ui.prompts[1].HandleConfirm("refs/heads/topic"); err != nil {
-			t.Fatal(err)
-		}
-		if len(f.ui.workers) > 0 {
-			if err := ui.runWorker(t); err != nil {
-				t.Fatal(err)
-			}
-			if err := ui.runUI(t); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if len(f.ui.confirms) != 1 || !strings.Contains(f.ui.confirms[0].Prompt, "origin") || !strings.Contains(f.ui.confirms[0].Prompt, "refs/heads/topic") {
-			t.Fatalf("manual target not captured in approval: %+v", f.ui.confirms)
+	})
+	t.Run("tracking branch was never fetched", func(t *testing.T) {
+		f, ui := branchActionMergeFixture(t)
+		branchActionMergeGit(t, f.root, "config", "branch.topic.remote", "origin")
+		branchActionMergeGit(t, f.root, "config", "branch.topic.merge", "refs/heads/topic")
+		menu := branchActionDeleteStart(t, f, ui)
+		const want = "origin/topic, which topic tracks, doesn't exist here. It was deleted on the remote or never fetched."
+		if remote := menuItem(t, menu, "remote-branch.delete"); remote.DisabledReason == nil || remote.DisabledReason.Text != want {
+			t.Fatalf("remote choice reason=%v, want %q", remote.DisabledReason, want)
 		}
 	})
 	t.Run("cancel first candidate", func(t *testing.T) {

@@ -206,19 +206,37 @@ type ForkTranslationSet struct {
 	BranchActionCreateDirectTracking     string
 	BranchActionCreateDirectUnavailable  string
 	BranchActionTagCreateReview          string
-	BranchActionDeleteSources            string
-	BranchActionDeleteHead               string
-	BranchActionDeleteReserved           string
 	BranchActionDeleteNoRemote           string
+	BranchActionDeleteTitle              string
+	BranchActionDeleteTitleMany          string
+	BranchActionDeleteLocalQuestion      string
+	BranchActionDeleteLocalQuestionMany  string
+	BranchActionDeleteUnreachableOne     string
+	BranchActionDeleteUnreachableMany    string
+	BranchActionDeleteRemoteLabel        string
+	BranchActionDeleteNoRemoteWithKey    string
+	BranchActionDeleteNoTracking         string
+	BranchActionDeleteSomeNoTrackingOne  string
+	BranchActionDeleteSomeNoTrackingMany string
+	BranchActionDeleteTrackingMissing    string
+	BranchActionDeleteUnmapped           string
+	BranchActionDeleteChecking           string
+	BranchActionDeleteCheckingMany       string
+	BranchActionDeleteRemoteQuestion     string
+	BranchActionDeleteRemoteQuestionMany string
+	BranchActionDeleteRemoteLine         string
+	BranchActionDeleteBothQuestion       string
+	BranchActionDeleteBothQuestionMany   string
+	BranchActionDeleteBothLine           string
+	BranchActionDeleteLeaseOne           string
+	BranchActionDeleteLeaseMany          string
+	BranchActionDeleteStale              string
+	BranchReservedCurrent                string
+	BranchReservedCheckedOut             string
+	BranchReservedOperation              string
+	BranchReservedOperationHere          string
 	BranchActionDeleteChooseRemoteRef    string
 	BranchActionDeleteNotBranch          string
-	BranchActionDeleteManualTitle        string
-	BranchActionDeleteManualAction       string
-	BranchActionDeleteRemoteNameTitle    string
-	BranchActionDeleteRemoteRefTitle     string
-	BranchActionDeleteRemotePrompt       string
-	BranchActionDeleteLocalUpstream      string
-	BranchActionDeleteForcePrompt        string
 	// Fork-owned integration strings are separate to avoid reformatting the
 	// upstream table when longer field names are added.
 	FilterCommitAncestors                    string
@@ -1046,19 +1064,37 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchActionCreateDirectTracking:         "Track the selected source branch directly",
 		BranchActionCreateDirectUnavailable:      "Direct tracking needs a local or remote branch source.",
 		BranchActionTagCreateReview:              "Tag " + promptmark.Tag("%q") + " currently names object " + promptmark.Hash("%s") + ".\n" + promptmark.Label("Source:") + " %s (" + promptmark.Hash("%s") + ").\n" + promptmark.Warn("Overwrite this tag") + " with the reviewed source commit?",
-		BranchActionDeleteSources:                "Selected refs:\n%s",
-		BranchActionDeleteHead:                   "\n\n" + promptmark.Label("Current HEAD:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s"),
-		BranchActionDeleteReserved:               "%s is reserved by %s in Git directory %q. Finish the operation or manage that worktree explicitly before deleting its branch.",
-		BranchActionDeleteNoRemote:               "No configured remote is available. Configure a remote before deleting a server branch.",
-		BranchActionDeleteChooseRemoteRef:        "Choose remote branch to delete",
+		BranchActionDeleteNoRemote:               "This repository has no remotes. Add one in Remotes.",
+		BranchActionDeleteTitle:                  "Delete %s?",
+		BranchActionDeleteTitleMany:              "Delete %d branches?",
+		BranchActionDeleteLocalQuestion:          "Delete " + promptmark.Branch("%s") + "?",
+		BranchActionDeleteLocalQuestionMany:      "Delete " + promptmark.Count("%d") + " branches?",
+		BranchActionDeleteUnreachableOne:         promptmark.Count("%d") + " commit would become unreachable from any branch.",
+		BranchActionDeleteUnreachableMany:        promptmark.Count("%d") + " commits would become unreachable from any branch.",
+		BranchActionDeleteRemoteLabel:            "Delete remote branch %s",
+		BranchActionDeleteNoRemoteWithKey:        "This repository has no remotes. Add one with %s in Remotes.",
+		BranchActionDeleteNoTracking:             "%s doesn't track a remote branch. To delete one, select it in Remotes.",
+		BranchActionDeleteSomeNoTrackingOne:      "%d of the %d selected branches doesn't track a remote branch.",
+		BranchActionDeleteSomeNoTrackingMany:     "%d of the %d selected branches don't track a remote branch.",
+		BranchActionDeleteTrackingMissing:        "%s, which %s tracks, doesn't exist here. It was deleted on the remote or never fetched.",
+		BranchActionDeleteUnmapped:               "Can't delete %s: the fetch settings of %s don't say which branch on the remote it stands for.",
+		BranchActionDeleteChecking:               "Checking %s",
+		BranchActionDeleteCheckingMany:           "Checking %d branches",
+		BranchActionDeleteRemoteQuestion:         "Delete " + promptmark.RemoteBranch("%s") + " on " + promptmark.Remote("%s") + "?",
+		BranchActionDeleteRemoteQuestionMany:     "Delete " + promptmark.Count("%d") + " remote branches?",
+		BranchActionDeleteRemoteLine:             promptmark.RemoteBranch("%s") + " on " + promptmark.Remote("%s") + " (" + promptmark.Hash("%s") + ")",
+		BranchActionDeleteBothQuestion:           "Delete " + promptmark.Branch("%s") + " and " + promptmark.RemoteBranch("%s") + " on " + promptmark.Remote("%s") + "?",
+		BranchActionDeleteBothQuestionMany:       "Delete " + promptmark.Count("%d") + " branches and their remote branches?",
+		BranchActionDeleteBothLine:               promptmark.Branch("%s") + ", and " + promptmark.RemoteBranch("%s") + " on " + promptmark.Remote("%s") + " (" + promptmark.Hash("%s") + ")",
+		BranchActionDeleteLeaseOne:               "This will be rejected if " + promptmark.RemoteBranch("%s") + " on " + promptmark.Remote("%s") + " is no longer at " + promptmark.Hash("%s") + ".",
+		BranchActionDeleteLeaseMany:              "Each deletion will be rejected if the branch on the remote is no longer at the commit shown.",
+		BranchActionDeleteStale:                  "%s was not deleted on %s, because it is no longer at %s. Fetch, then review it again.",
+		BranchReservedCurrent:                    "Can't %s %s: it is the current branch.",
+		BranchReservedCheckedOut:                 "Can't %s %s: it is checked out in the worktree at %s.",
+		BranchReservedOperation:                  "Can't %s %s: a %s in the worktree at %s uses it.",
+		BranchReservedOperationHere:              "Can't %s %s: the %s in progress uses it.",
+		BranchActionDeleteChooseRemoteRef:        "%s tracks several branches. Delete which one?",
 		BranchActionDeleteNotBranch:              "This ref is not a remote branch under refs/heads/.",
-		BranchActionDeleteManualTitle:            "Choose an exact remote destination",
-		BranchActionDeleteManualAction:           "Choose remote and branch explicitly",
-		BranchActionDeleteRemoteNameTitle:        "Configured remote name",
-		BranchActionDeleteRemoteRefTitle:         "Full remote branch ref (refs/heads/...)",
-		BranchActionDeleteRemotePrompt:           "\n\nDelete these server branches?\n%s\n\nCached commit IDs may differ from the server's current tips. " + promptmark.Warn("This deletes the named server branches, including any newer commits they contain."),
-		BranchActionDeleteLocalUpstream:          "This upstream is a local ref. Select it in the branches pane to delete it, or choose a server branch explicitly.",
-		BranchActionDeleteForcePrompt:            "\n\nThese branches have " + promptmark.Warn("history not preserved by the remaining reviewed HEAD, upstream or main refs") + ":\n%s\n\nDelete these local branches anyway?",
 		FilterCommitAncestors:                    "Show selected commits and their ancestors",
 		FilterCommitDescendants:                  "Show selected commits and their descendants",
 		CommitScopeSelectCommits:                 "Select only commits to filter by their ancestors or descendants.",

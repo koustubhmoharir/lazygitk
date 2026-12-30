@@ -30,7 +30,7 @@ var DetachWorktreeFromBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("newbranch")).
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.Common().ReviewBranchDeleteMenu("Delete branch 'newbranch'?", "refs/heads/newbranch", branchOID, "refs/heads/mybranch", t.Git().GetCommitHash("refs/heads/mybranch"), true).Cancel()
+				t.Common().ReviewCheckedOutBranchDeleteMenu("Delete newbranch?", "newbranch", "linked-worktree").Cancel()
 			}).
 			Lines(
 				Contains("mybranch"),

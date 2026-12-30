@@ -126,6 +126,15 @@ recorded here or in the user guide.
 - **Refuse rather than guess.** Ambiguous input, unsupported topology or an
   occupied worktree is refused with the reason. Git's own error is shown when
   it rejects an operation, and the panes refresh to the actual state.
+- **A deletion names what it removes, and removes only what was reviewed.** A
+  deletion counts the commits that it would leave unreachable from any branch
+  (tags, stashes and a detached HEAD do not count), and says so before it runs
+  when there are some. A local branch is deleted without a question when the
+  count is zero. A remote branch is pushed with a lease on the commit its
+  remote-tracking ref had at review, so a server branch that moved is kept; its
+  count covers the commits of that remote-tracking ref, and a count that grew
+  after review is refused. Remote branches are never typed in: a choice that
+  cannot be made is crossed out with its reason.
 - **Never publish a broken parent.** A push never publishes a parent commit
   that needs unpublished submodule commits. Publishing them first is offered;
   pushing only the parent is not.

@@ -3,6 +3,7 @@ package branch
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 var DeleteRemoteBranchWhenTagWithSameNameExists = NewIntegrationTest(NewIntegrationTestArgs{
@@ -38,7 +39,7 @@ var DeleteRemoteBranchWhenTagWithSameNameExists = NewIntegrationTest(NewIntegrat
 		t.ExpectPopup().
 			Confirmation().
 			Title(Equals("Delete remote branch")).
-			Content(Contains("refs/remotes/origin/xyz").Contains(sourceOID).Contains("refs/heads/xyz").Contains("Current HEAD:").Contains("Cached commit IDs may differ from the server's current tips")).
+			Content(Contains("Delete xyz on origin?").Contains(utils.ShortHash(sourceOID)).Contains("This will be rejected if xyz on origin is no longer at")).
 			Confirm()
 
 		t.Views().RemoteBranches().

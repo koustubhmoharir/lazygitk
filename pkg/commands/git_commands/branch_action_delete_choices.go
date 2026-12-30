@@ -64,7 +64,11 @@ func (self *SyncCommands) InspectBranchActionLocalDeleteUpstreams(target BranchA
 		return BranchActionRemoteDeleteChoices{}, ErrBranchDeleteNoUpstream
 	}
 	if choices.remote != "." {
-		if _, err := self.InspectBranchSyncRemote(choices.remote); err != nil {
+		remote, err := self.InspectBranchSyncRemote(choices.remote)
+		if err != nil {
+			return BranchActionRemoteDeleteChoices{}, err
+		}
+		if err := self.checkBranchActionLeases(remote, choices.refs); err != nil {
 			return BranchActionRemoteDeleteChoices{}, err
 		}
 	}
@@ -92,7 +96,10 @@ func (self *SyncCommands) InspectBranchActionRemoteDeleteChoices(target BranchAc
 		return BranchActionRemoteDeleteChoices{}, err
 	}
 	if len(refs) == 0 {
-		return BranchActionRemoteDeleteChoices{}, fmt.Errorf("configured fetch mappings do not identify a remote source for this cached ref; choose the remote branch explicitly")
+		return BranchActionRemoteDeleteChoices{}, BranchDeleteUnmappedError{Remote: remoteName, Name: strings.TrimPrefix(target.SourceRef(), "refs/remotes/")}
+	}
+	if err := self.checkBranchActionLeases(remote, refs); err != nil {
+		return BranchActionRemoteDeleteChoices{}, err
 	}
 	signature, err := branches.deleteConfigSignature()
 	if err != nil {
@@ -102,6 +109,22 @@ func (self *SyncCommands) InspectBranchActionRemoteDeleteChoices(target BranchAc
 		return BranchActionRemoteDeleteChoices{}, err
 	}
 	return BranchActionRemoteDeleteChoices{target: target, remote: remoteName, refs: refs, configSignature: signature}, nil
+}
+
+// checkBranchActionLeases accepts candidate server branches when at least one
+// has a tracking ref here. Otherwise it returns the first problem.
+func (self *SyncCommands) checkBranchActionLeases(remote BranchSyncRemoteInfo, refs []string) error {
+	var first error
+	for _, ref := range refs {
+		_, _, err := self.branchActionLease(remote, ref)
+		if err == nil {
+			return nil
+		}
+		if first == nil {
+			first = err
+		}
+	}
+	return first
 }
 
 func (self *SyncCommands) CheckBranchActionRemoteDeleteChoices(choices BranchActionRemoteDeleteChoices) error {

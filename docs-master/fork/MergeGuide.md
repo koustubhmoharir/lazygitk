@@ -893,6 +893,15 @@ re-apply it if upstream changes that code.
   `CheckoutRemoteBranch` are not reached from it.
 - `controllers/remote_branches_controller.go` (replacement): delete, merge,
   rebase and new local branch go through captured flows; adds placement.
+- Branch deletion: `helpers/captured_branch_delete.go` (flow and menu),
+  `helpers/captured_branch_delete_text.go` (menu, prompt and reason text),
+  `helpers/captured_branch_delete_execution.go` (execution and stale-lease
+  messages) and `helpers/fork_branch_reservation.go` (reservation reasons). They
+  call `git_commands/branch_action_delete_*.go`, which holds the local
+  unreachable-commit count and the remote lease. Strings are in
+  `fork_english.go`. The upstream `DeleteBranchTitle`,
+  `ForceDeleteBranchTitle` and remote prompt strings in `english.go` are no
+  longer used by these flows and are left in place.
 - `controllers/basic_commits_controller.go`: appends placement, rebase onto
   commit, combine, historical diffs, reset modes and flat copy bindings.
 - `controllers/local_commits_controller.go` (replacement): paste is the

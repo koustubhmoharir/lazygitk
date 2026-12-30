@@ -54,7 +54,7 @@ func TestBranchActionRemoteDeletePreservesDirtyOffBranchState(t *testing.T) {
 	trackedBytes, untrackedBytes := mustRead(t, tracked), mustRead(t, untracked)
 	commands, plan := remoteDeletePrepare(t, root, source)
 	err := commands.RunBranchActionRemoteDelete(plan, nil, nil)
-	assert.ErrorIs(t, err, ErrBranchRemoteDeleteApprovalRequired)
+	assert.ErrorContains(t, err, "was not approved")
 	assert.Equal(t, source, gitTest(t, bare, "rev-parse", "refs/heads/selected"))
 	err = commands.RunBranchActionRemoteDelete(plan.WithDeletionApproved(), nil, nil)
 	remoteDeleteRequireNoError(t, err)
@@ -334,4 +334,194 @@ func TestBranchActionRemoteDeleteLiteralEqualsRemoteName(t *testing.T) {
 	assert.Empty(t, gitTest(t, bare, "for-each-ref", "--format=%(refname)", "refs/heads/selected"))
 	assert.Equal(t, source, gitTest(t, bare, "rev-parse", "refs/heads/unrelated"))
 	assert.Equal(t, "true", gitTest(t, root, "config", "--get", "remote.peer=one.mirror"))
+}
+
+// remoteDeleteMoveServer makes the server's branch point at a new commit made
+// with commit-tree, so that HEAD of the local repository stays where it was.
+func remoteDeleteMoveServer(t *testing.T, root, bare, ref, parent string) string {
+	t.Helper()
+	tree := gitTest(t, root, "rev-parse", "HEAD^{tree}")
+	moved := gitTest(t, root, "commit-tree", tree, "-p", parent, "-m", "moved on the server")
+	gitTest(t, root, "push", "-q", "-f", bare, moved+":"+ref)
+	return moved
+}
+
+func TestBranchActionRemoteDeleteLeaseDeletesReviewedBranch(t *testing.T) {
+	root, bare, source, _ := remoteDeleteFixture(t)
+	commands, plan := remoteDeletePrepare(t, root, source)
+	remoteDeleteRequireNoError(t, commands.RunBranchActionRemoteDelete(plan.WithDeletionApproved(), nil, nil))
+	assert.Empty(t, gitTest(t, bare, "for-each-ref", "--format=%(refname)", "refs/heads/selected"))
+	assert.Empty(t, gitTest(t, root, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/selected"))
+	assert.Equal(t, source, gitTest(t, root, "rev-parse", "refs/heads/selected"))
+}
+
+func TestBranchActionRemoteDeleteLeaseUsesTrackingCommitNotLocalBranch(t *testing.T) {
+	root, bare, source, _ := remoteDeleteFixture(t)
+	ahead := branchPlacementTestCommit(t, root, "ahead-file", "ahead\n", "ahead")
+	gitTest(t, root, "update-ref", "refs/heads/selected", ahead)
+	commands := branchSyncTestCommands(t, root)
+	target, err := NewBranchCommands(commands.GitCommon).PrepareBranchActionTarget("refs/heads/selected", ahead)
+	remoteDeleteRequireNoError(t, err)
+	plan, err := commands.PrepareBranchActionRemoteDelete([]BranchActionRemoteDeleteSelection{{Target: target, Remote: "origin", RemoteRef: "refs/heads/selected"}})
+	remoteDeleteRequireNoError(t, err)
+	if assert.Len(t, plan.steps, 1) && assert.Len(t, plan.steps[0].leases, 1) {
+		assert.Equal(t, branchActionRemoteLease{remoteRef: "refs/heads/selected", trackingRef: "refs/remotes/origin/selected", oid: source}, plan.steps[0].leases[0])
+	}
+	remoteDeleteRequireNoError(t, commands.RunBranchActionRemoteDelete(plan.WithDeletionApproved(), nil, nil))
+	assert.Empty(t, gitTest(t, bare, "for-each-ref", "--format=%(refname)", "refs/heads/selected"))
+	assert.Equal(t, ahead, gitTest(t, root, "rev-parse", "refs/heads/selected"))
+}
+
+func TestBranchActionRemoteDeleteRefusesServerBranchThatMoved(t *testing.T) {
+	root, bare, source, _ := remoteDeleteFixture(t)
+	commands, plan := remoteDeletePrepare(t, root, source)
+	moved := remoteDeleteMoveServer(t, root, bare, "refs/heads/selected", source)
+	err := commands.RunBranchActionRemoteDelete(plan.WithDeletionApproved(), nil, nil)
+	var stale BranchActionRemoteDeleteStaleError
+	if assert.ErrorAs(t, err, &stale) {
+		assert.Equal(t, []BranchActionRemoteDeleteLease{{Remote: "origin", RemoteRef: "refs/heads/selected", OID: source}}, stale.Refusals)
+	}
+	assert.Equal(t, moved, gitTest(t, bare, "rev-parse", "refs/heads/selected"))
+	assert.Equal(t, source, gitTest(t, root, "rev-parse", "refs/remotes/origin/selected"))
+}
+
+func TestBranchActionRemoteDeleteSucceedsWhenServerBranchIsAlreadyGone(t *testing.T) {
+	root, bare, source, _ := remoteDeleteFixture(t)
+	commands, plan := remoteDeletePrepare(t, root, source)
+	gitTest(t, bare, "update-ref", "-d", "refs/heads/selected")
+	remoteDeleteRequireNoError(t, commands.RunBranchActionRemoteDelete(plan.WithDeletionApproved(), nil, nil))
+	assert.Empty(t, gitTest(t, root, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/selected"))
+	assert.Equal(t, source, gitTest(t, root, "rev-parse", "refs/heads/selected"))
+}
+
+func TestBranchActionRemoteDeleteMixesDeletedMovedAndUnchangedInOnePush(t *testing.T) {
+	root, bare, source, _ := remoteDeleteFixture(t)
+	for _, name := range []string{"gone", "moved"} {
+		gitTest(t, root, "branch", name, source)
+		gitTest(t, root, "push", "-q", bare, "refs/heads/"+name+":refs/heads/"+name)
+		gitTest(t, root, "update-ref", "refs/remotes/origin/"+name, source)
+	}
+	gitTest(t, bare, "update-ref", "-d", "refs/heads/gone")
+	movedOnServer := remoteDeleteMoveServer(t, root, bare, "refs/heads/moved", source)
+	commands := branchSyncTestCommands(t, root)
+	var selections []BranchActionRemoteDeleteSelection
+	for _, name := range []string{"selected", "gone", "moved"} {
+		target, err := NewBranchCommands(commands.GitCommon).PrepareBranchActionTarget("refs/heads/"+name, source)
+		remoteDeleteRequireNoError(t, err)
+		selections = append(selections, BranchActionRemoteDeleteSelection{Target: target, Remote: "origin", RemoteRef: "refs/heads/" + name})
+	}
+	plan, err := commands.PrepareBranchActionRemoteDelete(selections)
+	remoteDeleteRequireNoError(t, err)
+	err = commands.RunBranchActionRemoteDelete(plan.WithDeletionApproved(), nil, nil)
+	var stale BranchActionRemoteDeleteStaleError
+	if assert.ErrorAs(t, err, &stale) {
+		assert.Equal(t, []BranchActionRemoteDeleteLease{{Remote: "origin", RemoteRef: "refs/heads/moved", OID: source}}, stale.Refusals)
+	}
+	assert.Empty(t, gitTest(t, bare, "for-each-ref", "--format=%(refname)", "refs/heads/selected", "refs/heads/gone"))
+	assert.Equal(t, movedOnServer, gitTest(t, bare, "rev-parse", "refs/heads/moved"))
+	assert.Empty(t, gitTest(t, root, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/selected", "refs/remotes/origin/gone"))
+	assert.Equal(t, source, gitTest(t, root, "rev-parse", "refs/remotes/origin/moved"))
+}
+
+// remoteCountFixture makes a server branch whose commit no local branch reaches:
+// the remote-tracking ref is the only ref that does. The local branch "selected"
+// starts at the commit before it, so it is behind its tracking ref.
+func remoteCountFixture(t *testing.T) (root, bare, serverOnly, behind string) {
+	t.Helper()
+	root, _, behind = transactionHistory(t)
+	tree := gitTest(t, root, "rev-parse", "HEAD^{tree}")
+	serverOnly = gitTest(t, root, "commit-tree", tree, "-p", behind, "-m", "only on the server")
+	bare = filepath.Join(t.TempDir(), "remote.git")
+	gitTest(t, filepath.Dir(bare), "init", "--bare", "-q", bare)
+	gitTest(t, root, "push", "-q", bare, serverOnly+":refs/heads/selected")
+	gitTest(t, root, "remote", "add", "origin", bare)
+	gitTest(t, root, "update-ref", "refs/remotes/origin/selected", serverOnly)
+	gitTest(t, root, "branch", "selected", behind)
+	return root, bare, serverOnly, behind
+}
+
+func TestBranchActionRemoteDeleteCountsOnlyCommitsThatNoOtherBranchReaches(t *testing.T) {
+	t.Run("a local branch also reaches the commit", func(t *testing.T) {
+		root, _, serverOnly, _ := remoteCountFixture(t)
+		gitTest(t, root, "update-ref", "refs/heads/selected", serverOnly)
+		_, plan := remoteDeletePrepare(t, root, serverOnly)
+		assert.Zero(t, plan.Unreachable())
+	})
+	t.Run("only the tracking ref reaches the commit", func(t *testing.T) {
+		root, _, _, behind := remoteCountFixture(t)
+		_, plan := remoteDeletePrepare(t, root, behind)
+		assert.Equal(t, 1, plan.Unreachable())
+	})
+	t.Run("another remote-tracking branch reaches the commit", func(t *testing.T) {
+		root, _, serverOnly, behind := remoteCountFixture(t)
+		gitTest(t, root, "update-ref", "refs/remotes/origin/keep", serverOnly)
+		_, plan := remoteDeletePrepare(t, root, behind)
+		assert.Zero(t, plan.Unreachable())
+	})
+}
+
+func TestBranchActionRemoteDeleteCombinedCountCoversLocalAndServerCommits(t *testing.T) {
+	t.Run("local behind its tracking ref", func(t *testing.T) {
+		root, _, _, behind := remoteCountFixture(t)
+		commands, remotePlan := remoteDeletePrepare(t, root, behind)
+		target, err := NewBranchCommands(commands.GitCommon).PrepareBranchActionTarget("refs/heads/selected", behind)
+		remoteDeleteRequireNoError(t, err)
+		localPlan, err := NewBranchCommands(commands.GitCommon).PrepareBranchActionLocalDelete([]BranchActionTarget{target}, remotePlan.TrackingRefs())
+		remoteDeleteRequireNoError(t, err)
+		combined, err := remotePlan.WithLocalDeletion(localPlan)
+		remoteDeleteRequireNoError(t, err)
+		assert.Zero(t, localPlan.Unreachable(), "the local commits are all reached by the remaining branch")
+		assert.Equal(t, 1, combined.Unreachable(), "the server commit is counted with the local branch")
+	})
+	t.Run("local ahead of its tracking ref", func(t *testing.T) {
+		root, _, serverOnly, _ := remoteCountFixture(t)
+		tree := gitTest(t, root, "rev-parse", serverOnly+"^{tree}")
+		ahead := gitTest(t, root, "commit-tree", tree, "-p", serverOnly, "-m", "local only")
+		gitTest(t, root, "update-ref", "refs/heads/selected", ahead)
+		commands, remotePlan := remoteDeletePrepare(t, root, ahead)
+		target, err := NewBranchCommands(commands.GitCommon).PrepareBranchActionTarget("refs/heads/selected", ahead)
+		remoteDeleteRequireNoError(t, err)
+		localPlan, err := NewBranchCommands(commands.GitCommon).PrepareBranchActionLocalDelete([]BranchActionTarget{target}, remotePlan.TrackingRefs())
+		remoteDeleteRequireNoError(t, err)
+		combined, err := remotePlan.WithLocalDeletion(localPlan)
+		remoteDeleteRequireNoError(t, err)
+		assert.Equal(t, 2, localPlan.Unreachable(), "the local commit and the one below it")
+		assert.Equal(t, 2, combined.Unreachable())
+	})
+}
+
+func TestBranchActionRemoteDeleteRefusesCountGrowthAfterReview(t *testing.T) {
+	root, bare, serverOnly, behind := remoteCountFixture(t)
+	gitTest(t, root, "update-ref", "refs/heads/keep", serverOnly)
+	commands, plan := remoteDeletePrepare(t, root, behind)
+	assert.Zero(t, plan.Unreachable())
+	gitTest(t, root, "update-ref", "-d", "refs/heads/keep")
+	err := commands.RunBranchActionRemoteDelete(plan.WithDeletionApproved(), nil, nil)
+	assert.ErrorIs(t, err, ErrBranchActionChanged)
+	assert.Equal(t, serverOnly, gitTest(t, bare, "rev-parse", "refs/heads/selected"))
+}
+
+func TestBranchActionBothLocalStepRunsAfterPushRemovesTrackingRef(t *testing.T) {
+	root, bare, serverOnly, _ := remoteCountFixture(t)
+	tree := gitTest(t, root, "rev-parse", serverOnly+"^{tree}")
+	ahead := gitTest(t, root, "commit-tree", tree, "-p", serverOnly, "-m", "local only")
+	gitTest(t, root, "update-ref", "refs/heads/selected", ahead)
+	commands, remotePlan := remoteDeletePrepare(t, root, ahead)
+	branches := NewBranchCommands(commands.GitCommon)
+	target, err := branches.PrepareBranchActionTarget("refs/heads/selected", ahead)
+	remoteDeleteRequireNoError(t, err)
+	localPlan, err := branches.PrepareBranchActionLocalDelete([]BranchActionTarget{target}, remotePlan.TrackingRefs())
+	remoteDeleteRequireNoError(t, err)
+	combined, err := remotePlan.WithLocalDeletion(localPlan)
+	remoteDeleteRequireNoError(t, err)
+	remoteDeleteRequireNoError(t, commands.RunBranchActionRemoteDelete(combined.WithDeletionApproved(), nil, nil))
+	assert.Empty(t, gitTest(t, bare, "for-each-ref", "--format=%(refname)", "refs/heads/selected"))
+	assert.Empty(t, gitTest(t, root, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/selected"))
+
+	_, err = branches.BranchActionLocalDeleteCommand(localPlan)
+	assert.ErrorContains(t, err, "was not approved", "the local commits still need their own approval")
+	cmd, err := branches.BranchActionLocalDeleteCommand(localPlan.WithForceApproved())
+	remoteDeleteRequireNoError(t, err)
+	remoteDeleteRequireNoError(t, cmd.Run())
+	assert.Empty(t, gitTest(t, root, "for-each-ref", "--format=%(refname)", "refs/heads/selected"))
 }

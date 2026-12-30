@@ -38,11 +38,11 @@ var RemoveWorktreeAndDeleteLocalAndRemoteBranch = NewIntegrationTest(NewIntegrat
 			NavigateToLine(Contains("mybranch")).
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				menu := t.Common().ReviewBranchDeleteMenu("Delete branch 'mybranch'?", "refs/heads/mybranch", branchOID, "refs/heads/master", t.Git().GetCommitHash("refs/heads/master"), true)
+				menu := t.Common().ReviewCheckedOutBranchDeleteMenu("Delete mybranch?", "mybranch", "linked-worktree")
 				// Confirming the disabled compound option must not reach a confirmation;
 				// it reports the reservation in a toast, which must be acknowledged.
 				menu.Select(MatchesRegexp(`^[[:space:]]*b → Delete local and remote branch`)).Confirm()
-				t.ExpectToast(Contains("reserved by checkout"))
+				t.ExpectToast(Contains("Can't delete mybranch: it is checked out in the worktree at").Contains("/linked-worktree").DoesNotContain("/.git/"))
 				t.Views().Confirmation().IsInvisible()
 				menu.Cancel()
 			}).
