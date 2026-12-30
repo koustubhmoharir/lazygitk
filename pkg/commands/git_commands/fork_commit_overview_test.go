@@ -2,9 +2,11 @@ package git_commands
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
@@ -70,7 +72,8 @@ func TestCommitOverviewHeader(t *testing.T) {
 	assert.Equal(t, "Test", header.AuthorName)
 	assert.Contains(t, header.AuthorEmail, "@")
 	assert.Equal(t, "Test", header.CommitterName)
-	assert.Positive(t, header.AuthorTime)
+	assert.Equal(t, "test@example.invalid", header.CommitterEmail)
+	assert.Positive(t, header.AuthorTime.Unix())
 	assert.Len(t, header.Hash, 40)
 	assert.Contains(t, header.Refs, "tag: v1")
 	assert.NotContains(t, header.Refs, "refs/")
@@ -85,6 +88,51 @@ func TestCommitOverviewHeader(t *testing.T) {
 	assert.Empty(t, rootHeader.Notes)
 
 	_, err = commands.CommitHeader("nosuchrev")
+	assert.Error(t, err)
+}
+
+// commitOverviewCommitDated makes an empty commit by a different author and committer, with the
+// dates given in git's formats.
+func commitOverviewCommitDated(t *testing.T, root string, authorDate string, committerDate string) {
+	t.Helper()
+	cmd := exec.Command("git", "-C", root, "commit", "-q", "--allow-empty", "-m", "dated")
+	cmd.Env = append(os.Environ(),
+		"GIT_AUTHOR_NAME=Ann", "GIT_AUTHOR_EMAIL=ann@example.com", "GIT_AUTHOR_DATE="+authorDate,
+		"GIT_COMMITTER_NAME=Carl", "GIT_COMMITTER_EMAIL=carl@example.com", "GIT_COMMITTER_DATE="+committerDate)
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git commit: %v\n%s", err, output)
+	}
+}
+
+// Dates keep the zone that the commit records, whatever the log's date configuration says.
+func TestCommitOverviewHeaderDates(t *testing.T) {
+	root, commands := commitOverviewRepo(t)
+	gitTest(t, root, "config", "log.date", "relative")
+	commitOverviewWrite(t, root, "a", "a\n")
+	gitTest(t, root, "add", "-A")
+	commitOverviewCommitDated(t, root, "2026-03-07T12:00:00+05:30", "2026-03-08T02:30:00-03:30")
+
+	header, err := commands.CommitHeader("HEAD")
+	assert.NoError(t, err)
+	authorWant := time.Date(2026, time.March, 7, 12, 0, 0, 0, time.FixedZone("", 5*3600+30*60))
+	committerWant := time.Date(2026, time.March, 8, 2, 30, 0, 0, time.FixedZone("", -3*3600-30*60))
+	assert.Equal(t, authorWant.Unix(), header.AuthorTime.Unix())
+	assert.Equal(t, committerWant.Unix(), header.CommitterTime.Unix())
+	_, offset := header.AuthorTime.Zone()
+	assert.Equal(t, 5*3600+30*60, offset)
+	_, offset = header.CommitterTime.Zone()
+	assert.Equal(t, -(3*3600 + 30*60), offset)
+	assert.Equal(t, "Ann", header.AuthorName)
+	assert.Equal(t, "ann@example.com", header.AuthorEmail)
+	assert.Equal(t, "Carl", header.CommitterName)
+	assert.Equal(t, "carl@example.com", header.CommitterEmail)
+
+	// Git's raw dates are the seconds and an offset with its sign; anything else is an error.
+	_, err = parseGitDate("1700000000")
+	assert.Error(t, err)
+	_, err = parseGitDate("1700000000 0530")
+	assert.Error(t, err)
+	_, err = parseGitDate("soon +0530")
 	assert.Error(t, err)
 }
 

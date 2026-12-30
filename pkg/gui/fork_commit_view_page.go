@@ -56,13 +56,13 @@ func newCommitViewStyles(lightBackground bool) commitViewStyles {
 
 // commitViewLayout is what the page is laid out with.
 type commitViewLayout struct {
-	width                       int
-	wrapLines                   bool
-	tabWidth                    int
-	tr                          *i18n.TranslationSet
-	styles                      commitViewStyles
-	timeFormat, shortTimeFormat string
-	now                         time.Time
+	width      int
+	wrapLines  bool
+	tabWidth   int
+	tr         *i18n.TranslationSet
+	styles     commitViewStyles
+	timeFormat string
+	now        time.Time
 	// authorStyle returns the colour of an author, as in the Commits list. It is called while the
 	// header is laid out, away from the UI thread.
 	authorStyle func(name string) style.TextStyle
@@ -99,10 +99,33 @@ func (l commitViewLayout) failure(err error) []string {
 	return l.styled(l.styles.failed, strings.TrimRight(err.Error(), "\n"))
 }
 
-func (l commitViewLayout) date(timestamp int64) string {
-	return fmt.Sprintf(l.tr.CommitViewDate,
-		utils.UnixToDateSmart(l.now, timestamp, l.timeFormat, l.shortTimeFormat),
-		utils.TimeAgo(l.now, timestamp))
+// date returns a date of the commit with its age. The date is in the user's time format, followed
+// by the time and the offset that the commit records, unless the format states them already.
+func (l commitViewLayout) date(t time.Time) string {
+	text := t.Format(l.timeFormat)
+	statesClock, statesOffset := timeFormatStates(l.timeFormat)
+	if !statesClock {
+		text += t.Format(" 15:04:05")
+	}
+	if !statesOffset {
+		text += t.Format(" -0700")
+	}
+	return fmt.Sprintf(l.tr.CommitViewDate, text, utils.TimeAgo(l.now, t.Unix()))
+}
+
+// timeFormatStates reports whether a time format states the time of day, and whether it states the
+// offset of the zone. It judges by what the format prints, not by its layout: two times on one day
+// and zone that differ in hour, minute and second must print differently, and the same wall clock
+// in two zones must print differently too.
+func timeFormatStates(format string) (clock bool, offset bool) {
+	earlier := time.Date(2026, time.March, 7, 1, 2, 3, 0, time.UTC)
+	later := time.Date(2026, time.March, 7, 13, 14, 15, 0, time.UTC)
+	clock = earlier.Format(format) != later.Format(format)
+
+	wall := time.Date(2026, time.March, 7, 12, 0, 0, 0, time.FixedZone("", 0))
+	shifted := time.Date(2026, time.March, 7, 12, 0, 0, 0, time.FixedZone("", 5*3600+30*60))
+	offset = wall.Format(format) != shifted.Format(format)
+	return clock, offset
 }
 
 // textSpan is a part of a line: text from git or the interface, and its colour, or nil.
@@ -192,8 +215,15 @@ func (l commitViewLayout) header(h git_commands.CommitHeader) []string {
 		lines = append(lines, l.spans(merge...)...)
 	}
 
+	// The committer is named when they, or the time of their commit, differ from the author's, as
+	// after an amend or a rebase. The offset counts too, since the same instant may be written in
+	// another zone.
+	_, authorOffset := h.AuthorTime.Zone()
+	_, committerOffset := h.CommitterTime.Zone()
+	committed := h.CommitterName != h.AuthorName || h.CommitterEmail != h.AuthorEmail ||
+		!h.CommitterTime.Equal(h.AuthorTime) || committerOffset != authorOffset
+
 	// The values of the fields start in one column.
-	committed := h.CommitterName != h.AuthorName
 	labels := []string{l.tr.CommitViewAuthorLabel, l.tr.CommitViewDateLabel}
 	if committed {
 		labels = append(labels, l.tr.CommitViewCommitterLabel)
@@ -213,6 +243,8 @@ func (l commitViewLayout) header(h git_commands.CommitHeader) []string {
 	if committed {
 		field(l.tr.CommitViewCommitterLabel,
 			l.author(h.CommitterName),
+			textSpan{text: " "},
+			textSpan{text: "<" + h.CommitterEmail + ">", style: &l.styles.subdued},
 			textSpan{text: ", "},
 			textSpan{text: l.date(h.CommitterTime), style: &l.styles.date})
 	}

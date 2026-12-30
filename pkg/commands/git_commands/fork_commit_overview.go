@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Fork: what the built-in view's page of a commit is drawn from (see gui/fork_commit_view_task.go):
@@ -18,11 +19,12 @@ type CommitHeader struct {
 	Hash    string
 	Parents []string
 
-	AuthorName    string
-	AuthorEmail   string
-	AuthorTime    int64
-	CommitterName string
-	CommitterTime int64
+	AuthorName     string
+	AuthorEmail    string
+	AuthorTime     time.Time
+	CommitterName  string
+	CommitterEmail string
+	CommitterTime  time.Time
 
 	// Refs are the names that point at the commit, as git's %D writes them, or "".
 	Refs    string
@@ -32,14 +34,15 @@ type CommitHeader struct {
 }
 
 // commitHeaderFields is the number of NUL-separated fields that commitHeaderFormat writes.
-const commitHeaderFields = 11
+const commitHeaderFields = 12
 
-const commitHeaderFormat = "%H%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ct%x00%D%x00%s%x00%b%x00%N"
+// %ad and %cd are the dates in git's raw format, which CommitHeader asks for with --date=raw.
+const commitHeaderFormat = "%H%x00%P%x00%an%x00%ae%x00%ad%x00%cn%x00%ce%x00%cd%x00%D%x00%s%x00%b%x00%N"
 
 // CommitHeader returns the header of the commit that rev names.
 func (self *CommitCommands) CommitHeader(rev string) (CommitHeader, error) {
 	cmdArgs := NewGitCmd("log").
-		Arg("-1", "--no-show-signature", "--decorate=short", "--encoding=UTF-8").
+		Arg("-1", "--no-show-signature", "--decorate=short", "--encoding=UTF-8", "--date=raw").
 		Arg("--format=" + commitHeaderFormat).
 		Arg(rev).
 		Arg("--").
@@ -58,27 +61,49 @@ func parseCommitHeader(output string) (CommitHeader, error) {
 	if len(fields) != commitHeaderFields {
 		return CommitHeader{}, fmt.Errorf("unexpected commit header from git: %q", output)
 	}
-	authorTime, err := strconv.ParseInt(fields[4], 10, 64)
+	authorTime, err := parseGitDate(fields[4])
 	if err != nil {
 		return CommitHeader{}, err
 	}
-	committerTime, err := strconv.ParseInt(fields[6], 10, 64)
+	committerTime, err := parseGitDate(fields[7])
 	if err != nil {
 		return CommitHeader{}, err
 	}
 	return CommitHeader{
-		Hash:          fields[0],
-		Parents:       strings.Fields(fields[1]),
-		AuthorName:    fields[2],
-		AuthorEmail:   fields[3],
-		AuthorTime:    authorTime,
-		CommitterName: fields[5],
-		CommitterTime: committerTime,
-		Refs:          fields[7],
-		Subject:       fields[8],
-		Body:          strings.TrimRight(fields[9], "\n"),
-		Notes:         strings.TrimRight(fields[10], "\n"),
+		Hash:           fields[0],
+		Parents:        strings.Fields(fields[1]),
+		AuthorName:     fields[2],
+		AuthorEmail:    fields[3],
+		AuthorTime:     authorTime,
+		CommitterName:  fields[5],
+		CommitterEmail: fields[6],
+		CommitterTime:  committerTime,
+		Refs:           fields[8],
+		Subject:        fields[9],
+		Body:           strings.TrimRight(fields[10], "\n"),
+		Notes:          strings.TrimRight(fields[11], "\n"),
 	}, nil
+}
+
+// parseGitDate parses a date in git's raw format: the seconds since the epoch, then the zone's
+// offset as +hhmm or -hhmm. The time is in that zone, which is not the local one.
+func parseGitDate(raw string) (time.Time, error) {
+	seconds, offset, ok := strings.Cut(raw, " ")
+	if !ok || len(offset) != 5 || (offset[0] != '+' && offset[0] != '-') {
+		return time.Time{}, fmt.Errorf("unexpected date from git: %q", raw)
+	}
+	unix, err := strconv.ParseInt(seconds, 10, 64)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("unexpected date from git: %q", raw)
+	}
+	// The offset is a signed number such as -330 for -0330, so its hours are its hundreds and its
+	// minutes the rest; both truncate towards zero and keep the sign.
+	hhmm, err := strconv.Atoi(offset)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("unexpected date from git: %q", raw)
+	}
+	zone := (hhmm/100*60 + hhmm%100) * 60
+	return time.Unix(unix, 0).In(time.FixedZone("", zone)), nil
 }
 
 // The modes of entries that are not regular files, as git's raw diff writes them.

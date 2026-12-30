@@ -47,7 +47,7 @@ var CommitView = NewIntegrationTest(NewIntegrationTestArgs{
 			TopLines(
 				MatchesRegexp(`^commit [0-9a-f]{40} \(HEAD -> master\)$`),
 				Equals("Author: CI <CI@example.com>"),
-				MatchesRegexp(`^Date:   .+ ago\)$`),
+				MatchesRegexp(`^Date:   .+ \d{2}:\d{2}:\d{2} [+-]\d{4} \(.+ ago\)$`),
 				Equals(""),
 				Equals("    two"),
 				Equals(""),

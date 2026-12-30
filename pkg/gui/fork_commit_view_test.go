@@ -101,7 +101,7 @@ func newTestCommitViewPage(source types.CommitViewSource, width int) *commitView
 	}
 	layout := commitViewLayout{
 		width: width, wrapLines: true, tabWidth: 4, tr: i18n.EnglishTranslationSet(),
-		styles: newCommitViewStyles(false), timeFormat: "2006-01-02", shortTimeFormat: "15:04",
+		styles: newCommitViewStyles(false), timeFormat: "2006-01-02",
 		now: time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC),
 		authorStyle: func(name string) style.TextStyle {
 			return lo.Ternary(name == "Carl", style.FgGreen, style.FgMagenta)
@@ -118,10 +118,11 @@ func readPage(t *testing.T, page *commitViewPage) string {
 }
 
 func testHeader() git_commands.CommitHeader {
+	zone := time.FixedZone("", 5*3600+30*60)
 	return git_commands.CommitHeader{
 		Hash: "abc0000", Parents: []string{"p"},
-		AuthorName: "Ann Author", AuthorEmail: "ann@example.com", AuthorTime: time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC).Unix(),
-		CommitterName: "Carl", CommitterTime: time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC).Unix(),
+		AuthorName: "Ann Author", AuthorEmail: "ann@example.com", AuthorTime: time.Date(2026, 3, 7, 12, 0, 0, 0, zone),
+		CommitterName: "Carl", CommitterEmail: "carl@example.com", CommitterTime: time.Date(2026, 3, 9, 12, 0, 0, 0, zone),
 		Refs: "HEAD -> master, tag: v1", Subject: "Do a thing", Body: "Because of\ta reason.\n\nAnd \x1b[31manother\x07.",
 		Notes: "reviewed",
 	}
@@ -163,8 +164,8 @@ func TestCommitViewPageLayout(t *testing.T) {
 		assert.Equal(t, []string{
 			"commit abc0000 (HEAD -> master, tag: v1)",
 			"Author:    Ann Author <ann@example.com>",
-			"Committer: Carl, 2026-03-09 (1d ago)",
-			"Date:      2026-03-07 (3d ago)",
+			"Committer: Carl <carl@example.com>, 2026-03-09 12:00:00 +0530 (1d ago)",
+			"Date:      2026-03-07 12:00:00 +0530 (3d ago)",
 			"",
 			"    Do a thing",
 			"",
@@ -250,8 +251,8 @@ func TestCommitViewHeaderColours(t *testing.T) {
 		}
 		assert.Equal(t, "Ann^[[2JAuthor", inColour(style.FgMagenta), wrap)
 		assert.Equal(t, "Carl", inColour(style.FgGreen), wrap)
-		assert.Equal(t, "commitAuthor:<ann@example.com>Committer:Date:", inColour(styles.subdued), wrap)
-		assert.Equal(t, "2026-03-09(1dago)2026-03-07(3dago)", inColour(styles.date), wrap)
+		assert.Equal(t, "commitAuthor:<ann@example.com>Committer:<carl@example.com>Date:", inColour(styles.subdued), wrap)
+		assert.Equal(t, "2026-03-0912:00:00+0530(1dago)2026-03-0712:00:00+0530(3dago)", inColour(styles.date), wrap)
 		assert.Equal(t, header.Hash, inColour(styles.hash), wrap)
 		assert.Equal(t, "(HEAD->master,tag:v1)", inColour(styles.refs), wrap)
 		assert.NotContains(t, joined, "\x1b[2J")
@@ -267,7 +268,7 @@ func TestCommitViewHeaderColours(t *testing.T) {
 // message keeps its indent on the lines wrapped here.
 func TestCommitViewHeaderLayout(t *testing.T) {
 	header := testHeader()
-	header.CommitterName = header.AuthorName
+	header.CommitterName, header.CommitterEmail, header.CommitterTime = header.AuthorName, header.AuthorEmail, header.AuthorTime
 	header.Parents = []string{strings.Repeat("a", 40), strings.Repeat("b", 40)}
 	header.Refs, header.Notes = "", ""
 	header.Subject = "A subject too long for the pane"
@@ -289,7 +290,7 @@ func TestCommitViewHeaderLayout(t *testing.T) {
 		"commit abc0000",
 		"Merge: aaaaaaaa bbbbbbbb",
 		"Author: Ann Author <ann@example.com>",
-		"Date:   2026-03-07 (3d ago)",
+		"Date:   2026-03-07 12:00:00 +0530 (3d ago)",
 		"",
 		"    A subject too long for the pane",
 		"",
@@ -297,6 +298,83 @@ func TestCommitViewHeaderLayout(t *testing.T) {
 		"",
 		"    two words that wrap",
 	}, lines)
+}
+
+// The date is in the user's time format, with the time and the offset of the commit added where the
+// format does not state them. The committer is named only when they, or their time, differ from the
+// author's.
+func TestCommitViewHeaderDates(t *testing.T) {
+	zone := time.FixedZone("", -3*3600-30*60)
+	scenarios := []struct {
+		name, timeFormat string
+		// now is the time of the page, or the default of the other scenarios when zero.
+		now time.Time
+		// edit changes the header, whose committer is the author until then.
+		edit func(h *git_commands.CommitHeader)
+		// date is the Date line, and committer the Committer line, which is empty when absent.
+		date, committer string
+	}{
+		{
+			name: "all equal", timeFormat: "2006-01-02",
+			date: "Date:   2026-03-07 12:00:00 +0530 (3d ago)",
+		},
+		{
+			name: "a commit made today", timeFormat: "2006-01-02",
+			now:  time.Date(2026, 3, 7, 14, 30, 0, 0, time.FixedZone("", 5*3600+30*60)),
+			date: "Date:   2026-03-07 12:00:00 +0530 (2h ago)",
+		},
+		{
+			name: "a time in the format", timeFormat: "2006-01-02 15:04",
+			date: "Date:   2026-03-07 12:00 +0530 (3d ago)",
+		},
+		{
+			name: "the time and offset in the format", timeFormat: "2006-01-02 15:04:05 -0700",
+			date: "Date:   2026-03-07 12:00:00 +0530 (3d ago)",
+		},
+		{
+			name: "only the time differs", timeFormat: "2006-01-02",
+			edit:      func(h *git_commands.CommitHeader) { h.CommitterTime = h.AuthorTime.Add(time.Hour) },
+			date:      "Date:      2026-03-07 12:00:00 +0530 (3d ago)",
+			committer: "Committer: Ann Author <ann@example.com>, 2026-03-07 13:00:00 +0530 (3d ago)",
+		},
+		{
+			name: "only the offset differs", timeFormat: "2006-01-02",
+			edit:      func(h *git_commands.CommitHeader) { h.CommitterTime = h.AuthorTime.In(zone) },
+			date:      "Date:      2026-03-07 12:00:00 +0530 (3d ago)",
+			committer: "Committer: Ann Author <ann@example.com>, 2026-03-07 03:00:00 -0330 (3d ago)",
+		},
+		{
+			name: "only the e-mail differs", timeFormat: "2006-01-02",
+			edit:      func(h *git_commands.CommitHeader) { h.CommitterEmail = "ann@example.org" },
+			date:      "Date:      2026-03-07 12:00:00 +0530 (3d ago)",
+			committer: "Committer: Ann Author <ann@example.org>, 2026-03-07 12:00:00 +0530 (3d ago)",
+		},
+	}
+	for _, s := range scenarios {
+		t.Run(s.name, func(t *testing.T) {
+			header := testHeader()
+			header.CommitterName, header.CommitterEmail, header.CommitterTime = header.AuthorName, header.AuthorEmail, header.AuthorTime
+			if s.edit != nil {
+				s.edit(&header)
+			}
+			layout := newTestCommitViewPage(nil, 100).layout
+			layout.timeFormat = s.timeFormat
+			if !s.now.IsZero() {
+				layout.now = s.now
+			}
+			dateLine, committerLine := "", ""
+			for _, line := range strings.Split(utils.Decolorise(strings.Join(layout.header(header), "\n")), "\n") {
+				switch {
+				case strings.HasPrefix(line, "Date:"):
+					dateLine = line
+				case strings.HasPrefix(line, "Committer:"):
+					committerLine = line
+				}
+			}
+			assert.Equal(t, s.date, dateLine)
+			assert.Equal(t, s.committer, committerLine)
+		})
+	}
 }
 
 func TestCommitViewStatBar(t *testing.T) {

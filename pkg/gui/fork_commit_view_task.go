@@ -33,14 +33,13 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 		trueColor:       gui.g.TrueColor(),
 	}
 	layout := commitViewLayout{
-		wrapLines:       task.Options.WrapLines,
-		tabWidth:        task.Options.TabWidth,
-		tr:              gui.c.Tr,
-		styles:          newCommitViewStyles(appearance.lightBackground),
-		timeFormat:      gui.UserConfig().Gui.TimeFormat,
-		shortTimeFormat: gui.UserConfig().Gui.ShortTimeFormat,
-		now:             time.Now(),
-		authorStyle:     gui.authorStyleOnUIThread,
+		wrapLines:   task.Options.WrapLines,
+		tabWidth:    task.Options.TabWidth,
+		tr:          gui.c.Tr,
+		styles:      newCommitViewStyles(appearance.lightBackground),
+		timeFormat:  gui.UserConfig().Gui.TimeFormat,
+		now:         time.Now(),
+		authorStyle: gui.authorStyleOnUIThread,
 	}
 	// The command is never run: it names the render in the log.
 	cmd := exec.Command("git", "show", task.Commit, task.From, task.To)

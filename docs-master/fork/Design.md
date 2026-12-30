@@ -318,6 +318,9 @@ recorded here or in the user guide.
   editor temporarily fills the workspace. Leaving restores the prior mode.
   Full gives one pane the entire workspace with a header in place of the
   frame, preserving the title, subtitle and clickable tabs.
+- A view of one object shows its values in full: a commit's page gives the
+  time and offset of its dates, not only the day. Only lists and columns that
+  are short of width shorten their values.
 
 ## Coexistence with upstream
 

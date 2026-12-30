@@ -773,13 +773,15 @@ and a range of commits show a page of their own instead of a patch, titled
 
 - At the top, laid out as by `git show`: `commit` with the full hash and the
   refs; for a merge, `Merge:` with its parents; `Author:` with the e-mail
-  address; `Committer:` with their date, when it is someone else; and `Date:`,
+  address; `Committer:` with their e-mail address and date, when they or their
+  time differ from the author's, as after an amend or a rebase; and `Date:`,
   the author's. Then the subject in bold, the rest of the message and the notes,
   indented. With wrapping off their wrapped lines keep the indent. The names
   have the colours that Commits gives the authors, the dates a colour of their
-  own, and the labels and the e-mail address are subdued. A range has a line
-  naming its two ends instead. Dates use `gui.timeFormat` and
-  `gui.shortTimeFormat`, followed by the age.
+  own, and the labels and the e-mail addresses are subdued. A range has a line
+  naming its two ends instead. A date is `gui.timeFormat`, then the time with
+  seconds and the offset that the commit records, then the age. A format that
+  already shows the time or the offset does not get them again.
 - Then the totals and one line per changed file: its status letter, its path
   (both paths for a rename), the lines added and removed, and a bar of `+` and
   `-` scaled as in Git's diffstat. A long path is cut on the left. Click a line
