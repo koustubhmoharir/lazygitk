@@ -37,9 +37,6 @@ shows it, and reviewed with the user as before and after. Batches:
 
 3. Branches and commits: `m`, `r`, `s c`, `s d`, `n b`, F2, Delete
    Agreed changes of behaviour, each in its own commit before the wording:
-   - Squash is unavailable while there are staged changes. A squash that stopped
-     at conflicts can be aborted (`git reset --merge`) for as long as files have
-     conflicts.
    - Deleting local branches asks only when commits would become unreachable from
      any local or remote-tracking branch, and says how many.
    - A remote branch is deleted with a lease on its remote-tracking branch.

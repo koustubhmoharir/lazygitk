@@ -141,11 +141,17 @@ func (flow *capturedMergeFlow) menu() error {
 		// Divergent tracking tips already require a merge commit.
 		choices = append(choices[:2], choices[3:]...)
 	}
+	// A squash would mix staged changes with its result; git_commands refuses it too.
+	squashStaged := len(flow.review.StagedFiles()) > 0 && !flow.review.AlreadyMerged()
 	items := make([]*types.MenuItem, 0, len(choices))
 	for _, choice := range choices {
 		choiceDisabled := disabled
 		if choice.mode == git_commands.BranchActionMergeAllowFF && !flow.review.CanFastForward() && !flow.review.AlreadyMerged() {
 			choiceDisabled = &types.DisabledReason{Text: "fast-forward-only cannot merge divergent history"}
+		}
+		isSquash := choice.mode == git_commands.BranchActionMergeSquash || choice.mode == git_commands.BranchActionMergeSquashAndCommit
+		if choiceDisabled == nil && isSquash && squashStaged {
+			choiceDisabled = &types.DisabledReason{Text: c.Tr.SquashMergeStagedDisabled}
 		}
 		items = append(items, &types.MenuItem{
 			CommandID: choice.id, Verb: choice.verb, Label: choice.label, Keys: menuKey(choice.key), DisabledReason: choiceDisabled,
@@ -216,12 +222,12 @@ func (flow *capturedMergeFlow) prepare(choice capturedMergeChoice, message strin
 			}
 			// The mode menu already names both branches and the mode, so only a
 			// squash-and-commit asks again, to review the message it typed; the other
-			// modes run from the menu and only staged or ignored-file risks ask.
+			// modes run from the menu and only ignored-file risks ask.
 			if choice.mode != git_commands.BranchActionMergeSquashAndCommit {
-				return review.reviewRisks()
+				return review.reviewIgnored()
 			}
 			prompt := flow.prompt(choice) + "\n\n" + fmt.Sprintf(c.Tr.BranchActionMergeChosenMessage, message)
-			c.Confirm(types.ConfirmOpts{Title: c.Tr.Merge, Prompt: prompt, HandleClose: flow.check, HandleConfirm: review.reviewRisks})
+			c.Confirm(types.ConfirmOpts{Title: c.Tr.Merge, Prompt: prompt, HandleClose: flow.check, HandleConfirm: review.reviewIgnored})
 			return nil
 		})
 		return nil
@@ -236,36 +242,6 @@ func (review *capturedMergeReview) check() error {
 		return git_commands.ErrBranchActionChanged
 	}
 	return nil
-}
-
-func (review *capturedMergeReview) reviewRisks() error {
-	if err := review.check(); err != nil {
-		return err
-	}
-	if review.choice.mode == git_commands.BranchActionMergeSquashAndCommit && !review.plan.Review().AlreadyMerged() && len(review.plan.Review().StagedFiles()) > 0 {
-		return review.reviewStaged()
-	}
-	return review.reviewIgnored()
-}
-
-func (review *capturedMergeReview) reviewStaged() error {
-	if err := review.check(); err != nil {
-		return err
-	}
-	c := review.flow.repository.c
-	// The approval leads so the reviewed action is selected; Cancel follows it.
-	items := []*types.MenuItem{
-		{CommandID: review.choice.id + ".approve-staged", Verb: review.choice.verb, Label: c.Tr.BranchActionMergeApproveStaged, OnPress: func() error {
-			review.plan = review.plan.WithStagedFilesApproved()
-			return review.reviewIgnored()
-		}},
-		{CommandID: review.choice.id + ".cancel-staged-risk", Verb: "cancel", Label: c.Tr.Cancel, OnPress: review.flow.repository.checkRepository},
-	}
-	for _, path := range review.plan.Review().StagedFiles() {
-		quoted := fmt.Sprintf("%q", path)
-		items = append(items, &types.MenuItem{CommandID: review.choice.id + ".inspect-staged-path", Verb: "inspect", Label: quoted, Tooltip: quoted, OpensMenu: true, OnPress: review.reviewStaged})
-	}
-	return c.Menu(types.CreateMenuOptions{Title: c.Tr.BranchActionMergeStagedTitle, Prompt: c.Tr.BranchActionMergeStagedPrompt, HideCancel: true, Items: items, OnCancel: review.flow.repository.checkRepository})
 }
 
 func (review *capturedMergeReview) reviewIgnored() error {

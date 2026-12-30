@@ -110,7 +110,7 @@ func TestBranchActionMergePlanSquashLeavesRefsAndCommitsUntouched(t *testing.T) 
 	}
 }
 
-func TestBranchActionMergePlanSquashAndCommitRequiresApprovalForStagedFiles(t *testing.T) {
+func TestBranchActionMergePlanSquashRefusesStagedFiles(t *testing.T) {
 	root, base, _ := transactionHistory(t)
 	gitTest(t, root, "branch", "source", base)
 	mergeFixtureCommit(t, root, "source", "incoming", "incoming\n", "incoming")
@@ -118,11 +118,11 @@ func TestBranchActionMergePlanSquashAndCommitRequiresApprovalForStagedFiles(t *t
 	writeTestFile(t, filepath.Join(root, "already-staged"), []byte("precious\n"), 0o644)
 	gitTest(t, root, "add", "already-staged")
 	commands := transactionCommands(t, root)
-	plan := prepareMergePlan(t, commands, BranchActionMergeSquashAndCommit)
-	_, err := commands.BranchActionMergeCommand(plan)
-	assert.ErrorIs(t, err, ErrMergeStagedApprovalRequired)
-	_, err = commands.BranchActionMergeCommand(plan.WithStagedFilesApproved())
-	assert.NoError(t, err, "explicit approval must pass the plan's staged-file gate")
+	for _, mode := range []BranchActionMergeMode{BranchActionMergeSquash, BranchActionMergeSquashAndCommit} {
+		plan := prepareMergePlan(t, commands, mode)
+		_, err := commands.BranchActionMergeCommand(plan)
+		assert.ErrorIs(t, err, ErrSquashStagedChanges)
+	}
 	assert.Equal(t, "A  already-staged", gitTest(t, root, "status", "--short", "--", "already-staged"))
 	assert.Equal(t, "precious\n", string(mustRead(t, filepath.Join(root, "already-staged"))))
 }

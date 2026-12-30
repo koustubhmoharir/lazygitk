@@ -317,7 +317,27 @@ func TestBranchActionMergeFlowRejectsRepositoryReplacementAfterNativeMerge(t *te
 	}
 }
 
-func TestBranchActionMergeFlowStagedAndIgnoredRisksRequireExplicitChoices(t *testing.T) {
+func TestBranchActionMergeFlowStagedChangesDisableSquash(t *testing.T) {
+	f, ui := branchActionMergeFixture(t)
+	if err := os.WriteFile(filepath.Join(f.root, "tracked"), []byte("staged change"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	branchActionMergeGit(t, f.root, "add", "tracked")
+	menu := branchActionMergeStart(t, f, ui)
+	for _, id := range []string{"branch.merge.squash-uncommitted", "branch.merge.squash-committed"} {
+		item := menuItem(t, menu, id)
+		if item.DisabledReason == nil || item.DisabledReason.Text != f.sync.c.Tr.SquashMergeStagedDisabled {
+			t.Fatalf("%s is not disabled with the staged-changes reason: %+v", id, item.DisabledReason)
+		}
+	}
+	for _, id := range []string{"branch.merge.regular", "branch.merge.ff", "branch.merge.no-ff"} {
+		if item := menuItem(t, menu, id); item.DisabledReason != nil {
+			t.Fatalf("%s is disabled by staged changes: %s", id, item.DisabledReason.Text)
+		}
+	}
+}
+
+func TestBranchActionMergeFlowIgnoredRisksRequireExplicitChoices(t *testing.T) {
 	f, ui := branchActionMergeFixture(t)
 	branchActionMergeGit(t, f.root, "checkout", "-q", "topic")
 	if err := os.WriteFile(filepath.Join(f.root, "ignored-incoming"), []byte("source bytes\n"), 0o600); err != nil {
@@ -333,10 +353,6 @@ func TestBranchActionMergeFlowStagedAndIgnoredRisksRequireExplicitChoices(t *tes
 	if err := os.WriteFile(ignoredPath, []byte("preserve ignored bytes\x00"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(f.root, "tracked"), []byte("staged change"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	branchActionMergeGit(t, f.root, "add", "tracked")
 	indexBefore, err := os.ReadFile(filepath.Join(f.root, ".git", "index"))
 	if err != nil {
 		t.Fatal(err)
@@ -361,25 +377,8 @@ func TestBranchActionMergeFlowStagedAndIgnoredRisksRequireExplicitChoices(t *tes
 	if err := f.ui.confirms[0].HandleConfirm(); err != nil {
 		t.Fatal(err)
 	}
-	stagedReview := f.ui.menus[len(f.ui.menus)-1]
-	if len(stagedReview.Items) < 2 || stagedReview.Items[0].CommandID != "branch.merge.squash-committed.approve-staged" || stagedReview.Items[1].CommandID != "branch.merge.squash-committed.cancel-staged-risk" {
-		t.Fatal("staged risk menu must lead with the approval, with Cancel second")
-	}
-	if menuItem(t, stagedReview, "branch.merge.squash-committed.cancel-staged-risk") == nil {
-		t.Fatal("staged risk review omitted cancel")
-	}
-	pathItem := menuItem(t, stagedReview, "branch.merge.squash-committed.inspect-staged-path")
-	if pathItem == nil || !pathItem.OpensMenu {
-		t.Fatal("staged path row is not inspection-only")
-	}
-	if err := pathItem.OnPress(); err != nil {
-		t.Fatal(err)
-	}
-	if err := menuItem(t, stagedReview, "branch.merge.squash-committed.approve-staged").OnPress(); err != nil {
-		t.Fatal(err)
-	}
 	ignoredReview := f.ui.menus[len(f.ui.menus)-1]
-	pathItem = menuItem(t, ignoredReview, "branch.merge.squash-committed.inspect-ignored-path")
+	pathItem := menuItem(t, ignoredReview, "branch.merge.squash-committed.inspect-ignored-path")
 	if pathItem == nil || !pathItem.OpensMenu {
 		t.Fatal("ignored path row is not inspection-only")
 	}
@@ -395,9 +394,6 @@ func TestBranchActionMergeFlowStagedAndIgnoredRisksRequireExplicitChoices(t *tes
 	}
 	// Reopen the same captured plan, approve ignored files, then change the
 	// approved bytes before native execution; the fingerprint must reject it.
-	if err := menuItem(t, stagedReview, "branch.merge.squash-committed.approve-staged").OnPress(); err != nil {
-		t.Fatal(err)
-	}
 	ignoredReview = f.ui.menus[len(f.ui.menus)-1]
 	if err := menuItem(t, ignoredReview, "branch.merge.squash-committed.approve-ignored").OnPress(); err != nil {
 		t.Fatal(err)
@@ -455,12 +451,9 @@ func TestBranchActionMergeFlowRegularAndSquashConflictsDoNotAutocommit(t *testin
 			if view == nil {
 				t.Fatal("conflict choices omitted view-conflicts")
 			}
-			if mode == "branch.merge.regular" {
-				menuItem(t, conflictMenu, "operation.abort")
-			} else {
-				if len(conflictMenu.Items) != 1 {
-					t.Fatalf("squash conflict unexpectedly offered abort/autocommit: %+v", conflictMenu.Items)
-				}
+			menuItem(t, conflictMenu, "operation.abort")
+			if mode != "branch.merge.regular" && len(conflictMenu.Items) != 2 {
+				t.Fatalf("squash conflict offered unexpected actions: %+v", conflictMenu.Items)
 			}
 			if got := branchActionMergeGit(t, f.root, "status", "--porcelain"); !strings.HasPrefix(got, "UU tracked") {
 				t.Fatalf("conflict state was not preserved: %q", got)
@@ -527,7 +520,7 @@ func TestBranchActionMergeFlowSquashCommittedConflictDoesNotStartCommitPhase(t *
 		t.Fatalf("conflicted squash invoked an automatic commit subprocess: calls=%d args=%v", ui.subprocessCalls, ui.commandArgs)
 	}
 	conflictMenu := f.ui.menus[len(f.ui.menus)-1]
-	if len(conflictMenu.Items) != 1 || conflictMenu.Items[0].CommandID != "conflict.view" {
+	if len(conflictMenu.Items) != 2 || conflictMenu.Items[0].CommandID != "conflict.view" || conflictMenu.Items[1].CommandID != "operation.abort" {
 		t.Fatalf("squash conflict offered unexpected actions: %+v", conflictMenu.Items)
 	}
 }

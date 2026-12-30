@@ -192,14 +192,13 @@ type ForkTranslationSet struct {
 	BranchActionMergeOptions             string
 	BranchActionMergeMessageTitle        string
 	BranchActionMergeChosenMessage       string
-	BranchActionMergeStagedTitle         string
-	BranchActionMergeStagedPrompt        string
-	BranchActionMergeApproveStaged       string
 	BranchActionMergeIgnoredTitle        string
 	BranchActionMergeIgnoredPrompt       string
 	BranchActionMergeAllIgnoredPrompt    string
 	BranchActionMergeApproveIgnored      string
 	BranchActionMergeSquashConflicts     string
+	SquashMergeStagedDisabled            string
+	SquashMergeNotAborted                string
 	BranchActionCreateTitle              string
 	BranchActionCreateReview             string
 	BranchActionCreateNoTracking         string
@@ -1033,14 +1032,13 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchActionMergeOptions:                 "\n\n" + promptmark.Label("Configured merge arguments:") + " %s",
 		BranchActionMergeMessageTitle:            "Squash commit message",
 		BranchActionMergeChosenMessage:           promptmark.Label("Chosen commit message:") + " %q",
-		BranchActionMergeStagedTitle:             "Include already-staged changes?",
-		BranchActionMergeStagedPrompt:            "The files below already have staged changes. Squash-and-commit " + promptmark.Warn("would include those staged changes") + " as well as the merge result. Cancel to manage them first, or explicitly approve their inclusion. Git may still refuse the merge if staged changes obstruct it.",
-		BranchActionMergeApproveStaged:           "Include the reviewed staged changes",
 		BranchActionMergeIgnoredTitle:            "Review ignored files before merging",
 		BranchActionMergeIgnoredPrompt:           "Git " + promptmark.Warn("may overwrite the ignored files") + " listed below while applying this merge. The list can include files Git leaves unchanged. Cancel to move or back up files first; approval explicitly accepts this risk.",
 		BranchActionMergeAllIgnoredPrompt:        "The configured merge strategy has no exact path preview here. All ignored files are listed as " + promptmark.Warn("potential overwrite risks") + ". Cancel to inspect or back up files first, or explicitly approve this conservative risk list. The configured strategy will be retained.",
 		BranchActionMergeApproveIgnored:          "Proceed and accept the reviewed ignored-file risks",
-		BranchActionMergeSquashConflicts:         "The squash left unresolved conflicts. Resolve them and explicitly commit the staged result. Git did not start a normal merge, so " + promptmark.Warn("merge --abort is unavailable") + ". No automatic commit ran.",
+		BranchActionMergeSquashConflicts:         "The squash stopped at conflicts. Resolve and stage them, then commit, or abort.",
+		SquashMergeStagedDisabled:                "Can't squash: there are staged changes. Commit or unstage them first.",
+		SquashMergeNotAborted:                    "The squash merge was not aborted. Files that were changed after they were staged must be staged again first.",
 		BranchActionCreateTitle:                  "Create branch and check it out",
 		BranchActionCreateReview:                 "Create branch %q and check it out.\n" + promptmark.Label("Source:") + " %s (%s)\n" + promptmark.Label("Current HEAD:") + " %s (%s)\nChoose upstream tracking:",
 		BranchActionCreateNoTracking:             "Do not set up upstream tracking",

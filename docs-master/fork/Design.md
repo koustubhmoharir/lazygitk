@@ -132,7 +132,8 @@ recorded here or in the user guide.
 - **Commit first; never stash implicitly.** No flow stashes on the user's
   behalf or offers autostash. Rebases require no tracked changes (harmless
   untracked files are fine, and Git rejects real collisions). Checkouts carry
-  dirty files when Git can, and otherwise report the files in the way.
+  dirty files when Git can, and otherwise report the files in the way. A squash
+  is crossed out while files are staged, because it would mix them with its result.
 - **Ignored files are protected.** Where an operation could overwrite ignored
   files, a review lists them and the user approves that risk explicitly; the
   approval is selected, since the user already chose the operation.

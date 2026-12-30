@@ -36,8 +36,8 @@ func (self *BranchCommands) PrepareBranchActionSquashCommit(merge BranchActionMe
 	if merge.review.alreadyMerged {
 		return BranchActionSquashCommitPlan{}, false, nil
 	}
-	if len(merge.review.stagedPaths) > 0 && !merge.stagedApproved {
-		return BranchActionSquashCommitPlan{}, false, ErrMergeStagedApprovalRequired
+	if len(merge.review.stagedPaths) > 0 {
+		return BranchActionSquashCommitPlan{}, false, ErrSquashStagedChanges
 	}
 	fresh, err := self.PrepareBranchActionMergeReview(merge.review.target, merge.review.applicationArguments)
 	if err != nil {

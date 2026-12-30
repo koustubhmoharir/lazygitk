@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
+	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -170,40 +171,65 @@ func (review *capturedMergeReview) conflicts(merging bool) error {
 			c.Context().Push(c.Contexts().Files, types.OnFocusOpts{})
 			return nil
 		},
-	}}
+	}, review.abortItem(merging)}
 	prompt := ""
-	if merging {
-		abortStarted := false
-		items = append(items, &types.MenuItem{
-			CommandID: "operation.abort", Verb: "abort", Label: fmt.Sprintf(c.Tr.AbortMenuItem, "merge"), Keys: menuKey('a'),
-			OnPress: func() error {
-				if err := repository.checkRepository(); err != nil {
-					return err
-				}
-				if abortStarted {
-					return git_commands.ErrBranchActionChanged
-				}
-				abortStarted = true
-				return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.MergingStatus}, func(task gocui.Task) error {
-					if err := repository.checkRepository(); err != nil {
-						return err
-					}
-					if err := repository.git.Branch.CheckBranchActionMergeInProgress(review.plan); err != nil {
-						return err
-					}
-					cmd := repository.git.Rebase.GenericMergeOrRebaseActionCmdObj("merge", "abort").
-						SetWd(repository.git.RepoPaths.WorktreePath()).DisableLockRetries()
-					if err := repository.checkRepository(); err != nil {
-						return err
-					}
-					// An abort restores the old HEAD; there is nothing to follow.
-					review.follow = nil
-					return review.finish(task, cmd.Run())
-				})
-			},
-		})
-	} else {
+	if !merging {
 		prompt = c.Tr.BranchActionMergeSquashConflicts
 	}
 	return c.Menu(types.CreateMenuOptions{Title: c.Tr.FoundConflictsTitle, Prompt: prompt, HideCancel: true, Items: items, OnCancel: repository.checkRepository})
+}
+
+// abortItem aborts the merge or the squash that stopped at conflicts. Both
+// abort the same way: check first, then run the command the check returns.
+func (review *capturedMergeReview) abortItem(merging bool) *types.MenuItem {
+	repository := review.flow.repository
+	c := repository.c
+	label := "squash merge"
+	if merging {
+		label = "merge"
+	}
+	abortStarted := false
+	return &types.MenuItem{
+		CommandID: "operation.abort", Verb: "abort", Label: fmt.Sprintf(c.Tr.AbortMenuItem, label), Keys: menuKey('a'),
+		OnPress: func() error {
+			if err := repository.checkRepository(); err != nil {
+				return err
+			}
+			if abortStarted {
+				return git_commands.ErrBranchActionChanged
+			}
+			abortStarted = true
+			return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.MergingStatus}, func(task gocui.Task) error {
+				if err := repository.checkRepository(); err != nil {
+					return err
+				}
+				cmd, err := review.abortCommand(merging)
+				if err != nil {
+					return err
+				}
+				if err := repository.checkRepository(); err != nil {
+					return err
+				}
+				// An abort restores the old HEAD; there is nothing to follow.
+				review.follow = nil
+				err = cmd.Run()
+				if !merging {
+					err = squashAbortError(c, err)
+				}
+				return review.finish(task, err)
+			})
+		},
+	}
+}
+
+func (review *capturedMergeReview) abortCommand(merging bool) (*oscommands.CmdObj, error) {
+	repository := review.flow.repository
+	if !merging {
+		return repository.git.Status.SquashMergeAbortCommand()
+	}
+	if err := repository.git.Branch.CheckBranchActionMergeInProgress(review.plan); err != nil {
+		return nil, err
+	}
+	return repository.git.Rebase.GenericMergeOrRebaseActionCmdObj("merge", "abort").
+		SetWd(repository.git.RepoPaths.WorktreePath()).DisableLockRetries(), nil
 }

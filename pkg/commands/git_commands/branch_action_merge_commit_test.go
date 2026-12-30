@@ -21,9 +21,6 @@ func prepareSquashCommitFixture(t *testing.T, staged bool) (string, *BranchComma
 	}
 	commands := transactionCommands(t, root)
 	plan := prepareMergePlan(t, commands, BranchActionMergeSquashAndCommit)
-	if staged {
-		plan = plan.WithStagedFilesApproved()
-	}
 	return root, commands, plan
 }
 
@@ -64,7 +61,7 @@ func TestBranchActionSquashCommitSuccessAndNoOp(t *testing.T) {
 		writeTestFile(t, filepath.Join(root, "already-staged"), []byte("keep staged\n"), 0o644)
 		gitTest(t, root, "add", "already-staged")
 		commands := transactionCommands(t, root)
-		plan := prepareMergePlan(t, commands, BranchActionMergeSquashAndCommit).WithStagedFilesApproved()
+		plan := prepareMergePlan(t, commands, BranchActionMergeSquashAndCommit)
 		assert.NoError(t, runNativeSquash(t, commands, plan))
 		before := gitTest(t, root, "rev-parse", "HEAD")
 		_, needed, err := commands.PrepareBranchActionSquashCommit(plan, BranchActionSquashCommitOptions{Message: "must not commit"})
@@ -81,7 +78,7 @@ func TestBranchActionSquashCommitSuccessAndNoOp(t *testing.T) {
 		writeTestFile(t, filepath.Join(root, "unrelated-staged"), []byte("keep staged\n"), 0o644)
 		gitTest(t, root, "add", "unrelated-staged")
 		commands := transactionCommands(t, root)
-		plan := prepareMergePlan(t, commands, BranchActionMergeSquashAndCommit).WithStagedFilesApproved()
+		plan := prepareMergePlan(t, commands, BranchActionMergeSquashAndCommit)
 		assert.NotEqual(t, base, head)
 		assert.NoError(t, runNativeSquash(t, commands, plan))
 		_, needed, err := commands.PrepareBranchActionSquashCommit(plan, BranchActionSquashCommitOptions{Message: "must not include unrelated staging"})
@@ -94,16 +91,15 @@ func TestBranchActionSquashCommitSuccessAndNoOp(t *testing.T) {
 }
 
 func TestBranchActionSquashCommitStagedChangesAndValidation(t *testing.T) {
-	t.Run("unapproved staged changes require approval", func(t *testing.T) {
+	t.Run("staged changes refuse both squash modes", func(t *testing.T) {
 		root, commands, plan := prepareSquashCommitFixture(t, true)
-		_, err := commands.BranchActionMergeCommand(plan.WithStagedFilesApproved())
-		assert.NoError(t, err)
-		// A separately prepared plan without approval is rejected at phase one.
-		unapproved := plan
-		unapproved.stagedApproved = false
-		_, err = commands.BranchActionMergeCommand(unapproved)
-		assert.ErrorIs(t, err, ErrMergeStagedApprovalRequired)
+		_, err := commands.BranchActionMergeCommand(plan)
+		assert.ErrorIs(t, err, ErrSquashStagedChanges)
+		uncommitted := prepareMergePlan(t, commands, BranchActionMergeSquash)
+		_, err = commands.BranchActionMergeCommand(uncommitted)
+		assert.ErrorIs(t, err, ErrSquashStagedChanges)
 		assert.FileExists(t, filepath.Join(root, "already-staged"))
+		assert.Equal(t, "A  already-staged", gitTest(t, root, "status", "--short", "--", "already-staged"))
 	})
 
 	t.Run("changed source head config index and foreign backend are rejected", func(t *testing.T) {

@@ -400,7 +400,8 @@ func (self *GlobalController) editConfig() error {
 }
 
 func (self *GlobalController) canShowRebaseOptions() *types.DisabledReason {
-	if self.c.Model().WorkingTreeStateAtLastCommitRefresh.None() {
+	// Fork: a squash stopped at conflicts is offered here too; see fork_squash_merge.go.
+	if self.c.Model().WorkingTreeStateAtLastCommitRefresh.None() && !self.c.Helpers().MergeAndRebase.SquashMergeStoppedInModel() {
 		return &types.DisabledReason{
 			Text: self.c.Tr.NotMergingOrRebasing,
 		}

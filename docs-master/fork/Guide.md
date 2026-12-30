@@ -1536,11 +1536,14 @@ that way.
   and leave uncommitted, and `s` squash and commit. Choosing an entry runs it
   straight from the menu, since the menu already names the branches and the
   mode. What still asks: ignored files that the action would overwrite, which
-  are listed for review, and staged changes for a squash-and-commit merge. A
-  squash-and-commit merge also asks for its message and then confirms it.
+  are listed for review. A squash-and-commit merge also asks for its message
+  and then confirms it.
   A fast-forward runs inside the app. Other merges and rebases return by
   themselves on success or when they stop on conflicts, which the app then
   shows. Any other failure waits for Enter, so Git's output can be read.
+- Both squash choices are unavailable while any file is staged, and say so:
+  a squash would mix them with its result. Commit or unstage them first. A squash whose source is already merged is not affected. A squash that
+  stops at conflicts is aborted as described under `g o`, below.
 - Rebases need no staged or unstaged tracked changes. Untracked files are fine
   and Git refuses real collisions. Nothing offers or performs autostash, even
   if Git's configuration enables it, and other branches' refs are not updated.
@@ -1612,6 +1615,12 @@ that way.
   hint. Without an operation, `c c` is faded and does nothing. Escape never
   aborts. Committing the resolution of a pick in a cherry-pick or revert
   sequence leaves that operation in progress, with skip unavailable.
+- A squash that stopped at conflicts has no operation to continue or skip, so
+  `g o` offers only its abort, for as long as files have conflicts. The conflict
+  menu offers it too. It restores the files as they were before the squash and
+  keeps unstaged changes in files the squash did not touch. If a file was staged
+  and then edited again, Git refuses, nothing changes, and the message says the
+  file must be staged again first.
 
 ### History editing
 

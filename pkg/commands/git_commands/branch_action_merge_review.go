@@ -10,7 +10,7 @@ import (
 
 // BranchActionMergeReview captures native merge inputs without running merge
 // drivers or writing the index. It is not permission to merge: the chosen mode
-// still needs reservation, ignored-file and staged-change approval checks.
+// still needs reservation and ignored-file approval checks.
 type BranchActionMergeReview struct {
 	target                         BranchActionTarget
 	applicationArguments           string

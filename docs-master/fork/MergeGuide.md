@@ -71,6 +71,17 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
 - `helpers/fork_tracking_merge.go` (`TrackingPrompt`, `TrackingStatus`) takes the
   translation set, because its text is in `fork_english.go`. The captured merge
   in `helpers/captured_merge.go` calls both, so keep those calls together.
+- The merge menu disables both squash choices while files are staged
+  (`captured_merge.go`, `menu`). `git_commands` refuses a squash with staged
+  files as well (`ErrSquashStagedChanges`), so keep both checks.
+- A squash stopped at conflicts: `git_commands/fork_squash_merge.go` checks the
+  state (`IsSquashMergeStoppedAtConflicts`) and returns the `git reset --merge`
+  command (`SquashMergeAbortCommand`). `helpers/captured_merge_execution.go`
+  (`abortItem`, shared by the merge and squash abort in `conflicts`) runs it.
+  `helpers/fork_squash_merge.go` adds the abort to `g o`: the hook at the top of
+  `CreateRebaseOptionsMenu` in `merge_and_rebase_helper.go` and the hook in
+  `canShowRebaseOptions` in `global_controller.go` both call
+  `SquashMergeStoppedInModel`. Keep those hooks when merging upstream.
 - `fork_tracking_commit.go` (`fastForwardCommitTipBinding`): on a commit that is
   no local branch tip, the reason is copied without `Inapplicable`, so `b` stays
   open and shows why. Keep it that way: an Inapplicable reason hides the group,

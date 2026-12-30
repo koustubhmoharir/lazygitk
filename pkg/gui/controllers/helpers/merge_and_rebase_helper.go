@@ -56,6 +56,10 @@ const (
 )
 
 func (self *MergeAndRebaseHelper) CreateRebaseOptionsMenu() error {
+	// Fork: a squash stopped at conflicts offers only its abort; see fork_squash_merge.go.
+	if self.SquashMergeStoppedInModel() {
+		return self.squashMergeOptionsMenu()
+	}
 	type optionAndKey struct {
 		option         string
 		keys           []gocui.Key

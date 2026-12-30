@@ -26,21 +26,21 @@ const (
 // Squash-and-commit needs a separately validated post-merge commit phase; a
 // conflict or a successful no-op must never be permission to commit user data.
 type BranchActionMergePlan struct {
-	review                          BranchActionMergeReview
-	mode                            BranchActionMergeMode
-	policy                          branchActionMergePolicy
-	modeArguments, predictedPaths   []string
-	ignoredPaths                    []string
-	ignoredFingerprint              string
-	defaultMessage                  string
-	allIgnoredAtRisk                bool
-	ignoredApproved, stagedApproved bool
-	prepared                        bool
+	review                        BranchActionMergeReview
+	mode                          BranchActionMergeMode
+	policy                        branchActionMergePolicy
+	modeArguments, predictedPaths []string
+	ignoredPaths                  []string
+	ignoredFingerprint            string
+	defaultMessage                string
+	allIgnoredAtRisk              bool
+	ignoredApproved               bool
+	prepared                      bool
 }
 
 var (
 	ErrMergeIgnoredApprovalRequired = errors.New("ignored files may be overwritten by this merge; review and explicitly approve them first")
-	ErrMergeStagedApprovalRequired  = errors.New("already-staged changes would enter the squash commit; review and explicitly approve their inclusion first")
+	ErrSquashStagedChanges          = errors.New("can't squash: there are staged changes; commit or unstage them first")
 )
 
 func (plan BranchActionMergePlan) Review() BranchActionMergeReview { return plan.review }
@@ -53,11 +53,6 @@ func (plan BranchActionMergePlan) ConservativeIgnoredReview() bool {
 
 func (plan BranchActionMergePlan) WithIgnoredFilesApproved() BranchActionMergePlan {
 	plan.ignoredApproved = true
-	return plan
-}
-
-func (plan BranchActionMergePlan) WithStagedFilesApproved() BranchActionMergePlan {
-	plan.stagedApproved = true
 	return plan
 }
 
@@ -228,8 +223,11 @@ func (self *BranchCommands) BranchActionMergeCommand(plan BranchActionMergePlan)
 		if len(paths) > 0 && !plan.ignoredApproved {
 			return nil, ErrMergeIgnoredApprovalRequired
 		}
-		if plan.mode == BranchActionMergeSquashAndCommit && len(plan.review.stagedPaths) > 0 && !plan.stagedApproved {
-			return nil, ErrMergeStagedApprovalRequired
+		// Staged changes would be committed with the squash result, so a squash
+		// is refused whatever the reason was to choose it.
+		squash := plan.mode == BranchActionMergeSquash || plan.mode == BranchActionMergeSquashAndCommit
+		if squash && len(plan.review.stagedPaths) > 0 {
+			return nil, ErrSquashStagedChanges
 		}
 	}
 	// Keep '=' in a literal branch subsection out of -c's key/value split.
