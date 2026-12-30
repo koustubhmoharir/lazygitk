@@ -18,12 +18,12 @@ func (review *capturedRebaseReview) execute(plan git_commands.BranchActionRebase
 	c := repository.c
 	c.LogAction(c.Tr.Actions.RebaseBranch)
 	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.RebasingStatus}, func(gocui.Task) error {
-		if err := repository.checkRepository(); err != nil {
+		if err := repository.checkRebaseRepository(); err != nil {
 			return err
 		}
 		if _, err := repository.git.Rebase.BranchActionRebaseCommand(plan); err != nil {
 			c.OnUIThread(func() error {
-				if err := repository.checkRepository(); err != nil {
+				if err := repository.checkRebaseRepository(); err != nil {
 					return err
 				}
 				c.Refresh(capturedRebaseRefreshOptions(false))
@@ -52,7 +52,7 @@ func (review *capturedRebaseReview) runTerminal(plan git_commands.BranchActionRe
 		return err
 	}
 	_, result := c.RunSubprocess(repository.git.Rebase.ReturnToAppOnConflict(cmd))
-	if err := repository.checkRepository(); err != nil {
+	if err := repository.checkRebaseRepository(); err != nil {
 		return errors.Join(result, err)
 	}
 	if err := c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.RebasingStatus}, func(task gocui.Task) error {
@@ -69,7 +69,7 @@ func (review *capturedRebaseReview) runTerminal(plan git_commands.BranchActionRe
 func (review *capturedRebaseReview) finish(task gocui.Task, result error, initial bool) error {
 	flow := review.flow
 	repository := flow.repository
-	if err := repository.checkRepository(); err != nil {
+	if err := repository.checkRebaseRepository(); err != nil {
 		return errors.Join(result, err)
 	}
 	rebasing, inspectionErr := repository.git.Status.IsInRebase()
@@ -79,9 +79,9 @@ func (review *capturedRebaseReview) finish(task gocui.Task, result error, initia
 	}
 	result = errors.Join(result, inspectionErr)
 	if result != nil && inspectionErr == nil && rebasing && !unmerged {
-		result = fmt.Errorf("%s\n\n%w", repository.c.Tr.BranchActionRebasePausedError, result)
+		result = fmt.Errorf("%s\n\n%w", pausedRebaseText(repository.c), result)
 	}
-	if err := repository.checkRepository(); err != nil {
+	if err := repository.checkRebaseRepository(); err != nil {
 		return errors.Join(result, err)
 	}
 	// Not after an abort, which restores the old HEAD.
@@ -91,7 +91,7 @@ func (review *capturedRebaseReview) finish(task gocui.Task, result error, initia
 	}
 	follow.Follow(task, result)
 	repository.c.OnUIThread(func() error {
-		if err := repository.checkRepository(); err != nil {
+		if err := repository.checkRebaseRepository(); err != nil {
 			return err
 		}
 		c := repository.c
@@ -100,7 +100,7 @@ func (review *capturedRebaseReview) finish(task gocui.Task, result error, initia
 		}
 		opts := capturedRebaseRefreshOptions(result == nil)
 		opts.Then = func() error {
-			if err := repository.checkRepository(); err != nil {
+			if err := repository.checkRebaseRepository(); err != nil {
 				return err
 			}
 			if initial && (result == nil || (inspectionErr == nil && rebasing)) {
@@ -131,18 +131,18 @@ func (review *capturedRebaseReview) finish(task gocui.Task, result error, initia
 
 func (review *capturedRebaseReview) conflicts() error {
 	repository := review.flow.repository
-	if err := repository.checkRepository(); err != nil {
+	if err := repository.checkRebaseRepository(); err != nil {
 		return err
 	}
 	c := repository.c
 	abortStarted := false
 	return c.Menu(types.CreateMenuOptions{
-		Title: c.Tr.FoundConflictsTitle, HideCancel: true, OnCancel: repository.checkRepository,
+		Title: c.Tr.FoundConflictsTitle, HideCancel: true, OnCancel: repository.checkRebaseRepository,
 		Items: []*types.MenuItem{
 			{
 				CommandID: "conflict.view", Verb: "view-conflicts", Label: c.Tr.ViewConflictsMenuItem,
 				OnPress: func() error {
-					if err := repository.checkRepository(); err != nil {
+					if err := repository.checkRebaseRepository(); err != nil {
 						return err
 					}
 					c.Context().Push(c.Contexts().Files, types.OnFocusOpts{})
@@ -152,7 +152,7 @@ func (review *capturedRebaseReview) conflicts() error {
 			{
 				CommandID: "operation.abort", Verb: "abort", Label: fmt.Sprintf(c.Tr.AbortMenuItem, "rebase"), Keys: menuKey('a'),
 				OnPress: func() error {
-					if err := repository.checkRepository(); err != nil {
+					if err := repository.checkRebaseRepository(); err != nil {
 						return err
 					}
 					if abortStarted {
@@ -160,14 +160,14 @@ func (review *capturedRebaseReview) conflicts() error {
 					}
 					abortStarted = true
 					return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.RebasingStatus}, func(task gocui.Task) error {
-						if err := repository.checkRepository(); err != nil {
+						if err := repository.checkRebaseRepository(); err != nil {
 							return err
 						}
 						if err := repository.git.Rebase.CheckBranchActionRebaseInProgress(review.plan); err != nil {
 							return err
 						}
 						cmd := repository.git.Rebase.GenericMergeOrRebaseActionCmdObj("rebase", "abort").SetWd(repository.git.RepoPaths.WorktreePath())
-						if err := repository.checkRepository(); err != nil {
+						if err := repository.checkRebaseRepository(); err != nil {
 							return err
 						}
 						return review.finish(task, cmd.Run(), false)
@@ -176,4 +176,13 @@ func (review *capturedRebaseReview) conflicts() error {
 			},
 		},
 	})
+}
+
+// pausedRebaseText names the key that continues, skips or aborts the paused rebase,
+// when one is bound.
+func pausedRebaseText(c *HelperCommon) string {
+	if key := c.CommandKeyLabel("branch.merge-rebase-menu", ""); key != "" {
+		return fmt.Sprintf(c.Tr.BranchActionRebasePausedErrorWithKey, key)
+	}
+	return c.Tr.BranchActionRebasePausedError
 }

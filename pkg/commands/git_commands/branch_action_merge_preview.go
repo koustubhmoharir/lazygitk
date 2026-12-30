@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // BranchActionMergePreviewOptions describes the ort strategy used for a native
@@ -79,10 +80,10 @@ func (self *BranchCommands) PreviewBranchActionOrtMerge(target BranchActionTarge
 func mergePreviewTreeID(output string, conflicted bool) (string, error) {
 	tree, rest, terminated := strings.Cut(output, "\x00")
 	if !terminated || !IsFullObjectID(tree) {
-		return "", fmt.Errorf("Git returned an invalid merge preview tree")
+		return "", utils.BugError("Git returned an invalid merge preview tree")
 	}
 	if rest != "" && !conflicted {
-		return "", fmt.Errorf("unexpected output after a clean merge preview tree")
+		return "", utils.BugError("unexpected output after a clean merge preview tree")
 	}
 	for rest != "" {
 		entry, remaining, terminated := strings.Cut(rest, "\x00")
@@ -92,12 +93,12 @@ func mergePreviewTreeID(output string, conflicted bool) (string, error) {
 		prefix, path, hasPath := strings.Cut(entry, "\t")
 		fields := strings.Fields(prefix)
 		if !hasPath || path == "" || len(fields) != 3 {
-			return "", fmt.Errorf("Git returned invalid merge preview conflict information")
+			return "", utils.BugError("Git returned invalid merge preview conflict information")
 		}
 		_, modeErr := strconv.ParseUint(fields[0], 8, 32)
 		if modeErr != nil || len(fields[1]) != len(tree) || !IsFullObjectID(fields[1]) ||
 			(fields[2] != "1" && fields[2] != "2" && fields[2] != "3") {
-			return "", fmt.Errorf("Git returned invalid merge preview conflict information")
+			return "", utils.BugError("Git returned invalid merge preview conflict information")
 		}
 		rest = remaining
 	}

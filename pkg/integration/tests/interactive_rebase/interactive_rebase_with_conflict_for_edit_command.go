@@ -36,7 +36,7 @@ var InteractiveRebaseWithConflictForEditCommand = NewIntegrationTest(NewIntegrat
 			Press(keys.Branches.RebaseBranch)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Rebase 'branch'")).
+			Title(Equals("Rebase")).
 			Select(Contains("Interactive rebase")).
 			Confirm()
 

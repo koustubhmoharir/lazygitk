@@ -2,9 +2,9 @@ package controllers
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -12,11 +12,17 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 type branchActionMergeUI struct {
 	*branchActionRebaseUI
 	prompts []types.PromptOpts
+	toasts  []string
+}
+
+func (ui *branchActionMergeUI) Toast(message string) {
+	ui.toasts = append(ui.toasts, message)
 }
 
 func (ui *branchActionMergeUI) Prompt(opts types.PromptOpts) {
@@ -61,7 +67,6 @@ func branchActionMergeChoose(t *testing.T, ui *branchActionMergeUI, menu types.C
 func TestBranchActionMergeFlowCapturesFullRefsAndCancelDoesNotMutate(t *testing.T) {
 	f, ui := branchActionMergeFixture(t)
 	menu := branchActionMergeStart(t, f, ui)
-	head := branchActionMergeGit(t, f.root, "rev-parse", "HEAD")
 	if len(menu.Items) != 5 {
 		t.Fatalf("merge choices=%d, want five", len(menu.Items))
 	}
@@ -81,8 +86,8 @@ func TestBranchActionMergeFlowCapturesFullRefsAndCancelDoesNotMutate(t *testing.
 			t.Fatalf("%s key=%v, want %q", item.CommandID, item.Keys, wantKeys[item.CommandID])
 		}
 	}
-	if !strings.Contains(menu.Prompt, "refs/heads/topic") || !strings.Contains(menu.Prompt, head) {
-		t.Fatalf("menu omitted captured full source/current identities: %q", menu.Prompt)
+	if got, want := promptmark.Strip(menu.Prompt), "Merge topic into main?\n\nmain can fast-forward by 1 commit."; got != want {
+		t.Fatalf("menu prompt = %q, want %q", got, want)
 	}
 	before := branchSyncCurrentPullReadSnapshot(t, f)
 	if err := menu.OnCancel(); err != nil {
@@ -225,13 +230,13 @@ func TestBranchActionMergeFlowRejectsRepositoryReplacementBeforeMenuAndReview(t 
 					defer checkReplacement()
 				}
 				if boundary == "menu" {
-					if err := ui.runWorker(t); err == nil || !strings.Contains(err.Error(), f.sync.c.Tr.BranchSyncRepositoryChanged) {
+					if err := ui.runWorker(t); err == nil || !strings.Contains(err.Error(), f.sync.c.Tr.BranchActionMergeRepositoryChanged) {
 						t.Fatalf("menu worker accepted repository replacement: %v", err)
 					}
 					if len(f.ui.menus) != 0 {
 						t.Fatal("stale menu was presented")
 					}
-				} else if err := ui.runUI(t); err == nil || !strings.Contains(err.Error(), f.sync.c.Tr.BranchSyncRepositoryChanged) {
+				} else if err := ui.runUI(t); err == nil || !strings.Contains(err.Error(), f.sync.c.Tr.BranchActionMergeRepositoryChanged) {
 					t.Fatalf("review callback accepted repository replacement: %v", err)
 				}
 				if ui.subprocessCalls != 0 || len(ui.refresh) != 0 {
@@ -621,11 +626,11 @@ func TestBranchActionMergeFlowPromptsForCapturedSquashCommitMessage(t *testing.T
 	if len(f.ui.confirms) != 1 {
 		t.Fatalf("confirmation omitted captured message: %+v", f.ui.confirms)
 	}
+	if got, want := promptmark.Strip(f.ui.confirms[0].Prompt), "Squash topic into main and commit?\n\n"+message; got != want {
+		t.Fatalf("confirmation prompt = %q, want %q", got, want)
+	}
 	if err := f.ui.confirms[0].HandleConfirm(); err != nil {
 		t.Fatal(err)
-	}
-	if !strings.Contains(f.ui.confirms[0].Prompt, strconv.Quote(message)) {
-		t.Fatalf("confirmation omitted quoted multiline message: %q", f.ui.confirms[0].Prompt)
 	}
 	if err := ui.runBlockingWorker(t); err != nil {
 		t.Fatal(err)
@@ -656,4 +661,85 @@ func TestBranchActionMergeFlowPromptsForCapturedSquashCommitMessage(t *testing.T
 func branchActionMergeGit(t *testing.T, root string, args ...string) string {
 	t.Helper()
 	return branchSyncPushGit(t, root, args...)
+}
+
+func TestBranchActionMergeFlowDivergedPromptCountsCommits(t *testing.T) {
+	f, ui := branchActionMergeFixture(t)
+	base := branchActionMergeGit(t, f.root, "rev-parse", "HEAD")
+	branchActionMergeGit(t, f.root, "commit", "--allow-empty", "-qm", "main one")
+	branchActionMergeGit(t, f.root, "commit", "--allow-empty", "-qm", "main two")
+	tip := base
+	for i := range 3 {
+		tip = branchActionMergeGit(t, f.root, "commit-tree", base+"^{tree}", "-p", tip, "-m", fmt.Sprintf("topic %d", i))
+	}
+	branchActionMergeGit(t, f.root, "update-ref", "refs/heads/topic", tip)
+	menu := branchActionMergeStart(t, f, ui)
+	if got, want := promptmark.Strip(menu.Prompt), "Merge topic into main?\n\ntopic has 3 commits that main doesn't."; got != want {
+		t.Fatalf("menu prompt = %q, want %q", got, want)
+	}
+	// A disabled reason is plain text: the names carry no promptmark marks.
+	reason := menu.Items[1].DisabledReason.Text
+	if strings.ContainsAny(reason, "\ue000\ue001") {
+		t.Fatalf("fast-forward refusal carries promptmark marks: %q", reason)
+	}
+	if got, want := reason, "Can't fast-forward: main has 2 commits that topic doesn't."; got != want {
+		t.Fatalf("fast-forward refusal = %q, want %q", got, want)
+	}
+}
+
+func TestBranchActionMergeFlowContainedSourceToastsWithoutMenu(t *testing.T) {
+	f, ui := branchActionMergeFixture(t)
+	branchActionMergeGit(t, f.root, "commit", "--allow-empty", "-qm", "main one")
+	branchActionMergeGit(t, f.root, "update-ref", "refs/heads/topic", "HEAD^")
+	if err := helpers.MergeSelectedIntoCurrent(f.sync.c.HelperCommon, "refs/heads/topic"); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.ui.menus) != 0 {
+		t.Fatalf("contained source opened a menu: %+v", f.ui.menus)
+	}
+	if want := []string{"main already contains topic."}; strings.Join(ui.toasts, "|") != strings.Join(want, "|") {
+		t.Fatalf("toasts = %q, want %q", ui.toasts, want)
+	}
+}
+
+func TestBranchActionMergeFlowCurrentBranchIsCrossedOut(t *testing.T) {
+	f, ui := branchActionMergeFixture(t)
+	if err := helpers.MergeSelectedIntoCurrent(f.sync.c.HelperCommon, "refs/heads/main"); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	menu := f.ui.menus[len(f.ui.menus)-1]
+	for _, item := range menu.Items {
+		if item.DisabledReason == nil || item.DisabledReason.Text != "This is the current branch. Select the branch to merge into it." {
+			t.Fatalf("%s reason = %+v", item.CommandID, item.DisabledReason)
+		}
+	}
+}
+
+func TestBranchActionMergeFlowRejectsBlankAndNULSquashMessages(t *testing.T) {
+	f, ui := branchActionMergeFixture(t)
+	menu := branchActionMergeStart(t, f, ui)
+	if err := menuItem(t, menu, "branch.merge.squash-committed").OnPress(); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.prompts[0].HandleConfirm(" \n "); err == nil || err.Error() != f.sync.c.Tr.CommitWithoutMessageErr {
+		t.Fatalf("blank message error = %v", err)
+	}
+	if err := ui.prompts[0].HandleConfirm("a\x00b"); err == nil || err.Error() != "The commit message contains a NUL character." {
+		t.Fatalf("NUL message error = %v", err)
+	}
+	if len(f.ui.confirms) != 0 {
+		t.Fatal("refused message opened the confirmation")
+	}
 }

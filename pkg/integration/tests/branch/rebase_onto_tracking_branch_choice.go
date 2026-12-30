@@ -33,14 +33,14 @@ var RebaseOntoTrackingBranchChoice = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.RebaseBranch)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Rebase 'feature'")).
+			Title(Equals("Rebase")).
 			Select(Contains("Rebase onto a tracking branch…")).
 			Confirm()
 
 		t.ExpectPopup().Menu().
 			Title(Equals("Rebase 'feature' onto")).
 			Lines(
-				Contains("origin/feature (upstream)"),
+				Contains("origin/feature (tracking branch)"),
 				Contains("fork/feature"),
 				Contains("Cancel"),
 			).

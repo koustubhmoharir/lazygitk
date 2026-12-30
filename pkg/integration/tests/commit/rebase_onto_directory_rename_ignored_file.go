@@ -28,14 +28,14 @@ var RebaseOntoDirectoryRenameIgnoredFile = NewIntegrationTest(NewIntegrationTest
 		history.IsFocused().NavigateToLine(Contains("rename"))
 		history.IsFocused().Press(keys.Universal.OptionMenu)
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Rebase current branch onto this commit").Confirm()
-		t.ExpectPopup().Menu().Title(Contains("Rebase current branch onto this commit")).
-			Select(Contains("Ordinary rebase")).Confirm()
-		t.ExpectPopup().Confirmation().Title(Equals("Rebase current branch?")).
-			Content(Contains("topic").Contains("marked base is not used")).Confirm()
+		t.ExpectPopup().Menu().Title(Contains(" onto ")).
+			Select(Contains("Rebase into a single line")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Rebase")).
+			Content(Contains("will be rebased")).Confirm()
 
 		// Git's replay of old/b creates new/b under the renamed directory, which holds the ignored file.
 		risk := t.ExpectPopup().Menu().Title(Equals("Ignored files may be overwritten"))
-		t.Views().Menu().SelectedLine(Contains("Approve ignored-file overwrite risk and rebase")).
+		t.Views().Menu().SelectedLine(Contains("Rebase and allow overwriting")).
 			Content(Contains("Cancel").Contains("new/b"))
 		risk.Select(MatchesRegexp(`^[[:space:]]*Cancel[[:space:]]*$`)).Confirm()
 

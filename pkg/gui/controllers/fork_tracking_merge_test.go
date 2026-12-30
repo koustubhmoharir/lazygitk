@@ -74,7 +74,7 @@ func TestForkTrackingMergeSelectsUpstreamFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 	menu := f.ui.menus[len(f.ui.menus)-1]
-	if len(menu.Items) != 2 || !strings.Contains(menu.Items[0].Label, "fork/main") || !strings.Contains(menu.Items[0].Label, "upstream") {
+	if len(menu.Items) != 2 || !strings.Contains(menu.Items[0].Label, "fork/main") || !strings.Contains(menu.Items[0].Label, "(tracking branch)") {
 		t.Fatalf("incorrect choices: %+v", menu.Items)
 	}
 }

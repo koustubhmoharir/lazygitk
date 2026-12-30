@@ -27,11 +27,11 @@ var RebaseOntoSelectedCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		reflog.Focus().NavigateToLine(Contains("commit: orphan target"))
 		reflog.Press(keys.Universal.OptionMenu)
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Rebase current branch onto this commit").Confirm()
-		t.ExpectPopup().Menu().Title(Contains("Rebase current branch onto this commit")).
-			Select(Contains("Ordinary rebase")).Confirm()
+		t.ExpectPopup().Menu().Title(Contains(" onto ")).
+			Select(Contains("Rebase into a single line")).Confirm()
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Rebase current branch?")).
-			Content(Contains("master").Contains(target)).
+			Title(Equals("Rebase")).
+			Content(Contains("will be rebased")).
 			Confirm()
 
 		t.Views().Commits().Focus().TopLines(

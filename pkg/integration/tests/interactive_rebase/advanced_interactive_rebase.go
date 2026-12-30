@@ -1,8 +1,6 @@
 package interactive_rebase
 
 import (
-	"fmt"
-
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 )
@@ -39,7 +37,7 @@ var AdvancedInteractiveRebase = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.RebaseBranch)
 
 		t.ExpectPopup().Menu().
-			Title(Equals(fmt.Sprintf("Rebase '%s'", TOP_BRANCH))).
+			Title(Equals("Rebase")).
 			Select(Contains("Interactive rebase")).
 			Confirm()
 		t.Views().Commits().

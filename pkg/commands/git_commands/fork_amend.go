@@ -16,6 +16,16 @@ import (
 // does not contain the commit. A tracking branch of this repository is not a
 // remote branch and is not reported.
 func (self *BranchCommands) PublishedTrackingBranch(oid string) string {
+	ref := self.remoteTrackingRef()
+	if ref == "" || !self.IsAncestor(oid, ref) {
+		return ""
+	}
+	return strings.TrimPrefix(ref, "refs/remotes/")
+}
+
+// remoteTrackingRef returns the full name of the remote-tracking branch that the
+// checked-out branch tracks, or "" when there is none or it is a local branch.
+func (self *BranchCommands) remoteTrackingRef() string {
 	output, err := self.cmd.New(NewGitCmd("rev-parse").
 		Arg("--symbolic-full-name", "@{u}").ToArgv()).
 		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
@@ -24,10 +34,10 @@ func (self *BranchCommands) PublishedTrackingBranch(oid string) string {
 		return ""
 	}
 	ref := trimTerminalLineEnding(output)
-	if !strings.HasPrefix(ref, "refs/remotes/") || !self.IsAncestor(oid, ref) {
+	if !strings.HasPrefix(ref, "refs/remotes/") {
 		return ""
 	}
-	return strings.TrimPrefix(ref, "refs/remotes/")
+	return ref
 }
 
 // RebaseOnto returns the ID of the commit that the rebase in progress starts from,

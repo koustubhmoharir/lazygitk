@@ -37,8 +37,7 @@ shows it, and reviewed with the user as before and after. Batches:
 
 3. Branches and commits: `m`, `r`, `s c`, `s d`, `n b`, F2, Delete
    Agreed changes of behaviour, each in its own commit before the wording:
-   - F2 renames without a confirmation.
-   - Rebase, drop and amend say how many commits will be rebased and how many of
+   - Drop and amend say how many commits will be rebased and how many of
      them are pushed.
 4. Undo and reset: `z u`, `z r`, `s h`, `s m`, `s s`
 5. Diffs and conflicts: Enter, `d …`, `v …`, Ctrl+S, `e e`, `e m`

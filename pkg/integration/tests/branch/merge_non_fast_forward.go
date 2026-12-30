@@ -37,13 +37,13 @@ var MergeNonFastForward = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Menu().Title(Equals("Merge")).
 			ContainsLines(
-				Contains("Merge using configured options"),
+				Contains("m → Merge"),
 				Contains("Fast-forward only"),
-				Contains("Merge (no fast-forward)"),
-				Contains("Squash merge and leave uncommitted"),
-				Contains("Squash merge and commit"),
+				Contains("Merge, always with a merge commit"),
+				Contains("Squash and leave staged"),
+				Contains("Squash and commit"),
 			).
-			Select(MatchesRegexp(`^[[:space:]]*n → Merge \(no fast-forward\)`)).Confirm()
+			Select(MatchesRegexp(`^[[:space:]]*n → Merge, always with a merge commit`)).Confirm()
 
 		t.Views().Commits().EventuallyContent(Contains(`Merge branch "branch2" into "original-branch"`)).ContainsLines(
 			Contains(`Merge branch "branch2" into "original-branch"`).IsSelected(),

@@ -26,10 +26,10 @@ var SquashMergeStagedChangesDisableSquash = NewIntegrationTest(NewIntegrationTes
 
 		reason := "Disabled: Can't squash: there are staged changes. Commit or unstage them first."
 		t.ExpectPopup().Menu().Title(Equals("Merge")).
-			Select(MatchesRegexp(`^[[:space:]]*u → Squash merge and leave uncommitted`)).Confirm()
+			Select(MatchesRegexp(`^[[:space:]]*u → Squash and leave staged`)).Confirm()
 		t.ExpectToast(Equals(reason))
 		t.ExpectPopup().Menu().Title(Equals("Merge")).
-			Select(MatchesRegexp(`^[[:space:]]*s → Squash merge and commit`)).Confirm()
+			Select(MatchesRegexp(`^[[:space:]]*s → Squash and commit`)).Confirm()
 		t.ExpectToast(Equals(reason))
 		t.ExpectPopup().Menu().Title(Equals("Merge")).Cancel()
 		t.Views().Files().Lines(Contains("staged"))

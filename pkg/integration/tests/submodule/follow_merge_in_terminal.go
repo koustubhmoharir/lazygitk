@@ -20,7 +20,7 @@ var FollowMergeInTerminal = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("topic")).
 			Press(config.Keybinding{"m"})
 		t.ExpectPopup().Menu().Title(Equals("Merge")).
-			Select(MatchesRegexp(`^[[:space:]]*m → Merge using configured options`)).Confirm()
+			Select(MatchesRegexp(`^[[:space:]]*m → Merge`)).Confirm()
 
 		t.Views().Commits().ContainsLines(Contains(`Merge branch "topic"`))
 		t.Views().Files().IsEmpty()

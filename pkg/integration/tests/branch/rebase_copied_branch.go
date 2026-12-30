@@ -42,8 +42,8 @@ var RebaseCopiedBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.RebaseBranch).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Rebase 'branch2'")).
-					Select(Contains("Simple rebase")).
+					Title(Equals("Rebase")).
+					Select(Contains("Rebase onto ").DoesNotContain("tracking").DoesNotContain("base branch")).
 					Confirm()
 			})
 

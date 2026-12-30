@@ -133,7 +133,7 @@ func (flow *forkCherryPickFlow) review(plan git_commands.CherryPickPlan, changed
 	}
 	if risks := plan.IgnoredFiles(); len(risks) > 0 && !flow.ignoredApproved {
 		flow.c.Confirm(types.ConfirmOpts{
-			Title: flow.c.Tr.SelectedRebaseIgnoredTitle, Prompt: flow.c.Tr.CherryPickIgnoredPrompt + "\n\n- " + strings.Join(markedPaths(risks), "\n- "),
+			Title: flow.c.Tr.SelectedRebaseIgnoredTitle, Prompt: flow.c.Tr.ContinueIgnoredPrompt + "\n\n- " + strings.Join(markedPaths(risks), "\n- "),
 			HandleClose: flow.checkRepository,
 			HandleConfirm: func() error {
 				flow.ignoredApproved = true

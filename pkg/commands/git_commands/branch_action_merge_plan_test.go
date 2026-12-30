@@ -72,7 +72,7 @@ func TestBranchActionMergePlanExplicitAllowFFRejectsDivergence(t *testing.T) {
 	}
 	before := mergePreviewSnapshot(t, root)
 	_, err = commands.PrepareBranchActionMerge(review, BranchActionMergeAllowFF, "")
-	assert.ErrorContains(t, err, "fast-forward-only")
+	assert.ErrorContains(t, err, "allow only a fast-forward")
 	assert.Equal(t, before, mergePreviewSnapshot(t, root))
 }
 

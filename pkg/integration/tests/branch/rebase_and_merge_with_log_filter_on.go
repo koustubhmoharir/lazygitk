@@ -31,7 +31,7 @@ var RebaseAndMergeWithLogFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("feature")).
 			Press(keys.Branches.RebaseBranch)
 		t.ExpectPopup().Menu().
-			Title(Equals("Rebase 'master'")).
+			Title(Equals("Rebase")).
 			Cancel()
 
 		t.Views().Branches().

@@ -19,6 +19,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 type selectedRebaseFlowUI struct {
@@ -109,6 +111,16 @@ func (s *selectedRebaseFlowState) GetRepoState() types.IRepoStateAccessor { retu
 type selectedRebaseFlowRepoState struct{ types.IRepoStateAccessor }
 
 func (*selectedRebaseFlowRepoState) SetMergeOrRebaseStartedInLazygit(bool) {}
+
+// selectedRebaseCountLine is the count line for HEAD replayed onto target.
+func selectedRebaseCountLine(t *testing.T, root, target string) string {
+	t.Helper()
+	count := selectedRebaseFlowGit(t, root, "rev-list", "--count", "HEAD", "--not", target)
+	if count == "1" {
+		return "1 commit will be rebased."
+	}
+	return count + " commits will be rebased."
+}
 
 func selectedRebaseFlowGit(t *testing.T, root string, args ...string) string {
 	t.Helper()
@@ -259,10 +271,10 @@ func TestSelectedRebaseGuardsAndTopologyMenu(t *testing.T) {
 	if selectedRebaseFlowGit(t, root, "rev-parse", "HEAD") != before || selectedRebaseFlowGit(t, root, "rev-parse", "refs/heads/topic") != oids[1] {
 		t.Fatal("topology selection mutated Git before history confirmation")
 	}
-	if len(ui.confirmations) != 1 || !strings.Contains(ui.confirmations[0].Prompt, "topic") || !strings.Contains(ui.confirmations[0].Prompt, oids[2]) || !strings.Contains(ui.confirmations[0].Prompt, "preserv") {
-		t.Fatalf("confirmation omitted captured source/target/topology: %+v", ui.confirmations)
+	if len(ui.confirmations) != 1 || !strings.Contains(ui.confirmations[0].Prompt, selectedRebaseCountLine(t, root, oids[2])) {
+		t.Fatalf("confirmation omitted the commits that the captured target replays: %+v", ui.confirmations)
 	}
-	if !strings.Contains(ui.confirmations[0].Prompt, "marked base is not used") || ui.modes.MarkedBaseCommit.GetHash() != oids[0] {
+	if ui.modes.MarkedBaseCommit.GetHash() != oids[0] {
 		t.Fatal("selected rebase used or cleared the marked base")
 	}
 }
@@ -368,7 +380,7 @@ func TestSelectedRebaseCaptureAndIgnoreHistoryApproval(t *testing.T) {
 	if err := ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if len(ui.confirmations) != 1 || !strings.Contains(ui.confirmations[0].Prompt, oids[2]) {
+	if len(ui.confirmations) != 1 || !strings.Contains(ui.confirmations[0].Prompt, selectedRebaseCountLine(t, root, oids[2])) {
 		t.Fatal("changed selection retargeted captured commit")
 	}
 	if selectedRebaseFlowGit(t, root, "rev-parse", "HEAD") != oids[1] {
@@ -417,7 +429,7 @@ func TestSelectedRebaseApprovalRevalidatesIgnoredContentsAndNewPaths(t *testing.
 			if err := ui.runUI(t); err != nil {
 				t.Fatal(err)
 			}
-			if len(ui.confirmations) != 2 || ui.confirmations[1].Title == ui.confirmations[0].Title {
+			if len(ui.confirmations) != 2 || !strings.HasPrefix(ui.confirmations[1].Prompt, selectedRebaseChangedPrefix) {
 				t.Fatalf("changed snapshot did not require a new confirmation: %+v", ui.confirmations)
 			}
 			if err := ui.confirmations[1].HandleConfirm(); err != nil {
@@ -475,7 +487,7 @@ func TestSelectedRebaseRechecksChangedHeadAndDirtyTrackedState(t *testing.T) {
 		if err := ui.runUI(t); err != nil {
 			t.Fatal(err)
 		}
-		if len(ui.confirmations) != 2 || ui.confirmations[1].Title == ui.confirmations[0].Title || !strings.Contains(ui.confirmations[1].Prompt, newHead[:8]) || !strings.Contains(ui.confirmations[1].Prompt, oids[2]) {
+		if len(ui.confirmations) != 2 || !strings.HasPrefix(ui.confirmations[1].Prompt, selectedRebaseChangedPrefix) || !strings.Contains(ui.confirmations[1].Prompt, selectedRebaseCountLine(t, root, oids[2])) {
 			t.Fatalf("new source tip was not freshly reviewed: %+v", ui.confirmations)
 		}
 		if selectedRebaseFlowGit(t, root, "rev-parse", "HEAD") != newHead {
@@ -556,4 +568,74 @@ func TestSelectedRebaseSigningQueuesTerminalOnUIThread(t *testing.T) {
 	if selectedRebaseFlowGit(t, root, "rev-parse", "HEAD") == "" {
 		t.Fatal("unable to inspect source head")
 	}
+}
+
+// selectedRebaseChangedPrefix opens the confirmation shown after the snapshot changed.
+const selectedRebaseChangedPrefix = "topic or the commits to rebase have changed since you were asked.\n\n"
+
+// selectedRebaseConfirmation runs the selected-commit rebase onto target with the
+// topology at index and returns the single confirmation it opens.
+func selectedRebaseConfirmation(t *testing.T, c *BasicCommitsController, ui *selectedRebaseFlowUI, target string, topology int) types.ConfirmOpts {
+	t.Helper()
+	c.context.(*historicalDiffCommitsStub).items = []*models.Commit{historicalTestCommit(target)}
+	selectedRebaseFlowBegin(t, c, ui)
+	if err := ui.menus[0].Items[topology].OnPress(); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if len(ui.confirmations) != 1 {
+		t.Fatalf("confirmations = %d, want 1", len(ui.confirmations))
+	}
+	return ui.confirmations[0]
+}
+
+// The rebase is contained in topic: target is base, which topic already has, so
+// only the merge commit is different when merges are left out.
+func TestSelectedRebaseConfirmationWhenTargetIsContained(t *testing.T) {
+	t.Run("single line with a merge replays the commits", func(t *testing.T) {
+		c, ui, root, oids := selectedRebaseFlowFixture(t)
+		// topic gets a side branch merged into it, so the replayed range holds a merge.
+		selectedRebaseFlowGit(t, root, "checkout", "-qb", "side", oids[0])
+		selectedRebaseFlowGit(t, root, "commit", "-q", "--allow-empty", "-m", "side")
+		selectedRebaseFlowGit(t, root, "checkout", "-q", "topic")
+		selectedRebaseFlowGit(t, root, "merge", "-q", "--no-ff", "-m", "merge side", "side")
+		confirm := selectedRebaseConfirmation(t, c, ui, oids[0], 0)
+		want := "Rebase topic onto " + utils.ShortHash(oids[0]) + "?\n\n1 commit will be rebased.\n\n" +
+			"Its 1 merge commit will be left out. Changes made by hand in it will be lost."
+		if got := promptmark.Strip(confirm.Prompt); got != want {
+			t.Fatalf("confirmation prompt = %q, want %q", got, want)
+		}
+		if confirm.Title != "Rebase" {
+			t.Fatalf("confirmation title = %q, want Rebase", confirm.Title)
+		}
+	})
+	t.Run("redoing the merges changes nothing", func(t *testing.T) {
+		c, ui, root, oids := selectedRebaseFlowFixture(t)
+		selectedRebaseFlowGit(t, root, "checkout", "-qb", "side", oids[0])
+		selectedRebaseFlowGit(t, root, "commit", "-q", "--allow-empty", "-m", "side")
+		selectedRebaseFlowGit(t, root, "checkout", "-q", "topic")
+		selectedRebaseFlowGit(t, root, "merge", "-q", "--no-ff", "-m", "merge side", "side")
+		confirm := selectedRebaseConfirmation(t, c, ui, oids[0], 1)
+		want := "Rebase topic onto " + utils.ShortHash(oids[0]) + "?\n\n" +
+			"topic already contains " + utils.ShortHash(oids[0]) + ", so nothing will change."
+		if got := promptmark.Strip(confirm.Prompt); got != want {
+			t.Fatalf("confirmation prompt = %q, want %q", got, want)
+		}
+	})
+	t.Run("without merges nothing changes, either way", func(t *testing.T) {
+		for _, topology := range []int{0, 1} {
+			c, ui, _, oids := selectedRebaseFlowFixture(t)
+			confirm := selectedRebaseConfirmation(t, c, ui, oids[0], topology)
+			want := "Rebase topic onto " + utils.ShortHash(oids[0]) + "?\n\n" +
+				"topic already contains " + utils.ShortHash(oids[0]) + ", so nothing will change."
+			if got := promptmark.Strip(confirm.Prompt); got != want {
+				t.Fatalf("topology %d: confirmation prompt = %q, want %q", topology, got, want)
+			}
+		}
+	})
 }

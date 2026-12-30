@@ -234,7 +234,7 @@ func TestBranchActionMergeReviewRejectsOperationAndUnmergedIndex(t *testing.T) {
 			}
 			_, err = commands.PrepareBranchActionMergeReview(target, "")
 			if mode == "unmerged index" {
-				assert.ErrorContains(t, err, "resolve unmerged index entries")
+				assert.ErrorContains(t, err, "some files have conflicts")
 			} else {
 				assert.Error(t, err)
 			}
@@ -264,4 +264,65 @@ func TestBranchActionMergeReviewConfigAliasesAndLiteralSplitting(t *testing.T) {
 			assert.Equal(t, []string{"ort\trecursive", "", "ours\nrecursive"}, review.defaultStrategies)
 		})
 	}
+}
+
+func TestBranchActionMergeReviewCountsCommitsOnEachSide(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		kind            string
+		source, current int
+		ff, merged      bool
+	}{
+		{name: "fast forward", kind: "ff", source: 2, current: 0, ff: true},
+		{name: "divergence", kind: "diverge", source: 1, current: 2},
+		{name: "already merged", kind: "merged", source: 0, current: 1, merged: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, first, second := transactionHistory(t)
+			gitTest(t, root, "checkout", "-q", "-b", "target", first)
+			switch tc.kind {
+			case "ff":
+				gitTest(t, root, "branch", "source", first)
+				mergeFixtureCommit(t, root, "source", "incoming", "incoming\n", "incoming")
+				mergeFixtureCommit(t, root, "source", "incoming-two", "incoming two\n", "incoming two")
+				gitTest(t, root, "checkout", "-q", "target")
+			case "diverge":
+				gitTest(t, root, "branch", "source", first)
+				mergeFixtureCommit(t, root, "source", "incoming", "incoming\n", "incoming")
+				gitTest(t, root, "checkout", "-q", "target")
+				mergeFixtureCommit(t, root, "target", "other", "other\n", "other")
+				mergeFixtureCommit(t, root, "target", "other-two", "other two\n", "other two")
+			case "merged":
+				gitTest(t, root, "branch", "source", first)
+				gitTest(t, root, "update-ref", "refs/heads/target", second)
+				gitTest(t, root, "checkout", "-q", "target")
+			}
+			commands := transactionCommands(t, root)
+			target, err := commands.PrepareBranchActionTarget("refs/heads/source", gitTest(t, root, "rev-parse", "refs/heads/source"))
+			if !assert.NoError(t, err) {
+				return
+			}
+			review, err := commands.PrepareBranchActionMergeReview(target, "")
+			if !assert.NoError(t, err) {
+				return
+			}
+			assert.Equal(t, tc.ff, review.CanFastForward())
+			assert.Equal(t, tc.merged, review.AlreadyMerged())
+			assert.Equal(t, tc.source, review.SourceOnlyCount())
+			assert.Equal(t, tc.current, review.HeadOnlyCount())
+		})
+	}
+}
+
+func TestBranchActionMergeReviewDetachedHeadIsRefused(t *testing.T) {
+	root, first, second := transactionHistory(t)
+	gitTest(t, root, "branch", "source", first)
+	gitTest(t, root, "checkout", "-q", "--detach", second)
+	commands := transactionCommands(t, root)
+	target, err := commands.PrepareBranchActionTarget("refs/heads/source", gitTest(t, root, "rev-parse", "refs/heads/source"))
+	if !assert.NoError(t, err) {
+		return
+	}
+	_, err = commands.PrepareBranchActionMergeReview(target, "")
+	assert.EqualError(t, err, "Can't merge: no branch is checked out.")
 }

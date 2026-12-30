@@ -35,7 +35,7 @@ func (review *capturedMergeReview) execute(plan git_commands.BranchActionMergePl
 				c.Refresh(capturedRebaseRefreshOptions(false))
 				return nil
 			})
-			return err
+			return review.flow.refusal(err)
 		}
 		review.follow = CaptureSubmodules(c, repository.git, repository.generation)
 		if plan.Mode() == git_commands.BranchActionMergeAllowFF {
@@ -58,7 +58,7 @@ func (review *capturedMergeReview) runMergeTerminal(plan git_commands.BranchActi
 	cmd, err := repository.git.Branch.BranchActionMergeCommand(plan)
 	if err != nil {
 		repository.c.Refresh(capturedRebaseRefreshOptions(false))
-		return err
+		return review.flow.refusal(err)
 	}
 	_, result := repository.c.RunSubprocess(repository.git.Rebase.ReturnToAppOnConflict(cmd))
 	if err := repository.checkRepository(); err != nil {
@@ -95,7 +95,7 @@ func (review *capturedMergeReview) runCommitTerminal(plan git_commands.BranchAct
 	cmd, err := repository.git.Branch.BranchActionSquashCommitCommand(plan)
 	if err != nil {
 		repository.c.Refresh(capturedRebaseRefreshOptions(false))
-		return err
+		return review.flow.refusal(err)
 	}
 	_, result := repository.c.RunSubprocess(repository.git.Rebase.ReturnToAppOnConflict(cmd))
 	if err := repository.checkRepository(); err != nil {

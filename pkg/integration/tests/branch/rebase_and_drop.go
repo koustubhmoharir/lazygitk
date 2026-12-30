@@ -40,8 +40,8 @@ var RebaseAndDrop = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.RebaseBranch)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Rebase 'first-change-branch'")).
-			Select(Contains("Simple rebase")).
+			Title(Equals("Rebase")).
+			Select(Contains("Rebase onto ").DoesNotContain("tracking").DoesNotContain("base branch")).
 			Confirm()
 
 		t.Views().Information().Content(Contains("Rebasing"))

@@ -91,7 +91,7 @@ var ModeSpecificKeybindingSuggestions = NewIntegrationTest(NewIntegrationTestArg
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("Merge")).
-					Select(MatchesRegexp(`^[[:space:]]*n → Merge \(no fast-forward\)`)).
+					Select(MatchesRegexp(`^[[:space:]]*n → Merge, always with a merge commit`)).
 					Confirm()
 
 				t.Common().AcknowledgeConflicts()

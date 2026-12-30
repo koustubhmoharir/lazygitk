@@ -35,16 +35,19 @@ var SquashMerge = NewIntegrationTest(NewIntegrationTestArgs{
 		sourceOID := t.Git().GetCommitHash("refs/heads/change-commit-branch")
 
 		t.ExpectPopup().Menu().Title(Equals("Merge")).ContainsLines(
-			Contains("Merge using configured options"),
+			Contains("m → Merge"),
 			Contains("Fast-forward only"),
-			Contains("Merge (no fast-forward)"),
-			Contains("Squash merge and leave uncommitted"),
-			Contains("Squash merge and commit"),
-		).Select(MatchesRegexp(`^[[:space:]]*s → Squash merge and commit`)).Confirm()
+			Contains("Merge, always with a merge commit"),
+			Contains("Squash and leave staged"),
+			Contains("Squash and commit"),
+		).Select(MatchesRegexp(`^[[:space:]]*s → Squash and commit`)).Confirm()
 
 		t.ExpectPopup().Prompt().Title(Equals("Squash commit message")).
 			InitialText(Equals("Squash merge change-commit-branch into original-branch")).Confirm()
-		t.Common().ReviewBranchMerge("original-branch", "change-commit-branch", "Squash merge and commit")
+		t.ExpectPopup().Confirmation().
+			Title(Equals("Merge")).
+			Content(Equals("Squash change-commit-branch into original-branch and commit?\n\nSquash merge change-commit-branch into original-branch")).
+			Confirm()
 
 		t.Views().Commits().EventuallyContent(Contains("Squash merge change-commit-branch into original-branch")).TopLines(
 			Contains("Squash merge change-commit-branch into original-branch").IsSelected(),
@@ -56,7 +59,7 @@ var SquashMerge = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("change-worktree-branch")).Press(keys.Branches.MergeIntoCurrentBranch)
 		t.ExpectPopup().Menu().Title(Equals("Merge")).
-			Select(MatchesRegexp(`^[[:space:]]*u → Squash merge and leave uncommitted`)).Confirm()
+			Select(MatchesRegexp(`^[[:space:]]*u → Squash and leave staged`)).Confirm()
 
 		t.Views().Files().Focus().EventuallyContent(Contains("work")).Lines(Contains("work"))
 	},

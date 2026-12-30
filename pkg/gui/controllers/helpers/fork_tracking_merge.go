@@ -22,8 +22,8 @@ func MergeFetchedTracking(c *HelperCommon, branchRef string) error {
 func MergeFetchedTrackingAt(c *HelperCommon, branchRef, headOID string) error {
 	config := c.UserConfig().Git
 	repository := captureActionRepository(c)
-	return c.WithWaitingStatus(c.Tr.BranchSyncInspecting, func(gocui.Task) error {
-		if err := repository.checkRepository(); err != nil {
+	return c.WithWaitingStatus(fmt.Sprintf(c.Tr.BranchActionCheckingStatus, ShortBranchName(branchRef)), func(gocui.Task) error {
+		if err := repository.checkMergeRepository(); err != nil {
 			return err
 		}
 		candidates, err := repository.git.Sync.TrackingRebaseCandidates(strings.TrimPrefix(branchRef, "refs/heads/"))
@@ -52,10 +52,10 @@ func MergeFetchedTrackingAt(c *HelperCommon, branchRef, headOID string) error {
 			flows = append(flows, flow)
 		}
 		if len(flows) == 0 {
-			return fmt.Errorf("no fetched tracking branch is available for %s", ShortBranchName(branchRef))
+			return fmt.Errorf(c.Tr.BranchActionMergeNoTrackingBranch, ShortBranchName(branchRef))
 		}
 		c.OnUIThread(func() error {
-			if err := repository.checkRepository(); err != nil {
+			if err := repository.checkMergeRepository(); err != nil {
 				return err
 			}
 			if len(flows) == 1 {
@@ -65,11 +65,11 @@ func MergeFetchedTrackingAt(c *HelperCommon, branchRef, headOID string) error {
 			for i, flow := range flows {
 				label := ShortBranchName(candidates[i].Ref)
 				if candidates[i].Upstream {
-					label += " (upstream)"
+					label = fmt.Sprintf(c.Tr.BranchActionMergeTrackingChoice, label)
 				}
 				items = append(items, &types.MenuItem{CommandID: "branch.merge.tracking-source", Verb: "merge", Label: label, OpensMenu: true, OnPress: flow.menu})
 			}
-			return c.Menu(types.CreateMenuOptions{Title: "Choose fetched tracking branch", Items: items, OnCancel: repository.checkRepository})
+			return c.Menu(types.CreateMenuOptions{Title: fmt.Sprintf(c.Tr.BranchActionMergeTrackingTitle, ShortBranchName(branchRef)), Items: items, OnCancel: repository.checkMergeRepository})
 		})
 		return nil
 	})

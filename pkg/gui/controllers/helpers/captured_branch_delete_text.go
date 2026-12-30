@@ -63,7 +63,7 @@ func (flow *capturedBranchDeleteFlow) localReservationReason() *types.DisabledRe
 // localReservation says why a selected branch can't be deleted here, or is "".
 func (flow *capturedBranchDeleteFlow) localReservation(sources []git_commands.BranchActionLocalDeleteSource) string {
 	for _, source := range sources {
-		if text := branchReservationText(flow.repository.c, "delete", source.Info.Name, source.Info.Reservation); text != "" {
+		if text := BranchReservationText(flow.repository.c, "delete", source.Info.Name, source.Info.Reservation); text != "" {
 			return text
 		}
 	}

@@ -69,174 +69,205 @@ type ForkTranslationSet struct {
 
 	// Blame view: its title is "Blame: path (version)", and its version is the working file, the index,
 	// or a commit.
-	BlameLoading                         string
-	BlameBinaryFile                      string
-	BlameTitle                           string
-	BlameViewTitle                       string
-	BlameWorkingFile                     string
-	BlameStagedFile                      string
-	BlameNotCommitted                    string
-	BlameShowMessage                     string
-	BlameOpenCommitFiles                 string
-	BlamePrevious                        string
-	BlameCopyLine                        string
-	BlameEditAtLine                      string
-	BlameUncommittedReason               string
-	BlameNoHeadReason                    string
-	BlameShallowReason                   string
-	BlameAddedFileReason                 string
-	BlameEditNotWorkingReason            string
-	BlameFile                            string
-	BlameSubmoduleReason                 string
-	BlameConflictedReason                string
-	BlameNoCommitsReason                 string
-	BlameUntrackedReason                 string
-	BlameNoRowReason                     string
-	BlameNoSidesReason                   string
-	BlameNoVersionReason                 string
-	BlameOptionOutsideReason             string
-	BlameDetectMoves                     string
-	FocusPanel                           string
-	FileContentTitle                     string
-	FileContentDeletedTitle              string
-	BinaryFileNote                       string
-	FileContentNotHighlightedLarge       string
-	BuiltinFileRendererName              string
-	PlainFileRendererName                string
-	SelectedFileRenderers                string
-	CycleFileRenderersDisabledReason     string
-	CommitFileUnchanged                  string
-	CommitFolderUnchanged                string
-	FolderListingTitle                   string
-	FolderListingEntries                 string
-	FolderListingEntry                   string
-	FolderListingSubmodule               string
-	SubmoduleTitle                       string
-	SubmoduleCommitLabel                 string
-	SubmodulePreviousLabel               string
-	SubmoduleRemoved                     string
-	CycleRenderersNoRendererReason       string
-	ForkToggleFileStage                  string
-	ForkUnstageSelection                 string
-	ForkRemovePatchSelection             string
-	DiffRendererNamesNoLines             string
-	CheckoutDetached                     string
-	MoveCommitsReadingStatus             string
-	MoveCommitsFinishingStatus           string
-	MoveCommitsTrackedChanges            string
-	MoveCommitsChanged                   string
-	MoveCommitsNameOption                string
-	MoveCommitsNameExists                string
-	MoveCommitsCreateFailed              string
-	MoveCommitsCheckoutFailed            string
-	MoveCommitsCreateFromBaseFailed      string
-	MoveCommitsOldBranchChanged          string
-	MoveCommitsOldBranchInUse            string
-	MoveCommitsIncomplete                string
-	MoveCommitsOldBranchNotMoved         string
-	MoveCommitsNotFinishedTitle          string
-	MoveCommitsNotFinishedOutside        string
-	CherryPickChangedNote                string
-	CherryPickEndedOutsideLazygitk       string
-	CombineSelected                      string
-	CombineSelectCommits                 string
-	CombineChecking                      string
-	CombineIgnoredTitle                  string
-	CombineIgnoredPrompt                 string
-	CombineApproveIgnored                string
-	CombineReviewTitle                   string
-	CombineReviewPrompt                  string
-	CombineChanged                       string
-	CombineFreshReview                   string
-	CombineApplying                      string
-	CombineRepositoryChanged             string
-	CombineKeeperTitle                   string
-	CombineDescriptionTitle              string
-	CombineErrorTitle                    string
-	CombineTodosReviewPrompt             string
-	CombineTodosBranches                 string
-	CombineTodosNotPending               string
-	CombineTodosStopped                  string
-	CombineTodosActionRefused            string
-	CombineTodosMergeRefused             string
-	CombineTodosBetweenRefused           string
-	CombineTodosNotCommit                string
-	CombineTodosFixedRefused             string
-	CherryPickMainlineTitle              string
-	CherryPickMainlinePrompt             string
-	CherryPickMainlineChoice             string
-	CherryPickMergeParentDetail          string
-	CherryPickIgnoredPrompt              string
-	CherryPickReviewPrompt               string
-	CherryPickNotInCurrentView           string
-	CherryPickNotInViewOne               string
-	CherryPickNotInViewMany              string
-	FilteredLogNeedsWholeLog             string
-	FilteredLogSelectRangeAgain          string
-	FilteredLogRemoveAndContinue         string
-	FilteredLogRemove                    string
-	CollapseTreeNode                     string
-	ExpandTreeNode                       string
-	BranchActionResetReviewPrompt        string
-	BranchActionResetHardWarning         string
-	BranchActionDetachedHead             string
-	BranchActionUnbornHead               string
-	BranchActionRebaseDefaultRange       string
-	BranchActionRebaseReviewPrompt       string
-	BranchActionRebasePausedError        string
-	BranchActionMergeReviewPrompt        string
-	BranchActionMergeConfigured          string
-	BranchActionMergeAllowFF             string
-	BranchActionMergeNoFF                string
-	BranchActionMergeDefaultMessage      string
-	BranchActionMergeOptions             string
-	BranchActionMergeMessageTitle        string
-	BranchActionMergeChosenMessage       string
-	BranchActionMergeIgnoredTitle        string
-	BranchActionMergeIgnoredPrompt       string
-	BranchActionMergeAllIgnoredPrompt    string
-	BranchActionMergeApproveIgnored      string
-	BranchActionMergeSquashConflicts     string
-	SquashMergeStagedDisabled            string
-	SquashMergeNotAborted                string
-	BranchActionCreateTitle              string
-	BranchActionCreateReview             string
-	BranchActionCreateNoTracking         string
-	BranchActionCreateConfiguredTracking string
-	BranchActionCreateDirectTracking     string
-	BranchActionCreateDirectUnavailable  string
-	BranchActionTagCreateReview          string
-	BranchActionDeleteNoRemote           string
-	BranchActionDeleteTitle              string
-	BranchActionDeleteTitleMany          string
-	BranchActionDeleteLocalQuestion      string
-	BranchActionDeleteLocalQuestionMany  string
-	BranchActionDeleteUnreachableOne     string
-	BranchActionDeleteUnreachableMany    string
-	BranchActionDeleteRemoteLabel        string
-	BranchActionDeleteNoRemoteWithKey    string
-	BranchActionDeleteNoTracking         string
-	BranchActionDeleteSomeNoTrackingOne  string
-	BranchActionDeleteSomeNoTrackingMany string
-	BranchActionDeleteTrackingMissing    string
-	BranchActionDeleteUnmapped           string
-	BranchActionDeleteChecking           string
-	BranchActionDeleteCheckingMany       string
-	BranchActionDeleteRemoteQuestion     string
-	BranchActionDeleteRemoteQuestionMany string
-	BranchActionDeleteRemoteLine         string
-	BranchActionDeleteBothQuestion       string
-	BranchActionDeleteBothQuestionMany   string
-	BranchActionDeleteBothLine           string
-	BranchActionDeleteLeaseOne           string
-	BranchActionDeleteLeaseMany          string
-	BranchActionDeleteStale              string
-	BranchReservedCurrent                string
-	BranchReservedCheckedOut             string
-	BranchReservedOperation              string
-	BranchReservedOperationHere          string
-	BranchActionDeleteChooseRemoteRef    string
-	BranchActionDeleteNotBranch          string
+	BlameLoading                           string
+	BlameBinaryFile                        string
+	BlameTitle                             string
+	BlameViewTitle                         string
+	BlameWorkingFile                       string
+	BlameStagedFile                        string
+	BlameNotCommitted                      string
+	BlameShowMessage                       string
+	BlameOpenCommitFiles                   string
+	BlamePrevious                          string
+	BlameCopyLine                          string
+	BlameEditAtLine                        string
+	BlameUncommittedReason                 string
+	BlameNoHeadReason                      string
+	BlameShallowReason                     string
+	BlameAddedFileReason                   string
+	BlameEditNotWorkingReason              string
+	BlameFile                              string
+	BlameSubmoduleReason                   string
+	BlameConflictedReason                  string
+	BlameNoCommitsReason                   string
+	BlameUntrackedReason                   string
+	BlameNoRowReason                       string
+	BlameNoSidesReason                     string
+	BlameNoVersionReason                   string
+	BlameOptionOutsideReason               string
+	BlameDetectMoves                       string
+	FocusPanel                             string
+	FileContentTitle                       string
+	FileContentDeletedTitle                string
+	BinaryFileNote                         string
+	FileContentNotHighlightedLarge         string
+	BuiltinFileRendererName                string
+	PlainFileRendererName                  string
+	SelectedFileRenderers                  string
+	CycleFileRenderersDisabledReason       string
+	CommitFileUnchanged                    string
+	CommitFolderUnchanged                  string
+	FolderListingTitle                     string
+	FolderListingEntries                   string
+	FolderListingEntry                     string
+	FolderListingSubmodule                 string
+	SubmoduleTitle                         string
+	SubmoduleCommitLabel                   string
+	SubmodulePreviousLabel                 string
+	SubmoduleRemoved                       string
+	CycleRenderersNoRendererReason         string
+	ForkToggleFileStage                    string
+	ForkUnstageSelection                   string
+	ForkRemovePatchSelection               string
+	DiffRendererNamesNoLines               string
+	CheckoutDetached                       string
+	MoveCommitsReadingStatus               string
+	MoveCommitsFinishingStatus             string
+	MoveCommitsTrackedChanges              string
+	MoveCommitsChanged                     string
+	MoveCommitsNameOption                  string
+	MoveCommitsNameExists                  string
+	MoveCommitsCreateFailed                string
+	MoveCommitsCheckoutFailed              string
+	MoveCommitsCreateFromBaseFailed        string
+	MoveCommitsOldBranchChanged            string
+	MoveCommitsOldBranchInUse              string
+	MoveCommitsIncomplete                  string
+	MoveCommitsOldBranchNotMoved           string
+	MoveCommitsNotFinishedTitle            string
+	MoveCommitsNotFinishedOutside          string
+	CherryPickChangedNote                  string
+	CherryPickEndedOutsideLazygitk         string
+	CombineSelected                        string
+	CombineSelectCommits                   string
+	CombineChecking                        string
+	CombineIgnoredTitle                    string
+	CombineIgnoredPrompt                   string
+	CombineReviewTitle                     string
+	CombineReviewPrompt                    string
+	CombineChanged                         string
+	CombineFreshReview                     string
+	CombineApplying                        string
+	CombineRepositoryChanged               string
+	CombineKeeperTitle                     string
+	CombineDescriptionTitle                string
+	CombineErrorTitle                      string
+	CombineTodosReviewPrompt               string
+	CombineTodosBranches                   string
+	CombineTodosNotPending                 string
+	CombineTodosStopped                    string
+	CombineTodosActionRefused              string
+	CombineTodosMergeRefused               string
+	CombineTodosBetweenRefused             string
+	CombineTodosNotCommit                  string
+	CombineTodosFixedRefused               string
+	CherryPickMainlineTitle                string
+	CherryPickMainlinePrompt               string
+	CherryPickMainlineChoice               string
+	CherryPickMergeParentDetail            string
+	CherryPickReviewPrompt                 string
+	CherryPickNotInCurrentView             string
+	CherryPickNotInViewOne                 string
+	CherryPickNotInViewMany                string
+	FilteredLogNeedsWholeLog               string
+	FilteredLogSelectRangeAgain            string
+	FilteredLogRemoveAndContinue           string
+	FilteredLogRemove                      string
+	CollapseTreeNode                       string
+	ExpandTreeNode                         string
+	BranchActionResetReviewPrompt          string
+	BranchActionResetHardWarning           string
+	BranchActionDetachedHead               string
+	BranchActionUnbornHead                 string
+	BranchActionRebasePausedError          string
+	BranchActionRebasePausedErrorWithKey   string
+	BranchActionRebaseNothingChanged       string
+	BranchActionMergeQuestion              string
+	BranchActionCheckingStatus             string
+	BranchActionRebaseQuestion             string
+	BranchActionRebaseSelfQuestion         string
+	BranchActionRebaseContained            string
+	BranchActionRebaseNoOwnCommits         string
+	BranchActionRebaseCount                string
+	BranchActionRebaseCountOne             string
+	BranchActionRebaseMarkedBase           string
+	BranchActionRebaseMarkedBaseOne        string
+	BranchActionRebaseMarkedBaseNone       string
+	BranchActionRebasePublished            string
+	BranchActionRebasePublishedOne         string
+	BranchActionRebasePublishedOneOf       string
+	BranchActionRebasePublishedSome        string
+	SelectedRebaseSeveralCommits           string
+	SelectedRebaseMenuTitle                string
+	SelectedRebaseMergeLeftOut             string
+	SelectedRebaseMergeLeftOutOne          string
+	SelectedRebaseMergeRedone              string
+	SelectedRebaseMergeRedoneOne           string
+	BranchActionMergeDiverged              string
+	BranchActionMergeDivergedOne           string
+	BranchActionMergeFastForward           string
+	BranchActionMergeFastForwardOne        string
+	BranchActionMergeFastForwardRefused    string
+	BranchActionMergeFastForwardRefusedOne string
+	BranchActionMergeAlreadyContained      string
+	BranchActionMergeSquashQuestion        string
+	BranchActionMergeSelfReason            string
+	BranchActionMergeMessageNUL            string
+	BranchActionMergeTrackingTitle         string
+	BranchActionMergeTrackingChoice        string
+	BranchActionMergeNoTrackingBranch      string
+	BranchActionMergeRepositoryChanged     string
+	BranchActionMergeConfigured            string
+	BranchActionMergeAllowFF               string
+	BranchActionMergeNoFF                  string
+	BranchActionMergeDefaultMessage        string
+	BranchActionMergeOptions               string
+	BranchActionMergeMessageTitle          string
+	BranchActionMergeIgnoredTitle          string
+	BranchActionMergeIgnoredPrompt         string
+	BranchActionMergeAllIgnoredPrompt      string
+	BranchActionMergeApproveIgnored        string
+	BranchActionMergeSquashConflicts       string
+	SquashMergeStagedDisabled              string
+	SquashMergeNotAborted                  string
+	BranchActionCreateTitle                string
+	BranchActionCreateReview               string
+	BranchActionCreateNoTracking           string
+	BranchActionCreateConfiguredTracking   string
+	BranchActionCreateDirectTracking       string
+	BranchActionCreateDirectUnavailable    string
+	BranchActionTagCreateReview            string
+	BranchActionDeleteNoRemote             string
+	BranchActionDeleteTitle                string
+	BranchActionDeleteTitleMany            string
+	BranchActionDeleteLocalQuestion        string
+	BranchActionDeleteLocalQuestionMany    string
+	BranchActionDeleteUnreachableOne       string
+	BranchActionDeleteUnreachableMany      string
+	BranchActionDeleteRemoteLabel          string
+	BranchActionDeleteNoRemoteWithKey      string
+	BranchActionDeleteNoTracking           string
+	BranchActionDeleteSomeNoTrackingOne    string
+	BranchActionDeleteSomeNoTrackingMany   string
+	BranchActionDeleteTrackingMissing      string
+	BranchActionDeleteUnmapped             string
+	BranchActionDeleteChecking             string
+	BranchActionDeleteCheckingMany         string
+	BranchActionDeleteRemoteQuestion       string
+	BranchActionDeleteRemoteQuestionMany   string
+	BranchActionDeleteRemoteLine           string
+	BranchActionDeleteBothQuestion         string
+	BranchActionDeleteBothQuestionMany     string
+	BranchActionDeleteBothLine             string
+	BranchActionDeleteLeaseOne             string
+	BranchActionDeleteLeaseMany            string
+	BranchActionDeleteStale                string
+	BranchReservedCurrent                  string
+	BranchReservedCheckedOut               string
+	BranchReservedOperation                string
+	BranchReservedOperationHere            string
+	BranchActionDeleteChooseRemoteRef      string
+	BranchActionDeleteNotBranch            string
 	// Fork-owned integration strings are separate to avoid reformatting the
 	// upstream table when longer field names are added.
 	FilterCommitAncestors                    string
@@ -316,7 +347,11 @@ type ForkTranslationSet struct {
 	BranchSyncMergeSelectedIntoCurrent       string
 	BranchSyncRebaseCurrentOntoSelected      string
 	BranchSyncResetCurrentToSelected         string
-	BranchRenameReviewPrompt                 string
+	BranchRenameNamePrompt                   string
+	BranchRenameStatus                       string
+	BranchRenamedTracking                    string
+	BranchRenameExists                       string
+	BranchRenameConfigured                   string
 	BranchUpstreamRefPrompt                  string
 	BranchUpstreamMenuPrompt                 string
 	BranchUpstreamReviewTitle                string
@@ -362,15 +397,13 @@ type ForkTranslationSet struct {
 	SelectedRebaseRepositoryChanged          string
 	SelectedRebaseOrdinary                   string
 	SelectedRebasePreserveMerges             string
-	SelectedRebaseConfirmTitle               string
-	SelectedRebaseConfirmPrompt              string
-	SelectedRebaseChangedTitle               string
 	SelectedRebaseChangedNote                string
-	SelectedRebaseChecking                   string
 	SelectedRebaseApplying                   string
 	SelectedRebaseIgnoredTitle               string
 	SelectedRebaseIgnoredPrompt              string
 	SelectedRebaseApproveIgnored             string
+	ContinueIgnoredPrompt                    string
+	ContinueApproveIgnored                   string
 	RebaseIgnoredChangedNote                 string
 	RebaseIgnoredApprovalRequired            string
 	RebaseRiskAfterCommit                    string
@@ -456,8 +489,6 @@ type ForkTranslationSet struct {
 	BranchSyncUpstreamAmbiguousPrompt        string
 	BranchSyncPushWithoutTracking            string
 	BranchSyncForceLease                     string
-	BranchSyncRemotePrompt                   string
-	BranchSyncNamedRemoteRequired            string
 	BranchSyncDestinationPrompt              string
 	BranchSyncReviewTitle                    string
 	SubmoduleUpdateTitle                     string
@@ -579,7 +610,6 @@ type ForkTranslationSet struct {
 	BranchSyncFetchReviewPrompt              string
 	BranchSyncUpdateReviewTitle              string
 	BranchSyncUpdateReviewPrompt             string
-	BranchSyncAdvanceBranch                  string
 	BranchSyncAlreadyAhead                   string
 	BranchSyncOffBranchOnly                  string
 	BranchSyncUpdateDiverged                 string
@@ -846,7 +876,6 @@ type ForkTranslationSet struct {
 	WorkingNothingToSave               string
 	WorkingNothingToUndo               string
 	WorkingNothingToRedo               string
-	TakeWorkingLines                   string
 	SaveWorkingSide                    string
 	UndoWorkingEdit                    string
 	RedoWorkingEdit                    string
@@ -925,6 +954,9 @@ type ForkTranslationSet struct {
 // forkEnglishTranslationSet applies the fork's English strings and its changes
 // to upstream English values. It runs after EnglishTranslationSet has built the
 // upstream table.
+// ignoredOverwriteNote is the second paragraph of every ignored-file review.
+const ignoredOverwriteNote = "Git may overwrite the files below and can't restore them. Back up the ones you need first."
+
 func forkEnglishTranslationSet(set *TranslationSet) {
 	set.ForkTranslationSet = ForkTranslationSet{
 		BlameLoading:                             "Loading the blame...",
@@ -1001,7 +1033,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CombineChecking:                          "Inspecting selected commits",
 		CombineIgnoredTitle:                      "Review ignored files before combining commits",
 		CombineIgnoredPrompt:                     "Git " + promptmark.Warn("may overwrite these ignored files") + " while rewriting history. Cancel or explicitly approve this risk:\n%s",
-		CombineApproveIgnored:                    "Proceed and accept the reviewed ignored-file risks",
 		CombineReviewTitle:                       "Review commit combination",
 		CombineReviewPrompt:                      promptmark.Label("Current HEAD:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\n" + promptmark.Label("Keeper (earliest selected ancestor):") + " " + promptmark.Hash("%s") + "\nSelected commits, ancestor first:\n%s\n\n" + promptmark.Warn("Git will rewrite the keeper through HEAD.") + " Unselected commits remain separate. Git may stop for conflicts or hooks. No automatic stash, retry or rollback will run.",
 		CombineChanged:                           "The captured history or ignored-file risks changed. Review the fresh state before proceeding.",
@@ -1024,7 +1055,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CherryPickMainlinePrompt:                 "The selected commits include merges. Choose the parent number used as the baseline for each merge. Pick merges separately if they require different parent numbers.",
 		CherryPickMainlineChoice:                 "Use parent " + promptmark.Count("%d") + " of each selected merge",
 		CherryPickMergeParentDetail:              " (relative to parent %d: %s)",
-		CherryPickIgnoredPrompt:                  "Cherry-picking " + promptmark.Warn("may overwrite these ignored paths") + ". Approve this risk to proceed to the commit review.",
 		CherryPickNotInCurrentView:               " (not in the current view)",
 		CherryPickNotInViewOne:                   promptmark.Warn("%d of these commits is not in the current view."),
 		CherryPickNotInViewMany:                  promptmark.Warn("%d of these commits are not in the current view."),
@@ -1039,21 +1069,54 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchActionResetHardWarning:             "Are you sure you want to do a hard reset? " + promptmark.Warn("This discards staged and unstaged tracked changes and may overwrite untracked or ignored paths") + " that obstruct the selected commit. No automatic retry or rollback will run.",
 		BranchActionDetachedHead:                 "HEAD (detached)",
 		BranchActionUnbornHead:                   "(unborn)",
-		BranchActionRebaseDefaultRange:           "No marked base (use the selected upstream)",
-		BranchActionRebaseReviewPrompt:           "Rebase current branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " onto selected source %q (%s) at " + promptmark.Hash("%s") + "?\n\n" + promptmark.Label("Mode:") + " %s\n" + promptmark.Label("Marked range base:") + " %s\n\nOnly the current branch is rebased. Commit tracked changes before proceeding.",
-		BranchActionRebasePausedError:            "The reviewed rebase is paused without unresolved conflicts. Inspect the pending commits, then open Rebase options to choose continue, skip or abort.",
-		BranchActionMergeReviewPrompt:            promptmark.Label("Current branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Selected source:") + " %s (%s) at " + promptmark.Hash("%s") + "\n\n" + promptmark.Label("Mode:") + " %s\n\nThe selected source is merged into the current branch. Its ref is not moved.",
-		BranchActionMergeConfigured:              "Merge using configured options",
+		BranchActionRebasePausedError:            "The rebase stopped without conflicts. Continue, skip or abort it.",
+		BranchActionRebasePausedErrorWithKey:     "The rebase stopped without conflicts. Continue, skip or abort it (%s).",
+		BranchActionRebaseNothingChanged:         "%s already contains %s, so nothing will change.",
+		BranchActionMergeConfigured:              "Merge",
 		BranchActionMergeAllowFF:                 "Fast-forward only",
-		BranchActionMergeNoFF:                    "Merge (no fast-forward)",
+		BranchActionMergeNoFF:                    "Merge, always with a merge commit",
 		BranchActionMergeDefaultMessage:          "Merge branch %q into %q",
-		BranchActionMergeOptions:                 "\n\n" + promptmark.Label("Configured merge arguments:") + " %s",
+		BranchActionMergeOptions:                 "\n\n" + promptmark.Label("Configured options:") + " %s",
 		BranchActionMergeMessageTitle:            "Squash commit message",
-		BranchActionMergeChosenMessage:           promptmark.Label("Chosen commit message:") + " %q",
-		BranchActionMergeIgnoredTitle:            "Review ignored files before merging",
-		BranchActionMergeIgnoredPrompt:           "Git " + promptmark.Warn("may overwrite the ignored files") + " listed below while applying this merge. The list can include files Git leaves unchanged. Cancel to move or back up files first; approval explicitly accepts this risk.",
-		BranchActionMergeAllIgnoredPrompt:        "The configured merge strategy has no exact path preview here. All ignored files are listed as " + promptmark.Warn("potential overwrite risks") + ". Cancel to inspect or back up files first, or explicitly approve this conservative risk list. The configured strategy will be retained.",
-		BranchActionMergeApproveIgnored:          "Proceed and accept the reviewed ignored-file risks",
+		BranchActionCheckingStatus:               "Checking %s",
+		BranchActionRebaseQuestion:               "Rebase %s onto %s?",
+		BranchActionRebaseSelfQuestion:           "Rebase %s onto which branch?",
+		BranchActionRebaseContained:              "%s already contains %s.",
+		BranchActionRebaseNoOwnCommits:           "%s has no commits of its own, so it will move to %s.",
+		BranchActionRebaseCount:                  "%d commits will be rebased.",
+		BranchActionRebaseCountOne:               "1 commit will be rebased.",
+		BranchActionRebaseMarkedBase:             "Only the %d commits after the marked base %s will be rebased.",
+		BranchActionRebaseMarkedBaseOne:          "Only the commit after the marked base %s will be rebased.",
+		BranchActionRebaseMarkedBaseNone:         "No commits after the marked base %s will be rebased.",
+		BranchActionRebasePublished:              "These commits are already on %s, so you will have to force push.",
+		BranchActionRebasePublishedOne:           "This commit is already on %s, so you will have to force push.",
+		BranchActionRebasePublishedOneOf:         "1 of these commits is already on %s, so you will have to force push.",
+		BranchActionRebasePublishedSome:          "%d of these commits are already on %s, so you will have to force push.",
+		SelectedRebaseSeveralCommits:             "Several commits are selected. Select the one to rebase onto.",
+		SelectedRebaseMenuTitle:                  "Rebase %s onto %s?",
+		SelectedRebaseMergeLeftOut:               "Its %d merge commits will be left out. Changes made by hand in them will be lost.",
+		SelectedRebaseMergeLeftOutOne:            "Its 1 merge commit will be left out. Changes made by hand in it will be lost.",
+		SelectedRebaseMergeRedone:                "Its %d merges will be done again. Conflicts may have to be resolved again.",
+		SelectedRebaseMergeRedoneOne:             "Its 1 merge will be done again. Conflicts may have to be resolved again.",
+		BranchActionMergeQuestion:                "Merge %s into %s?",
+		BranchActionMergeDiverged:                "%[1]s has %[2]d commits that %[3]s doesn't.",
+		BranchActionMergeDivergedOne:             "%[1]s has 1 commit that %[2]s doesn't.",
+		BranchActionMergeFastForward:             "%[1]s can fast-forward by %[2]d commits.",
+		BranchActionMergeFastForwardOne:          "%[1]s can fast-forward by 1 commit.",
+		BranchActionMergeFastForwardRefused:      "Can't fast-forward: %[1]s has %[2]d commits that %[3]s doesn't.",
+		BranchActionMergeFastForwardRefusedOne:   "Can't fast-forward: %[1]s has 1 commit that %[2]s doesn't.",
+		BranchActionMergeAlreadyContained:        "%s already contains %s.",
+		BranchActionMergeSquashQuestion:          "Squash %s into %s and commit?",
+		BranchActionMergeSelfReason:              "This is the current branch. Select the branch to merge into it.",
+		BranchActionMergeMessageNUL:              "The commit message contains a NUL character.",
+		BranchActionMergeTrackingTitle:           "Merge which tracking branch into %s?",
+		BranchActionMergeTrackingChoice:          "%s (tracking branch)",
+		BranchActionMergeNoTrackingBranch:        "%s has no tracking branch here. Fetch first, or push it to create one.",
+		BranchActionMergeRepositoryChanged:       "The repository changed, so the merge was not started.",
+		BranchActionMergeIgnoredTitle:            "Ignored files may be overwritten",
+		BranchActionMergeIgnoredPrompt:           "Merge even if ignored files are overwritten?\n\nGit may overwrite the files below and can't restore them. Back up the ones you need first.",
+		BranchActionMergeAllIgnoredPrompt:        "Merge even if ignored files are overwritten?\n\nThe configured merge strategy doesn't let lazygitk predict which files change, so all ignored files are listed. Git can't restore the ones it overwrites. Back up the ones you need first.",
+		BranchActionMergeApproveIgnored:          "Merge and allow overwriting",
 		BranchActionMergeSquashConflicts:         "The squash stopped at conflicts. Resolve and stage them, then commit, or abort.",
 		SquashMergeStagedDisabled:                "Can't squash: there are staged changes. Commit or unstage them first.",
 		SquashMergeNotAborted:                    "The squash merge was not aborted. Files that were changed after they were staged must be staged again first.",
@@ -1172,7 +1235,11 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncMergeSelectedIntoCurrent:       "Merge selected branch into current…",
 		BranchSyncRebaseCurrentOntoSelected:      "Rebase current onto selected branch…",
 		BranchSyncResetCurrentToSelected:         "Reset checked-out branch to selected ref…",
-		BranchRenameReviewPrompt:                 "Rename local branch " + promptmark.Branch("%q") + " to " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "?\n\nOnly branch metadata changes. Checked-out commits, index contents and files stay in place; linked worktrees using this branch will use its new name.",
+		BranchRenameNamePrompt:                   "New name for %s:",
+		BranchRenameStatus:                       "Renaming %s",
+		BranchRenamedTracking:                    "Renamed to %s. It still tracks %s.",
+		BranchRenameExists:                       "A branch named %s already exists.",
+		BranchRenameConfigured:                   "Git's configuration already has settings for a branch named %s. Remove the [branch \"%s\"] section first.",
 		BranchUpstreamRefPrompt:                  "Full upstream tracking ref (e.g. refs/remotes/origin/main or refs/heads/main):",
 		BranchUpstreamMenuPrompt:                 promptmark.Label("Selected branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream:") + " %s",
 		BranchUpstreamReviewTitle:                "Review selected branch upstream",
@@ -1213,22 +1280,20 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		AllFilesDynamicTitle:                     "All files (%s)",
 		SelectOneCommitForAllFiles:               "Select one commit to list all its files.",
 		SelectedRebaseTooltip:                    "Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base.",
-		SelectedRebaseSelectCommit:               "Select one actual commit to rebase the current branch onto.",
-		SelectedRebaseRepositoryChanged:          "The repository changed. Start the rebase action again.",
-		SelectedRebaseOrdinary:                   "Ordinary rebase (linear history)",
-		SelectedRebasePreserveMerges:             "Rebase preserving merge topology",
-		SelectedRebaseConfirmTitle:               "Rebase current branch?",
-		SelectedRebaseConfirmPrompt:              "Rebase current branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " onto commit " + promptmark.Hash("%s") + "?\n\n%s\n\n" + promptmark.Warn("This may rewrite history.") + " No changes will be stashed and no additional branch refs will be updated. The marked base is not used. Coordinate other Git writers while rebase runs.",
-		SelectedRebaseChangedTitle:               "Rebase changed; review again",
-		SelectedRebaseChangedNote:                "The source branch, tip or potentially affected ignored files changed. Review the fresh state; previous approvals no longer apply.",
-		SelectedRebaseChecking:                   "Checking rebase",
+		SelectedRebaseSelectCommit:               "Select a commit to rebase onto.",
+		SelectedRebaseRepositoryChanged:          "The repository changed, so the rebase was not started.",
+		SelectedRebaseOrdinary:                   "Rebase into a single line, without merge commits",
+		SelectedRebasePreserveMerges:             "Rebase and redo the merges",
+		SelectedRebaseChangedNote:                "%s or the commits to rebase have changed since you were asked.",
 		SelectedRebaseApplying:                   "Rebasing current branch",
 		SelectedRebaseIgnoredTitle:               "Ignored files may be overwritten",
-		SelectedRebaseIgnoredPrompt:              "Git " + promptmark.Warn("may overwrite the ignored files") + " listed below while checking out the target or replaying commits. This conservative list can include files Git leaves unchanged. Scroll to review all paths. Cancel to move or back up files first; approval explicitly accepts this risk.",
-		SelectedRebaseApproveIgnored:             "Approve ignored-file overwrite risk and rebase",
-		RebaseIgnoredChangedNote:                 "The ignored-file risks of this rebase changed. Review the fresh list; previous approvals no longer apply.",
-		RebaseIgnoredApprovalRequired:            "Ignored files may be overwritten by this rebase. Review them and approve the risk before the rebase can start. Nothing was changed.",
-		RebaseRiskAfterCommit:                    "The new commit was created but was not moved: placing it would overwrite ignored files, so it stays where it was made. Review the ignored files, then move the commit yourself. Nothing else was changed.",
+		SelectedRebaseIgnoredPrompt:              "Rebase even if ignored files are overwritten?\n\n" + ignoredOverwriteNote,
+		SelectedRebaseApproveIgnored:             "Rebase and allow overwriting",
+		ContinueIgnoredPrompt:                    "Continue even if ignored files are overwritten?\n\n" + ignoredOverwriteNote,
+		ContinueApproveIgnored:                   "Continue and allow overwriting",
+		RebaseIgnoredChangedNote:                 "The list of ignored files has changed since you were asked.",
+		RebaseIgnoredApprovalRequired:            "The rebase was not started, because it may overwrite ignored files that you haven't reviewed. Start it again.",
+		RebaseRiskAfterCommit:                    "The new commit was created, but it was left where it was made: moving it would overwrite ignored files.",
 		CheckoutAsBranch:                         "Checkout as branch",
 		NamedCheckoutNamePrompt:                  "Local branch name for checkout at %s",
 		NamedCheckoutTooltip:                     "Check out the selected commit under a literal new or existing local branch name. Git carries dirty changes when safe; files are never forced and changes are never stashed. Coordinate with other Git writers while checkout runs.",
@@ -1312,8 +1377,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncUpstreamAmbiguousPrompt:        "Nothing has been pushed. Git can't make " + promptmark.Branch("%s") + " track " + promptmark.Remote("%s") + "/" + promptmark.RemoteBranch("%s") + ", because its current tracking settings are duplicated, inherited or invalid.\n\nPush without changing them?",
 		BranchSyncPushWithoutTracking:            "Push without changing tracking",
 		BranchSyncForceLease:                     "Force push (with lease)…",
-		BranchSyncRemotePrompt:                   "Remote name",
-		BranchSyncNamedRemoteRequired:            "The configured push target is a URL. Enter a configured remote name to continue.",
 		BranchSyncDestinationPrompt:              "Remote branch",
 		BranchSyncReviewTitle:                    "Push",
 		SubmoduleUpdateTitle:                     "Update submodule",
@@ -1435,7 +1498,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncFetchReviewPrompt:              "Fetch remote " + promptmark.Remote("%q") + ", branch " + promptmark.RemoteBranch("%q") + " into local tracking ref " + promptmark.RemoteBranch("%q") + " for local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "?\n\nOnly this tracking ref will be updated. No checkout, branch advancement, integration, pruning, tag or submodule update will run. Review the fetched commit separately before moving the local branch.",
 		BranchSyncUpdateReviewTitle:              "Review branch fast-forward",
 		BranchSyncUpdateReviewPrompt:             "Advance local branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to reviewed commit " + promptmark.Hash("%s") + "?\n\nThis is a verified fast-forward. HEAD, index, files and unrelated local branch tips will not change. Moving the upstream later will not substitute a different commit.",
-		BranchSyncAdvanceBranch:                  "Fast-forward this branch",
 		BranchSyncAlreadyAhead:                   "Local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " already contains the reviewed upstream commit " + promptmark.Hash("%s") + ". No branch update is needed; it will not be rewound.",
 		BranchSyncOffBranchOnly:                  "Branch %q is checked out here; use the current-branch fetch and integration review instead.",
 		BranchSyncUpdateDiverged:                 "The upstream was inspected but local branch " + promptmark.Branch("%q") + " has diverged. No local branch was moved. Integration needs an explicit checkout; this action will not reset, merge, rebase, stash or create a worktree.",
@@ -1666,10 +1728,10 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RebaseOntoTrackingBranches:               "Rebase onto a tracking branch…",
 		RebaseOntoTrackingBranchTooltip:          "Rebase the checked-out branch onto its remote tracking branch.",
 		RebaseOntoTrackingChooserTitle:           "Rebase '{{.branch}}' onto",
-		RebaseOntoTrackingUpstreamChoice:         "{{.ref}} (upstream)",
-		RebaseOntoTrackingCheckoutFirst:          "Check out '{{.branch}}' first",
-		RebaseOntoTrackingSelectCheckedOut:       "Select the checked-out branch '{{.branch}}' in Branches first",
-		RebaseOntoTrackingNoCandidates:           "'{{.branch}}' has no remote tracking branch",
+		RebaseOntoTrackingUpstreamChoice:         "{{.ref}} (tracking branch)",
+		RebaseOntoTrackingCheckoutFirst:          "Check out {{.branch}} first.",
+		RebaseOntoTrackingSelectCheckedOut:       "Select the current branch {{.branch}} in Branches first.",
+		RebaseOntoTrackingNoCandidates:           "{{.branch}} has no tracking branch here.",
 		BuiltinDiffRendererName:                  "built-in",
 		DiffFoldedLines:                          "⋯ %d unchanged lines",
 		DiffNoFinalNewlineNote:                   "[no final newline]",
@@ -1701,7 +1763,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorkingNothingToSave:                     "Nothing to save: the %s side has no unsaved changes",
 		WorkingNothingToUndo:                     "Nothing to undo in the %s side",
 		WorkingNothingToRedo:                     "Nothing to redo in the %s side",
-		TakeWorkingLines:                         "Take the other side's lines",
 		SaveWorkingSide:                          "Save the side",
 		UndoWorkingEdit:                          "Undo edit",
 		RedoWorkingEdit:                          "Redo edit",
@@ -1851,6 +1912,12 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.ExcludeTrackedPrompt = "Stop tracking {{.path}} and add it to .git/info/exclude? The file will stay on your disk, but its deletion from the repository will be staged."
 	set.Actions.IgnoreFileErr = ".gitignore can't be ignored from here."
 	set.Actions.ExcludeGitIgnoreErr = ".gitignore can't be excluded from here."
+	// Fork: the merge menu's squash choices, named as they are in the merge's prompts.
+	set.SquashMergeUncommitted = "Squash and leave staged"
+	set.SquashMergeCommitted = "Squash and commit"
+	set.SimpleRebase = "Rebase onto {{.ref}}"
+	set.InteractiveRebase = "Interactive rebase onto {{.ref}}"
+	set.CantRebaseOntoSelf = "This is the current branch. Select the branch to rebase it onto."
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 }

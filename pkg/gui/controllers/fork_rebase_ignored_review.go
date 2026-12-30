@@ -56,7 +56,7 @@ func reviewIgnoredRebaseStart(
 		// As the selected-commit rebase does: the fresh list follows a notice that
 		// previous approvals no longer apply.
 		c.Confirm(types.ConfirmOpts{
-			Title:  c.Tr.SelectedRebaseChangedTitle,
+			Title:  c.Tr.SelectedRebaseIgnoredTitle,
 			Prompt: c.Tr.RebaseIgnoredChangedNote,
 			HandleConfirm: func() error {
 				return showIgnoredRebaseMenu(c, git, start, finish, riskErr)
@@ -78,8 +78,8 @@ func showIgnoredRebaseMenu(
 	return helpers.ShowIgnoredRiskMenu(c.HelperCommon, helpers.IgnoredRiskReview{
 		CommandPrefix: "rebase",
 		Title:         c.Tr.SelectedRebaseIgnoredTitle,
-		Prompt:        c.Tr.SelectedRebaseIgnoredPrompt,
-		ApproveLabel:  c.Tr.SelectedRebaseApproveIgnored,
+		Prompt:        c.Tr.ContinueIgnoredPrompt,
+		ApproveLabel:  c.Tr.ContinueApproveIgnored,
 		Paths:         riskErr.Paths,
 		Approve: func() error {
 			return approveIgnoredRebaseStart(c, git, start, finish, riskErr.Fingerprint)

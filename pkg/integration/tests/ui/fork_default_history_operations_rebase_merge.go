@@ -42,8 +42,8 @@ var ForkDefaultHistoryOperationsRebaseMerge = NewIntegrationTest(NewIntegrationT
 		branches := t.Views().Branches()
 		branches.Focus().NavigateToLine(Contains("master")).Press(config.Keybinding{"r"})
 		t.ExpectPopup().Menu().
-			Title(Equals("Rebase 'topic'")).
-			Select(Contains("Simple rebase onto master")).
+			Title(Equals("Rebase")).
+			Select(Contains("Rebase onto master")).
 			Confirm()
 
 		commits := t.Views().Commits()
@@ -55,7 +55,7 @@ var ForkDefaultHistoryOperationsRebaseMerge = NewIntegrationTest(NewIntegrationT
 		branches.Focus().NavigateToLine(Contains("side")).Press(config.Keybinding{"m"})
 		t.ExpectPopup().Menu().
 			Title(Equals("Merge")).
-			Select(MatchesRegexp(`^[[:space:]]*m → Merge using configured options`)).
+			Select(MatchesRegexp(`^[[:space:]]*m → Merge`)).
 			Confirm()
 
 		commits.TopLines(Contains(`Merge branch "side" into "topic"`))

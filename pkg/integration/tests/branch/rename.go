@@ -6,7 +6,7 @@ import (
 )
 
 var Rename = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Review a literal branch rename without changing its commit",
+	Description:  "Rename a branch without changing its commit",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -23,14 +23,10 @@ var Rename = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.RenameBranch).
 			Tap(func() {
 				t.ExpectPopup().Prompt().
-					Title(Contains("Enter new branch name")).
+					Title(Equals("New name for master:")).
 					InitialText(Equals("master")).
 					Clear().
 					Type("new-branch-name").
-					Confirm()
-				t.ExpectPopup().Confirmation().
-					Title(Equals("Rename branch")).
-					Content(Contains("master").Contains("new-branch-name").Contains(headOID)).
 					Confirm()
 			}).
 			Lines(

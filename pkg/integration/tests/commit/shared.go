@@ -35,8 +35,8 @@ func doTheRebaseForAmendTests(t *TestDriver, keys config.KeybindingConfig) {
 		Press(keys.Branches.RebaseBranch).
 		Tap(func() {
 			t.ExpectPopup().Menu().
-				Title(Equals("Rebase 'branch'")).
-				Select(Contains("Simple rebase")).
+				Title(Equals("Rebase")).
+				Select(Contains("Rebase onto ").DoesNotContain("tracking").DoesNotContain("base branch")).
 				Confirm()
 			t.Common().AcknowledgeConflicts()
 		})

@@ -35,12 +35,12 @@ var RebaseOntoTrackingBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.RebaseBranch)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Rebase 'feature'")).
+			Title(Equals("Rebase")).
 			Select(Contains("Rebase onto a tracking branch…")).
-			Tooltip(Contains("Disabled: Check out 'master' first")).
+			Tooltip(Contains("Disabled: Check out master first.")).
 			Confirm().
 			Tap(func() {
-				t.ExpectToast(Equals("Disabled: Check out 'master' first"))
+				t.ExpectToast(Equals("Disabled: Check out master first."))
 			}).
 			Cancel()
 
@@ -54,7 +54,7 @@ var RebaseOntoTrackingBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.RebaseBranch)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Rebase 'feature'")).
+			Title(Equals("Rebase")).
 			Select(Contains("Rebase onto tracking branch origin/feature")).
 			Confirm()
 

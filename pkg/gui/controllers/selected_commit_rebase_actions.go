@@ -7,11 +7,13 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 func (self *BasicCommitsController) selectedCommitRebaseBinding(opts types.KeybindingsOpts) *types.Binding {
@@ -28,27 +30,42 @@ func (self *BasicCommitsController) selectedCommitRebaseBinding(opts types.Keybi
 	}
 }
 
-func (self *BasicCommitsController) selectedRebaseSource() (string, *types.DisabledReason) {
-	selected, start, end := self.context.GetSelectedItems()
-	if len(selected) != 1 || start != end || selected[0] == nil || !isFullSelectedCommitOID(selected[0].Hash()) {
-		return "", &types.DisabledReason{Text: self.c.Tr.SelectedRebaseSelectCommit}
+func (self *BasicCommitsController) selectedRebaseSource() (*models.Commit, *types.DisabledReason) {
+	selected, _, _ := self.context.GetSelectedItems()
+	if len(selected) > 1 {
+		return nil, &types.DisabledReason{Text: self.c.Tr.SelectedRebaseSeveralCommits}
 	}
-	return selected[0].Hash(), nil
+	if len(selected) != 1 || selected[0] == nil || !isFullSelectedCommitOID(selected[0].Hash()) {
+		return nil, &types.DisabledReason{Text: self.c.Tr.SelectedRebaseSelectCommit}
+	}
+	return selected[0], nil
 }
 
 func (self *BasicCommitsController) beginSelectedCommitRebase() error {
-	oid, reason := self.selectedRebaseSource()
+	commit, reason := self.selectedRebaseSource()
 	if reason != nil {
 		return disabledReasonError(reason)
 	}
+	oid := commit.Hash()
 	for _, branch := range self.c.Model().Branches {
 		if self.context == self.c.Contexts().LocalCommits && branch.Head && !branch.DetachedHead && branch.CommitHash == oid {
 			return helpers.RebaseCurrentOntoCapturedRefAt(self.c.HelperCommon, branch.FullRefName(), oid)
 		}
 	}
-	flow := &selectedCommitRebaseFlow{c: self.c, git: self.c.Git(), oid: oid}
+	ref, _, err := self.c.Git().Branch.CurrentHead()
+	if err != nil {
+		return err
+	}
+	if ref == "" {
+		return errors.New("Can't rebase: no branch is checked out.")
+	}
+	head := strings.TrimPrefix(ref, "refs/heads/")
+	flow := &selectedCommitRebaseFlow{
+		c: self.c, git: self.c.Git(), oid: oid, head: head,
+		target: presentation.CommitLabel(oid, commit.Name),
+	}
 	return self.c.Menu(types.CreateMenuOptions{
-		Title: self.c.Tr.RebaseOntoSelectedCommit,
+		Title: promptmark.Strip(fmt.Sprintf(self.c.Tr.SelectedRebaseMenuTitle, head, flow.target)),
 		Items: []*types.MenuItem{
 			{
 				CommandID: "branch.rebase-current-onto-selected-commit.ordinary", Verb: "rebase",
@@ -67,9 +84,11 @@ func (self *BasicCommitsController) beginSelectedCommitRebase() error {
 // Keep source and repository captured across topology, history and risk modals.
 // Never read a later commit selection or the marked-base mode in this flow.
 type selectedCommitRebaseFlow struct {
-	c   *ControllerCommon
-	git *commands.GitCommand
-	oid string
+	c      *ControllerCommon
+	git    *commands.GitCommand
+	oid    string
+	head   string
+	target string
 }
 
 func (flow *selectedCommitRebaseFlow) checkRepository() error {
@@ -83,10 +102,10 @@ func (flow *selectedCommitRebaseFlow) prepare(preserveMerges bool) error {
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
-	return flow.c.WithWaitingStatus(flow.c.Tr.SelectedRebaseChecking, func(gocui.Task) error {
+	return flow.c.WithWaitingStatus(fmt.Sprintf(flow.c.Tr.BranchActionCheckingStatus, flow.head), func(gocui.Task) error {
 		plan, err := flow.git.Rebase.PrepareSelectedCommitRebase(flow.oid, preserveMerges)
 		if err != nil {
-			return err
+			return helpers.RebaseRefusal(flow.c.HelperCommon, err)
 		}
 		flow.c.OnUIThread(func() error { return flow.present(plan, false) })
 		return nil
@@ -97,19 +116,12 @@ func (flow *selectedCommitRebaseFlow) present(plan git_commands.SelectedCommitRe
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
-	topology := flow.c.Tr.SelectedRebaseOrdinary
-	if plan.PreserveMerges() {
-		topology = flow.c.Tr.SelectedRebasePreserveMerges
-	}
-	prompt := fmt.Sprintf(flow.c.Tr.SelectedRebaseConfirmPrompt,
-		strings.TrimPrefix(plan.HeadRef(), "refs/heads/"), utils.ShortHash(plan.HeadOID()), plan.TargetOID(), topology)
-	title := flow.c.Tr.SelectedRebaseConfirmTitle
+	prompt := helpers.SelectedRebasePrompt(flow.c.Tr, flow.head, flow.target, plan)
 	if changed {
-		title = flow.c.Tr.SelectedRebaseChangedTitle
-		prompt = flow.c.Tr.SelectedRebaseChangedNote + "\n\n" + prompt
+		prompt = fmt.Sprintf(flow.c.Tr.SelectedRebaseChangedNote, flow.head) + "\n\n" + prompt
 	}
 	flow.c.Confirm(types.ConfirmOpts{
-		Title: title, Prompt: prompt,
+		Title: flow.c.Tr.RebaseBranch, Prompt: prompt,
 		HandleConfirm: func() error { return flow.reviewIgnoredFiles(plan) },
 	})
 	return nil

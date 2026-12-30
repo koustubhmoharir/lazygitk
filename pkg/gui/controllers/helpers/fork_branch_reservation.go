@@ -7,10 +7,10 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 )
 
-// branchReservationText says why a branch can't be changed because a worktree
+// BranchReservationText says why a branch can't be changed because a worktree
 // or an operation reserves it, or is "" when nothing does. action is the verb
 // of the refused change, such as "delete"; name is the branch's short name.
-func branchReservationText(c *HelperCommon, action, name string, reservation git_commands.BranchSyncReservation) string {
+func BranchReservationText(c *HelperCommon, action, name string, reservation git_commands.BranchSyncReservation) string {
 	if reservation.Kind == "" {
 		return ""
 	}

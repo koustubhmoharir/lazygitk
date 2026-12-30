@@ -19,6 +19,9 @@ type capturedRebaseFlow struct {
 	base         git_commands.BranchActionTarget
 	baseDisabled *types.DisabledReason
 	markedBase   string
+	// counts describes the menu's rebase: the commits of the checked-out branch
+	// that it replays, and whether the source already contains them.
+	counts git_commands.RebasedCommits
 	// tracking holds the captured remote tracking candidates, in menu order.
 	// It is filled only when the source is the checked-out branch.
 	tracking []capturedTrackingRebase
@@ -50,8 +53,8 @@ func RebaseCurrentOntoCapturedRefAt(c *HelperCommon, ref, expectedHeadOID string
 		repository: captureActionRepository(c), markedBase: c.Modes().MarkedBaseCommit.GetHash(),
 	}
 	mainBranches := c.Model().MainBranches
-	return c.WithWaitingStatus(c.Tr.BranchSyncInspecting, func(gocui.Task) error {
-		if err := flow.repository.checkRepository(); err != nil {
+	return c.WithWaitingStatus(fmt.Sprintf(c.Tr.BranchActionCheckingStatus, ShortBranchName(ref)), func(gocui.Task) error {
+		if err := flow.checkRepository(); err != nil {
 			return err
 		}
 		var err error
@@ -63,10 +66,10 @@ func RebaseCurrentOntoCapturedRefAt(c *HelperCommon, ref, expectedHeadOID string
 			return git_commands.ErrBranchActionChanged
 		}
 		if flow.source.HeadRef() == "" {
-			return errors.New("cannot rebase with a detached HEAD")
+			return errors.New("Can't rebase: no branch is checked out.")
 		}
 		if flow.source.HeadOID() == "" {
-			return errors.New("cannot rebase an unborn branch")
+			return fmt.Errorf("Can't rebase: %s has no commits yet.", strings.TrimPrefix(flow.source.HeadRef(), "refs/heads/"))
 		}
 		flow.baseDisabled = &types.DisabledReason{Text: c.Tr.CouldNotDetermineBaseBranch}
 		if mainBranches != nil {
@@ -102,9 +105,24 @@ func RebaseCurrentOntoCapturedRefAt(c *HelperCommon, ref, expectedHeadOID string
 				flow.tracking = append(flow.tracking, capturedTrackingRebase{candidate: candidate, source: source})
 			}
 		}
+		if err := flow.countCommits(); err != nil {
+			return err
+		}
 		c.OnUIThread(flow.menu)
 		return nil
 	})
+}
+
+// countCommits counts the commits that the menu's rebase replays. A marked base
+// bounds them instead of the source.
+func (flow *capturedRebaseFlow) countCommits() error {
+	var err error
+	if flow.markedBase != "" {
+		flow.counts, err = flow.repository.git.Branch.CountRebasedCommits(flow.markedBase)
+	} else {
+		flow.counts, err = flow.repository.git.Branch.CountRebasedCommitsOnto(flow.source.SourceOID())
+	}
+	return err
 }
 
 func (flow *capturedRebaseFlow) captureSource(ref string) (git_commands.BranchActionTarget, error) {
@@ -115,8 +133,13 @@ func (flow *capturedRebaseFlow) captureSource(ref string) (git_commands.BranchAc
 	return flow.repository.git.Branch.PrepareBranchActionTarget(ref, oid)
 }
 
+// checkRepository names a changed repository as the rebase start does.
+func (flow *capturedRebaseFlow) checkRepository() error {
+	return flow.repository.checkRebaseRepository()
+}
+
 func (flow *capturedRebaseFlow) checkReview() error {
-	if err := flow.repository.checkRepository(); err != nil {
+	if err := flow.checkRepository(); err != nil {
 		return err
 	}
 	if flow.repository.c.Modes().MarkedBaseCommit.GetHash() != flow.markedBase {
@@ -126,28 +149,28 @@ func (flow *capturedRebaseFlow) checkReview() error {
 }
 
 func (flow *capturedRebaseFlow) title() string {
-	template := flow.repository.c.Tr.RebasingTitle
-	if flow.markedBase != "" {
-		template = flow.repository.c.Tr.RebasingFromBaseCommitTitle
-	}
-	return utils.ResolvePlaceholderString(template, map[string]string{"checkedOutBranch": strings.TrimPrefix(flow.source.HeadRef(), "refs/heads/")})
+	return flow.repository.c.Tr.RebaseBranch
 }
 
-func (flow *capturedRebaseFlow) prompt(source git_commands.BranchActionTarget, mode string) string {
-	base := flow.markedBase
-	if base == "" {
-		base = flow.repository.c.Tr.BranchActionRebaseDefaultRange
+// menuPrompt asks the question and says what the rebase replays. Rebasing a
+// branch onto itself names only the branch, as the question asks for a target.
+func (flow *capturedRebaseFlow) menuPrompt() string {
+	c := flow.repository.c
+	source, head := flow.source, strings.TrimPrefix(flow.source.HeadRef(), "refs/heads/")
+	if source.SourceRef() == source.HeadRef() {
+		return fmt.Sprintf(c.Tr.BranchActionRebaseSelfQuestion, promptmark.Branch(head))
 	}
-	// Fork: the source may be a branch, remote branch, tag or object ID, so its
-	// role follows the kind of ref. The marked base is a commit.
+	target := promptmark.RefAs(source.SourceRef(), ShortBranchName(source.SourceRef()))
+	question := fmt.Sprintf(c.Tr.BranchActionRebaseQuestion, promptmark.Branch(head), target)
 	if flow.markedBase != "" {
-		base = promptmark.Hash(base)
+		return question + "\n\n" + rebaseMarkedBaseLine(c.Tr, flow.markedBase, flow.counts)
 	}
-	sourceRef := source.SourceRef()
-	return fmt.Sprintf(flow.repository.c.Tr.BranchActionRebaseReviewPrompt,
-		strings.TrimPrefix(source.HeadRef(), "refs/heads/"), source.HeadOID(),
-		promptmark.RefAs(sourceRef, fmt.Sprintf("%q", ShortBranchName(sourceRef))), promptmark.RefAs(sourceRef, sourceRef),
-		source.SourceOID(), mode, base)
+	// Rebasing onto a commit that the branch already contains changes nothing, so
+	// the menu says only that.
+	if flow.counts.Contained {
+		return question + "\n\n" + fmt.Sprintf(c.Tr.BranchActionRebaseContained, promptmark.Branch(head), target)
+	}
+	return question + "\n\n" + RebaseCountLine(c.Tr, promptmark.Branch(head), target, flow.counts)
 }
 
 func (flow *capturedRebaseFlow) menu() error {
@@ -192,7 +215,7 @@ func (flow *capturedRebaseFlow) menu() error {
 			OnPress: func() error { return flow.prepare(choice) },
 		})
 	}
-	return c.Menu(types.CreateMenuOptions{Title: flow.title(), Prompt: flow.prompt(flow.source, c.Tr.RebaseBranch), Items: items, OnCancel: flow.repository.checkRepository})
+	return c.Menu(types.CreateMenuOptions{Title: flow.title(), Prompt: flow.menuPrompt(), Items: items, OnCancel: flow.checkRepository})
 }
 
 // trackingMenuItem is the `s` entry. Fork: it rebases the checked-out branch
@@ -249,7 +272,7 @@ func (flow *capturedRebaseFlow) chooseTracking() error {
 	}
 	return c.Menu(types.CreateMenuOptions{
 		Title: utils.ResolvePlaceholderString(c.Tr.RebaseOntoTrackingChooserTitle, map[string]string{"branch": strings.TrimPrefix(flow.source.HeadRef(), "refs/heads/")}),
-		Items: items, OnCancel: flow.repository.checkRepository,
+		Items: items, OnCancel: flow.checkRepository,
 	})
 }
 
@@ -261,13 +284,13 @@ func (flow *capturedRebaseFlow) prepare(choice capturedRebaseChoice) error {
 		return errors.New(choice.disabled.Text)
 	}
 	c := flow.repository.c
-	return c.WithWaitingStatus(c.Tr.BranchSyncInspecting, func(gocui.Task) error {
-		if err := flow.repository.checkRepository(); err != nil {
+	return c.WithWaitingStatus(fmt.Sprintf(c.Tr.BranchActionCheckingStatus, ShortBranchName(choice.source.SourceRef())), func(gocui.Task) error {
+		if err := flow.checkRepository(); err != nil {
 			return err
 		}
 		plan, err := flow.repository.git.Rebase.PrepareBranchActionRebase(choice.source, flow.markedBase, choice.insertBreak)
 		if err != nil {
-			return err
+			return RebaseRefusal(c, err)
 		}
 		c.OnUIThread(func() error {
 			if err := flow.checkReview(); err != nil {
@@ -314,7 +337,7 @@ func (review *capturedRebaseReview) reviewIgnored() error {
 			CommandID: review.choice.id + ".approve-ignored-overwrite", Verb: "rebase", Label: c.Tr.SelectedRebaseApproveIgnored, Keys: menuKey('p'),
 			OnPress: func() error { return review.execute(review.plan.WithIgnoredFilesApproved()) },
 		},
-		{CommandID: review.choice.id + ".cancel-risk", Verb: "cancel", Label: c.Tr.Cancel, OnPress: review.flow.repository.checkRepository},
+		{CommandID: review.choice.id + ".cancel-risk", Verb: "cancel", Label: c.Tr.Cancel, OnPress: review.flow.checkRepository},
 	}
 	for _, path := range review.plan.IgnoredFiles() {
 		quoted := fmt.Sprintf("%q", path)
@@ -325,7 +348,7 @@ func (review *capturedRebaseReview) reviewIgnored() error {
 	}
 	return c.Menu(types.CreateMenuOptions{
 		Title: c.Tr.SelectedRebaseIgnoredTitle, Prompt: c.Tr.SelectedRebaseIgnoredPrompt,
-		HideCancel: true, Items: items, OnCancel: review.flow.repository.checkRepository,
+		HideCancel: true, Items: items, OnCancel: review.flow.checkRepository,
 	})
 }
 

@@ -45,14 +45,14 @@ var RewordMiddleCommitIgnoredFileReview = NewIntegrationTest(NewIntegrationTestA
 		reword("renamed middle")
 		risk := t.ExpectPopup().Menu().Title(Equals("Ignored files may be overwritten"))
 		// The approval is selected, and the review names the file that would be overwritten.
-		t.Views().Menu().SelectedLine(Contains("Approve ignored-file overwrite risk and rebase")).
+		t.Views().Menu().SelectedLine(Contains("Continue and allow overwriting")).
 			Content(Contains("Cancel").Contains("\"collision\""))
 		risk.Select(MatchesRegexp(`^[[:space:]]*Cancel[[:space:]]*$`)).Confirm()
 		assertUnchanged()
 
 		reword("renamed middle")
 		t.ExpectPopup().Menu().Title(Equals("Ignored files may be overwritten")).
-			Select(Contains("Approve ignored-file overwrite risk and rebase")).
+			Select(Contains("Continue and allow overwriting")).
 			Confirm()
 		commits.Focus().Lines(Contains("head"), Contains("renamed middle"), Contains("base"))
 		if got := t.Git().GetCommitHash("HEAD"); got == original {

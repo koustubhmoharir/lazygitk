@@ -28,7 +28,7 @@ var SquashMergeConflictAbortFromOptions = NewIntegrationTest(NewIntegrationTestA
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("topic")).Press(keys.Branches.MergeIntoCurrentBranch)
 		t.ExpectPopup().Menu().Title(Equals("Merge")).
-			Select(MatchesRegexp(`^[[:space:]]*u → Squash merge and leave uncommitted`)).Confirm()
+			Select(MatchesRegexp(`^[[:space:]]*u → Squash and leave staged`)).Confirm()
 
 		t.ExpectPopup().Menu().Title(Equals("Conflicts!")).Cancel()
 

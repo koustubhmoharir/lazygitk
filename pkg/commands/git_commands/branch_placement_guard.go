@@ -15,6 +15,10 @@ type branchPlacementOccupation struct {
 	Kind    string
 }
 
+func (occupation *branchPlacementOccupation) reservation() BranchSyncReservation {
+	return BranchSyncReservation{GitDir: occupation.GitDir, Current: occupation.Current, Kind: occupation.Kind}
+}
+
 // branchPlacementOccupancy checks Git's shared worktree metadata and active
 // operation state. It deliberately performs no ref or worktree mutations.
 func (self *BranchCommands) branchPlacementOccupancy(fullRef string) (*branchPlacementOccupation, error) {

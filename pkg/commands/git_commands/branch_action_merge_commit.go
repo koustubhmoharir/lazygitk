@@ -1,10 +1,10 @@
 package git_commands
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // BranchActionSquashCommitOptions is captured from the explicit message review
@@ -28,7 +28,7 @@ type BranchActionSquashCommitPlan struct {
 // staged changes merely because Git reported a successful no-op squash.
 func (self *BranchCommands) PrepareBranchActionSquashCommit(merge BranchActionMergePlan, options BranchActionSquashCommitOptions) (BranchActionSquashCommitPlan, bool, error) {
 	if !merge.prepared || merge.mode != BranchActionMergeSquashAndCommit {
-		return BranchActionSquashCommitPlan{}, false, fmt.Errorf("a squash-and-commit merge plan is required")
+		return BranchActionSquashCommitPlan{}, false, utils.BugError("a squash-and-commit merge plan is required")
 	}
 	if err := self.CheckBranchActionTarget(merge.review.target); err != nil {
 		return BranchActionSquashCommitPlan{}, false, err
@@ -53,7 +53,7 @@ func (self *BranchCommands) PrepareBranchActionSquashCommit(merge BranchActionMe
 		return BranchActionSquashCommitPlan{}, false, nil
 	}
 	if strings.TrimSpace(options.Message) == "" || strings.ContainsRune(options.Message, 0) {
-		return BranchActionSquashCommitPlan{}, false, fmt.Errorf("review a nonempty squash commit message")
+		return BranchActionSquashCommitPlan{}, false, utils.BugError("the squash commit message was blank or contained NUL")
 	}
 	plan := BranchActionSquashCommitPlan{review: fresh, options: options, prepared: true}
 	// Retain explicitly configured signing, editor and hook choices in the
@@ -75,7 +75,7 @@ func (self *BranchCommands) PrepareBranchActionSquashCommit(merge BranchActionMe
 
 func (self *BranchCommands) BranchActionSquashCommitCommand(plan BranchActionSquashCommitPlan) (*oscommands.CmdObj, error) {
 	if !plan.prepared {
-		return nil, fmt.Errorf("squash commit plan was not prepared")
+		return nil, utils.BugError("the squash commit plan was not prepared by this repository instance")
 	}
 	if err := self.CheckBranchActionMergeReview(plan.review); err != nil {
 		return nil, err
@@ -85,7 +85,7 @@ func (self *BranchCommands) BranchActionSquashCommitCommand(plan BranchActionSqu
 		return nil, err
 	}
 	if occupation != nil {
-		return nil, fmt.Errorf("current branch is reserved by another worktree (%s, Git directory %q)", occupation.Kind, occupation.GitDir)
+		return nil, BranchReservedError{Name: plan.review.headName(), Reservation: occupation.reservation()}
 	}
 	args := NewGitCmd("commit").Arg("--message="+plan.options.Message).
 		ArgIf(plan.options.SignOff, "--signoff").ArgIf(plan.options.SkipHooks, "--no-verify").Arg(plan.args...)

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"strings"
+	"slices"
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/commands"
@@ -19,6 +19,7 @@ type branchRenameRecordingUI struct {
 	*branchSyncPushTestUI
 	refreshOptions []types.RefreshOptions
 	actions        []string
+	toasts         []string
 }
 
 func (ui *branchRenameRecordingUI) RefreshFromWorker(opts types.RefreshOptions) {
@@ -26,6 +27,8 @@ func (ui *branchRenameRecordingUI) RefreshFromWorker(opts types.RefreshOptions) 
 }
 
 func (ui *branchRenameRecordingUI) LogAction(action string) { ui.actions = append(ui.actions, action) }
+
+func (ui *branchRenameRecordingUI) Toast(message string) { ui.toasts = append(ui.toasts, message) }
 
 func branchRenameController(f *branchSyncPushFixture) (*BranchesController, *branchRenameRecordingUI) {
 	ui := &branchRenameRecordingUI{branchSyncPushTestUI: f.ui}
@@ -46,7 +49,7 @@ func TestBranchRenameFlowCapturesLiteralTargetAndAppliesOnce(t *testing.T) {
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.ui.prompts) != 1 || f.ui.prompts[0].InitialContent != "topic" {
+	if len(f.ui.prompts) != 1 || f.ui.prompts[0].InitialContent != "topic" || f.ui.prompts[0].Title != "New name for topic:" {
 		t.Fatalf("unexpected rename prompt: %+v", f.ui.prompts)
 	}
 	// An invalid Git name is passed through verbatim and rejected, never cleaned.
@@ -67,20 +70,14 @@ func TestBranchRenameFlowCapturesLiteralTargetAndAppliesOnce(t *testing.T) {
 	if err := f.ui.runWorker(t); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
-	if len(f.ui.confirms) != 1 || !strings.Contains(f.ui.confirms[0].Prompt, "topic") || !strings.Contains(f.ui.confirms[0].Prompt, "renamed") || !strings.Contains(f.ui.confirms[0].Prompt, f.sourceOID) {
-		t.Fatalf("confirmation omitted captured rename details: %+v", f.ui.confirms)
-	}
-	if err := f.ui.confirms[0].HandleConfirm(); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
+	if len(f.ui.confirms) != 0 {
+		t.Fatalf("rename asked for a confirmation: %+v", f.ui.confirms)
 	}
 	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/renamed"); got != f.sourceOID {
 		t.Fatalf("renamed tip %s, want %s", got, f.sourceOID)
+	}
+	if len(f.ui.ui) != 0 || len(recordingUI.toasts) != 0 {
+		t.Fatalf("untracked branch showed a toast: %+v", recordingUI.toasts)
 	}
 	if len(recordingUI.refreshOptions) != 1 || recordingUI.refreshOptions[0].Then == nil {
 		t.Fatal("successful rename did not queue a guarded refresh with reselection")
@@ -111,7 +108,7 @@ func TestBranchRenameFlowRepositoryChangeBlocksPromptCallback(t *testing.T) {
 	}
 }
 
-func TestBranchRenameFlowPreservesDirtyBytesAndRejectsStalePlan(t *testing.T) {
+func TestBranchRenameFlowPreservesDirtyBytesAndRejectsMovedSource(t *testing.T) {
 	f := newBranchSyncPushFixture(t)
 	if err := os.WriteFile(filepath.Join(f.root, "tracked"), []byte("staged base update"), 0o600); err != nil {
 		t.Fatal(err)
@@ -137,19 +134,10 @@ func TestBranchRenameFlowPreservesDirtyBytesAndRejectsStalePlan(t *testing.T) {
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.ui.prompts[0].HandleConfirm("topic-renamed"); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
-	// Change the source tip after review; confirmation must not apply the old plan.
+	// Change the source tip after the name was asked for; the rename must not apply the captured tip.
 	changedTip := branchSyncPushGit(t, f.root, "commit-tree", f.sourceOID+"^{tree}", "-p", f.sourceOID, "-m", "concurrent tip")
 	branchSyncPushGit(t, f.root, "update-ref", "refs/heads/topic", changedTip, f.sourceOID)
-	if err := f.ui.confirms[0].HandleConfirm(); err != nil {
+	if err := f.ui.prompts[0].HandleConfirm("topic-renamed"); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.ui.runWorker(t); err == nil {
@@ -165,10 +153,45 @@ func TestBranchRenameFlowPreservesDirtyBytesAndRejectsStalePlan(t *testing.T) {
 	}
 }
 
-func TestBranchRenameFlowWarnsForGoneConfiguredUpstream(t *testing.T) {
+func TestBranchRenameFlowRenamesTrackingBranchWithToast(t *testing.T) {
 	f := newBranchSyncPushFixture(t)
 	branchSyncPushGit(t, f.root, "config", "branch.topic.remote", "origin")
 	branchSyncPushGit(t, f.root, "config", "branch.topic.merge", "refs/heads/topic")
+	controller, recordingUI := branchRenameController(f)
+	if err := controller.renameCapturedBranch("topic"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.ui.confirms) != 0 {
+		t.Fatalf("tracking branch asked for a confirmation: %+v", f.ui.confirms)
+	}
+	if err := f.ui.prompts[0].HandleConfirm("renamed"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/renamed"); got != f.sourceOID {
+		t.Fatalf("renamed tip %s, want %s", got, f.sourceOID)
+	}
+	if got := branchSyncPushGit(t, f.root, "config", "branch.renamed.merge"); got != "refs/heads/topic" {
+		t.Fatalf("tracking settings were not kept: %s", got)
+	}
+	if want := []string{"Renamed to renamed. It still tracks origin/topic."}; !slices.Equal(recordingUI.toasts, want) {
+		t.Fatalf("toasts = %q, want %q", recordingUI.toasts, want)
+	}
+}
+
+func TestBranchRenameFlowCancelDoesNotWrite(t *testing.T) {
+	f := newBranchSyncPushFixture(t)
 	controller, _ := branchRenameController(f)
 	if err := controller.renameCapturedBranch("topic"); err != nil {
 		t.Fatal(err)
@@ -179,45 +202,14 @@ func TestBranchRenameFlowWarnsForGoneConfiguredUpstream(t *testing.T) {
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.ui.confirms) != 1 || f.ui.confirms[0].Prompt != controller.c.Tr.RenameBranchWarning {
-		t.Fatal("gone configured upstream did not retain tracking warning")
+	if err := f.ui.prompts[0].HandleClose(); err != nil {
+		t.Fatal(err)
 	}
-}
-
-func TestBranchRenameFlowCancelDoesNotWrite(t *testing.T) {
-	for _, cancelAtWarning := range []bool{true, false} {
-		t.Run(map[bool]string{true: "warning", false: "name prompt"}[cancelAtWarning], func(t *testing.T) {
-			f := newBranchSyncPushFixture(t)
-			if cancelAtWarning {
-				branchSyncPushGit(t, f.root, "config", "branch.topic.remote", "origin")
-				branchSyncPushGit(t, f.root, "config", "branch.topic.merge", "refs/heads/topic")
-			}
-			controller, _ := branchRenameController(f)
-			if err := controller.renameCapturedBranch("topic"); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runWorker(t); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runUI(t); err != nil {
-				t.Fatal(err)
-			}
-			if cancelAtWarning {
-				if err := f.ui.confirms[0].HandleClose(); err != nil {
-					t.Fatal(err)
-				}
-			} else {
-				if err := f.ui.prompts[0].HandleClose(); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/topic"); got != f.sourceOID {
-				t.Fatalf("cancel changed source tip: %s", got)
-			}
-			if f.ui.refreshes != 0 {
-				t.Fatal("cancel queued a refresh")
-			}
-		})
+	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/topic"); got != f.sourceOID {
+		t.Fatalf("cancel changed source tip: %s", got)
+	}
+	if f.ui.refreshes != 0 {
+		t.Fatal("cancel queued a refresh")
 	}
 }
 
@@ -233,20 +225,11 @@ func TestBranchRenameFlowRefreshesAfterNativePartialFailure(t *testing.T) {
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.ui.prompts[0].HandleConfirm("renamed"); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
 	lockPath := filepath.Join(f.root, ".git", "config.lock")
 	if err := os.WriteFile(lockPath, []byte("held"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.ui.confirms[0].HandleConfirm(); err != nil {
+	if err := f.ui.prompts[0].HandleConfirm("renamed"); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.ui.runWorker(t); err == nil {
@@ -260,9 +243,10 @@ func TestBranchRenameFlowRefreshesAfterNativePartialFailure(t *testing.T) {
 	}
 }
 
-func TestBranchRenameFlowDestinationAppearingAfterReviewIsRefused(t *testing.T) {
-	f := newBranchSyncPushFixture(t)
-	controller, _ := branchRenameController(f)
+// renamePromptOpened runs the rename up to the open name prompt.
+func renamePromptOpened(t *testing.T, f *branchSyncPushFixture) (*BranchesController, *branchRenameRecordingUI) {
+	t.Helper()
+	controller, recorder := branchRenameController(f)
 	if err := controller.renameCapturedBranch("topic"); err != nil {
 		t.Fatal(err)
 	}
@@ -272,69 +256,74 @@ func TestBranchRenameFlowDestinationAppearingAfterReviewIsRefused(t *testing.T) 
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.ui.prompts[0].HandleConfirm("new-destination"); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
+	return controller, recorder
+}
+
+func TestBranchRenameFlowRefusesDestinationThatExists(t *testing.T) {
+	f := newBranchSyncPushFixture(t)
+	renamePromptOpened(t, f)
 	branchSyncPushGit(t, f.root, "branch", "new-destination", f.sourceOID)
-	if err := f.ui.confirms[0].HandleConfirm(); err != nil {
-		t.Fatal(err)
+	err := f.ui.prompts[0].HandleConfirm("new-destination")
+	if err == nil {
+		err = f.ui.runWorker(t)
 	}
-	if err := f.ui.runWorker(t); err == nil {
-		t.Fatal("appeared destination was replaced")
+	if err == nil || err.Error() != "A branch named new-destination already exists." {
+		t.Fatalf("existing destination error = %v", err)
 	}
 	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/topic"); got != f.sourceOID {
 		t.Fatalf("source changed after refusal: %s", got)
 	}
 }
 
+func TestBranchRenameFlowRefusesDestinationWithConfiguration(t *testing.T) {
+	f := newBranchSyncPushFixture(t)
+	renamePromptOpened(t, f)
+	branchSyncPushGit(t, f.root, "config", "branch.new-destination.description", "left over")
+	if err := f.ui.prompts[0].HandleConfirm("new-destination"); err != nil {
+		t.Fatal(err)
+	}
+	err := f.ui.runWorker(t)
+	want := `Git's configuration already has settings for a branch named new-destination. Remove the [branch "new-destination"] section first.`
+	if err == nil || err.Error() != want {
+		t.Fatalf("configured destination error = %v", err)
+	}
+}
+
+func TestBranchRenameFlowRefusesBranchUsedByOperation(t *testing.T) {
+	f := newBranchSyncPushFixture(t)
+	controller, _ := branchRenameController(f)
+	if err := os.MkdirAll(filepath.Join(f.root, ".git", "rebase-merge"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(f.root, ".git", "rebase-merge", "head-name"), []byte("refs/heads/topic\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := controller.renameCapturedBranch("topic"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	err := f.ui.runUI(t)
+	if err == nil || err.Error() != "Can't rename topic: the rebase in progress uses it." {
+		t.Fatalf("operation reservation error = %v", err)
+	}
+	if len(f.ui.prompts) != 0 {
+		t.Fatal("reserved branch opened a rename prompt")
+	}
+}
+
 func TestBranchRenameFlowFinalWorkerAndThenRejectChangedRepository(t *testing.T) {
-	for _, changeAt := range []string{"final", "worker", "then"} {
+	for _, changeAt := range []string{"worker", "then"} {
 		t.Run(changeAt, func(t *testing.T) {
 			f := newBranchSyncPushFixture(t)
-			controller, recorder := branchRenameController(f)
-			if err := controller.renameCapturedBranch("topic"); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runWorker(t); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runUI(t); err != nil {
-				t.Fatal(err)
-			}
+			_, recorder := renamePromptOpened(t, f)
 			if err := f.ui.prompts[0].HandleConfirm("renamed"); err != nil {
 				t.Fatal(err)
 			}
-			if err := f.ui.runWorker(t); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runUI(t); err != nil {
-				t.Fatal(err)
-			}
-			if changeAt == "final" {
-				f.ui.state.generation++
-				if err := f.ui.confirms[0].HandleConfirm(); err == nil {
-					t.Fatal("stale confirmation accepted")
-				}
-				if len(f.ui.workers) != 0 {
-					t.Fatal("stale confirmation queued a worker")
-				}
-				return
-			}
-			if err := f.ui.confirms[0].HandleConfirm(); err != nil {
-				t.Fatal(err)
-			}
 			if changeAt == "worker" {
 				f.ui.state.generation++
-			}
-			workerErr := f.ui.runWorker(t)
-			if changeAt == "worker" {
-				if workerErr == nil {
+				if err := f.ui.runWorker(t); err == nil {
 					t.Fatal("worker accepted changed repository generation")
 				}
 				if len(recorder.refreshOptions) != 0 {
@@ -342,8 +331,8 @@ func TestBranchRenameFlowFinalWorkerAndThenRejectChangedRepository(t *testing.T)
 				}
 				return
 			}
-			if workerErr != nil {
-				t.Fatal(workerErr)
+			if err := f.ui.runWorker(t); err != nil {
+				t.Fatal(err)
 			}
 			f.ui.state.generation++
 			if err := recorder.refreshOptions[0].Then(); err == nil {
@@ -354,19 +343,10 @@ func TestBranchRenameFlowFinalWorkerAndThenRejectChangedRepository(t *testing.T)
 }
 
 func TestBranchRenameFlowPointerChangesBlockEveryQueuedStage(t *testing.T) {
-	for _, changeAt := range []string{"prompt", "final", "worker", "then"} {
+	for _, changeAt := range []string{"prompt", "worker", "then"} {
 		t.Run(changeAt, func(t *testing.T) {
 			f := newBranchSyncPushFixture(t)
-			controller, recorder := branchRenameController(f)
-			if err := controller.renameCapturedBranch("topic"); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runWorker(t); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runUI(t); err != nil {
-				t.Fatal(err)
-			}
+			_, recorder := renamePromptOpened(t, f)
 			if changeAt == "prompt" {
 				f.ui.git = &commands.GitCommand{RepoPaths: git_commands.MockRepoPaths(t.TempDir())}
 				if err := f.ui.prompts[0].HandleConfirm("renamed"); err == nil {
@@ -377,28 +357,9 @@ func TestBranchRenameFlowPointerChangesBlockEveryQueuedStage(t *testing.T) {
 			if err := f.ui.prompts[0].HandleConfirm("renamed"); err != nil {
 				t.Fatal(err)
 			}
-			if err := f.ui.runWorker(t); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runUI(t); err != nil {
-				t.Fatal(err)
-			}
-			if changeAt == "final" {
-				f.ui.git = &commands.GitCommand{RepoPaths: git_commands.MockRepoPaths(t.TempDir())}
-				if err := f.ui.confirms[0].HandleConfirm(); err == nil {
-					t.Fatal("stale final confirmation accepted changed Git pointer")
-				}
-				return
-			}
-			if err := f.ui.confirms[0].HandleConfirm(); err != nil {
-				t.Fatal(err)
-			}
 			if changeAt == "worker" {
 				f.ui.git = &commands.GitCommand{RepoPaths: git_commands.MockRepoPaths(t.TempDir())}
-			}
-			workerErr := f.ui.runWorker(t)
-			if changeAt == "worker" {
-				if workerErr == nil {
+				if err := f.ui.runWorker(t); err == nil {
 					t.Fatal("worker accepted changed Git pointer")
 				}
 				if len(recorder.refreshOptions) != 0 {
@@ -406,8 +367,8 @@ func TestBranchRenameFlowPointerChangesBlockEveryQueuedStage(t *testing.T) {
 				}
 				return
 			}
-			if workerErr != nil {
-				t.Fatal(workerErr)
+			if err := f.ui.runWorker(t); err != nil {
+				t.Fatal(err)
 			}
 			f.ui.git = &commands.GitCommand{RepoPaths: git_commands.MockRepoPaths(t.TempDir())}
 			if err := recorder.refreshOptions[0].Then(); err == nil {

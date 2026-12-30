@@ -14,6 +14,17 @@ type BranchSyncReservation struct {
 	Kind    string
 }
 
+// BranchReservedError refuses a change to a branch that a worktree or a Git
+// operation uses. Name is the branch's short name. The flow words the refusal.
+type BranchReservedError struct {
+	Name        string
+	Reservation BranchSyncReservation
+}
+
+func (err BranchReservedError) Error() string {
+	return "branch " + err.Name + " is reserved by " + err.Reservation.Kind
+}
+
 // ErrBranchHasNoCommits means the selected branch is the current branch, but it
 // has no commits yet, so it has nothing to push or update.
 var ErrBranchHasNoCommits = errors.New("the selected branch has no commits yet")

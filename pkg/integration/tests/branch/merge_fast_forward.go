@@ -41,13 +41,13 @@ var MergeFastForward = NewIntegrationTest(NewIntegrationTestArgs{
 		sourceOID := t.Git().GetCommitHash("refs/heads/branch2")
 		t.ExpectPopup().Menu().Title(Equals("Merge")).
 			ContainsLines(
-				Contains("Merge using configured options"),
+				Contains("m → Merge"),
 				Contains("Fast-forward only"),
-				Contains("Merge (no fast-forward)"),
-				Contains("Squash merge and leave uncommitted"),
-				Contains("Squash merge and commit"),
+				Contains("Merge, always with a merge commit"),
+				Contains("Squash and leave staged"),
+				Contains("Squash and commit"),
 			).
-			Select(MatchesRegexp(`^[[:space:]]*m → Merge using configured options`)).Confirm()
+			Select(MatchesRegexp(`^[[:space:]]*m → Merge`)).Confirm()
 
 		t.Views().Commits().EventuallyContent(Contains("branch2")).ContainsLines(
 			Contains(`Merge branch "branch2" into "original-branch"`).IsSelected(),

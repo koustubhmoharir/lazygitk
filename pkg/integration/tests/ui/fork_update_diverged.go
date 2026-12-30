@@ -26,7 +26,7 @@ var ForkUpdateDiverged = NewIntegrationTest(NewIntegrationTestArgs{
 		incoming := t.Git().GetCommitHash("origin/master")
 		t.Shell().RunShellCommand(`git push ../origin "$(git commit-tree HEAD^{tree} -p origin/master -m later)":refs/heads/master`)
 		commits.Press(config.Keybinding{"m"})
-		t.Views().Menu().IsFocused().Title(Equals("Choose fetched tracking branch")).SelectedLine(Contains("origin/master")).Press(config.Keybinding{"<enter>"})
+		t.Views().Menu().IsFocused().Title(Equals("Merge which tracking branch into master?")).SelectedLine(Contains("origin/master")).Press(config.Keybinding{"<enter>"})
 		t.Views().Menu().IsFocused().Title(Equals("Merge")).Content(Contains("Ahead: 1").Contains("Behind: 1")).Press(config.Keybinding{"m"})
 		commits.EventuallyContent(Contains("incoming"))
 		if t.Git().GetCommitHash("HEAD^1") != before || t.Git().GetCommitHash("HEAD^2") != incoming {

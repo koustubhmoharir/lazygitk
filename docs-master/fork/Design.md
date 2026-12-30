@@ -46,6 +46,8 @@ recorded here or in the user guide.
 - **No redundant reviews.** When a menu already shows the source, destination
   and options, choosing its action runs it; a second confirmation is shown
   only when something new is at stake (replacing tracking, force-with-lease).
+  A rename changes only a name, so it asks nothing; the name prompt is the
+  question.
 - **Labels name what will change.** Labels and confirmations distinguish the
   selected object, the checked-out branch and the operation's destination,
   and explain the consequences (history rewrite, files touched, reset mode).

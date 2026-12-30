@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 type BranchActionMergeMode uint8
@@ -39,8 +40,8 @@ type BranchActionMergePlan struct {
 }
 
 var (
-	ErrMergeIgnoredApprovalRequired = errors.New("ignored files may be overwritten by this merge; review and explicitly approve them first")
-	ErrSquashStagedChanges          = errors.New("can't squash: there are staged changes; commit or unstage them first")
+	ErrMergeIgnoredApprovalRequired = errors.New("Can't merge: ignored files may be overwritten, and they were not approved. Review them, approve the risk and start the merge again.")
+	ErrSquashStagedChanges          = errors.New("Can't merge: squash can't be used with staged changes. Commit or unstage them first.")
 )
 
 func (plan BranchActionMergePlan) Review() BranchActionMergeReview { return plan.review }
@@ -73,7 +74,7 @@ func (self *BranchCommands) PrepareBranchActionMerge(review BranchActionMergeRev
 	case BranchActionMergeSquash, BranchActionMergeSquashAndCommit:
 		plan.modeArguments = []string{"--squash", "--ff", "--no-commit"}
 	default:
-		return BranchActionMergePlan{}, fmt.Errorf("unknown merge mode")
+		return BranchActionMergePlan{}, utils.BugError("unknown merge mode %d", mode)
 	}
 	modeRecords, err := validateBranchActionMergeArguments(plan.modeArguments)
 	if err != nil {
@@ -89,19 +90,19 @@ func (self *BranchCommands) PrepareBranchActionMerge(review BranchActionMergeRev
 		}
 	}
 	if mode == BranchActionMergeAllowFF && plan.policy.ff != "only" {
-		return BranchActionMergePlan{}, fmt.Errorf("configured merge strategy does not permit fast-forward-only")
+		return BranchActionMergePlan{}, fmt.Errorf("Can't merge: fast-forward only is not allowed by the configured merge options. Change merge.ff, branch.%s.mergeOptions or the merge arguments, or choose another merge.", plan.review.headName())
 	}
 	if plan.policy.squash && plan.policy.ff == "false" {
-		return BranchActionMergePlan{}, fmt.Errorf("Git cannot combine squash with no-fast-forward")
+		return BranchActionMergePlan{}, fmt.Errorf("Can't merge: squash can't be combined with --no-ff, which the configured merge options ask for. Change merge.ff, branch.%s.mergeOptions or the merge arguments first.", plan.review.headName())
 	}
 	if plan.policy.invalidCombination {
-		return BranchActionMergePlan{}, fmt.Errorf("Git cannot combine squash with an explicit --commit")
+		return BranchActionMergePlan{}, fmt.Errorf("Can't merge: squash can't be combined with --commit, which the configured merge options ask for. Change branch.%s.mergeOptions or the merge arguments first.", plan.review.headName())
 	}
 	if review.target.HeadOID() == "" && (plan.policy.squash || plan.policy.ff == "false") {
-		return BranchActionMergePlan{}, fmt.Errorf("Git supports only an ordinary fast-forward merge into an unborn branch")
+		return BranchActionMergePlan{}, fmt.Errorf("Can't merge: %s has no commits yet, so only a plain fast-forward is possible.", plan.review.headName())
 	}
 	if plan.policy.ff == "only" && !review.canFastForward && !review.alreadyMerged {
-		return BranchActionMergePlan{}, fmt.Errorf("fast-forward-only cannot merge divergent history; choose a merge mode explicitly")
+		return BranchActionMergePlan{}, errors.New("Can't merge: merge.ff or the merge arguments allow only a fast-forward, and the branches have diverged. Choose a merge mode explicitly.")
 	}
 	if err := self.checkBranchActionMergeReservation(plan); err != nil {
 		return BranchActionMergePlan{}, err
@@ -156,7 +157,7 @@ func (self *BranchCommands) checkBranchActionMergeReservation(plan BranchActionM
 		return err
 	}
 	if occupation != nil {
-		return fmt.Errorf("current branch is reserved by another worktree (%s, Git directory %q)", occupation.Kind, occupation.GitDir)
+		return BranchReservedError{Name: plan.review.headName(), Reservation: occupation.reservation()}
 	}
 	return nil
 }
@@ -168,7 +169,7 @@ func (self *BranchCommands) branchActionMergeIgnoredPaths() ([]string, error) {
 		return nil, err
 	}
 	if stdout != "" && !strings.HasSuffix(stdout, "\x00") {
-		return nil, fmt.Errorf("Git returned unterminated ignored paths")
+		return nil, utils.BugError("Git returned unterminated ignored paths")
 	}
 	return nulPaths([]byte(stdout)), nil
 }
@@ -204,7 +205,7 @@ func (self *BranchCommands) branchActionMergeIgnoredRisk(plan BranchActionMergeP
 
 func (self *BranchCommands) BranchActionMergeCommand(plan BranchActionMergePlan) (*oscommands.CmdObj, error) {
 	if !plan.prepared {
-		return nil, fmt.Errorf("merge plan was not prepared")
+		return nil, utils.BugError("the merge plan was not prepared by this repository instance")
 	}
 	if err := self.CheckBranchActionMergeReview(plan.review); err != nil {
 		return nil, err
@@ -246,7 +247,7 @@ func (self *BranchCommands) BranchActionMergeCommand(plan BranchActionMergePlan)
 // original commit, not its current tip, must match MERGE_HEAD.
 func (self *BranchCommands) CheckBranchActionMergeInProgress(plan BranchActionMergePlan) error {
 	if !plan.prepared || plan.review.target.owner != self.GitCommon || plan.policy.squash {
-		return fmt.Errorf("a normal merge plan from this repository is required")
+		return utils.BugError("a normal merge plan from this repository is required")
 	}
 	ref, oid, err := self.namedCheckoutHead()
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/app/daemon"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // BranchActionRebasePlan retains the selected source, current destination and
@@ -114,7 +115,7 @@ func (self *RebaseCommands) BranchActionRebaseCommand(plan BranchActionRebasePla
 // metadata; another operation must not inherit a queued conflict-abort callback.
 func (self *RebaseCommands) CheckBranchActionRebaseInProgress(plan BranchActionRebasePlan) error {
 	if plan.target.owner == nil || plan.target.owner != self.GitCommon {
-		return fmt.Errorf("rebase plan was not prepared by this repository instance")
+		return utils.BugError("the rebase plan was not prepared by this repository instance")
 	}
 	for _, entry := range []struct{ name, expected string }{
 		{"head-name", plan.target.HeadRef()},

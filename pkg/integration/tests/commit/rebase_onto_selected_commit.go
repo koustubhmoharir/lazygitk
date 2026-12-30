@@ -33,12 +33,12 @@ var RebaseOntoSelectedCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		open := func() {
 			history.IsFocused().Press(keys.Universal.OptionMenu)
 			t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Rebase current branch onto this commit").Confirm()
-			t.ExpectPopup().Menu().Title(Contains("Rebase current branch onto this commit")).
-				Select(Contains("Ordinary rebase")).Confirm()
+			t.ExpectPopup().Menu().Title(Contains(" onto ")).
+				Select(Contains("Rebase into a single line")).Confirm()
 		}
 		confirmHistory := func() {
-			t.ExpectPopup().Confirmation().Title(Equals("Rebase current branch?")).
-				Content(Contains("master").Contains(target).Contains("marked base is not used")).Confirm()
+			t.ExpectPopup().Confirmation().Title(Equals("Rebase")).
+				Content(Contains("will be rebased")).Confirm()
 		}
 		assertUnchanged := func(contents string) {
 			if got := t.Git().GetCommitHash("HEAD"); got != original {
@@ -51,7 +51,7 @@ var RebaseOntoSelectedCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		open()
 		confirmHistory()
 		risk := t.ExpectPopup().Menu().Title(Equals("Ignored files may be overwritten"))
-		t.Views().Menu().SelectedLine(Contains("Approve ignored-file overwrite risk and rebase")).
+		t.Views().Menu().SelectedLine(Contains("Rebase and allow overwriting")).
 			Content(Contains("Cancel").Contains("ignored-target").DoesNotContain("unrelated-output"))
 		assertUnchanged("ignored user bytes\n")
 		// Cancel is chosen explicitly; the default selection is the approval.
@@ -62,12 +62,12 @@ var RebaseOntoSelectedCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		confirmHistory()
 		risk = t.ExpectPopup().Menu().Title(Equals("Ignored files may be overwritten"))
 		t.Shell().UpdateFile("ignored-target", "new ignored bytes\n")
-		risk.Select(Contains("Approve ignored-file overwrite risk and rebase")).Confirm()
-		t.ExpectPopup().Confirmation().Title(Equals("Rebase changed; review again")).
-			Content(Contains("previous approvals no longer apply").Contains(target)).Confirm()
+		risk.Select(Contains("Rebase and allow overwriting")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Rebase")).
+			Content(Contains("have changed since you were asked").Contains("will be rebased")).Confirm()
 		risk = t.ExpectPopup().Menu().Title(Equals("Ignored files may be overwritten"))
 		assertUnchanged("new ignored bytes\n")
-		risk.Select(Contains("Approve ignored-file overwrite risk and rebase")).Confirm()
+		risk.Select(Contains("Rebase and allow overwriting")).Confirm()
 		commits.Focus().TopLines(Contains("local two"), Contains("local one"), Contains("target commit"))
 		t.Git().CurrentBranchName("master")
 		if got := t.Git().GetCommitHash("interior"); got != interior {

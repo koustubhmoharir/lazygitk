@@ -9,7 +9,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
-	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 type capturedMergeChoice struct {
@@ -58,8 +57,8 @@ func mergeSelectedIntoCurrentAt(c *HelperCommon, ref, expectedOID string) error 
 		signOff:         config.Commit.SignOff,
 		applicationArgs: config.Merging.Args,
 	}
-	return c.WithWaitingStatus(c.Tr.BranchSyncInspecting, func(gocui.Task) error {
-		if err := flow.repository.checkRepository(); err != nil {
+	return c.WithWaitingStatus(fmt.Sprintf(c.Tr.BranchActionCheckingStatus, ShortBranchName(ref)), func(gocui.Task) error {
+		if err := flow.check(); err != nil {
 			return err
 		}
 		target, err := flow.captureTarget(ref)
@@ -86,32 +85,13 @@ func (flow *capturedMergeFlow) captureTarget(ref string) (git_commands.BranchAct
 	return flow.repository.git.Branch.PrepareBranchActionTarget(ref, oid)
 }
 
+// check guards repository identity before the merge starts. UI callbacks only
+// guard identity; native review and plan validation runs in worker paths.
 func (flow *capturedMergeFlow) check() error {
-	// UI callbacks only guard repository identity; native review/plan validation
-	// runs in worker execution paths and must not block the UI thread.
-	return flow.repository.checkRepository()
-}
-
-func (flow *capturedMergeFlow) prompt(choice capturedMergeChoice) string {
-	target := flow.review.Target()
-	mode := choice.label
-	sourceRef := target.SourceRef()
-	text := fmt.Sprintf(flow.repository.c.Tr.BranchActionMergeReviewPrompt,
-		ShortBranchName(target.HeadRef()), target.HeadOID(),
-		promptmark.RefAs(sourceRef, ShortBranchName(sourceRef)), promptmark.RefAs(sourceRef, sourceRef),
-		target.SourceOID(), mode)
-	if flow.trackingComparison != nil {
-		text = TrackingPrompt(flow.repository.c.Tr, ShortBranchName(target.HeadRef()), target.HeadOID(), sourceRef, target.SourceOID(), *flow.trackingComparison)
+	if err := flow.repository.checkRepository(); err != nil {
+		return errors.New(flow.repository.c.Tr.BranchActionMergeRepositoryChanged)
 	}
-	args := flow.review.Arguments()
-	if len(args) > 0 {
-		quoted := make([]string, len(args))
-		for i, arg := range args {
-			quoted[i] = fmt.Sprintf("%q", arg)
-		}
-		text += fmt.Sprintf(flow.repository.c.Tr.BranchActionMergeOptions, strings.Join(quoted, " "))
-	}
-	return text
+	return nil
 }
 
 func (flow *capturedMergeFlow) menu() error {
@@ -124,9 +104,14 @@ func (flow *capturedMergeFlow) menu() error {
 		c.Toast(TrackingStatus(c.Tr, *comparison))
 		return nil
 	}
+	isCurrent := target.SourceRef() == target.HeadRef()
+	if !isCurrent && flow.trackingComparison == nil && flow.review.AlreadyMerged() {
+		c.Toast(fmt.Sprintf(c.Tr.BranchActionMergeAlreadyContained, ShortBranchName(target.HeadRef()), ShortBranchName(target.SourceRef())))
+		return nil
+	}
 	var disabled *types.DisabledReason
-	if target.SourceRef() == target.HeadRef() {
-		disabled = &types.DisabledReason{Text: "cannot merge the current branch into itself"}
+	if isCurrent {
+		disabled = &types.DisabledReason{Text: c.Tr.BranchActionMergeSelfReason}
 	}
 	choices := []capturedMergeChoice{
 		{id: "branch.merge.regular", label: c.Tr.BranchActionMergeConfigured, verb: "merge", mode: git_commands.BranchActionMergeConfigured, key: 'm'},
@@ -147,7 +132,9 @@ func (flow *capturedMergeFlow) menu() error {
 	for _, choice := range choices {
 		choiceDisabled := disabled
 		if choice.mode == git_commands.BranchActionMergeAllowFF && !flow.review.CanFastForward() && !flow.review.AlreadyMerged() {
-			choiceDisabled = &types.DisabledReason{Text: "fast-forward-only cannot merge divergent history"}
+			// A disabled reason is plain text, so it carries no promptmark marks.
+			target := flow.review.Target()
+			choiceDisabled = &types.DisabledReason{Text: mergeFastForwardRefusal(c.Tr, ShortBranchName(target.HeadRef()), ShortBranchName(target.SourceRef()), flow.review.HeadOnlyCount())}
 		}
 		isSquash := choice.mode == git_commands.BranchActionMergeSquash || choice.mode == git_commands.BranchActionMergeSquashAndCommit
 		if choiceDisabled == nil && isSquash && squashStaged {
@@ -162,7 +149,7 @@ func (flow *capturedMergeFlow) menu() error {
 	if flow.review.CanFastForward() && !flow.review.AlreadyMerged() {
 		initialIndex = 1
 	}
-	return c.Menu(types.CreateMenuOptions{Title: c.Tr.Merge, Prompt: flow.prompt(choices[initialIndex]), InitialIndex: initialIndex, Items: items, OnCancel: flow.repository.checkRepository})
+	return c.Menu(types.CreateMenuOptions{Title: c.Tr.Merge, Prompt: flow.mergePrompt(), InitialIndex: initialIndex, Items: items, OnCancel: flow.repository.checkRepository})
 }
 
 func (flow *capturedMergeFlow) choose(choice capturedMergeChoice) error {
@@ -171,7 +158,7 @@ func (flow *capturedMergeFlow) choose(choice capturedMergeChoice) error {
 	}
 	target := flow.review.Target()
 	if target.SourceRef() == target.HeadRef() {
-		return errors.New("cannot merge the current branch into itself")
+		return errors.New(flow.repository.c.Tr.BranchActionMergeSelfReason)
 	}
 	if choice.mode == git_commands.BranchActionMergeSquashAndCommit {
 		initial := utils.ResolvePlaceholderString(flow.squashMessage, map[string]string{
@@ -184,8 +171,11 @@ func (flow *capturedMergeFlow) choose(choice capturedMergeChoice) error {
 				if err := flow.check(); err != nil {
 					return err
 				}
-				if strings.TrimSpace(message) == "" || strings.ContainsRune(message, '\x00') {
-					return errors.New("commit message must not be blank or contain NUL")
+				if strings.TrimSpace(message) == "" {
+					return errors.New(flow.repository.c.Tr.CommitWithoutMessageErr)
+				}
+				if strings.ContainsRune(message, '\x00') {
+					return errors.New(flow.repository.c.Tr.BranchActionMergeMessageNUL)
 				}
 				return flow.prepare(choice, message)
 			},
@@ -201,13 +191,13 @@ func (flow *capturedMergeFlow) prepare(choice capturedMergeChoice, message strin
 		return err
 	}
 	c := flow.repository.c
-	return c.WithWaitingStatus(c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return c.WithWaitingStatus(fmt.Sprintf(c.Tr.BranchActionCheckingStatus, ShortBranchName(flow.review.Target().SourceRef())), func(gocui.Task) error {
 		if err := flow.check(); err != nil {
 			return err
 		}
 		plan, err := flow.repository.git.Branch.PrepareBranchActionMerge(flow.review, choice.mode, message)
 		if err != nil {
-			return err
+			return flow.refusal(err)
 		}
 		c.OnUIThread(func() error {
 			if err := flow.check(); err != nil {
@@ -226,7 +216,8 @@ func (flow *capturedMergeFlow) prepare(choice capturedMergeChoice, message strin
 			if choice.mode != git_commands.BranchActionMergeSquashAndCommit {
 				return review.reviewIgnored()
 			}
-			prompt := flow.prompt(choice) + "\n\n" + fmt.Sprintf(c.Tr.BranchActionMergeChosenMessage, message)
+			source, head := flow.mergeNames()
+			prompt := fmt.Sprintf(c.Tr.BranchActionMergeSquashQuestion, source, head) + "\n\n" + message
 			c.Confirm(types.ConfirmOpts{Title: c.Tr.Merge, Prompt: prompt, HandleClose: flow.check, HandleConfirm: review.reviewIgnored})
 			return nil
 		})

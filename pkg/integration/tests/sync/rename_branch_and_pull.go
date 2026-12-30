@@ -35,18 +35,12 @@ var RenameBranchAndPull = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.Branches.RenameBranch).
 			Tap(func() {
-				t.ExpectPopup().Confirmation().
-					Title(Equals("Rename branch")).
-					Content(Equals("This branch is tracking a remote. This action will only rename the local branch name, not the name of the remote branch. Continue?")).
-					Confirm()
-
 				t.ExpectPopup().Prompt().
-					Title(Contains("Enter new branch name")).
+					Title(Equals("New name for master:")).
 					InitialText(Equals("master")).
 					Type("-local").
 					Confirm()
-				t.ExpectPopup().Confirmation().Title(Equals("Rename branch")).
-					Content(Contains(`"master"`).Contains(`"master-local"`).Contains(sourceOID)).Confirm()
+				t.ExpectToast(Equals("Renamed to master-local. It still tracks origin/master."))
 			}).
 			Lines(Contains("master-local").IsSelected()).
 			Press(keys.Universal.Pull)

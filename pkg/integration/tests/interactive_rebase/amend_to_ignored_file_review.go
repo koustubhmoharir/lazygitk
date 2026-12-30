@@ -34,7 +34,7 @@ var AmendToIgnoredFileReview = NewIntegrationTest(NewIntegrationTestArgs{
 
 		amendTo()
 		risk := t.ExpectPopup().Menu().Title(Equals("Ignored files may be overwritten"))
-		t.Views().Menu().SelectedLine(Contains("Approve ignored-file overwrite risk and rebase")).
+		t.Views().Menu().SelectedLine(Contains("Continue and allow overwriting")).
 			Content(Contains("Cancel").Contains("\"collision\""))
 		risk.Select(MatchesRegexp(`^[[:space:]]*Cancel[[:space:]]*$`)).Confirm()
 
@@ -47,7 +47,7 @@ var AmendToIgnoredFileReview = NewIntegrationTest(NewIntegrationTestArgs{
 
 		amendTo()
 		t.ExpectPopup().Menu().Title(Equals("Ignored files may be overwritten")).
-			Select(Contains("Approve ignored-file overwrite risk and rebase")).
+			Select(Contains("Continue and allow overwriting")).
 			Confirm()
 		commits.Focus().Lines(Contains("head"), Contains("middle"), Contains("base"))
 		if got := t.Git().GetCommitHash("HEAD"); got == original {

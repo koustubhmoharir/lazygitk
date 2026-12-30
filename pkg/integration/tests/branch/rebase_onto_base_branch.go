@@ -38,7 +38,7 @@ var RebaseOntoBaseBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.RebaseBranch)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Rebase 'feature'")).
+			Title(Equals("Rebase")).
 			Select(Contains("Rebase onto base branch (master)")).
 			Confirm()
 

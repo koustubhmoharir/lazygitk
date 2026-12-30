@@ -263,7 +263,7 @@ func (self *SyncCommands) PrepareBranchPush(name, expectedOID string, opts Branc
 			return BranchPushPlan{}, fmt.Errorf("lease reference does not point directly to a commit: %w", err)
 		}
 		plan.leaseOID = state.oid
-		plan.leaseOnlyCommits, err = self.countLeaseOnlyCommits(plan.leaseOID, info.OID)
+		plan.leaseOnlyCommits, err = self.countCommitsNotIn(plan.leaseOID, info.OID)
 		if err != nil {
 			return BranchPushPlan{}, err
 		}
@@ -272,11 +272,14 @@ func (self *SyncCommands) PrepareBranchPush(name, expectedOID string, opts Branc
 	return plan, nil
 }
 
-// countLeaseOnlyCommits counts the commits reachable from leaseOID and not from
-// sourceOID, the commits a forced push to the lease may make unreachable.
-func (self *SyncCommands) countLeaseOnlyCommits(leaseOID, sourceOID string) (int, error) {
-	stdout, err := self.cmd.New(NewGitCmd("rev-list").Arg("--count", leaseOID, "--not", sourceOID).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+// countCommitsNotIn counts the commits reachable from include and not from
+// exclude. An empty exclude counts every commit reachable from include.
+func (self *SyncCommands) countCommitsNotIn(include, exclude string) (int, error) {
+	args := NewGitCmd("rev-list").Arg("--count", include)
+	if exclude != "" {
+		args.Arg("--not", exclude)
+	}
+	stdout, err := self.cmd.New(args.ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
 	if err != nil {
 		return 0, err
 	}

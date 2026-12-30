@@ -1176,6 +1176,13 @@ the reason. These actions are outside Git. **Nothing can be undone.**
   way; use reset for the current branch. On a remote branch the name prompt
   starts with the remote branch's name without its remote (`origin/feature`
   gives `feature`); it can be edited.
+- F2 renames a local branch. The name prompt starts with its name, and Enter
+  renames it at once, with no confirmation. Commits, the index and files stay;
+  a branch checked out in a worktree stays checked out. Git keeps the branch's
+  tracking settings, so a branch that tracks origin/x still does, and a toast
+  says so. A name that another branch, or Git's configuration for it, already
+  has is refused, and so is a branch that a rebase or other operation uses in
+  any worktree.
 - `s c` checks out without a second menu. A branch is switched to directly. A
   commit or tag is always checked out on a branch you name in a prompt (new,
   existing, or the current one), since several branches may point at it; `s d`
@@ -1539,25 +1546,50 @@ that way.
   With several branches selected, `m` is unavailable.
 
 - `r` rebases the checked-out branch onto the selected commit or branch;
-  `m` merges the selected branch into it. The menu names the current branch,
-  the source and the commits involved. Its rebase keys are `s` onto the
+  `m` merges the selected branch into it. Its rebase keys are `s` onto the
   tracking branch, `b` simple, `i` interactive and `m` onto the base branch.
   `s` rebases the checked-out branch onto its remote tracking branch. It is
   available on the checked-out branch or its tip in Commits; with several
   candidates it opens a chooser, the configured upstream first and then
-  same-named branches on other remotes. Its keys for a merge are `m`
-  configured options, `f` fast-forward only, `n` no fast-forward, `u` squash
-  and leave uncommitted, and `s` squash and commit. Choosing an entry runs it
-  straight from the menu, since the menu already names the branches and the
-  mode. What still asks: ignored files that the action would overwrite, which
-  are listed for review. A squash-and-commit merge also asks for its message
-  and then confirms it.
+  same-named branches on other remotes.
+- The rebase menu is titled "Rebase". Its question names both branches, as
+  "Rebase x onto main?", and says how many commits the rebase replays. If the
+  branch already contains main, it says so. When the tracking branch already
+  has some of those commits, it adds that a force push will be needed. Choosing
+  an entry runs it straight from the menu, since the question already names the
+  branches. Rebasing a branch onto itself asks only "Rebase x onto which
+  branch?". Rebasing onto a commit that the branch already contains says only
+  "x already contains main.", since nothing changes: the count and the pushed
+  line are left out. Rebasing onto the selected commit (`r` in Commits) opens a
+  menu titled with the branch and the commit, offering "Rebase into a single
+  line, without merge commits" and "Rebase and redo the merges". Its
+  confirmation, titled "Rebase", asks "Rebase x onto <commit>?" and then says how
+  many commits will be rebased and how many merge commits will be left out or
+  done again. When the commit is already contained, redoing the merges says
+  "x already contains <commit>, so nothing will change." and so does a rebase
+  with no merge commits to leave out.
+- The merge menu is titled "Merge". Its keys are `m` configured options
+  (labelled Merge), `f` fast-forward only, `n` merge always with a merge commit,
+  `u` squash and leave staged, and `s` squash and commit. The menu asks "Merge x
+  into main?" and says how many commits x has that main lacks, or that main can
+  fast-forward by that many. Choosing an entry runs it straight from the menu,
+  since the question already names the branches. Two things still ask. Ignored
+  files that the merge would overwrite are listed for review, under "Ignored
+  files may be overwritten", and the approval is "Merge and allow overwriting". A squash-and-commit merge asks for
+  its message, and then confirms "Squash x into main and commit?" with the
+  message as typed. A tracking merge keeps its own prompt, with the ahead and
+  behind counts. Fast-forward only is crossed out, with the count, when the
+  branches have diverged: "Can't fast-forward: main has 2 commits that x
+  doesn't." Choosing the current branch is crossed out, as its reason says. When
+  main already contains x, nothing is asked: a toast says "main already
+  contains x."
   A fast-forward runs inside the app. Other merges and rebases return by
   themselves on success or when they stop on conflicts, which the app then
   shows. Any other failure waits for Enter, so Git's output can be read.
 - Both squash choices are unavailable while any file is staged, and say so:
-  a squash would mix them with its result. Commit or unstage them first. A squash whose source is already merged is not affected. A squash that
-  stops at conflicts is aborted as described under `g o`, below.
+  a squash would mix them with its result. Commit or unstage them first. A
+  squash whose source is already merged is not affected. A squash that stops at
+  conflicts is aborted as described under `g o`, below.
 - Rebases need no staged or unstaged tracked changes. Untracked files are fine
   and Git refuses real collisions. Nothing offers or performs autostash, even
   if Git's configuration enables it, and other branches' refs are not updated.

@@ -71,6 +71,19 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
 - `helpers/fork_tracking_merge.go` (`TrackingPrompt`, `TrackingStatus`) takes the
   translation set, because its text is in `fork_english.go`. The captured merge
   in `helpers/captured_merge.go` calls both, so keep those calls together.
+- `helpers/captured_merge_text.go` holds the merge menu's question, the commit
+  counts it states, the fast-forward refusal and the reasons that flow maps to
+  words. The captured merge builds its prompts through it. The counts come from
+  `countCommitsNotIn` (`branch_sync_push.go`), which the lease count also uses,
+  and are captured with the review, so a changed count is a changed review.
+- `git_commands/fork_rebased_commits.go` (`CountRebasedCommits`) counts the
+  commits of HEAD that a rebase replays, and how many of them the checked-out
+  branch's remote tracking branch already has. The captured rebase menu and the
+  rebase onto a selected commit both read it. `PublishedTrackingBranch`
+  (`fork_amend.go`) shares its tracking lookup, so keep the two in step.
+- `helpers/captured_rebase_text.go` holds the rebase counts, the pushed line, the
+  marked-base line and the merge-commit line. The rebase flow and the
+  selected-commit controller build their text through it.
 - The merge menu disables both squash choices while files are staged
   (`captured_merge.go`, `menu`). `git_commands` refuses a squash with staged
   files as well (`ErrSquashStagedChanges`), so keep both checks.

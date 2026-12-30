@@ -24,3 +24,20 @@ func (target *capturedActionRepository) checkRepository() error {
 	}
 	return nil
 }
+
+// checkRebaseRepository names a changed repository as the rebase flows do.
+func (target *capturedActionRepository) checkRebaseRepository() error {
+	return target.checkRepositoryAs(target.c.Tr.SelectedRebaseRepositoryChanged)
+}
+
+// checkMergeRepository names a changed repository as the merge flows do.
+func (target *capturedActionRepository) checkMergeRepository() error {
+	return target.checkRepositoryAs(target.c.Tr.BranchActionMergeRepositoryChanged)
+}
+
+func (target *capturedActionRepository) checkRepositoryAs(text string) error {
+	if target.c.Git() != target.git || target.c.State().GetRepoGeneration() != target.generation {
+		return errors.New(text)
+	}
+	return nil
+}

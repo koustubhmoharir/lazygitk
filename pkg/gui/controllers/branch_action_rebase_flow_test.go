@@ -17,6 +17,7 @@ import (
 	guicontext "github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
@@ -33,8 +34,9 @@ type branchActionRebaseUI struct {
 	nativeErr      error
 }
 
-func (ui *branchActionRebaseUI) Modes() *types.Modes        { return ui.modes }
-func (ui *branchActionRebaseUI) Context() types.IContextMgr { return ui.stack }
+func (ui *branchActionRebaseUI) Modes() *types.Modes                   { return ui.modes }
+func (ui *branchActionRebaseUI) CommandKeyLabel(string, string) string { return "g o" }
+func (ui *branchActionRebaseUI) Context() types.IContextMgr            { return ui.stack }
 func (ui *branchActionRebaseUI) Git() *commands.GitCommand {
 	if ui.gitReplacement != nil {
 		return ui.gitReplacement
@@ -157,17 +159,15 @@ func TestBranchActionRebaseFlowCapturedRefAndModes(t *testing.T) {
 	f.ui.model.MainBranches = nil
 	ui.modes.MarkedBaseCommit.SetHash(f.sourceOID)
 	menu := branchActionRebaseStart(t, f, ui)
-	head := branchActionRebaseGit(t, f.root, "rev-parse", "HEAD")
-	if !strings.Contains(menu.Prompt, `"main"`) || !strings.Contains(menu.Prompt, head) || !strings.Contains(menu.Prompt, "refs/heads/topic") || !strings.Contains(menu.Prompt, f.sourceOID) {
-		t.Fatalf("menu prompt omitted captured source/current identities: %q", menu.Prompt)
-	}
-	if !strings.Contains(menu.Prompt, "Marked range base:") || !strings.Contains(menu.Prompt, f.sourceOID) {
-		t.Fatalf("menu prompt omitted captured marked base: %q", menu.Prompt)
+	// main has no commits after the marked base, which is the tip of topic.
+	want := "Rebase main onto topic?\n\nNo commits after the marked base " + utils.ShortHash(f.sourceOID) + " will be rebased."
+	if got := promptmark.Strip(menu.Prompt); got != want {
+		t.Fatalf("menu prompt = %q, want %q", got, want)
 	}
 	if len(menu.Items) != 4 || menu.Items[0].CommandID != "branch.rebase-current-onto-tracking" || menu.Items[1].CommandID != "branch.rebase-current-onto-selected.simple" || menu.Items[2].CommandID != "branch.rebase-current-onto-selected.interactive" || menu.Items[3].CommandID != "branch.rebase-current-onto-base" {
 		t.Fatalf("unexpected rebase menu IDs: %+v", menu.Items)
 	}
-	if menu.Items[0].DisabledReason == nil || menu.Items[0].DisabledReason.Text != "Check out 'topic' first" {
+	if menu.Items[0].DisabledReason == nil || menu.Items[0].DisabledReason.Text != "Check out topic first." {
 		t.Fatalf("tracking choice should be disabled until its branch is checked out: %+v", menu.Items[0].DisabledReason)
 	}
 	if menu.Items[3].DisabledReason == nil {
@@ -244,7 +244,7 @@ func TestBranchActionRebaseFlowTrackingChoices(t *testing.T) {
 
 	// No remote-tracking ref exists yet for the checked-out branch.
 	menu := branchActionRebaseStartRef(t, f, ui, "refs/heads/main")
-	if item := trackingItem(menu); item.DisabledReason == nil || item.DisabledReason.Text != "'main' has no remote tracking branch" {
+	if item := trackingItem(menu); item.DisabledReason == nil || item.DisabledReason.Text != "main has no tracking branch here." {
 		t.Fatalf("expected no-candidate reason, got %+v", item.DisabledReason)
 	}
 	if err := menu.OnCancel(); err != nil {
@@ -254,7 +254,7 @@ func TestBranchActionRebaseFlowTrackingChoices(t *testing.T) {
 	// A remote branch selected from elsewhere names the checked-out branch instead.
 	branchActionRebaseGit(t, f.root, "update-ref", "refs/remotes/origin/topic", f.sourceOID)
 	menu = branchActionRebaseStartRef(t, f, ui, "refs/remotes/origin/topic")
-	if item := trackingItem(menu); item.DisabledReason == nil || item.DisabledReason.Text != "Select the checked-out branch 'main' in Branches first" {
+	if item := trackingItem(menu); item.DisabledReason == nil || item.DisabledReason.Text != "Select the current branch main in Branches first." {
 		t.Fatalf("expected select-checked-out reason, got %+v", item.DisabledReason)
 	}
 	if err := menu.OnCancel(); err != nil {
@@ -290,7 +290,7 @@ func TestBranchActionRebaseFlowTrackingChoices(t *testing.T) {
 		t.Fatalf("chooser title=%q items=%d", chooser.Title, len(chooser.Items))
 	}
 	// Labels carry role markers (promptmark); the text they show is compared.
-	if promptmark.Strip(chooser.Items[0].Label) != "origin/main (upstream)" || promptmark.Strip(chooser.Items[1].Label) != "fork/main" {
+	if promptmark.Strip(chooser.Items[0].Label) != "origin/main (tracking branch)" || promptmark.Strip(chooser.Items[1].Label) != "fork/main" {
 		t.Fatalf("chooser order: %q, %q", chooser.Items[0].Label, chooser.Items[1].Label)
 	}
 	if err := menu.OnCancel(); err != nil {
@@ -628,7 +628,7 @@ func TestBranchActionRebaseFlowSigningFailureLeavesExplicitPausedRebase(t *testi
 	if err := ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if err := ui.runBlockingWorker(t); err == nil || !strings.Contains(strings.ToLower(err.Error()), "rebase is paused") {
+	if err := ui.runBlockingWorker(t); err == nil || !strings.Contains(err.Error(), "The rebase stopped without conflicts. Continue, skip or abort it (g o).") {
 		t.Fatalf("signing failure result=%v, want paused rebase message", err)
 	} else if !errors.Is(err, ui.nativeErr) {
 		t.Fatalf("wrapped result %v does not preserve native error %v", err, ui.nativeErr)
@@ -889,5 +889,25 @@ func TestBranchActionRebaseFlowChangedIgnoredBytesAfterApprovalRejects(t *testin
 	}
 	if got, err := os.ReadFile(filepath.Join(f.root, "ignored")); err != nil || string(got) != "changed after approval\n" {
 		t.Fatalf("ignored bytes=%q err=%v", got, err)
+	}
+}
+
+func TestBranchActionRebaseFlowPromptWhenTargetIsContained(t *testing.T) {
+	f, ui := branchActionRebaseFixture(t)
+	// feature holds two commits of its own, and its tracking branch has the first.
+	branchActionRebaseGit(t, f.root, "checkout", "-q", "-b", "feature")
+	branchActionRebaseGit(t, f.root, "commit", "-q", "--allow-empty", "-m", "one")
+	first := branchActionRebaseGit(t, f.root, "rev-parse", "HEAD")
+	branchActionRebaseGit(t, f.root, "commit", "-q", "--allow-empty", "-m", "two")
+	branchActionRebaseGit(t, f.root, "config", "branch.feature.remote", "origin")
+	branchActionRebaseGit(t, f.root, "config", "branch.feature.merge", "refs/heads/feature")
+	branchActionRebaseGit(t, f.root, "update-ref", "refs/remotes/origin/feature", first)
+
+	menu := branchActionRebaseStartRef(t, f, ui, "refs/heads/main")
+	// feature already contains main, so rebasing onto it changes nothing and the menu
+	// says only that; the count and the pushed line are left out.
+	want := "Rebase feature onto main?\n\nfeature already contains main."
+	if got := promptmark.Strip(menu.Prompt); got != want {
+		t.Fatalf("menu prompt = %q, want %q", got, want)
 	}
 }

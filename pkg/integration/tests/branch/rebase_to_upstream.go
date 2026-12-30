@@ -68,8 +68,8 @@ var RebaseToUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 					Select(Contains("Rebase checked-out branch onto origin/master...")).
 					Confirm()
 				t.ExpectPopup().Menu().
-					Title(Equals("Rebase 'target'")).
-					Select(Contains("Simple rebase")).
+					Title(Equals("Rebase")).
+					Select(Contains("Rebase onto ").DoesNotContain("tracking").DoesNotContain("base branch")).
 					Confirm()
 			})
 

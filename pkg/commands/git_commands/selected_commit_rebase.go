@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // SelectedCommitRebasePlan captures the target and the checked-out branch
@@ -17,6 +18,8 @@ type SelectedCommitRebasePlan struct {
 	ignoredFingerprint          string
 	ignoredApproved             bool
 	preserveMerges              bool
+	rebased                     RebasedCommits
+	mergeCommits                int
 	prepared                    bool
 }
 
@@ -24,6 +27,15 @@ func (plan SelectedCommitRebasePlan) TargetOID() string    { return plan.targetO
 func (plan SelectedCommitRebasePlan) HeadRef() string      { return plan.headRef }
 func (plan SelectedCommitRebasePlan) HeadOID() string      { return plan.headOID }
 func (plan SelectedCommitRebasePlan) PreserveMerges() bool { return plan.preserveMerges }
+
+// Rebased counts the commits that the rebase replays, and the published ones.
+func (plan SelectedCommitRebasePlan) Rebased() RebasedCommits { return plan.rebased }
+
+// Contained says that HEAD already contains the target commit.
+func (plan SelectedCommitRebasePlan) Contained() bool { return plan.rebased.Contained }
+
+// MergeCommits is the number of merge commits among the replayed commits.
+func (plan SelectedCommitRebasePlan) MergeCommits() int { return plan.mergeCommits }
 
 // IgnoredFiles returns a copy of ignored files which may collide with this rebase.
 func (plan SelectedCommitRebasePlan) IgnoredFiles() []string {
@@ -54,7 +66,7 @@ func (self *RebaseCommands) PrepareSelectedCommitRebase(targetOID string, preser
 		return SelectedCommitRebasePlan{}, err
 	}
 	if bare {
-		return SelectedCommitRebasePlan{}, fmt.Errorf("cannot rebase in a bare repository")
+		return SelectedCommitRebasePlan{}, errors.New("Can't rebase: no branch is checked out.")
 	}
 	if err := self.rejectWorktreeOperation("start a rebase"); err != nil {
 		return SelectedCommitRebasePlan{}, err
@@ -67,41 +79,53 @@ func (self *RebaseCommands) PrepareSelectedCommitRebase(targetOID string, preser
 		return SelectedCommitRebasePlan{}, err
 	}
 	if ref == "" {
-		return SelectedCommitRebasePlan{}, fmt.Errorf("cannot rebase with a detached HEAD")
+		return SelectedCommitRebasePlan{}, errors.New("Can't rebase: no branch is checked out.")
 	}
 	if oid == "" {
-		return SelectedCommitRebasePlan{}, fmt.Errorf("cannot rebase an unborn branch")
+		return SelectedCommitRebasePlan{}, fmt.Errorf("Can't rebase: %s has no commits yet.", strings.TrimPrefix(ref, "refs/heads/"))
 	}
 	state, err := branches.readPlacementRef(ref)
 	if err != nil {
 		return SelectedCommitRebasePlan{}, err
 	}
 	if state.symbolic != "" {
-		return SelectedCommitRebasePlan{}, fmt.Errorf("branch %q is a symbolic alias; choose a direct local branch", strings.TrimPrefix(ref, "refs/heads/"))
+		name, to := strings.TrimPrefix(ref, "refs/heads/"), strings.TrimPrefix(state.symbolic, "refs/heads/")
+		return SelectedCommitRebasePlan{}, fmt.Errorf("Can't rebase: %s is a symbolic ref to %s. Use %s instead.", name, to, to)
 	}
 	if !state.exists || state.oid != oid {
-		return SelectedCommitRebasePlan{}, fmt.Errorf("current branch ref does not match HEAD")
+		return SelectedCommitRebasePlan{}, ErrSelectedCommitRebaseChanged
 	}
 	if err := branches.validateLiteralCommitOID(oid); err != nil {
-		return SelectedCommitRebasePlan{}, fmt.Errorf("current HEAD is not an existing commit: %w", err)
+		return SelectedCommitRebasePlan{}, utils.BugError("current HEAD is not an existing commit: %v", err)
 	}
 	occupation, err := branches.branchOccupancy(ref, true)
 	if err != nil {
 		return SelectedCommitRebasePlan{}, err
 	}
 	if occupation != nil {
-		if occupation.Current {
-			return SelectedCommitRebasePlan{}, fmt.Errorf("current branch has an active %s reservation in this worktree", occupation.Kind)
-		}
-		return SelectedCommitRebasePlan{}, fmt.Errorf("current branch is also reserved by another worktree (%s, Git directory %q)", occupation.Kind, occupation.GitDir)
+		return SelectedCommitRebasePlan{}, BranchReservedError{Name: strings.TrimPrefix(ref, "refs/heads/"), Reservation: occupation.reservation()}
 	}
-	ignoredPaths, fingerprint, err := self.selectedCommitRebaseIgnoredPaths(strings.ToLower(targetOID), oid)
+	targetOID = strings.ToLower(targetOID)
+	ignoredPaths, fingerprint, err := self.selectedCommitRebaseIgnoredPaths(targetOID, oid)
+	if err != nil {
+		return SelectedCommitRebasePlan{}, err
+	}
+	countRebased := branches.countSingleLineRebase
+	if preserveMerges {
+		countRebased = branches.CountRebasedCommitsOnto
+	}
+	rebased, err := countRebased(targetOID)
+	if err != nil {
+		return SelectedCommitRebasePlan{}, err
+	}
+	mergeCommits, err := branches.countRebasedMergeCommits(targetOID)
 	if err != nil {
 		return SelectedCommitRebasePlan{}, err
 	}
 	return SelectedCommitRebasePlan{
-		targetOID: strings.ToLower(targetOID), headRef: ref, headOID: oid,
-		ignoredPaths: ignoredPaths, ignoredFingerprint: fingerprint, preserveMerges: preserveMerges, prepared: true,
+		targetOID: targetOID, headRef: ref, headOID: oid,
+		ignoredPaths: ignoredPaths, ignoredFingerprint: fingerprint, preserveMerges: preserveMerges,
+		rebased: rebased, mergeCommits: mergeCommits, prepared: true,
 	}, nil
 }
 
@@ -109,7 +133,7 @@ func (self *RebaseCommands) PrepareSelectedCommitRebase(targetOID string, preser
 // explicit, non-interactive Git command. The caller controls when it runs.
 func (self *RebaseCommands) SelectedCommitRebaseCommand(plan SelectedCommitRebasePlan) (*oscommands.CmdObj, error) {
 	if !plan.prepared {
-		return nil, fmt.Errorf("selected-commit rebase plan was not prepared")
+		return nil, utils.BugError("the selected-commit rebase plan was not prepared by this repository instance")
 	}
 	fresh, err := self.PrepareSelectedCommitRebase(plan.targetOID, plan.preserveMerges)
 	if err != nil {
@@ -117,7 +141,7 @@ func (self *RebaseCommands) SelectedCommitRebaseCommand(plan SelectedCommitRebas
 	}
 	if fresh.targetOID != plan.targetOID || fresh.headRef != plan.headRef || fresh.headOID != plan.headOID ||
 		fresh.preserveMerges != plan.preserveMerges || !slices.Equal(fresh.ignoredPaths, plan.ignoredPaths) ||
-		fresh.ignoredFingerprint != plan.ignoredFingerprint {
+		fresh.ignoredFingerprint != plan.ignoredFingerprint || fresh.rebased != plan.rebased || fresh.mergeCommits != plan.mergeCommits {
 		return nil, ErrSelectedCommitRebaseChanged
 	}
 	if len(fresh.ignoredPaths) > 0 && !plan.ignoredApproved {

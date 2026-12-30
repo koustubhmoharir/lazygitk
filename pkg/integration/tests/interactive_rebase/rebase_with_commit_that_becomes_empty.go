@@ -32,11 +32,11 @@ var RebaseWithCommitThatBecomesEmpty = NewIntegrationTest(NewIntegrationTestArgs
 			Press(keys.Branches.RebaseBranch)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Rebase 'branch'")).
-			Select(Contains("Simple rebase")).
+			Title(Equals("Rebase")).
+			Select(Contains("Rebase onto ").DoesNotContain("tracking").DoesNotContain("base branch")).
 			Confirm()
 		t.ExpectPopup().Alert().Title(Equals("Error")).
-			Content(Contains("rebase is paused").Contains("continue, skip or abort")).Confirm()
+			Content(Contains("rebase stopped without conflicts").Contains("Continue, skip or abort it")).Confirm()
 		if t.Git().GetCommitHash("refs/heads/branch") != originalTip {
 			t.Fail("An empty replay was skipped before an explicit choice")
 		}
