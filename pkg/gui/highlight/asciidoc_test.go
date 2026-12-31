@@ -22,7 +22,7 @@ func asciidocLines(t *testing.T, text string) [][]run {
 	t.Helper()
 	lines := strings.Split(text, "\n")
 	var result [][]run
-	complete := ForPath("a.adoc").Tokenise([]rune(text), len(lines), never, func(b Batch) bool {
+	complete := ForFile("a.adoc", "").Tokenise([]rune(text), len(lines), never, func(b Batch) bool {
 		for i, tokens := range b.Lines {
 			line := lines[b.First+i]
 			var runs []run
@@ -78,7 +78,7 @@ func TestAsciidocIsRegistered(t *testing.T) {
 
 // A line tokenised on its own gives its own tokens, which spell it out.
 func TestAsciidocTokeniseLine(t *testing.T) {
-	lexer := ForPath("a.adoc")
+	lexer := ForFile("a.adoc", "")
 	for _, line := range []string{"== Title *a*\r\n", "[source,go]\r\n", "*a b", "x |===\r\n"} {
 		tokens := lexer.TokeniseLine(line)
 		length := 0
@@ -463,7 +463,7 @@ func TestAsciidocCommentsAndCRLF(t *testing.T) {
 
 // The constructs that Markdown colours as the same types have the same types here.
 func TestAsciidocSharedTypesAreMarkdowns(t *testing.T) {
-	markdown := ForPath("a.md")
+	markdown := ForFile("a.md", "")
 	for _, tc := range []struct {
 		markup string
 		offset int
@@ -510,7 +510,7 @@ func TestAsciidocHostileLinesAreFast(t *testing.T) {
 			done := make(chan struct{})
 			go func() {
 				defer close(done)
-				ForPath("a.adoc").TokeniseLine(line)
+				ForFile("a.adoc", "").TokeniseLine(line)
 			}()
 			select {
 			case <-done:

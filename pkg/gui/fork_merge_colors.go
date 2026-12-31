@@ -13,7 +13,8 @@ import (
 // mergeColors is the syntax colouring of the merge editor's four versions, which are tokenised as the diff
 // editor's two are.
 type mergeColors struct {
-	path     string
+	// lexer is the language of the file, found when the editor opened, and it is the same for the four versions.
+	lexer    *highlight.Lexer
 	versions [4]*editHighlight
 	pass     *highlightPass
 	started  bool
@@ -41,9 +42,12 @@ func (m *mergeWorkspace) setColors(appearance fileHighlightAppearance, hooks hig
 	formatter := forkFileHighlightFormatter(appearance.trueColor)
 	style := forkFileHighlightStyle(appearance.lightBackground)
 	cache := map[chroma.TokenType]string{}
-	c := &mergeColors{path: m.path, pass: newHighlightPass(hooks), pane: -1}
-	for i, d := range m.session.Model.Docs {
-		c.versions[i] = newEditHighlight(m.path, d.Lines, appearance)
+	// The language is found from the result's first line, or from a version's when the result has no lines.
+	docs := m.session.Model.Docs
+	lexer := highlight.ForFile(m.path, firstLineOf(docs[3].Lines, docs[0].Lines, docs[1].Lines, docs[2].Lines))
+	c := &mergeColors{lexer: lexer, pass: newHighlightPass(hooks), pane: -1}
+	for i, d := range docs {
+		c.versions[i] = newEditHighlight(lexer, d.Lines, appearance)
 	}
 	m.colors = c
 	m.opt.Syntax = func(pane, line, offset int) string {
@@ -94,7 +98,7 @@ func (c *mergeColors) sync(model *mergeview.Model) {
 			delay = 0
 		}
 		c.started = true
-		c.pass.changed(highlightSnapshot{path: c.path, lines: lines, raw: true}, delay)
+		c.pass.changed(highlightSnapshot{lexer: c.lexer, lines: lines, raw: true}, delay)
 	}
 }
 

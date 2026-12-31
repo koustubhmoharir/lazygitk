@@ -761,10 +761,14 @@ asks first.
   it. In the changed-files listing (`v d`), folders and submodules show diffs.
 - File contents are syntax highlighted, with line numbers, by a built-in
   highlighter in the theme's Catppuccin colours (Mocha on a dark terminal,
-  Latte on a light one). The language comes from the file name; an unknown
-  type is shown as plain text with line numbers. AsciiDoc files (`.adoc`,
-  `.asciidoc`, `.asc`) are highlighted too, the code of their `[source,go]`
-  blocks in its own language. A large file is shown at once,
+  Latte on a light one). The language comes from the file name, and for a script
+  with no name of its own, from its first line (`#!/usr/bin/env python3`). Names
+  are matched without regard to case, and `go.mod`, `go.work`, and the XML and
+  JSON formats that chroma misses (`.props`, `.slnx`, `.ipynb` and others) are
+  known. An unknown type is shown as plain text with line numbers. In an editor
+  the language is found when it opens, so typing does not change it. AsciiDoc
+  files (`.adoc`, `.asciidoc`, `.asc`) are highlighted too, the code of their
+  `[source,go]` blocks in its own language. A large file is shown at once,
   and some of its colours may follow a few seconds later.
 - A changed file's diff is drawn by the built-in view. It shows one file: both sides' line numbers, the changed words, and a row for
   each run of unchanged lines that is folded away. Both versions of the file are

@@ -2089,6 +2089,10 @@ The commit view (the built-in view's page of a whole commit):
     chroma.
     `asciidoc.go` registers our AsciiDoc lexer among chroma's, which has none.
     Drop ours if chroma gets one that passes `asciidoc_test.go`.
+    `detect.go` (`ForFile`) finds a file's lexer: our corrections, chroma's names,
+    then the same without regard to case, then a script's interpreter. Callers
+    use it and nothing else. `gomod.go` is our go.mod lexer, which is not
+    registered, so chroma's `AMPL` for go.mod is never used.
   - `filediff/sequence_split.go`: a region that needs more than `maxEditCost` edits is
     cut at the lines that occur once on each side.
 - `gui/fork_large_file_bench_test.go` has benchmarks for files of 1 and 10 MiB and for
@@ -2297,7 +2301,8 @@ The commit view (the built-in view's page of a whole commit):
   folder's entries with sizes (`ls-tree -l`), and the merge marks changed
   submodules from the commit's tree.
 - The built-in highlighter is `gui/fork_file_highlight.go` (chroma, vendored),
-  and it draws every file's contents. `main_view_render.go` `renderSpec` gains
+  and it draws every file's contents. A file's lexer comes from
+  `highlight.ForFile`, which takes the file's name and first line. `main_view_render.go` `renderSpec` gains
   `isSuperseded`, set in `tasks_adapter.go` `newCmdTaskWithRender`, so a file
   render can set the main view's subtitle only while it is still current.
 - Commands in the full listing (`fork_commit_file_listing_commands.go`):

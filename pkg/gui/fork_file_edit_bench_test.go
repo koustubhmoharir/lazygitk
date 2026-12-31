@@ -8,6 +8,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 )
 
 // keystrokeFixture is a file with some of its lines changed on the editable side, for a benchmark of one
@@ -36,8 +37,8 @@ func newKeystrokeFixture(path string, lines []string, changed int) *keystrokeFix
 		old:     oldLines,
 		new:     newLines,
 		mid:     len(lines) / 2,
-		oldHigh: newEditHighlight(path, oldLines, darkTrueColor),
-		newHigh: newEditHighlight(path, newLines, darkTrueColor),
+		oldHigh: newEditHighlight(highlight.ForFile(path, ""), oldLines, darkTrueColor),
+		newHigh: newEditHighlight(highlight.ForFile(path, ""), newLines, darkTrueColor),
 	}
 }
 

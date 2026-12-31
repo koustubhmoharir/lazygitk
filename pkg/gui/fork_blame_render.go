@@ -208,7 +208,7 @@ func blameTextSide(path string, lines []git_commands.BlameLine, appearance fileH
 	for i, line := range lines {
 		filediffLines[i] = filediff.Line{Text: line.Text, Ending: "\n"}
 	}
-	return newFileSide(highlight.ForPath(path), filediffLines, appearance)
+	return newFileSide(highlight.ForFile(path, firstLineOf(filediffLines)), filediffLines, appearance)
 }
 
 // area returns the blame columns of a line, exactly as wide as the columns. A line that starts a run

@@ -10,6 +10,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -302,7 +303,7 @@ func BenchmarkLargeFileHighlight(b *testing.B) {
 		doc := filediff.NewDocument(strings.Join(sourceLines(lines), "\n") + "\n")
 		b.ResetTimer()
 		for range b.N {
-			adoptWhole(newEditHighlight("file.go", doc.Lines, darkTrueColor))
+			adoptWhole(newEditHighlight(highlight.ForFile("file.go", ""), doc.Lines, darkTrueColor))
 		}
 	})
 }

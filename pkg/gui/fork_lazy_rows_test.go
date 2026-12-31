@@ -73,7 +73,7 @@ func TestRowsAreShownBeforeTheirColours(t *testing.T) {
 func TestTokenisingEndsWhenTheFileIsLeft(t *testing.T) {
 	left := &atomic.Bool{}
 	lines := filediff.SplitLines(strings.Join(sourceLines(mediumFileLines), "\n"))
-	syntax := newFileSyntax(highlight.ForPath("a.go"), lines)
+	syntax := newFileSyntax(highlight.ForFile("a.go", ""), lines)
 	syntax.start(len(lines), left.Load, func() { left.Store(true) })
 	syntax.wait(len(lines), nil)
 	assert.Less(t, syntax.reached, len(lines))

@@ -36,12 +36,8 @@ conflict menu; Diffing mode. Batch 4 of the messages below follows them.
 
 ## Syntax highlighting language
 
-Agreed, to be built after the renderers are removed:
+Detection is improved (Guide, file contents). Agreed, to be built next:
 
-- Detection ignores the case of file names, reads the first line of a script
-  (`#!/usr/bin/env python3`), and corrects the names that chroma gets wrong or
-  doesn't know: `go.mod`, and formats that are XML or JSON (`.props`, `.slnx`,
-  `.xshd`, `.ipynb`).
 - `t d l` "Syntax language" opens a menu of the languages, filtered by typing,
   with "Detect automatically" and "Plain text" first. It works wherever the text
   of a file is highlighted. The view keeps its place and unsaved edits.

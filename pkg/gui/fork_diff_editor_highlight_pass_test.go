@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/alecthomas/chroma/v2"
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/stretchr/testify/assert"
@@ -58,7 +59,7 @@ func (c *fakeClock) drain() {
 }
 
 func snapshotOf(text string) highlightSnapshot {
-	return highlightSnapshot{path: "main.go", lines: [][]filediff.Line{nil, filediff.SplitLines(text)}}
+	return highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{nil, filediff.SplitLines(text)}}
 }
 
 // TestHighlightPassStartsAfterTheDelayAndAdoptsItsResult: a change starts the pass 300 ms after it, not
@@ -107,7 +108,7 @@ func TestHighlightPassStopsForANewText(t *testing.T) {
 func TestHighlightPassTokenisesOnlyTheVersionsThatChanged(t *testing.T) {
 	clock := &fakeClock{}
 	pass := newHighlightPass(clock.hooks())
-	snap := highlightSnapshot{path: "main.go", lines: [][]filediff.Line{filediff.SplitLines("a\n"), filediff.SplitLines("b\n")}}
+	snap := highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{filediff.SplitLines("a\n"), filediff.SplitLines("b\n")}}
 	pass.changed(snap, 0)
 	clock.drain()
 	assert.Len(t, clock.adopted, 2)
@@ -127,12 +128,12 @@ func TestHighlightPassTokenisesAVersionThatCameBack(t *testing.T) {
 	pass := newHighlightPass(clock.hooks())
 	first, second := filediff.SplitLines("a\n"), filediff.SplitLines("b\n")
 	for _, between := range [][]filediff.Line{filediff.SplitLines("c\n"), nil} {
-		pass.changed(highlightSnapshot{path: "main.go", lines: [][]filediff.Line{first, second}}, 0)
+		pass.changed(highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{first, second}}, 0)
 		clock.drain()
 		clock.adopted, clock.timers = nil, nil
 
-		pass.changed(highlightSnapshot{path: "main.go", lines: [][]filediff.Line{between, second}}, highlightDelay)
-		pass.changed(highlightSnapshot{path: "main.go", lines: [][]filediff.Line{first, second}}, highlightDelay)
+		pass.changed(highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{between, second}}, highlightDelay)
+		pass.changed(highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{first, second}}, highlightDelay)
 		for _, timer := range clock.timers {
 			timer()
 		}
@@ -155,7 +156,7 @@ func TestHighlightPassStopsInTheMiddleOfAFile(t *testing.T) {
 	stopped := time.Since(started)
 
 	started = time.Now()
-	highlight.ForPath("main.go").Tokenise([]rune(strings.Repeat("var x = 1 + 2 // some code\n", 100_000)), 100_000, func() bool { return false }, func(highlight.Batch) bool { return true })
+	highlight.ForFile("main.go", "").Tokenise([]rune(strings.Repeat("var x = 1 + 2 // some code\n", 100_000)), 100_000, func() bool { return false }, func(highlight.Batch) bool { return true })
 	assert.Less(t, stopped, time.Since(started)/2)
 }
 
@@ -177,7 +178,7 @@ func TestHighlightPassStopsWhenTheEditorCloses(t *testing.T) {
 func TestHighlightingOfAMultiLineCommentIsWholeFileAfterThePass(t *testing.T) {
 	text := "/* start\ninside */\nint x;\n"
 	lines := filediff.SplitLines(text)
-	h := newEditHighlight("main.c", lines, testAppearance())
+	h := newEditHighlight(highlight.ForFile("main.c", ""), lines, testAppearance())
 	h.version = 1
 
 	alone := h.tokensOf(1, lines[1].Text, lines[1].Ending)
@@ -193,7 +194,7 @@ func TestHighlightingOfAMultiLineCommentIsWholeFileAfterThePass(t *testing.T) {
 func TestHighlightKeepsTheTokensOfUnchangedLinesWhileTyping(t *testing.T) {
 	text := "/* start\ninside */\nint x;\n"
 	lines := filediff.SplitLines(text)
-	h := newEditHighlight("main.c", lines, testAppearance())
+	h := newEditHighlight(highlight.ForFile("main.c", ""), lines, testAppearance())
 	h.version = 1
 	adoptWhole(h)
 	before := h.tokensOf(1, lines[1].Text, lines[1].Ending)
@@ -203,6 +204,46 @@ func TestHighlightKeepsTheTokensOfUnchangedLinesWhileTyping(t *testing.T) {
 	after := h.tokensOf(1, edited[1].Text, edited[1].Ending)
 	assert.Equal(t, before, after, "the unchanged line keeps the tokens it had")
 	assert.Equal(t, chroma.CommentMultiline, after[0].Type())
+}
+
+// TestEditorDrawAndPassUseTheLexerFoundWhenItOpened: a script with no extension is coloured by its first line, both
+// when a line is drawn alone and when the pass tokenises the whole file, and typing does not change its language.
+func TestEditorDrawAndPassUseTheLexerFoundWhenItOpened(t *testing.T) {
+	s := filediff.NewEditSession("deploy", git_commands.ComparisonStagedWorking)
+	text := "#!/usr/bin/env python3\n\"\"\"Doc\nstill doc\"\"\"\n"
+	s.Show(s.Version(), filediff.Reading{
+		Old:     filediff.NewDocument(text),
+		New:     filediff.NewDocument(text),
+		Index:   git_commands.TreeEntry{Path: "deploy", Mode: "100644", Object: "index-object"},
+		Working: git_commands.SideContent{Exists: true, Text: text},
+	}, filediff.LineMatcher{})
+
+	clock := &fakeClock{}
+	d := &diffEditorState{hooks: clock.hooks()}
+	d.pass = newHighlightPass(d.hooks)
+	highlights := d.syncHighlights(s, testAppearance())
+	python := highlight.ForFile("main.py", "")
+	assert.Same(t, python, d.lexer)
+	assert.Same(t, python, highlights[filediff.SideNew].lexer, "the draw uses the lexer of the editor")
+
+	// Alone, the second line of the docstring is not in a string; the pass finds that it is.
+	lines := s.Document(filediff.SideNew).Lines
+	alone := highlights[filediff.SideNew].tokensOf(2, lines[2].Text, lines[2].Ending)
+	assert.NotEqual(t, chroma.LiteralStringDouble, alone[0].Type())
+	clock.drain()
+	for _, a := range clock.adopted {
+		highlights[a.version].adopt(a.batch)
+	}
+	whole := highlights[filediff.SideNew].tokensOf(2, lines[2].Text, lines[2].Ending)
+	assert.Equal(t, chroma.LiteralStringDouble, whole[0].Type(), "the pass uses the same lexer as the draw")
+
+	// The language stays as it was when the text changes, so that a typed first line does not change it.
+	editor := s.ActiveEditor()
+	editor.SelectAll()
+	assert.True(t, s.Edit(func(e *filediff.TextEditor) bool { return e.Type("echo\n") }))
+	s.ShowEdited()
+	d.syncHighlights(s, testAppearance())
+	assert.Same(t, python, d.lexer)
 }
 
 // testAppearance is the appearance the highlighting tests use.

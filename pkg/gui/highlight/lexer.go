@@ -43,15 +43,6 @@ type Lexer struct {
 
 var known sync.Map // chroma.Lexer -> *Lexer
 
-// ForPath returns the lexer for the file at path, or nil when the path names no language.
-func ForPath(path string) *Lexer {
-	lexer := lexers.Match(path)
-	if lexer == nil {
-		return nil
-	}
-	return ForLexer(lexer)
-}
-
 // ForLexer returns the lexer that gives the tokens that the chroma lexer does.
 func ForLexer(lexer chroma.Lexer) *Lexer {
 	if l, ok := known.Load(lexer); ok {

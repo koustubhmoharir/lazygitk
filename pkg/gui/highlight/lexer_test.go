@@ -33,6 +33,7 @@ var samples = map[string]string{
 	"a.rb":      "x = <<~EOS\n  text #{a}\nEOS\ndef a?; :b; end\n",
 	"a.sql":     "SELECT a, 'b''c' FROM t -- x\nWHERE a = 1;\n",
 	"Makefile":  "a: b\n\techo $(X)\n",
+	"go.mod":    goModSample,
 	"a.adoc": "= Title\n:toc: x {v}\n\n== Section *bold* _it_ `mono`\n[source,go]\n----\nfunc f() { return 1 }\n----\n" +
 		"// c\n////\nblock *x*\n////\n.Block title\n* item *a* and `b`\n  ** nested #mark# [.role]#x#\n1. one\n" +
 		"term:: NOTE: a\nNOTE: careful, see <<id,here>> and https://a.org[the *site*]\n" +
@@ -93,16 +94,16 @@ func TestTokensAreChromas(t *testing.T) {
 			for range 20 {
 				texts = append(texts, damaged(random, sample))
 			}
-			reference := lexers.Match(name)
+			reference := ForFile(name, "")
 			if !assert.NotNil(t, reference) {
 				return
 			}
 			for _, text := range texts {
-				want, ok := chromaTypesOf(t, reference, text)
+				want, ok := chromaTypesOf(t, reference.chroma, text)
 				if !ok {
 					continue
 				}
-				got := typesOf(t, ForLexer(reference), text)
+				got := typesOf(t, reference, text)
 				for i := range got {
 					var wanted []chroma.TokenType
 					if i < len(want) {
@@ -164,11 +165,11 @@ func TestMostLexersHaveMachines(t *testing.T) {
 }
 
 func TestNoLexer(t *testing.T) {
-	assert.Nil(t, ForPath("file.unknown-extension"))
+	assert.Nil(t, ForFile("file.unknown-extension", ""))
 }
 
 func TestTokeniseLine(t *testing.T) {
-	lexer := ForPath("a.go")
+	lexer := ForFile("a.go", "")
 	tokens := lexer.TokeniseLine("return 1 // é\n")
 	length := 0
 	for _, token := range tokens {
@@ -182,7 +183,7 @@ func TestTokeniseLine(t *testing.T) {
 }
 
 func TestTokeniseStops(t *testing.T) {
-	lexer := ForPath("a.go")
+	lexer := ForFile("a.go", "")
 	text := []rune(strings.Repeat("var a = b(1, \"c\")\n", 100000))
 
 	stop := false
@@ -203,7 +204,7 @@ func TestTokeniseStops(t *testing.T) {
 
 // Only the lines asked for are tokenised, and they are given in more than one batch when it takes a while.
 func TestTokeniseBatches(t *testing.T) {
-	lexer := ForPath("a.go")
+	lexer := ForFile("a.go", "")
 	text := []rune(strings.Repeat("var a = b(1, \"c\")\n", 40000))
 	next, batches := 0, 0
 	assert.True(t, lexer.Tokenise(text, 30000, never, func(b Batch) bool {

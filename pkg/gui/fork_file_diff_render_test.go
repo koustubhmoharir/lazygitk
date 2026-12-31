@@ -327,6 +327,25 @@ func TestRenderInlineFileDiffShowsAnUnknownLanguageUncoloured(t *testing.T) {
 	}
 }
 
+// A script that has no extension is coloured as the file that its interpreter names would be. The first line of the
+// new side decides for both sides, and the old side's first line decides when the new side has no lines.
+func TestRenderInlineFileDiffColoursAScriptByItsFirstLine(t *testing.T) {
+	const script = "#!/bin/sh\necho \"$1\"\n"
+	opts := testDiffOptions(filediff.WholeFile)
+	for _, c := range []struct{ name, old, new string }{
+		{"the new side's first line", "echo old\n", script},
+		{"the new side's first line over the old", "#!/usr/bin/env python3\nprint(1)\n", script},
+		{"the old side's first line when the new side is empty", script, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			// The rows name the file, so the shell script's rendering is taken with the script's name for the other.
+			named := renderInlineFileDiff("deploy.sh", c.old, c.new, opts, darkTrueColor)
+			assert.Contains(t, named, "\x1b[38;2;", "the script is coloured as a shell script is")
+			assert.Equal(t, strings.ReplaceAll(named, "deploy.sh", "deploy"), renderInlineFileDiff("deploy", c.old, c.new, opts, darkTrueColor))
+		})
+	}
+}
+
 func TestRenderInlineFileDiffIgnoringWhitespaceShowsTheNewSideOfAMatchedLine(t *testing.T) {
 	opts := testDiffOptions(filediff.WholeFile)
 	opts.IgnoreWhitespace = true

@@ -40,7 +40,7 @@ func newFileContentRows(path string, content []byte, appearance fileHighlightApp
 	formatter := forkFileHighlightFormatter(appearance.trueColor)
 	numberStyle := forkLineNumberStyle(appearance.lightBackground)
 	width := len(strconv.Itoa(len(lines)))
-	side := newFileSide(highlight.ForPath(path), lines, appearance)
+	side := newFileSide(highlight.ForFile(path, firstLineOf(lines)), lines, appearance)
 	side.syntax.raw = true
 
 	drawer := func() func(i int, alone bool) string {
@@ -62,6 +62,18 @@ func newFileContentRows(path string, content []byte, appearance fileHighlightApp
 	return newLazyRows(rowSource{
 		count: len(lines), draw: drawer(), drawOnUI: drawer(), final: side.syntax.has, wait: side.syntax.wait,
 	})
+}
+
+// firstLineOf returns the first line of the first of the sides that has lines, or "" when none does. It is what
+// highlight.ForFile reads for a script whose name does not show its language. In a diff the new side comes first,
+// so the old side's line is used only when the new side is empty.
+func firstLineOf(sides ...[]filediff.Line) string {
+	for _, lines := range sides {
+		if len(lines) > 0 {
+			return lines[0].Text
+		}
+	}
+	return ""
 }
 
 // forkFileHighlightStyle is the Catppuccin style for the appearance.

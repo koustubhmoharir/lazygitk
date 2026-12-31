@@ -3,6 +3,7 @@ package gui
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/rivo/uniseg"
 )
 
@@ -31,7 +32,7 @@ func newTestEditLayoutIn(appearance fileHighlightAppearance, path string, old, n
 		sides[s] = editSide{
 			lines:     doc.Lines,
 			virtual:   editable[s] && filediff.LineCount(doc.Lines) > len(doc.Lines),
-			highlight: newEditHighlight(path, doc.Lines, appearance),
+			highlight: newEditHighlight(highlight.ForFile(path, ""), doc.Lines, appearance),
 		}
 	}
 	return newEditLayout(editLayoutInput{

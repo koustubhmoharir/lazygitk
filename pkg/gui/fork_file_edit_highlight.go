@@ -26,11 +26,12 @@ type editHighlight struct {
 	tokens [][]highlight.Token
 }
 
-// newEditHighlight returns the highlighting of a side whose lines are given, at version 0. Nothing is
-// tokenised until a line is drawn, or the tokens of the whole file come.
-func newEditHighlight(path string, lines []filediff.Line, appearance fileHighlightAppearance) *editHighlight {
+// newEditHighlight returns the highlighting of a side whose lines are given, at version 0, with the lexer that the
+// editor found when it opened (nil for plain text). Nothing is tokenised until a line is drawn, or the tokens of the
+// whole file come.
+func newEditHighlight(lexer *highlight.Lexer, lines []filediff.Line, appearance fileHighlightAppearance) *editHighlight {
 	return &editHighlight{
-		lexer:  highlight.ForPath(path),
+		lexer:  lexer,
 		style:  forkFileHighlightStyle(appearance.lightBackground),
 		lines:  lines,
 		tokens: make([][]highlight.Token, len(lines)),

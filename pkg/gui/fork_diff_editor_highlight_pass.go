@@ -20,10 +20,11 @@ import (
 // highlightDelay is how long the text must stay unchanged before the pass starts.
 const highlightDelay = 300 * time.Millisecond
 
-// highlightSnapshot is the text the pass is for: the file's path, and the lines of each version of it that the
+// highlightSnapshot is the text the pass is for: the file's lexer, and the lines of each version of it that the
 // editor shows. The lines are not changed by the editor (see filediff.Edit), so a pass may read them.
 type highlightSnapshot struct {
-	path  string
+	// lexer is nil for a file that is shown as plain text.
+	lexer *highlight.Lexer
 	lines [][]filediff.Line
 	// raw says that the lines are shown as they are, with their control characters.
 	raw bool
@@ -96,7 +97,7 @@ func (p *highlightPass) changed(snap highlightSnapshot, delay time.Duration) {
 
 // start tokenises the versions of the text, but for those that an edit of another one left as they were.
 func (p *highlightPass) start(snap highlightSnapshot, stop *atomic.Bool) {
-	lexer := highlight.ForPath(snap.path)
+	lexer := snap.lexer
 	if lexer == nil {
 		return
 	}

@@ -45,7 +45,7 @@ func goLines(content string) []filediff.Line {
 
 func TestEditHighlightTokenisesALineAloneAndSpellsItOut(t *testing.T) {
 	lines := goLines("package main\n\nfunc main() {}\n")
-	h := newEditHighlight("main.go", lines, darkTrueColor)
+	h := newEditHighlight(highlight.ForFile("main.go", ""), lines, darkTrueColor)
 	tokens := tokenisedLines(h, lines)
 	assert.Equal(t, []string{"package", " ", "main"}, tokensText(tokens[0], lines[0].Text))
 	assert.Equal(t, "func", tokensText(tokens[2], lines[2].Text)[0])
@@ -54,7 +54,7 @@ func TestEditHighlightTokenisesALineAloneAndSpellsItOut(t *testing.T) {
 
 func TestEditHighlightKeepsTheTokensOfLinesAnEditDidNotChange(t *testing.T) {
 	before := goLines("package main\n\nfunc main() {}\nvar x = 1\n")
-	h := newEditHighlight("main.go", before, darkTrueColor)
+	h := newEditHighlight(highlight.ForFile("main.go", ""), before, darkTrueColor)
 	tokensBefore := tokenisedLines(h, before)
 
 	// Typing in the third line changes only that line.
@@ -68,7 +68,7 @@ func TestEditHighlightKeepsTheTokensOfLinesAnEditDidNotChange(t *testing.T) {
 
 func TestEditHighlightMovesTokensWhenLinesAreInsertedOrDeleted(t *testing.T) {
 	before := goLines("a := 1\nb := 2\nc := 3\n")
-	h := newEditHighlight("x.go", before, darkTrueColor)
+	h := newEditHighlight(highlight.ForFile("x.go", ""), before, darkTrueColor)
 	tokensBefore := tokenisedLines(h, before)
 
 	inserted := goLines("a := 1\nnew := 0\nb := 2\nc := 3\n")
@@ -83,7 +83,7 @@ func TestEditHighlightMovesTokensWhenLinesAreInsertedOrDeleted(t *testing.T) {
 
 func TestEditHighlightJoinedLinesAreTokenisedAgain(t *testing.T) {
 	before := goLines("a := 1\nb := 2\nc := 3\n")
-	h := newEditHighlight("x.go", before, darkTrueColor)
+	h := newEditHighlight(highlight.ForFile("x.go", ""), before, darkTrueColor)
 	tokensBefore := tokenisedLines(h, before)
 
 	joined := goLines("a := 1\nb := 2c := 3\n")
@@ -94,15 +94,15 @@ func TestEditHighlightJoinedLinesAreTokenisedAgain(t *testing.T) {
 }
 
 func TestEditHighlightIsPlainWithoutALexer(t *testing.T) {
-	h := newEditHighlight("notes.unknownext", goLines("hello world\n"), darkTrueColor)
+	h := newEditHighlight(highlight.ForFile("notes.unknownext", ""), goLines("hello world\n"), darkTrueColor)
 	assert.Nil(t, h.tokensOf(0, "hello world", "\n"))
 }
 
 func TestEditHighlightAdoptsSomeOfTheLines(t *testing.T) {
 	lines := goLines("/* a\nb\nc */\nvar x = 1\n")
-	h := newEditHighlight("main.go", lines, darkTrueColor)
+	h := newEditHighlight(highlight.ForFile("main.go", ""), lines, darkTrueColor)
 	alone := tokenisedLines(h, lines)
-	whole := newEditHighlight("main.go", lines, darkTrueColor)
+	whole := newEditHighlight(highlight.ForFile("main.go", ""), lines, darkTrueColor)
 	adoptWhole(whole)
 
 	h.adopt(highlight.Batch{First: 1, Lines: whole.tokens[1:3]})
@@ -116,7 +116,7 @@ func TestEditHighlightEndsAsTheWholeFileTokenised(t *testing.T) {
 	random := rand.New(rand.NewPCG(5, 6))
 	pieces := []string{"/*", "*/", "`", "x := 1", "\"a\"", "// c", "func f() {", "}", ""}
 	lines := goLines(strings.Repeat("a := 1\n", 20))
-	h := newEditHighlight("main.go", lines, darkTrueColor)
+	h := newEditHighlight(highlight.ForFile("main.go", ""), lines, darkTrueColor)
 	clock := &fakeClock{}
 	hooks := clock.hooks()
 	hooks.adopt = func(_ int, b highlight.Batch) { h.adopt(b) }
@@ -137,7 +137,7 @@ func TestEditHighlightEndsAsTheWholeFileTokenised(t *testing.T) {
 		}
 		lines = edited
 		h.carry(lines, uint64(version+1))
-		pass.changed(highlightSnapshot{path: "main.go", lines: [][]filediff.Line{lines}}, 0)
+		pass.changed(highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{lines}}, 0)
 		tokenisedLines(h, lines)
 		// Some of the work for this text is done before the next edit, and some of it is still queued.
 		if random.IntN(2) == 0 && len(clock.background) > 0 {
@@ -149,7 +149,7 @@ func TestEditHighlightEndsAsTheWholeFileTokenised(t *testing.T) {
 			continue
 		}
 		clock.drain()
-		want := newEditHighlight("main.go", lines, darkTrueColor)
+		want := newEditHighlight(highlight.ForFile("main.go", ""), lines, darkTrueColor)
 		adoptWhole(want)
 		assert.Equal(t, want.tokens, h.tokens)
 	}

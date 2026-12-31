@@ -41,10 +41,12 @@ type diffEditorState struct {
 	layout    *editLayout
 	layoutKey editLayoutKey
 	// highlights are the sides' colouring, carried from one content of the text to the next. highlightKey is
-	// the file and the appearance they are for. passContent is the content the pass was last asked for, and
-	// started is set once it has been.
+	// the file and the appearance they are for, and lexer is the file's language, found when the editor opened on
+	// it, so that typing does not change it. passContent is the content the pass was last asked for, and started
+	// is set once it has been.
 	highlights   [2]*editHighlight
 	highlightKey highlightKey
+	lexer        *highlight.Lexer
 	counts       [2]lineCounts
 	passContent  uint64
 	started      bool
@@ -93,6 +95,7 @@ func (d *diffEditorState) reset() {
 	d.pass = newHighlightPass(d.hooks)
 	d.highlights = [2]*editHighlight{}
 	d.highlightKey = highlightKey{}
+	d.lexer = nil
 	d.counts = [2]lineCounts{}
 	d.layout = nil
 	d.started = false
@@ -154,20 +157,23 @@ func (d *diffEditorState) layoutFor(session *filediff.EditSession, screen diffEd
 // that did not change (editHighlight.carry). When the content is new, the pass is asked for it: at once when the
 // editor has just opened, and after the usual delay otherwise.
 func (d *diffEditorState) syncHighlights(session *filediff.EditSession, appearance fileHighlightAppearance) [2]*editHighlight {
+	lines := make([][]filediff.Line, 2)
+	for _, side := range []filediff.Side{filediff.SideOld, filediff.SideNew} {
+		lines[side] = session.Document(side).Lines
+	}
 	key := highlightKey{path: session.Path(), appearance: appearance}
 	if d.highlightKey != key {
 		d.highlights = [2]*editHighlight{}
 		d.highlightKey = key
+		d.lexer = highlight.ForFile(session.Path(), firstLineOf(lines[filediff.SideNew], lines[filediff.SideOld]))
 		d.pass.close()
 		d.pass, d.started = newHighlightPass(d.hooks), false
 	}
 	content := session.Content()
-	lines := make([][]filediff.Line, 2)
 	for _, side := range []filediff.Side{filediff.SideOld, filediff.SideNew} {
-		lines[side] = session.Document(side).Lines
 		h := d.highlights[side]
 		if h == nil {
-			h = newEditHighlight(session.Path(), lines[side], appearance)
+			h = newEditHighlight(d.lexer, lines[side], appearance)
 			d.highlights[side] = h
 		}
 		if h.version != content {
@@ -180,7 +186,7 @@ func (d *diffEditorState) syncHighlights(session *filediff.EditSession, appearan
 			delay = 0
 		}
 		d.started, d.passContent = true, content
-		d.pass.changed(highlightSnapshot{path: session.Path(), lines: lines}, delay)
+		d.pass.changed(highlightSnapshot{lexer: d.lexer, lines: lines}, delay)
 	}
 	return d.highlights
 }

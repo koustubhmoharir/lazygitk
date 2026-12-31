@@ -96,8 +96,9 @@ type inlineDiff struct {
 // blocks that differ between them.
 func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []filediff.Block, opts types.FileDiffOptions, appearance fileHighlightAppearance) *inlineDiff {
 	notes := diffNotes{noFinalNewline: opts.NoFinalNewlineNote, carriageReturn: opts.CarriageReturnNote}
-	// Finding the lexer of a name takes milliseconds, so it is done once for the two sides.
-	lexer := highlight.ForPath(path)
+	// The lexer is found once for the two sides, from the new side's first line, or from the old side's when
+	// the new side is empty.
+	lexer := highlight.ForFile(path, firstLineOf(newLines, oldLines))
 	tabWidth := filediff.DisplayTabWidth(opts.TabWidth, oldLines, newLines)
 	if tabWidth < 1 {
 		tabWidth = 4
