@@ -77,7 +77,7 @@ func (self *WorkingTreeCommands) hashObject(path string, text string) (string, e
 		Dir(self.repoPaths.worktreePath).
 		ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).SetStdin(text).RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).SetStdin(text).RunForStdout()
 	return strings.TrimSpace(output), err
 }
 

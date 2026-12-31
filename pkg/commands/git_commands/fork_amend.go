@@ -28,7 +28,7 @@ func (self *BranchCommands) PublishedTrackingBranch(oid string) string {
 func (self *BranchCommands) remoteTrackingRef() string {
 	output, err := self.cmd.New(NewGitCmd("rev-parse").
 		Arg("--symbolic-full-name", "@{u}").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		// Git has no tracking branch to name.
 		return ""

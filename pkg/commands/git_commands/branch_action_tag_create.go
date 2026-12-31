@@ -73,7 +73,7 @@ func (self *TagCommands) PrepareBranchActionTagCreate(target BranchActionTarget,
 
 // tagBoolConfig reads a boolean Git config key, which is false when the key is unset.
 func (self *TagCommands) tagBoolConfig(key string) (bool, error) {
-	value, err := self.cmd.New(NewGitCmd("config").Arg("--type=bool", "--get", key).ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+	value, err := self.cmd.New(NewGitCmd("config").Arg("--type=bool", "--get", key).ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if commandExitedWithOne(err) {
 		return false, nil
 	}

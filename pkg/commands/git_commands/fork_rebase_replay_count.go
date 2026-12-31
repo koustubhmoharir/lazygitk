@@ -15,7 +15,7 @@ func (self *CommitCommands) CountCommitsAbove(base string) (int, error) {
 	if err := validateObjectID(base); err != nil {
 		return 0, err
 	}
-	out, err := self.cmd.New(NewGitCmd("rev-list").Arg("--count", base+"..HEAD").ToArgv()).DontLog().RunWithOutput()
+	out, err := self.cmd.New(NewGitCmd("rev-list").Arg("--count", base+"..HEAD").ToArgv()).DontLog().RunForStdout()
 	if err != nil {
 		return 0, err
 	}

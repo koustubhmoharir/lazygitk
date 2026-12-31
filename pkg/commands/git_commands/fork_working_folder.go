@@ -71,7 +71,7 @@ func (self *WorkingTreeCommands) SubmoduleHead(path string) (string, error) {
 		Dir(filepath.Join(self.repoPaths.worktreePath, path)).
 		ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return "", err
 	}

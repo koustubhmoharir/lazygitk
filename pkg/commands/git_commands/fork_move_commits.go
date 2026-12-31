@@ -163,7 +163,7 @@ func (self *BranchCommands) CaptureMoveCommitsSource() (MoveCommitsSource, error
 	// filter drops the descendants that for-each-ref's pattern also returns.
 	output, err := self.cmd.New(NewGitCmd("for-each-ref").
 		Arg("--format=%(refname)%00%(upstream)", "--", headRef).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return MoveCommitsSource{}, fmt.Errorf("resolve upstream of %q: %w", headRef, err)
 	}
@@ -323,7 +323,7 @@ func (self *BranchCommands) ApplyMoveCommitsFromBaseFinish(plan MoveCommitsPlan)
 	}
 	output, err := self.cmd.New(NewGitCmd("rev-list").
 		Arg("--count", plan.src.baseOID+"..refs/heads/"+plan.name).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return fmt.Errorf("count picked commits on %q: %w", plan.name, err)
 	}
@@ -414,7 +414,7 @@ func (self *BranchCommands) checkMoveCommitsSource(src MoveCommitsSource) error 
 func (self *BranchCommands) hasTrackedChanges() (bool, error) {
 	output, err := self.cmd.New(NewGitCmd("status").
 		Arg("--porcelain=v1", "--untracked-files=no").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return false, fmt.Errorf("inspect tracked changes: %w", err)
 	}
@@ -426,7 +426,7 @@ func (self *BranchCommands) hasTrackedChanges() (bool, error) {
 func (self *BranchCommands) unpushedCommits(upstreamOID, headOID string) ([]*models.Commit, error) {
 	output, err := self.cmd.New(NewGitCmd("rev-list").
 		Arg("--reverse", "--topo-order", "--parents", upstreamOID+".."+headOID).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return nil, fmt.Errorf("list unpushed commits: %w", err)
 	}

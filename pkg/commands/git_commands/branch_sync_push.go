@@ -279,7 +279,7 @@ func (self *SyncCommands) countCommitsNotIn(include, exclude string) (int, error
 	if exclude != "" {
 		args.Arg("--not", exclude)
 	}
-	stdout, err := self.cmd.New(args.ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+	stdout, err := self.cmd.New(args.ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return 0, err
 	}

@@ -13,7 +13,7 @@ func (self *SyncCommands) effectivePullRebasePolicy(opts PullOptions) (pullRebas
 			WorktreePathIf(opts.WorktreePath != "", opts.WorktreePath)
 	}
 
-	branch, err := self.cmd.New(contextual("symbolic-ref", "--quiet", "--short", "HEAD").ToArgv()).DontLog().RunWithOutput()
+	branch, err := self.cmd.New(contextual("symbolic-ref", "--quiet", "--short", "HEAD").ToArgv()).DontLog().RunForStdout()
 	if err == nil {
 		branch = trimTerminalLineEnding(branch)
 		branchPolicy, found, branchErr := self.pullRebaseConfig(contextual("config", "--type=bool-or-str", "--get", "branch."+branch+".rebase"))
@@ -31,7 +31,7 @@ func (self *SyncCommands) effectivePullRebasePolicy(opts PullOptions) (pullRebas
 }
 
 func (self *SyncCommands) pullRebaseConfig(command *GitCommandBuilder) (pullRebasePolicy, bool, error) {
-	value, err := self.cmd.New(command.ToArgv()).DontLog().RunWithOutput()
+	value, err := self.cmd.New(command.ToArgv()).DontLog().RunForStdout()
 	if err != nil {
 		if commandExitedWithOne(err) {
 			return pullRebasePolicy{}, false, nil

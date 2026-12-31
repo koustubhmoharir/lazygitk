@@ -100,7 +100,7 @@ func (self *WorkingTreeDiffActions) folderPageDiff(paths []string) string {
 		}
 		cmdObj := self.c.Git().WorkingTree.ComparisonDiffCmdObj(file, self.context().Comparison(), headIsUnborn(self.c), git_commands.DiffModePlain, filePaths)
 		// An error means there is no diff of the file, as in PlainDiff.
-		out, _ := cmdObj.RunWithOutput()
+		out, _ := cmdObj.RunForStdout()
 		diff.WriteString(out)
 	}
 	return diff.String()

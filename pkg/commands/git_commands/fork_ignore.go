@@ -15,7 +15,7 @@ func (self *WorkingTreeCommands) AnyPathInHead(paths []string) (bool, error) {
 		return false, nil
 	}
 	args := NewGitCmd("ls-tree").Arg("-r", "--name-only", "-z", "HEAD", "--").Arg(paths...).ToArgv()
-	output, err := self.cmd.New(args).AddEnvVars(literalPathspecsEnv).DontLog().RunWithOutput()
+	output, err := self.cmd.New(args).AddEnvVars(literalPathspecsEnv).DontLog().RunForStdout()
 	if err != nil {
 		return false, err
 	}

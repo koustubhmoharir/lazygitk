@@ -23,7 +23,7 @@ func cleanRebaseStatusCommand() *GitCommandBuilder {
 }
 
 func requireCleanRebaseStatus(cmdObj *oscommands.CmdObj) error {
-	output, err := cmdObj.DontLog().RunWithOutput()
+	output, err := cmdObj.DontLog().RunForStdout()
 	if err != nil {
 		return fmt.Errorf("checking for changes before rebase: %w", err)
 	}

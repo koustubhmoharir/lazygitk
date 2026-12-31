@@ -124,7 +124,7 @@ func (self *BlameCommands) blame(path string, opts BlameOptions, revArgs []strin
 	if text != nil {
 		cmd = cmd.SetStdin(*text)
 	}
-	output, err := cmd.RunWithOutput()
+	output, err := cmd.RunForStdout()
 	if err != nil {
 		return BlameResult{}, err
 	}
@@ -457,7 +457,7 @@ func (self *BlameCommands) CommitHasParent(hash string) (bool, error) {
 		Dir(self.repoPaths.worktreePath).
 		ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return false, err
 	}
@@ -479,7 +479,7 @@ func (self *BlameCommands) ResolveCommit(rev string) (string, error) {
 		Dir(self.repoPaths.worktreePath).
 		ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return "", err
 	}

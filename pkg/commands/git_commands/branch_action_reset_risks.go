@@ -124,7 +124,7 @@ func (self *BranchCommands) hardResetRisks(sourceOID string) ([]string, string, 
 // staged or unstaged changes. Untracked and ignored files do not count.
 func (self *BranchCommands) TrackedChangesPresent() (bool, error) {
 	output, err := self.cmd.New(NewGitCmd("status").Arg("--porcelain", "--untracked-files=no", "--ignore-submodules=all", "-z").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return false, fmt.Errorf("check tracked changes: %w", err)
 	}

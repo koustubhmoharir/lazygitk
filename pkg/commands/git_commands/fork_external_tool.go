@@ -118,7 +118,7 @@ func (self *DiffCommands) guiMode(mode ExternalToolMode) (bool, error) {
 // that a tool saved while lazygitk runs is seen at the next launch.
 func (self *DiffCommands) configuredValue(key string) (string, error) {
 	output, err := self.cmd.New(NewGitCmd("config").Arg("--get", key).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if commandExitedWithOne(err) {
 		// git config --get exits 1 when the key is not set.
 		return "", nil
@@ -133,7 +133,7 @@ func (self *DiffCommands) configuredValue(key string) (string, error) {
 // and a value that is not a boolean is an error.
 func (self *DiffCommands) configuredBool(key string) (bool, error) {
 	output, err := self.cmd.New(NewGitCmd("config").Arg("--bool", "--get", key).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return false, err
 	}
@@ -144,7 +144,7 @@ func (self *DiffCommands) configuredBool(key string) (bool, error) {
 // order, with their descriptions.
 func (self *DiffCommands) AvailableExternalTools(mode ExternalToolMode) ([]ExternalTool, error) {
 	output, err := self.cmd.New(NewGitCmd(mode.subcommand()).Arg("--tool-help").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}

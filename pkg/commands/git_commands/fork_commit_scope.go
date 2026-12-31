@@ -205,7 +205,7 @@ func (self *CommitLoader) loadCommitAncestors(opts GetCommitsOptions, parseLine 
 // its tips, since the walk must start from them when it is not --all.
 func (self *CommitLoader) loadRefScope(opts GetCommitsOptions, parseLine func(string) (*models.Commit, bool)) ([]*models.Commit, error) {
 	// ^{commit} peels an annotated tag to its commit.
-	refHash, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--quiet", opts.ScopeRef+"^{commit}").ToArgv()).DontLog().RunWithOutput()
+	refHash, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--quiet", opts.ScopeRef+"^{commit}").ToArgv()).DontLog().RunForStdout()
 	if err != nil {
 		// The ref is gone (or the lookup failed, which the log below would report
 		// too), so there is nothing to show.
@@ -217,7 +217,7 @@ func (self *CommitLoader) loadRefScope(opts GetCommitsOptions, parseLine func(st
 	// or when it does not resolve. Either way the branch alone is shown. The
 	// @{upstream} suffix takes the short branch name; the full ref name does not work.
 	if branch, isBranch := strings.CutPrefix(opts.ScopeRef, "refs/heads/"); isBranch {
-		if upstream, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--quiet", branch+"@{upstream}").ToArgv()).DontLog().RunWithOutput(); err == nil {
+		if upstream, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--quiet", branch+"@{upstream}").ToArgv()).DontLog().RunForStdout(); err == nil {
 			if upstream = strings.TrimSpace(upstream); upstream != "" {
 				tips = append(tips, upstream)
 			}
@@ -246,7 +246,7 @@ func (self *CommitLoader) existingCommitScopeHashes(hashes []string) ([]string, 
 		ToArgv()).
 		DontLog().
 		SetStdin(strings.Join(hashes, "\n") + "\n").
-		RunWithOutput()
+		RunForStdout()
 	if err != nil {
 		return nil, err
 	}

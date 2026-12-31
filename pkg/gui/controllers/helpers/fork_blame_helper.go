@@ -292,7 +292,7 @@ func (self *BlameHelper) indexText(path string) (string, error) {
 func (self *BlameHelper) versionText(version blame.Version) (string, error) {
 	switch version.Kind {
 	case blame.KindCommit:
-		return self.c.Git().Commit.ShowFileContentCmdObj(version.Commit, version.Path).RunWithOutput()
+		return self.c.Git().Commit.ShowFileContentCmdObj(version.Commit, version.Path).RunForStdout()
 	case blame.KindWorking:
 		content, err := os.ReadFile(filepath.Join(self.c.Git().RepoPaths.WorktreePath(), version.Path))
 		return string(content), err

@@ -141,7 +141,7 @@ func canonicalMetadataPath(path string) (string, error) {
 func (self *BranchCommands) commonRepoIsBare(commonDir string) (bool, error) {
 	cmd := self.cmd.New(NewGitCmd("config").GitDir(commonDir).Arg("--bool", "core.bare").ToArgv())
 	cmd = ForOtherRepo(cmd).SetWd(self.repoPaths.WorktreePath()).DontLog()
-	output, err := cmd.RunWithOutput()
+	output, err := cmd.RunForStdout()
 	if err != nil {
 		if commandExitedWithOne(err) {
 			return false, nil
@@ -166,7 +166,7 @@ func (self *BranchCommands) occupationInMetadata(metadataDir, currentDir, fullRe
 	query := func(args ...string) (string, error) {
 		builder := NewGitCmd(args[0]).GitDir(metadataDir).Arg(args[1:]...)
 		cmd := self.cmd.New(builder.ToArgv())
-		return ForOtherRepo(cmd).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		return ForOtherRepo(cmd).SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	}
 	if head, err := query("symbolic-ref", "--quiet", "HEAD"); err == nil {
 		head = trimTerminalLineEnding(head)

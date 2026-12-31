@@ -36,7 +36,7 @@ func (self *DiffCommands) ResolveHistoricalDiffCommit(oid string) (HistoricalDif
 		return HistoricalDiffCommit{}, err
 	}
 	worktree := self.repoPaths.WorktreePath()
-	resolved, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--end-of-options", oid+"^{commit}").ToArgv()).SetWd(worktree).RunWithOutput()
+	resolved, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--end-of-options", oid+"^{commit}").ToArgv()).SetWd(worktree).RunForStdout()
 	if err != nil {
 		return HistoricalDiffCommit{}, err
 	}
@@ -44,7 +44,7 @@ func (self *DiffCommands) ResolveHistoricalDiffCommit(oid string) (HistoricalDif
 	if err := validateObjectID(resolved); err != nil {
 		return HistoricalDiffCommit{}, fmt.Errorf("git returned invalid commit object ID: %w", err)
 	}
-	parents, err := self.cmd.New(NewGitCmd("rev-list").Arg("--parents", "-n", "1", resolved, "--").ToArgv()).SetWd(worktree).RunWithOutput()
+	parents, err := self.cmd.New(NewGitCmd("rev-list").Arg("--parents", "-n", "1", resolved, "--").ToArgv()).SetWd(worktree).RunForStdout()
 	if err != nil {
 		return HistoricalDiffCommit{}, err
 	}
@@ -65,7 +65,7 @@ func (self *DiffCommands) ResolveHistoricalDiffCommit(oid string) (HistoricalDif
 // ResolveHeadDiffCommit resolves HEAD to a full commit object ID for a
 // working-tree comparison. An unborn HEAD has no commit and fails here.
 func (self *DiffCommands) ResolveHeadDiffCommit() (HistoricalDiffCommit, error) {
-	output, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--quiet", "--end-of-options", "HEAD^{commit}").ToArgv()).SetWd(self.repoPaths.WorktreePath()).RunWithOutput()
+	output, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--quiet", "--end-of-options", "HEAD^{commit}").ToArgv()).SetWd(self.repoPaths.WorktreePath()).RunForStdout()
 	if err != nil {
 		return HistoricalDiffCommit{}, fmt.Errorf("HEAD does not name a commit: %w", err)
 	}
@@ -153,7 +153,7 @@ func (self *DiffCommands) PrepareHistoricalFileDiff(commitOID, treePath, destina
 
 	worktree := self.repoPaths.WorktreePath()
 	lookup := self.cmd.New(NewGitCmd("--literal-pathspecs").Arg("ls-tree", "-rz", "--full-tree", commitOID, "--", treePath).ToArgv()).SetWd(worktree)
-	output, err := lookup.RunWithOutput()
+	output, err := lookup.RunForStdout()
 	if err != nil {
 		return nil, err
 	}

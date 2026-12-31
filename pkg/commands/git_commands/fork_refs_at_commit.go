@@ -27,7 +27,7 @@ func (self *CommitCommands) RefsAtCommit(hash string) ([]string, error) {
 		Arg("refs/heads", "refs/remotes", "refs/tags").
 		ToArgv()).
 		DontLog().
-		RunWithOutput()
+		RunForStdout()
 	if err != nil {
 		return nil, err
 	}

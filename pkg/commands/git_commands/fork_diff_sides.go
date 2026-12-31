@@ -5,7 +5,7 @@ package git_commands
 // of a whole commit's diff, as git lists the file's renames in it.
 func (self *DiffCommands) PreviousPathOfRange(from string, to string, path string) (string, error) {
 	output, err := self.cmd.New(NewGitCmd("diff").Arg("-M", "--name-status", "-z", from, to, "--").ToArgv()).
-		DontLog().RunWithOutput()
+		DontLog().RunForStdout()
 	if err != nil {
 		return "", err
 	}

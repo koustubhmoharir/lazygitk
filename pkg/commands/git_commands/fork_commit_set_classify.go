@@ -33,7 +33,7 @@ func (self *CommitCommands) ClassifySelectedCommits(hashes []string) (missing []
 	output, err := self.cmd.New(NewGitCmd("rev-list").
 		Arg("--no-walk", "--ignore-missing", "--stdin").
 		Arg("--").
-		ToArgv()).DontLog().SetStdin(strings.Join(hashes, "\n") + "\n").RunWithOutput()
+		ToArgv()).DontLog().SetStdin(strings.Join(hashes, "\n") + "\n").RunForStdout()
 	if err != nil {
 		return nil, nil, err
 	}
@@ -56,7 +56,7 @@ func (self *CommitCommands) ClassifySelectedCommits(hashes []string) (missing []
 		}
 		refs, err := self.cmd.New(NewGitCmd("for-each-ref").
 			Arg("--contains="+hash, "--count=1", "--format=%(refname)").
-			ToArgv()).DontLog().RunWithOutput()
+			ToArgv()).DontLog().RunForStdout()
 		if err != nil {
 			return nil, nil, err
 		}

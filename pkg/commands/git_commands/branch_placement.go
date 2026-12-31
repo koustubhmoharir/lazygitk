@@ -169,7 +169,7 @@ func (self *BranchCommands) validatePlacementBranchName(name string) error {
 		return fmt.Errorf("check branch name %q: %w", name, err)
 	}
 	output, err := self.cmd.New(NewGitCmd("check-ref-format").Arg("--branch", name).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if commandExitedWithOne(err) || err == nil && trimTerminalLineEnding(output) != name {
 		return invalidBranchNameError(name)
 	}
@@ -207,7 +207,7 @@ func (self *BranchCommands) readPlacementRef(ref string) (branchPlacementRef, er
 	// for-each-ref omits broken symbolic aliases, so query the exact symbolic
 	// name separately too. This also detects aliases while the ref lock is held.
 	symbolic, err := self.cmd.New(NewGitCmd("symbolic-ref").Arg("--quiet", ref).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err == nil {
 		target := trimTerminalLineEnding(symbolic)
 		if target == "" {
@@ -220,7 +220,7 @@ func (self *BranchCommands) readPlacementRef(ref string) (branchPlacementRef, er
 	}
 	output, err := self.cmd.New(NewGitCmd("for-each-ref").
 		Arg("--format=%(refname)%00%(objectname)%00%(symref)", "--", ref).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return branchPlacementRef{}, err
 	}

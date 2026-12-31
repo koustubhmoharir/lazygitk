@@ -220,6 +220,14 @@ func (self *CmdObj) RunWithOutput() (string, error) {
 	return self.runner.RunWithOutput(self)
 }
 
+// Fork: RunForStdout runs a query and returns only what it wrote to stdout, for output that is
+// parsed or handed on as data. RunWithOutput mixes stderr into it, and git writes warnings there even when it
+// succeeds, such as an ambiguous ref name or a line ending conversion. The error has stderr's text.
+func (self *CmdObj) RunForStdout() (string, error) {
+	stdout, _, err := self.runner.RunWithOutputs(self)
+	return stdout, err
+}
+
 // runs the command and returns stdout and stderr as a string, and an error if any
 func (self *CmdObj) RunWithOutputs() (string, string, error) {
 	return self.runner.RunWithOutputs(self)

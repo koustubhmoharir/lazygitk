@@ -25,7 +25,7 @@ type privateObjectStore struct {
 
 func (self *GitCommon) newPrivateObjectStore() (*privateObjectStore, error) {
 	output, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--path-format=absolute", "--git-path", "objects").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +84,7 @@ func (self *GitCommon) writeMergeTreeInStore(store *privateObjectStore, args *Gi
 func (self *GitCommon) commitTreeInStore(store *privateObjectStore, tree, parent string) (string, error) {
 	cmd := store.environment(self.cmd.New(NewGitCmd("commit-tree").Arg(tree, "-p", parent, "-m", "lazygitk prediction", "--no-gpg-sign").ToArgv())).
 		AddEnvVars("GIT_AUTHOR_NAME=lazygitk", "GIT_AUTHOR_EMAIL=lazygitk@invalid", "GIT_COMMITTER_NAME=lazygitk", "GIT_COMMITTER_EMAIL=lazygitk@invalid")
-	output, err := cmd.RunWithOutput()
+	output, err := cmd.RunForStdout()
 	if err != nil {
 		return "", err
 	}

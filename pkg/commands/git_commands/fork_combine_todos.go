@@ -246,7 +246,7 @@ func (self *RebaseCommands) combineStoppedOnConflict() bool {
 
 func (self *RebaseCommands) combineHeadOID() (string, error) {
 	out, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "HEAD").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return "", fmt.Errorf("read HEAD: %w", err)
 	}

@@ -112,7 +112,7 @@ func (self *DiffHelper) PlainDiffBetweenRefs(from string, to string, paths []str
 	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
 	// An error means there is no diff to be had, which for our purposes is the same
 	// as an empty one.
-	diff, _ := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, reverse, paths, git_commands.DiffModePlain).RunWithOutput()
+	diff, _ := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, reverse, paths, git_commands.DiffModePlain).RunForStdout()
 	return diff
 }
 

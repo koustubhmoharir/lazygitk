@@ -321,7 +321,7 @@ func (self *CommitFilesController) copyDiffToClipboard(paths []string, toastMess
 			cmdObj = self.c.Git().WorkingTree.RevisionDiff(r.RevisionComparison, paths, git_commands.DiffModePlain)
 		}
 		var err error
-		diff, err = cmdObj.RunWithOutput()
+		diff, err = cmdObj.RunForStdout()
 		if err != nil {
 			return err
 		}
@@ -352,7 +352,7 @@ func (self *CommitFilesController) copyFileContentToClipboard(path string) error
 		return self.c.OS().CopyToClipboard(text)
 	}
 	cmdObj := self.c.Git().Commit.ShowFileContentCmdObj(to, path)
-	diff, err := cmdObj.RunWithOutput()
+	diff, err := cmdObj.RunForStdout()
 	if err != nil {
 		return err
 	}

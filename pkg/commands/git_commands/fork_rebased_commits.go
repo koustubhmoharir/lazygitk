@@ -44,7 +44,7 @@ func (self *BranchCommands) countSingleLineRebase(target string) (RebasedCommits
 	list := func(exclude ...string) ([][]string, error) {
 		output, err := self.cmd.New(NewGitCmd("rev-list").
 			Arg("--reverse", "--topo-order", "--no-merges", "--parents", "HEAD", "--not").Arg(exclude...).ToArgv()).
-			SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+			SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 		if err != nil {
 			return nil, err
 		}
@@ -127,7 +127,7 @@ func (self *BranchCommands) revListCount(flags []string, include string, exclude
 	if len(exclude) > 0 {
 		args.Arg("--not").Arg(exclude...)
 	}
-	stdout, err := self.cmd.New(args.ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+	stdout, err := self.cmd.New(args.ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return 0, err
 	}

@@ -149,7 +149,7 @@ func (self *BranchCommands) ClassifyCheckoutByName(input string) (CheckoutByName
 // symbolic-ref would fail on it rather than report it missing.
 func (self *BranchCommands) lookupCheckoutByNameRef(ref string) (branchPlacementRef, error) {
 	_, err := self.cmd.New(NewGitCmd("check-ref-format").Arg(ref).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		if commandExitedWithOne(err) {
 			return branchPlacementRef{}, nil
@@ -185,7 +185,7 @@ func checkoutByNameDirectRef(ref string, state branchPlacementRef) error {
 func (self *BranchCommands) resolveCheckoutByNameCommit(input string) (string, bool, error) {
 	output, err := self.cmd.New(NewGitCmd("rev-parse").
 		Arg("--verify", "--quiet", "--end-of-options", input+"^{commit}").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		if commandExitedWithOne(err) {
 			return "", false, nil

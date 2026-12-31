@@ -88,7 +88,7 @@ func (self *PatchCommands) WriteCustomPatchDiffTrees() error {
 	}
 
 	for _, file := range self.PatchBuilder.FilesInPatch() {
-		content, err := self.commit.ShowFileContentCmdObj(self.PatchBuilder.From, file.ContentPath).RunWithOutput()
+		content, err := self.commit.ShowFileContentCmdObj(self.PatchBuilder.From, file.ContentPath).RunForStdout()
 		// A file the patch adds has no content on the before side, so git has nothing to
 		// show for it.
 		added := err != nil

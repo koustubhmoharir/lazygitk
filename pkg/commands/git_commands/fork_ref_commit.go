@@ -13,7 +13,7 @@ import (
 // full ref name such as refs/tags/v1, so that a branch and a tag with the same
 // short name cannot be confused.
 func (self *CommitCommands) ResolveRefCommitHash(fullRefName string) (string, error) {
-	output, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--end-of-options", fullRefName+"^{commit}").ToArgv()).RunWithOutput()
+	output, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--end-of-options", fullRefName+"^{commit}").ToArgv()).RunForStdout()
 	if err != nil {
 		return "", err
 	}
@@ -31,7 +31,7 @@ func (self *CommitCommands) TagsPointingAt(hash string) ([]string, error) {
 	if err := validateObjectID(hash); err != nil {
 		return nil, err
 	}
-	output, err := self.cmd.New(NewGitCmd("tag").Arg("--points-at", hash).ToArgv()).RunWithOutput()
+	output, err := self.cmd.New(NewGitCmd("tag").Arg("--points-at", hash).ToArgv()).RunForStdout()
 	if err != nil {
 		return nil, err
 	}

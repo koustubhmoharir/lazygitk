@@ -46,7 +46,7 @@ var previousCheckoutReflogPattern = regexp.MustCompile(`^checkout: moving from (
 func (self *BranchCommands) ClassifyPreviousCheckout() (PreviousCheckoutTarget, error) {
 	output, err := self.cmd.New(NewGitCmd("log").
 		Arg("-g", "-E", "--grep-reflog=^checkout: moving from ", "-n1", "--format=%gs", "HEAD").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return PreviousCheckoutTarget{}, err
 	}

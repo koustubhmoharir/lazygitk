@@ -47,7 +47,7 @@ func (self *WorkingTreeCommands) RevisionDiff(r RevisionComparison, paths []stri
 // just one end of a rename. A single-file comparison can also be unchanged.
 func (self *CommitFileLoader) ComparisonFiles(r RevisionComparison) ([]*models.CommitFile, error) {
 	args := NewGitCmd("diff").ParseableDiffPrefixes().Arg("--no-ext-diff", "--name-status", "-z", fmt.Sprintf("--find-renames=%d%%", self.UserConfig().Git.RenameSimilarityThreshold)).Arg(r.revisions()...).Arg("--").ToArgv()
-	out, err := self.cmd.New(args).DontLog().RunWithOutput()
+	out, err := self.cmd.New(args).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}

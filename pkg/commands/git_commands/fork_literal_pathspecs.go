@@ -29,7 +29,7 @@ func (self *DiffCommands) OpenLiteralDiffToolCmdObj(opts DiffToolCmdOptions) *os
 // It returns the working-tree diff, or the staged diff when staged is true.
 func (self *DiffCommands) GetLiteralPathsDiff(staged bool, paths ...string) (string, error) {
 	args := append([]string{"--"}, paths...)
-	return self.getDiffCmdObj(self.repoPaths.worktreePath, staged, args).AddEnvVars(literalPathspecsEnv).RunWithOutput()
+	return self.getDiffCmdObj(self.repoPaths.worktreePath, staged, args).AddEnvVars(literalPathspecsEnv).RunForStdout()
 }
 
 // ShowLiteralFileDiffCmdObj is ShowFileDiffCmdObj with literal pathspecs. The

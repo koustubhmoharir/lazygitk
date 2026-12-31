@@ -146,7 +146,7 @@ func (self *SyncCommands) InspectBranchSync(name string) (BranchSyncInfo, error)
 // names, so splitting on whitespace is exact.
 func (self *SyncCommands) remoteNames() ([]string, error) {
 	stdout, err := self.cmd.New(NewGitCmd("remote").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}

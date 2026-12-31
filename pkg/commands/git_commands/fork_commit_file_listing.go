@@ -126,7 +126,7 @@ func (self *CommitFileLoader) GetTreeEntries(ref string, pathspec string) ([]Tre
 		ArgIf(pathspec != "", "--", pathspec).
 		ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +147,7 @@ func (self *CommitFileLoader) SubmoduleSubject(dir string, hash string) string {
 		Arg("-1", "--format=%s", hash).
 		ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).DontLog().SetWd(dir).RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().SetWd(dir).RunForStdout()
 	if err != nil {
 		return ""
 	}

@@ -120,7 +120,7 @@ func (self *BranchCommands) ResetFactsFor(target BranchActionTarget) (ResetFacts
 // commit counts, whatever diff.ignoreSubmodules says.
 func (self *BranchCommands) stagedChangesPresent() (bool, error) {
 	output, err := self.cmd.New(NewGitCmd("diff").Arg("--cached", "--name-only", "-z", "--ignore-submodules=none").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return false, fmt.Errorf("check staged changes: %w", err)
 	}
@@ -144,7 +144,7 @@ func (self *BranchCommands) readResetOperation(facts *ResetFacts) error {
 		return err
 	}
 	output, err := self.cmd.New(NewGitCmd("ls-files").Arg("--unmerged", "-z").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return fmt.Errorf("list unmerged paths: %w", err)
 	}

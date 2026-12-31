@@ -37,7 +37,7 @@ func (self *CommitCommands) IsCommitInCommitsLog(hash string, wholeGraph bool) (
 	// argument.
 	refs, err := self.cmd.New(NewGitCmd("for-each-ref").
 		Arg("--contains="+hash, "--count=1", "--format=%(refname)").
-		ToArgv()).DontLog().RunWithOutput()
+		ToArgv()).DontLog().RunForStdout()
 	if err != nil {
 		return false, err
 	}
@@ -47,7 +47,7 @@ func (self *CommitCommands) IsCommitInCommitsLog(hash string, wholeGraph bool) (
 // reachesCommit reports whether ref reaches hash. ref..hash lists what hash reaches and
 // ref does not, so the list is empty exactly when ref reaches hash.
 func (self *CommitCommands) reachesCommit(ref string, hash string) (bool, error) {
-	missing, err := self.cmd.New(NewGitCmd("rev-list").Arg("--count", ref+".."+hash).ToArgv()).DontLog().RunWithOutput()
+	missing, err := self.cmd.New(NewGitCmd("rev-list").Arg("--count", ref+".."+hash).ToArgv()).DontLog().RunForStdout()
 	if err != nil {
 		return false, err
 	}

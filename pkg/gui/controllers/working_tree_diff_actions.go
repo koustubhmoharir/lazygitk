@@ -43,7 +43,7 @@ func (self *WorkingTreeDiffActions) PlainDiff(pane types.DiffPaneContext, paths 
 	}
 	// An error means there is no diff to be had, which for our purposes is the same as
 	// an empty one.
-	diff, _ := cmdObj.RunWithOutput()
+	diff, _ := cmdObj.RunForStdout()
 	return diff
 }
 

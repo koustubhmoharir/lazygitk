@@ -57,7 +57,7 @@ func (self *BranchCommands) ResolveBranchActionCommit(ref string) (string, error
 		// Peel the immutable object we just read, not a second lookup of the
 		// mutable tag name. A reset source may be an annotated/nested tag.
 		output, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", oid+"^{commit}").ToArgv()).
-			SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+			SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 		if err != nil {
 			return "", err
 		}

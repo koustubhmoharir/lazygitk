@@ -49,7 +49,7 @@ func (self *WorkingTreeCommands) IndexEntry(path string) (TreeEntry, error) {
 		Dir(self.repoPaths.worktreePath).
 		ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return TreeEntry{}, err
 	}
@@ -118,7 +118,7 @@ func typeOfMode(mode string) string {
 func (self *WorkingTreeCommands) blobSize(object string) (int64, error) {
 	cmdArgs := NewGitCmd("cat-file").Arg("-s", object).ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return 0, err
 	}
@@ -134,7 +134,7 @@ func (self *WorkingTreeCommands) FilteredBlob(object string, path string) (strin
 		Dir(self.repoPaths.worktreePath).
 		ToArgv()
 
-	return self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	return self.cmd.New(cmdArgs).DontLog().RunForStdout()
 }
 
 // HasFilter reports whether git applies a filter to any of the paths. A filter may be slow or
@@ -146,7 +146,7 @@ func (self *WorkingTreeCommands) HasFilter(paths []string) (bool, error) {
 		Dir(self.repoPaths.worktreePath).
 		ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return false, err
 	}

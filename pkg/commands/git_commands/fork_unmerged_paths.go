@@ -7,7 +7,7 @@ package git_commands
 // conflict markers are gone but which are not yet staged. It never changes the index.
 func (self *StatusCommands) UnmergedPaths() ([]string, error) {
 	args := NewGitCmd("diff").Arg("--name-only", "--diff-filter=U", "-z").ToArgv()
-	output, err := self.cmd.New(args).DontLog().RunWithOutput()
+	output, err := self.cmd.New(args).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}

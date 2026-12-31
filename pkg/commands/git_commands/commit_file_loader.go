@@ -35,7 +35,7 @@ func (self *CommitFileLoader) GetFilesInDiff(from string, to string, reverse boo
 		Arg(to).
 		ToArgv()
 
-	filenames, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	filenames, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +53,7 @@ func (self *CommitFileLoader) GetFilesInTree(ref string) ([]*models.CommitFile, 
 		Arg(ref).
 		ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}

@@ -2419,6 +2419,14 @@ The commit view (the built-in view's page of a whole commit):
   the tree at once, from a Toolhelp snapshot, and compares creation times.
   Windows has no SIGTERM. What the snapshot misses of a pty's processes ends with
   the pty's job object, when the pty is closed.
+- `oscommands/cmd_obj.go`: `RunForStdout` returns only what a query wrote to
+  stdout. Upstream's `RunWithOutput` mixes in stderr, where git writes warnings
+  even when it succeeds (an ambiguous ref name, a line ending conversion).
+  Fork code that parses a command's output or hands it on as data uses
+  `RunForStdout`. In upstream's files these calls were changed: `WorktreeFileDiff`
+  and `ShowFileDiff` in `working_tree.go`, the file content in `patch.go`, the
+  file lists in `commit_file_loader.go`, and the copies in
+  `commits_files_controller.go` and `diff_helper.go`.
 - `git_cmd_obj_runner.go`: `retryOnLockError` does not retry a stopped
   command, even when its output mentions `index.lock`.
 - `controllers/fork_auth_retry.go` needs no guard for a stopped fetch: the

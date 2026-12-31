@@ -16,7 +16,7 @@ func (self *CommitLoader) GetRefTips() ([]string, error) {
 			// An annotated tag's commit is the object it points at, the second field.
 			Arg("--format=%(objectname) %(*objectname)", "refs/heads", "refs/remotes", "refs/tags").
 			ToArgv(),
-	).DontLog().RunWithOutput()
+	).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +38,7 @@ func (self *CommitLoader) ResolveCommit(revision string) string {
 	}
 	output, err := self.cmd.New(NewGitCmd("rev-parse").
 		Arg("--verify", "--quiet", "--end-of-options", revision+"^{commit}").
-		ToArgv()).DontLog().RunWithOutput()
+		ToArgv()).DontLog().RunForStdout()
 	if err != nil {
 		return ""
 	}

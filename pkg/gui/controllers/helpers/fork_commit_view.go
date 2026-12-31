@@ -86,11 +86,12 @@ func (self *DiffHelper) StashViewTask(stash *models.StashEntry) types.UpdateTask
 		Key:        fmt.Sprintf("%s\x00%d\x00%t", identity, options.Context, options.IgnoreWhitespace),
 		Identity:   identity,
 		RangeTitle: stash.Description(),
-		From:       stash.ParentRefName(),
-		To:         stash.RefName(),
-		Stash:      true,
-		Source:     self.c.Git().Commit,
-		Options:    options,
+		// The full name, since a branch may be named stash too.
+		From:    stash.FullRefName() + "^",
+		To:      stash.FullRefName(),
+		Stash:   true,
+		Source:  self.c.Git().Commit,
+		Options: options,
 	}
 }
 

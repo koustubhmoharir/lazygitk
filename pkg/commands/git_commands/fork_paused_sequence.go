@@ -58,7 +58,7 @@ func (self *GitCommon) pausedSequenceFirstEntryCommitted() bool {
 		return false
 	}
 	headArgs := NewGitCmd("rev-parse").Arg("HEAD").ToArgv()
-	head, err := self.cmd.New(headArgs).DontLog().RunWithOutput()
+	head, err := self.cmd.New(headArgs).DontLog().RunForStdout()
 	if err != nil {
 		return false
 	}

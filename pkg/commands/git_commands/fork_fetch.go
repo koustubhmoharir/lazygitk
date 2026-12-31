@@ -25,7 +25,7 @@ type FetchRefspecRisk struct {
 // RemoteNames returns the names of the repository's remotes, in Git's order.
 func (self *SyncCommands) RemoteNames() ([]string, error) {
 	cmdArgs := NewGitCmd("remote").ToArgv()
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +99,7 @@ func (self *SyncCommands) fetchAllRemotesCmdObj(task gocui.Task) *oscommands.Cmd
 
 func (self *SyncCommands) remoteFetchRefspecs(remote string) ([]string, error) {
 	cmdArgs := NewGitCmd("config").Arg("--get-all", "remote."+remote+".fetch").ToArgv()
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		// Exit code 1 means that the setting is absent.
 		if commandExitedWithOne(err) {
@@ -116,7 +116,7 @@ func (self *SyncCommands) plainFetchRemote() (string, error) {
 	// Detached HEAD makes symbolic-ref exit with 1, and it works on an unborn
 	// branch too.
 	cmdArgs := NewGitCmd("symbolic-ref").Arg("-q", "HEAD").ToArgv()
-	ref, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	ref, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		if !commandExitedWithOne(err) {
 			return "", err
@@ -126,7 +126,7 @@ func (self *SyncCommands) plainFetchRemote() (string, error) {
 	branch := strings.TrimPrefix(strings.TrimSpace(ref), "refs/heads/")
 
 	cmdArgs = NewGitCmd("config").Arg("--get", "branch."+branch+".remote").ToArgv()
-	remote, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	remote, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		if !commandExitedWithOne(err) {
 			return "", err

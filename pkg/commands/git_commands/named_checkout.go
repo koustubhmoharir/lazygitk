@@ -125,7 +125,7 @@ func (self *BranchCommands) ApplyNamedCheckout(plan NamedCheckoutPlan) error {
 
 func (self *BranchCommands) namedCheckoutContextIsBare() (bool, error) {
 	output, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--is-bare-repository").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err != nil {
 		return false, fmt.Errorf("query current repository context: %w", err)
 	}
@@ -142,7 +142,7 @@ func (self *BranchCommands) namedCheckoutContextIsBare() (bool, error) {
 func (self *BranchCommands) namedCheckoutHead() (ref, oid string, err error) {
 	output, symbolicErr := self.cmd.New(NewGitCmd("symbolic-ref").
 		Arg("--quiet", "--no-recurse", "HEAD").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if symbolicErr == nil {
 		ref = trimTerminalLineEnding(output)
 		if !strings.HasPrefix(ref, "refs/heads/") || ref == "refs/heads/" {
@@ -154,7 +154,7 @@ func (self *BranchCommands) namedCheckoutHead() (ref, oid string, err error) {
 
 	output, err = self.cmd.New(NewGitCmd("rev-parse").
 		Arg("--verify", "--quiet", "HEAD").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if err == nil {
 		oid = trimTerminalLineEnding(output)
 		if err := validateObjectID(oid); err != nil {

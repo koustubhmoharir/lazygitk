@@ -33,7 +33,7 @@ func (self *WorkingTreeCommands) restoreEntry(source, path string) (TreeEntry, e
 		return TreeEntry{}, fmt.Errorf("expected a full commit hash")
 	}
 	args := NewGitCmd("--literal-pathspecs").Arg("ls-tree", "-z", "-l", "--full-tree", source, "--", path).Dir(self.repoPaths.worktreePath).ToArgv()
-	output, err := self.cmd.New(args).DontLog().RunWithOutput()
+	output, err := self.cmd.New(args).DontLog().RunForStdout()
 	if err != nil {
 		return TreeEntry{}, err
 	}

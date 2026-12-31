@@ -51,7 +51,7 @@ func (self *CommitCommands) CommitHeader(rev string) (CommitHeader, error) {
 		Dir(self.repoPaths.worktreePath).
 		ToArgv()
 
-	output, err := self.cmd.New(cmdArgs).DontLog().RunWithOutput()
+	output, err := self.cmd.New(cmdArgs).DontLog().RunForStdout()
 	if err != nil {
 		return CommitHeader{}, err
 	}

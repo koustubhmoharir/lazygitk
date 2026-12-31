@@ -133,7 +133,7 @@ func loadContainedTips(
 ) (map[string]*set.Set[string], error) {
 	output, err := cmd.New(
 		buildAheadBehindForEachRefArgs(tipHashes, refNames),
-	).DontLog().RunWithOutput()
+	).DontLog().RunForStdout()
 	if err != nil {
 		return nil, err
 	}

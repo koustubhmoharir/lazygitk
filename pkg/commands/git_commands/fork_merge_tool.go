@@ -41,7 +41,7 @@ func (self *WorkingTreeCommands) MergeToolCmdObj(paths []string) (*oscommands.Cm
 // empty value still counts as set.
 func (self *WorkingTreeCommands) mergeToolKeepBackupUnset() (bool, error) {
 	_, err := self.cmd.New(NewGitCmd("config").Arg("--get", "mergetool.keepBackup").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
 	if commandExitedWithOne(err) {
 		return true, nil
 	}

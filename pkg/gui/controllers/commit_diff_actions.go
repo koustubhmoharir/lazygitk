@@ -62,7 +62,7 @@ func (self *CommitDiffActions) comparison() *context.Comparison {
 // paths asked for.
 func (self *CommitDiffActions) PlainDiff(pane types.DiffPaneContext, paths []string) string {
 	if r := self.comparison(); r != nil {
-		out, err := self.c.Git().WorkingTree.RevisionDiff(r.RevisionComparison, paths, git_commands.DiffModePlain).RunWithOutput()
+		out, err := self.c.Git().WorkingTree.RevisionDiff(r.RevisionComparison, paths, git_commands.DiffModePlain).RunForStdout()
 		if err != nil {
 			self.c.ErrorToast(err.Error())
 		}
@@ -98,7 +98,7 @@ func (self *CommitDiffActions) customPatchDiff() string {
 	// it. We are after the diff itself either way.
 	diff, _ := self.c.Git().Diff.
 		CustomPatchDiffCmdObj(treesDir, git_commands.DiffModePlain).
-		RunWithOutput()
+		RunForStdout()
 	return diff
 }
 
