@@ -68,6 +68,14 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   (`execute`) run the validated command with `cmd.Run()` on the worker and do
   not call `RunSubprocess`. Their other methods still use the terminal. Keep
   that split when merging upstream, since a fast-forward needs no terminal.
+- Terminal handoffs of the captured merge and rebase (`helpers/captured_merge_execution.go`,
+  `helpers/captured_rebase_execution.go`): the worker builds the command from the
+  reviewed plan, and the UI thread only confirms the handoff, without the review
+  or the ignored-file listing. `ConfirmBranchActionRebaseHandoff`,
+  `ConfirmBranchActionMergeHandoff` and `ConfirmBranchActionSquashCommitHandoff`
+  (`git_commands/`) check that neither branch has moved
+  (`CheckBranchActionTarget`), and the reservation. The squash commit also compares the index entries with the reviewed
+  ones, which is the one Git query that keeps its commit to the reviewed index.
 - `helpers/fork_tracking_merge.go` (`TrackingPrompt`, `TrackingStatus`) takes the
   translation set, because its text is in `fork_english.go`. The captured merge
   in `helpers/captured_merge.go` calls both, so keep those calls together.
@@ -574,9 +582,10 @@ re-apply it if upstream changes that code.
   The same function calls `requireIgnoredRebaseStart` after the clean check
   (`git_commands/rebase_ignored_start.go`, new), which refuses with
   `IgnoredRebaseRiskError` when Git's rewind could overwrite ignored files.
-  Approval reaches it through `PrepareInteractiveRebaseCommandOpts.approvedIgnoredFingerprint`
-  (set by `BranchActionRebaseCommand` from its own review) or through the
-  scope `RebaseCommands.ApproveIgnoredRebaseRisks`, which the GUI uses.
+  Approval reaches it through the scope `RebaseCommands.ApproveIgnoredRebaseRisks`,
+  which the GUI uses. The captured branch rebase sets
+  `PrepareInteractiveRebaseCommandOpts.startChecksDone` instead, because
+  `PrepareBranchActionRebase` has just run the clean and ignored-file checks.
   `AmendTo` runs `CheckCompoundRebaseIgnoredRisks` before it creates the fixup,
   and `RebaseRiskAfterCommit` stops a retry after the fixup exists.
   `RebaseCommands` gained the field `ignoredRebaseApproval`. Upstream's clean
@@ -585,7 +594,12 @@ re-apply it if upstream changes that code.
   delegates to `rebaseCandidateRisks(rebaseReplay)`. Its candidates are the
   destination tree, the replayed paths, the extras and the paths predicted by
   `predictedRebaseCandidates`. The selected-commit and branch-action reviews use
-  it unchanged.
+  it unchanged. The ignored listing is `ls-files --directory --no-empty-directory`,
+  so a wholly ignored folder is one entry ending in `/`. `collidingIgnoredPaths`
+  lists inside a folder (`git --literal-pathspecs ls-files ... -- folder/`) only
+  when the folder's own path collides, and applies the same test to each entry.
+  The hard reset risks and the merge risks share it. Only a merge whose every
+  ignored file is at risk (`allIgnoredAtRisk`) lists the full set.
 - `git_commands/rebase_ignored_prediction.go` (new, fork-owned): the extra
   paths that Git's merge backend creates by directory-rename detection (07-F1).
   - Mirrored-path rule: a directory rename moves a replayed `old/<rest>` to

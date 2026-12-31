@@ -46,7 +46,11 @@ func (self *RebaseCommands) predictedRebaseCandidates(replay rebaseReplay, known
 	if err != nil {
 		return nil, err
 	}
-	if len(collidingIgnoredPaths(mirrored, ignored)) == 0 {
+	colliding, err := self.collidingIgnoredPaths(mirrored, ignored)
+	if err != nil {
+		return nil, err
+	}
+	if len(colliding) == 0 {
 		return map[string]struct{}{}, nil
 	}
 	if !replay.reordered && replay.destination != "" {

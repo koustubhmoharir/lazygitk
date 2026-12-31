@@ -56,14 +56,11 @@ func (self *BranchCommands) hardResetRisks(sourceOID string) ([]string, string, 
 	if err != nil {
 		return nil, "", fmt.Errorf("list untracked files: %w", err)
 	}
-	ignored, err := rebase.selectedRebaseGitOutput(NewGitCmd("ls-files").Arg("--others", "--ignored", "--exclude-standard", "-z").ToArgv())
-	if err != nil {
-		return nil, "", fmt.Errorf("list ignored files: %w", err)
-	}
-	ignoreCase, err := rebase.selectedRebaseIgnoreCase()
+	ignored, err := rebase.ignoredFilesSnapshot()
 	if err != nil {
 		return nil, "", err
 	}
+	ignoreCase := ignored.ignoreCase
 
 	indexedSet := make(map[string]struct{})
 	for _, path := range nulPaths(indexed) {
@@ -87,16 +84,28 @@ func (self *BranchCommands) hardResetRisks(sourceOID string) ([]string, string, 
 	}
 	sort.Strings(sortedCandidates)
 
-	var paths []string
-	for _, path := range append(nulPaths(untracked), nulPaths(ignored)...) {
-		// Git leaves a repository's folder alone where the target has a submodule,
-		// as a reset to before the submodule was added leaves one behind.
-		if folder, isRepository := strings.CutSuffix(path, "/"); isRepository {
-			if _, ok := targetSubmodules[rebasePathKey(folder, ignoreCase)]; ok {
-				continue
-			}
+	// Git leaves a repository's folder alone where the target has a submodule, as a
+	// reset to before the submodule was added leaves one behind.
+	keepsRepository := func(path string) bool {
+		folder, isRepository := strings.CutSuffix(path, "/")
+		if !isRepository {
+			return false
 		}
-		if rebaseCandidatePathCollides(rebasePathKey(path, ignoreCase), candidates, sortedCandidates) {
+		_, ok := targetSubmodules[rebasePathKey(folder, ignoreCase)]
+		return ok
+	}
+	var paths []string
+	for _, path := range nulPaths(untracked) {
+		if !keepsRepository(path) && rebaseCandidatePathCollides(rebasePathKey(path, ignoreCase), candidates, sortedCandidates) {
+			paths = append(paths, path)
+		}
+	}
+	ignoredPaths, err := rebase.collidingIgnoredPaths(candidates, ignored)
+	if err != nil {
+		return nil, "", err
+	}
+	for _, path := range ignoredPaths {
+		if !keepsRepository(path) {
 			paths = append(paths, path)
 		}
 	}

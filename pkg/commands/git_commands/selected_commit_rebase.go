@@ -57,6 +57,12 @@ var (
 // PrepareSelectedCommitRebase captures an exact commit and current branch
 // snapshot without changing repository state.
 func (self *RebaseCommands) PrepareSelectedCommitRebase(targetOID string, preserveMerges bool) (SelectedCommitRebasePlan, error) {
+	return self.prepareSelectedCommitRebase(targetOID, preserveMerges, true)
+}
+
+// prepareSelectedCommitRebase is PrepareSelectedCommitRebase. Without withIgnored it
+// does not list the ignored-file risks, for a caller that lists its own risk range.
+func (self *RebaseCommands) prepareSelectedCommitRebase(targetOID string, preserveMerges, withIgnored bool) (SelectedCommitRebasePlan, error) {
 	branches := NewBranchCommands(self.GitCommon)
 	if err := branches.validateLiteralCommitOID(targetOID); err != nil {
 		return SelectedCommitRebasePlan{}, err
@@ -106,9 +112,13 @@ func (self *RebaseCommands) PrepareSelectedCommitRebase(targetOID string, preser
 		return SelectedCommitRebasePlan{}, BranchReservedError{Name: strings.TrimPrefix(ref, "refs/heads/"), Reservation: occupation.reservation()}
 	}
 	targetOID = strings.ToLower(targetOID)
-	ignoredPaths, fingerprint, err := self.selectedCommitRebaseIgnoredPaths(targetOID, oid)
-	if err != nil {
-		return SelectedCommitRebasePlan{}, err
+	var ignoredPaths []string
+	var fingerprint string
+	if withIgnored {
+		ignoredPaths, fingerprint, err = self.selectedCommitRebaseIgnoredPaths(targetOID, oid)
+		if err != nil {
+			return SelectedCommitRebasePlan{}, err
+		}
 	}
 	countRebased := branches.countSingleLineRebase
 	if preserveMerges {

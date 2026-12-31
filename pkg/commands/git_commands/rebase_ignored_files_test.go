@@ -2,13 +2,17 @@ package git_commands
 
 import (
 	"crypto/sha256"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/common"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -306,4 +310,178 @@ func TestRebasePathCollisionAndNULPathParsing(t *testing.T) {
 		assert.Equal(t, test.wantCollision, rebaseCandidatePathCollides(test.path, candidateSet, test.candidates))
 	}
 	assert.Equal(t, []string{"line\nbreak", "雪"}, nulPaths([]byte("line\nbreak\x00雪\x00")))
+}
+
+// fullIgnoredRiskOracle applies the collision test to every entry of the full
+// listing, which is the policy the collapsed search must reproduce.
+func fullIgnoredRiskOracle(t *testing.T, root string, candidates []string, ignoreCase bool) []string {
+	t.Helper()
+	output := runGitAt(t, root, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
+	candidateSet := make(map[string]struct{})
+	var sorted []string
+	for _, candidate := range candidates {
+		key := rebasePathKey(candidate, ignoreCase)
+		candidateSet[key] = struct{}{}
+		sorted = append(sorted, key)
+	}
+	slices.Sort(sorted)
+	want := []string{}
+	for _, path := range nulPaths([]byte(output)) {
+		if rebaseCandidatePathCollides(rebasePathKey(path, ignoreCase), candidateSet, sorted) {
+			want = append(want, path)
+		}
+	}
+	return want
+}
+
+// collapsedIgnoredRiskFixture makes every shape the collapsed search must handle.
+func collapsedIgnoredRiskFixture(t *testing.T) string {
+	t.Helper()
+	root := initHistoricalRepo(t)
+	writeTestFile(t, filepath.Join(root, "tracked.txt"), []byte("tracked\n"), 0o644)
+	writeTestFile(t, filepath.Join(root, ".gitignore"), []byte(strings.Join([]string{
+		"/build/", "*.ign", "/emptyign/", "/repoign/", "/mixed/", "/outer/",
+		"/sp ace/", `/\[br\]/`, `/st\*r/`, "/:lead/", "/ñé/", "",
+	}, "\n")), 0o644)
+	gitTest(t, root, "add", ".gitignore", "tracked.txt")
+	gitTest(t, root, "commit", "-qm", "base")
+	writeTestFile(t, filepath.Join(root, "build", "a.bin"), []byte("a\n"), 0o644)
+	writeTestFile(t, filepath.Join(root, "build", "sub", "b.bin"), []byte("b\n"), 0o644)
+	writeTestFile(t, filepath.Join(root, "build", "repo", "y.txt"), []byte("y\n"), 0o644)
+	gitTest(t, filepath.Join(root, "build", "repo"), "init", "-q")
+	writeTestFile(t, filepath.Join(root, "ign_only", "c.ign"), []byte("c\n"), 0o644)
+	selectedRebaseRequireNoError(t, os.MkdirAll(filepath.Join(root, "emptyign"), 0o755))
+	writeTestFile(t, filepath.Join(root, "repoign", "q.txt"), []byte("q\n"), 0o644)
+	gitTest(t, filepath.Join(root, "repoign"), "init", "-q")
+	writeTestFile(t, filepath.Join(root, "mixed", "keep.txt"), []byte("tracked in ignored folder\n"), 0o644)
+	gitTest(t, root, "add", "-f", "mixed/keep.txt")
+	writeTestFile(t, filepath.Join(root, "mixed", "x.bin"), []byte("x\n"), 0o644)
+	writeTestFile(t, filepath.Join(root, "outer", "inner", "deep.bin"), []byte("d\n"), 0o644)
+	writeTestFile(t, filepath.Join(root, "sp ace", "[br]", "f*.bin"), []byte("s\n"), 0o644)
+	writeTestFile(t, filepath.Join(root, ":lead", "f"), []byte("l\n"), 0o644)
+	writeTestFile(t, filepath.Join(root, "ñé", "ü.bin"), []byte("u\n"), 0o644)
+	writeTestFile(t, filepath.Join(root, "st*r", "a.bin"), []byte("a\n"), 0o644)
+	return root
+}
+
+func TestCollidingIgnoredPathsMatchFullListing(t *testing.T) {
+	cases := []struct {
+		name       string
+		candidates []string
+	}{
+		{"file inside a collapsed folder", []string{"build/sub/b.bin"}},
+		{"the collapsed folder itself", []string{"build"}},
+		{"a parent of a file inside a folder", []string{"outer/inner"}},
+		{"a candidate under an ignored file", []string{"ign_only/c.ign/x"}},
+		{"no collision", []string{"tracked.txt", "nothing/here"}},
+		{"a folder with only ignored files", []string{"ign_only"}},
+		{"a folder with only ignored files and an unrelated candidate", []string{"ign_only/other"}},
+		{"an ignored folder with a tracked file", []string{"mixed"}},
+		{"an empty ignored folder", []string{"emptyign"}},
+		{"a repository inside an ignored folder", []string{"build/repo"}},
+		{"a parent of a repository inside an ignored folder", []string{"build/repo/y.txt"}},
+		{"a repository that is ignored", []string{"repoign"}},
+		{"a repository under a candidate directory", []string{"build"}},
+		{"names with spaces and brackets", []string{"sp ace/[br]"}},
+		{"names with a star", []string{"st*r/a.bin"}},
+		{"names with a leading colon", []string{":lead"}},
+		{"non-ASCII names", []string{"ñé/ü.bin"}},
+		{"the root candidate", []string{""}},
+		{"several candidates", []string{"tracked.txt", "build/sub", "ign_only/c.ign", "emptyign", "repoign/q.txt"}},
+	}
+	for _, ignoreCase := range []bool{false, true} {
+		root := collapsedIgnoredRiskFixture(t)
+		if ignoreCase {
+			gitTest(t, root, "config", "core.ignoreCase", "true")
+		}
+		commands := selectedCommitRebaseCommands(t, root)
+		snapshot, err := commands.ignoredFilesSnapshot()
+		selectedRebaseRequireNoError(t, err)
+		assert.Equal(t, ignoreCase, snapshot.ignoreCase)
+		for _, tc := range cases {
+			t.Run(fmt.Sprintf("%s ignoreCase=%t", tc.name, ignoreCase), func(t *testing.T) {
+				candidates := make(map[string]struct{})
+				for _, candidate := range tc.candidates {
+					candidates[candidate] = struct{}{}
+				}
+				got, err := commands.collidingIgnoredPaths(candidates, snapshot)
+				selectedRebaseRequireNoError(t, err)
+				assert.Equal(t, fullIgnoredRiskOracle(t, root, tc.candidates, ignoreCase), got)
+			})
+		}
+	}
+}
+
+func TestCollidingIgnoredPathsCaseFoldsCandidatesOnlyWithIgnoreCase(t *testing.T) {
+	root := collapsedIgnoredRiskFixture(t)
+	commands := selectedCommitRebaseCommands(t, root)
+	snapshot, err := commands.ignoredFilesSnapshot()
+	selectedRebaseRequireNoError(t, err)
+	candidates := map[string]struct{}{"BUILD/SUB/B.BIN": {}}
+	got, err := commands.collidingIgnoredPaths(candidates, snapshot)
+	selectedRebaseRequireNoError(t, err)
+	assert.Empty(t, got)
+	gitTest(t, root, "config", "core.ignoreCase", "true")
+	snapshot, err = commands.ignoredFilesSnapshot()
+	selectedRebaseRequireNoError(t, err)
+	got, err = commands.collidingIgnoredPaths(candidates, snapshot)
+	selectedRebaseRequireNoError(t, err)
+	assert.Equal(t, []string{"build/sub/b.bin"}, got)
+}
+
+// recordingCommandBuilder records the argument vectors of the Git commands that a
+// check runs, so a test can see which listings it made.
+type recordingCommandBuilder struct {
+	rootedTestBuilder
+	argvs *[][]string
+}
+
+func (builder recordingCommandBuilder) New(args []string) *oscommands.CmdObj {
+	*builder.argvs = append(*builder.argvs, slices.Clone(args))
+	return builder.rootedTestBuilder.New(args)
+}
+
+// ignoredFolderListingRan reports whether a recorded command listed inside a folder
+// with a literal pathspec, which is how the collapsed search reads an ignored folder.
+func ignoredFolderListingRan(argvs [][]string) bool {
+	for _, argv := range argvs {
+		if slices.Contains(argv, "--literal-pathspecs") {
+			return true
+		}
+	}
+	return false
+}
+
+func TestRebaseCheckWithoutCollisionNeverListsInsideIgnoredFolder(t *testing.T) {
+	root := collapsedIgnoredRiskFixture(t)
+	base := gitTest(t, root, "branch", "--show-current")
+	gitTest(t, root, "checkout", "-qb", "topic")
+	writeTestFile(t, filepath.Join(root, "topic.txt"), []byte("topic\n"), 0o644)
+	gitTest(t, root, "add", "topic.txt")
+	gitTest(t, root, "commit", "-qm", "topic")
+	var argvs [][]string
+	commands := NewRebaseCommands(NewGitCommon(common.NewDummyCommon(), nil, recordingCommandBuilder{
+		rootedTestBuilder: rootedTestBuilder{inner: oscommands.NewDummyOSCommand().Cmd, root: root}, argvs: &argvs,
+	}, oscommands.NewDummyOSCommand(), MockRepoPaths(root), nil), nil, nil)
+	plan, err := commands.PrepareSelectedCommitRebase(gitTest(t, root, "rev-parse", base), false)
+	selectedRebaseRequireNoError(t, err)
+	assert.Empty(t, plan.IgnoredFiles())
+	assert.NotEmpty(t, argvs)
+	assert.False(t, ignoredFolderListingRan(argvs), "argv: %v", argvs)
+
+	// A target that tracks a path inside an ignored folder collides, and the
+	// collapsed search then lists inside that folder.
+	gitTest(t, root, "checkout", "-q", "-b", "side", base)
+	selectedRebaseRequireNoError(t, os.Remove(filepath.Join(root, "build", "sub", "b.bin")))
+	writeTestFile(t, filepath.Join(root, "build", "sub", "b.bin"), []byte("tracked\n"), 0o644)
+	gitTest(t, root, "add", "-f", "build/sub/b.bin")
+	gitTest(t, root, "commit", "-qm", "track ignored path")
+	target := gitTest(t, root, "rev-parse", "HEAD")
+	gitTest(t, root, "checkout", "-q", "topic")
+	writeTestFile(t, filepath.Join(root, "build", "sub", "b.bin"), []byte("precious\n"), 0o600)
+	argvs = nil
+	plan, err = commands.PrepareSelectedCommitRebase(target, false)
+	selectedRebaseRequireNoError(t, err)
+	assert.Equal(t, []string{"build/sub/b.bin"}, plan.IgnoredFiles())
+	assert.True(t, ignoredFolderListingRan(argvs), "argv: %v", argvs)
 }

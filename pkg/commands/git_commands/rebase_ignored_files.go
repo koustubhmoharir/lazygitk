@@ -80,7 +80,7 @@ func (self *RebaseCommands) rebaseCandidateRisks(replay rebaseReplay) ([]string,
 	}
 	// Without ignored files nothing can be at risk, so the replay prediction, which
 	// costs several Git calls, is skipped.
-	if len(ignored.paths) > 0 {
+	if len(ignored.entries) > 0 {
 		known := append(nulPaths(replayed), replay.extra...)
 		predicted, err := self.predictedRebaseCandidates(replay, known, ignored)
 		if err != nil {
@@ -103,15 +103,21 @@ func (self *RebaseCommands) ignoredRisksForPaths(candidates map[string]struct{})
 	return self.risksFromSnapshot(candidates, ignored)
 }
 
-// ignoredFiles is one reading of the worktree's ignored files and the case policy,
-// shared by the checks of one risk calculation.
+// ignoredFiles is one reading of the worktree's ignored entries and the case policy,
+// shared by the checks of one risk calculation. The entries come from --directory,
+// so a folder that is wholly ignored is one entry ending in "/", without its files.
+// Folders with no files are omitted, as in the full listing.
 type ignoredFiles struct {
-	paths      []string
+	entries    []string
 	ignoreCase bool
 }
 
+// ignoredFolderArgBytes caps the pathspecs of one ls-files call, well under the
+// command-line limit on Windows.
+const ignoredFolderArgBytes = 16 << 10
+
 func (self *RebaseCommands) ignoredFilesSnapshot() (ignoredFiles, error) {
-	ignoredOutput, err := self.selectedRebaseGitOutput(NewGitCmd("ls-files").Arg("--others", "--ignored", "--exclude-standard", "-z").ToArgv())
+	ignoredOutput, err := self.selectedRebaseGitOutput(NewGitCmd("ls-files").Arg("--others", "--ignored", "--exclude-standard", "--directory", "--no-empty-directory", "-z").ToArgv())
 	if err != nil {
 		return ignoredFiles{}, fmt.Errorf("list ignored files: %w", err)
 	}
@@ -119,13 +125,38 @@ func (self *RebaseCommands) ignoredFilesSnapshot() (ignoredFiles, error) {
 	if err != nil {
 		return ignoredFiles{}, err
 	}
-	return ignoredFiles{paths: nulPaths(ignoredOutput), ignoreCase: ignoreCase}, nil
+	return ignoredFiles{entries: nulPaths(ignoredOutput), ignoreCase: ignoreCase}, nil
+}
+
+// ignoredFilesInside lists the ignored entries inside folders, as the full listing
+// does, including a nested repository as its own entry ending in "/".
+func (self *RebaseCommands) ignoredFilesInside(folders []string) ([]string, error) {
+	var paths []string
+	for start := 0; start < len(folders); {
+		size, end := 0, start
+		var pathspecs []string
+		for ; end < len(folders) && (end == start || size+len(folders[end])+1 <= ignoredFolderArgBytes); end++ {
+			size += len(folders[end]) + 1
+			pathspecs = append(pathspecs, folders[end]+"/")
+		}
+		output, err := self.selectedRebaseGitOutput(NewGitCmd("--literal-pathspecs").
+			Arg("ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--").Arg(pathspecs...).ToArgv())
+		if err != nil {
+			return nil, fmt.Errorf("list ignored files in folders: %w", err)
+		}
+		paths = append(paths, nulPaths(output)...)
+		start = end
+	}
+	return paths, nil
 }
 
 // risksFromSnapshot lists the ignored files that collide with candidates, with their
 // fingerprint.
 func (self *RebaseCommands) risksFromSnapshot(candidates map[string]struct{}, ignored ignoredFiles) ([]string, string, error) {
-	paths := collidingIgnoredPaths(candidates, ignored)
+	paths, err := self.collidingIgnoredPaths(candidates, ignored)
+	if err != nil {
+		return nil, "", err
+	}
 	fingerprint, err := fingerprintIgnoredPaths(self.repoPaths.WorktreePath(), paths)
 	if err != nil {
 		return nil, "", fmt.Errorf("fingerprint ignored rebase risks: %w", err)
@@ -133,8 +164,12 @@ func (self *RebaseCommands) risksFromSnapshot(candidates map[string]struct{}, ig
 	return paths, fingerprint, nil
 }
 
-// collidingIgnoredPaths lists, sorted, the ignored files that collide with candidates.
-func collidingIgnoredPaths(candidates map[string]struct{}, ignored ignoredFiles) []string {
+// collidingIgnoredPaths lists, sorted, the ignored files that collide with candidates,
+// as the full listing would. A folder entry ending in "/" needs no listing unless its
+// own path collides: nothing under a folder that does not collide can. A colliding
+// folder is listed inside, and each entry there gets the same test. The entry itself
+// is reported only where the full listing reports it, which is a nested repository.
+func (self *RebaseCommands) collidingIgnoredPaths(candidates map[string]struct{}, ignored ignoredFiles) ([]string, error) {
 	ignoreCase := ignored.ignoreCase
 	candidateSet := make(map[string]struct{}, len(candidates))
 	candidatePaths := make([]string, 0, len(candidates))
@@ -144,10 +179,29 @@ func collidingIgnoredPaths(candidates map[string]struct{}, ignored ignoredFiles)
 		candidatePaths = append(candidatePaths, key)
 	}
 	sort.Strings(candidatePaths)
+	collides := func(path string) bool {
+		return rebaseCandidatePathCollides(rebasePathKey(path, ignoreCase), candidateSet, candidatePaths)
+	}
 	riskSet := make(map[string]struct{})
-	for _, path := range ignored.paths {
-		if rebaseCandidatePathCollides(rebasePathKey(path, ignoreCase), candidateSet, candidatePaths) {
-			riskSet[path] = struct{}{}
+	var folders []string
+	for _, entry := range ignored.entries {
+		if folder, isFolder := strings.CutSuffix(entry, "/"); isFolder {
+			if collides(folder) {
+				folders = append(folders, folder)
+			}
+		} else if collides(entry) {
+			riskSet[entry] = struct{}{}
+		}
+	}
+	if len(folders) > 0 {
+		inside, err := self.ignoredFilesInside(folders)
+		if err != nil {
+			return nil, err
+		}
+		for _, path := range inside {
+			if collides(path) {
+				riskSet[path] = struct{}{}
+			}
 		}
 	}
 	paths := make([]string, 0, len(riskSet))
@@ -155,7 +209,7 @@ func collidingIgnoredPaths(candidates map[string]struct{}, ignored ignoredFiles)
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
-	return paths
+	return paths, nil
 }
 
 func (self *RebaseCommands) selectedRebaseGitOutput(args []string) ([]byte, error) {

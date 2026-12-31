@@ -223,9 +223,9 @@ type PrepareInteractiveRebaseCommandOpts struct {
 	overrideEditor             bool
 	keepCommitsThatBecomeEmpty bool
 	disableUpdateRefs          bool
-	// Fork: the fingerprint of ignored-file risks the caller has approved. See
-	// IgnoredRebaseRiskError and rebase_ignored_start.go.
-	approvedIgnoredFingerprint string
+	// Fork: startChecksDone says that the caller has just run requireCleanRebaseStart
+	// and requireIgnoredRebaseStart for this start, so they are not repeated.
+	startChecksDone bool
 }
 
 // PrepareInteractiveRebaseCommand returns the cmd for an interactive rebase
@@ -235,13 +235,15 @@ type PrepareInteractiveRebaseCommandOpts struct {
 // start, runs the ignored-file review and passes --no-autostash, so every generic
 // start goes through it, or through runInteractiveRebase, which calls it.
 func (self *RebaseCommands) PrepareInteractiveRebaseCommand(opts PrepareInteractiveRebaseCommandOpts) (*oscommands.CmdObj, error) {
-	if err := self.requireCleanRebaseStart(); err != nil {
-		return nil, err
-	}
-	// Fork: every generic history-editing start reviews ignored files that Git's
-	// rewind could overwrite. The guard is in rebase_ignored_start.go.
-	if err := self.requireIgnoredRebaseStart(opts); err != nil {
-		return nil, err
+	if !opts.startChecksDone {
+		if err := self.requireCleanRebaseStart(); err != nil {
+			return nil, err
+		}
+		// Fork: every generic history-editing start reviews ignored files that Git's
+		// rewind could overwrite. The guard is in rebase_ignored_start.go.
+		if err := self.requireIgnoredRebaseStart(opts); err != nil {
+			return nil, err
+		}
 	}
 
 	ex := oscommands.GetLazygitPath()

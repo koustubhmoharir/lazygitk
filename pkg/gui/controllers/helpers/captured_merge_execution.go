@@ -45,18 +45,19 @@ func (review *capturedMergeReview) execute(plan git_commands.BranchActionMergePl
 			}
 			return review.finish(task, cmd.Run())
 		}
-		c.OnUIThread(func() error { return review.runMergeTerminal(plan) })
+		c.OnUIThread(func() error { return review.runMergeTerminal(plan, cmd) })
 		return nil
 	})
 }
 
-func (review *capturedMergeReview) runMergeTerminal(plan git_commands.BranchActionMergePlan) error {
+// runMergeTerminal runs the merge command that the worker built from the reviewed
+// plan. The UI thread only confirms the handoff, so the review is not repeated here.
+func (review *capturedMergeReview) runMergeTerminal(plan git_commands.BranchActionMergePlan, cmd *oscommands.CmdObj) error {
 	repository := review.flow.repository
 	if err := repository.checkRepository(); err != nil {
 		return err
 	}
-	cmd, err := repository.git.Branch.BranchActionMergeCommand(plan)
-	if err != nil {
+	if err := repository.git.Branch.ConfirmBranchActionMergeHandoff(plan); err != nil {
 		repository.c.Refresh(capturedRebaseRefreshOptions(false))
 		return review.flow.refusal(err)
 	}
@@ -64,7 +65,7 @@ func (review *capturedMergeReview) runMergeTerminal(plan git_commands.BranchActi
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}
-	err = repository.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: repository.c.Tr.MergingStatus}, func(task gocui.Task) error {
+	err := repository.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: repository.c.Tr.MergingStatus}, func(task gocui.Task) error {
 		if err := repository.checkRepository(); err != nil {
 			return errors.Join(result, err)
 		}
@@ -74,7 +75,11 @@ func (review *capturedMergeReview) runMergeTerminal(plan git_commands.BranchActi
 				return review.finish(task, err)
 			}
 			if needed {
-				repository.c.OnUIThread(func() error { return review.runCommitTerminal(commit) })
+				cmd, err := repository.git.Branch.BranchActionSquashCommitCommand(commit)
+				if err != nil {
+					return review.finish(task, review.flow.refusal(err))
+				}
+				repository.c.OnUIThread(func() error { return review.runCommitTerminal(commit, cmd) })
 				return nil
 			}
 		}
@@ -87,13 +92,15 @@ func (review *capturedMergeReview) runMergeTerminal(plan git_commands.BranchActi
 	return nil
 }
 
-func (review *capturedMergeReview) runCommitTerminal(plan git_commands.BranchActionSquashCommitPlan) error {
+// runCommitTerminal runs the squash commit that the worker built from the reviewed
+// plan. The UI thread only confirms that the index and branch are still the reviewed
+// ones.
+func (review *capturedMergeReview) runCommitTerminal(plan git_commands.BranchActionSquashCommitPlan, cmd *oscommands.CmdObj) error {
 	repository := review.flow.repository
 	if err := repository.checkRepository(); err != nil {
 		return err
 	}
-	cmd, err := repository.git.Branch.BranchActionSquashCommitCommand(plan)
-	if err != nil {
+	if err := repository.git.Branch.ConfirmBranchActionSquashCommitHandoff(plan); err != nil {
 		repository.c.Refresh(capturedRebaseRefreshOptions(false))
 		return review.flow.refusal(err)
 	}
@@ -101,7 +108,7 @@ func (review *capturedMergeReview) runCommitTerminal(plan git_commands.BranchAct
 	if err := repository.checkRepository(); err != nil {
 		return errors.Join(result, err)
 	}
-	err = repository.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: repository.c.Tr.MergingStatus}, func(task gocui.Task) error {
+	err := repository.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: repository.c.Tr.MergingStatus}, func(task gocui.Task) error {
 		return review.finish(task, result)
 	})
 	if err != nil {

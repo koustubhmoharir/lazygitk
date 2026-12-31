@@ -33,7 +33,7 @@ func TestRebaseRebaseBranch(t *testing.T) {
 				ExpectGitArgs([]string{"status", "--porcelain=v1", "-z", "--untracked-files=no", "--ignore-submodules=untracked"}, "", nil).
 				ExpectGitArgs([]string{"ls-tree", "-r", "-z", "--name-only", "master^{commit}"}, "", nil).
 				ExpectGitArgs([]string{"log", "--format=", "--name-only", "--no-renames", "--root", "-m", "-z", "master^{commit}..HEAD^{commit}", "--"}, "", nil).
-				ExpectGitArgs([]string{"ls-files", "--others", "--ignored", "--exclude-standard", "-z"}, "", nil).
+				ExpectGitArgs([]string{"ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "--no-empty-directory", "-z"}, "", nil).
 				ExpectGitArgs([]string{"config", "--type=bool", "--get", "core.ignoreCase"}, "false\n", nil).
 				ExpectGitArgs([]string{"rebase", "--interactive", "--no-autostash", "--keep-empty", "--no-autosquash", "--rebase-merges", "master"}, "", nil),
 			test: func(err error) {
@@ -48,7 +48,7 @@ func TestRebaseRebaseBranch(t *testing.T) {
 				ExpectGitArgs([]string{"status", "--porcelain=v1", "-z", "--untracked-files=no", "--ignore-submodules=untracked"}, "", nil).
 				ExpectGitArgs([]string{"ls-tree", "-r", "-z", "--name-only", "master^{commit}"}, "", nil).
 				ExpectGitArgs([]string{"log", "--format=", "--name-only", "--no-renames", "--root", "-m", "-z", "master^{commit}..HEAD^{commit}", "--"}, "", nil).
-				ExpectGitArgs([]string{"ls-files", "--others", "--ignored", "--exclude-standard", "-z"}, "", nil).
+				ExpectGitArgs([]string{"ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "--no-empty-directory", "-z"}, "", nil).
 				ExpectGitArgs([]string{"config", "--type=bool", "--get", "core.ignoreCase"}, "false\n", nil).
 				ExpectGitArgs([]string{"rebase", "--interactive", "--no-autostash", "--keep-empty", "--no-autosquash", "--rebase-merges", "master"}, "", errors.New("error")),
 			test: func(err error) {
@@ -63,7 +63,7 @@ func TestRebaseRebaseBranch(t *testing.T) {
 				ExpectGitArgs([]string{"status", "--porcelain=v1", "-z", "--untracked-files=no", "--ignore-submodules=untracked"}, "", nil).
 				ExpectGitArgs([]string{"ls-tree", "-r", "-z", "--name-only", "master^{commit}"}, "", nil).
 				ExpectGitArgs([]string{"log", "--format=", "--name-only", "--no-renames", "--root", "-m", "-z", "master^{commit}..HEAD^{commit}", "--"}, "", nil).
-				ExpectGitArgs([]string{"ls-files", "--others", "--ignored", "--exclude-standard", "-z"}, "", nil).
+				ExpectGitArgs([]string{"ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "--no-empty-directory", "-z"}, "", nil).
 				ExpectGitArgs([]string{"config", "--type=bool", "--get", "core.ignoreCase"}, "false\n", nil).
 				ExpectGitArgs([]string{"rebase", "--interactive", "--no-autostash", "--keep-empty", "--no-autosquash", "--rebase-merges", "master"}, "", nil),
 			test: func(err error) {
@@ -156,7 +156,7 @@ func TestRebaseDiscardOldFileChanges(t *testing.T) {
 				ExpectGitArgs([]string{"status", "--porcelain=v1", "-z", "--untracked-files=no", "--ignore-submodules=untracked"}, "", nil).
 				ExpectGitArgs([]string{"ls-tree", "-r", "-z", "--name-only", "abcdef^{commit}"}, "", nil).
 				ExpectGitArgs([]string{"log", "--format=", "--name-only", "--no-renames", "--root", "-m", "-z", "abcdef^{commit}..HEAD^{commit}", "--"}, "", nil).
-				ExpectGitArgs([]string{"ls-files", "--others", "--ignored", "--exclude-standard", "-z"}, "", nil).
+				ExpectGitArgs([]string{"ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "--no-empty-directory", "-z"}, "", nil).
 				ExpectGitArgs([]string{"config", "--type=bool", "--get", "core.ignoreCase"}, "false\n", nil).
 				ExpectGitArgs([]string{"rebase", "--interactive", "--no-autostash", "--keep-empty", "--no-autosquash", "--rebase-merges", "abcdef"}, "", nil).
 				ExpectGitArgs([]string{"ls-tree", "--name-only", "HEAD^", "--", "test999.txt"}, "test999.txt\n", nil).

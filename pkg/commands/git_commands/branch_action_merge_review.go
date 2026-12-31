@@ -72,16 +72,12 @@ func (self *BranchCommands) PrepareBranchActionMergeReview(target BranchActionTa
 	if err := self.readBranchActionMergeConfiguration(&review); err != nil {
 		return BranchActionMergeReview{}, err
 	}
-	output, _, err := self.cmd.New(NewGitCmd("ls-files").Arg("--stage", "-z").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
+	indexEntries, err := self.branchActionMergeIndexEntries()
 	if err != nil {
 		return BranchActionMergeReview{}, err
 	}
-	if err := validateBranchActionMergeIndex(output); err != nil {
-		return BranchActionMergeReview{}, err
-	}
-	review.indexEntries = output
-	output, _, err = self.cmd.New(NewGitCmd("diff").Arg("--cached", "--name-only", "--no-renames", "--no-ext-diff", "--no-textconv", "-z", "--").ToArgv()).
+	review.indexEntries = indexEntries
+	output, _, err := self.cmd.New(NewGitCmd("diff").Arg("--cached", "--name-only", "--no-renames", "--no-ext-diff", "--no-textconv", "-z", "--").ToArgv()).
 		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
 	if err != nil {
 		return BranchActionMergeReview{}, err
@@ -111,6 +107,20 @@ func (self *BranchCommands) PrepareBranchActionMergeReview(target BranchActionTa
 		return BranchActionMergeReview{}, err
 	}
 	return review, nil
+}
+
+// branchActionMergeIndexEntries reads the index entries that a merge review binds.
+// It is one Git query, so a handoff can compare the index without a full review.
+func (self *BranchCommands) branchActionMergeIndexEntries() (string, error) {
+	output, _, err := self.cmd.New(NewGitCmd("ls-files").Arg("--stage", "-z").ToArgv()).
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
+	if err != nil {
+		return "", err
+	}
+	if err := validateBranchActionMergeIndex(output); err != nil {
+		return "", err
+	}
+	return output, nil
 }
 
 // CheckBranchActionMergeReview deliberately does not invoke merge-tree again.

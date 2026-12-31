@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
+	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -21,7 +22,8 @@ func (review *capturedRebaseReview) execute(plan git_commands.BranchActionRebase
 		if err := repository.checkRebaseRepository(); err != nil {
 			return err
 		}
-		if _, err := repository.git.Rebase.BranchActionRebaseCommand(plan); err != nil {
+		cmd, err := repository.git.Rebase.BranchActionRebaseCommand(plan)
+		if err != nil {
 			c.OnUIThread(func() error {
 				if err := repository.checkRebaseRepository(); err != nil {
 					return err
@@ -32,22 +34,23 @@ func (review *capturedRebaseReview) execute(plan git_commands.BranchActionRebase
 			return err
 		}
 		review.follow = CaptureSubmodules(c, repository.git, repository.generation)
-		c.OnUIThread(func() error { return review.runTerminal(plan) })
+		c.OnUIThread(func() error { return review.runTerminal(plan, cmd) })
 		return nil
 	})
 }
 
-func (review *capturedRebaseReview) runTerminal(plan git_commands.BranchActionRebasePlan) error {
+// runTerminal runs the command that the worker built from the reviewed plan. The
+// UI thread only confirms the handoff, so the start checks are not repeated here.
+func (review *capturedRebaseReview) runTerminal(plan git_commands.BranchActionRebasePlan, cmd *oscommands.CmdObj) error {
 	flow := review.flow
 	if err := flow.checkReview(); err != nil {
 		return err
 	}
 	repository := flow.repository
 	c := repository.c
-	// Revalidate after the worker/UI boundary, immediately before terminal
-	// launch. The command retains the reviewed commits and captured Git backend.
-	cmd, err := repository.git.Rebase.BranchActionRebaseCommand(plan)
-	if err != nil {
+	// Confirm after the worker/UI boundary, immediately before terminal launch. The
+	// command retains the reviewed commits and captured Git backend.
+	if err := repository.git.Rebase.ConfirmBranchActionRebaseHandoff(plan); err != nil {
 		c.Refresh(capturedRebaseRefreshOptions(false))
 		return err
 	}

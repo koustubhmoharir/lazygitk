@@ -334,3 +334,40 @@ func TestBranchActionRebaseIgnoredRiskAndChangedApproval(t *testing.T) {
 	assert.Equal(t, head, gitTest(t, root, "rev-parse", "HEAD"))
 	assert.NotEqual(t, targetOID, head)
 }
+
+func TestBranchActionRebaseHandoffRefusesMovedBranchOrOtherCheckout(t *testing.T) {
+	setup := func(t *testing.T) (string, *RebaseCommands, BranchActionRebasePlan, string) {
+		root := initHistoricalRepo(t)
+		selectedCommitRebaseCommit(t, root, "base", "base\n", "base")
+		main := gitTest(t, root, "branch", "--show-current")
+		gitTest(t, root, "checkout", "-qb", "topic")
+		selectedCommitRebaseCommit(t, root, "topic", "topic\n", "topic")
+		gitTest(t, root, "checkout", "-q", main)
+		selectedCommitRebaseCommit(t, root, "target", "target\n", "target")
+		gitTest(t, root, "checkout", "-q", "topic")
+		commands := selectedCommitRebaseCommands(t, root)
+		target := branchActionRebaseTarget(t, commands, "refs/heads/"+main)
+		plan, err := commands.PrepareBranchActionRebase(target, "", false)
+		selectedRebaseRequireNoError(t, err)
+		return root, commands, plan, main
+	}
+	t.Run("unchanged checkout is confirmed", func(t *testing.T) {
+		_, commands, plan, _ := setup(t)
+		selectedRebaseRequireNoError(t, commands.ConfirmBranchActionRebaseHandoff(plan))
+	})
+	t.Run("branch that moved is refused", func(t *testing.T) {
+		root, commands, plan, _ := setup(t)
+		selectedCommitRebaseCommit(t, root, "moved", "moved\n", "moved")
+		assert.ErrorIs(t, commands.ConfirmBranchActionRebaseHandoff(plan), ErrBranchActionChanged)
+	})
+	t.Run("another branch checked out is refused", func(t *testing.T) {
+		root, commands, plan, main := setup(t)
+		gitTest(t, root, "checkout", "-q", main)
+		assert.ErrorIs(t, commands.ConfirmBranchActionRebaseHandoff(plan), ErrBranchActionChanged)
+	})
+	t.Run("plan from another repository instance is refused", func(t *testing.T) {
+		root, _, plan, _ := setup(t)
+		foreign := selectedCommitRebaseCommands(t, root)
+		assert.Error(t, foreign.ConfirmBranchActionRebaseHandoff(plan))
+	})
+}

@@ -327,3 +327,33 @@ func TestBranchActionMergePlanCarriesNonoverlappingDirtyChangesAndRejectsOverlap
 		assert.Equal(t, "precious dirty\n", string(mustRead(t, filepath.Join(root, "tracked"))))
 	})
 }
+
+func TestBranchActionMergeHandoffRefusesMovedBranchOrOtherCheckout(t *testing.T) {
+	setup := func(t *testing.T) (string, *BranchCommands, BranchActionMergePlan) {
+		root, base, _ := transactionHistory(t)
+		gitTest(t, root, "branch", "source", base)
+		mergeFixtureCommit(t, root, "source", "incoming", "incoming\n", "incoming")
+		gitTest(t, root, "checkout", "-q", "master")
+		commands := transactionCommands(t, root)
+		return root, commands, prepareMergePlan(t, commands, BranchActionMergeNoFF)
+	}
+	t.Run("unchanged checkout is confirmed", func(t *testing.T) {
+		_, commands, plan := setup(t)
+		assert.NoError(t, commands.ConfirmBranchActionMergeHandoff(plan))
+	})
+	t.Run("branch that moved is refused", func(t *testing.T) {
+		root, commands, plan := setup(t)
+		mergeFixtureCommit(t, root, "master", "moved", "moved\n", "moved")
+		assert.ErrorIs(t, commands.ConfirmBranchActionMergeHandoff(plan), ErrBranchActionChanged)
+	})
+	t.Run("source that moved is refused", func(t *testing.T) {
+		root, commands, plan := setup(t)
+		gitTest(t, root, "update-ref", "refs/heads/source", "master")
+		assert.ErrorIs(t, commands.ConfirmBranchActionMergeHandoff(plan), ErrBranchActionChanged)
+	})
+	t.Run("another branch checked out is refused", func(t *testing.T) {
+		root, commands, plan := setup(t)
+		gitTest(t, root, "checkout", "-q", "source")
+		assert.ErrorIs(t, commands.ConfirmBranchActionMergeHandoff(plan), ErrBranchActionChanged)
+	})
+}

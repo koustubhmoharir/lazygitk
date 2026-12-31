@@ -46,8 +46,9 @@ func (self *RebaseCommands) PrepareBranchActionRebase(target BranchActionTarget,
 		baseOID = strings.ToLower(baseOID)
 	}
 	// Share the selected-commit start policy: native clean-tree, operation,
-	// named-HEAD and reservation checks, with no automatic stash.
-	safety, err := self.PrepareSelectedCommitRebase(target.SourceOID(), true)
+	// named-HEAD and reservation checks, with no automatic stash. A marked base
+	// replaces the ordinary range's ignored-file risks, so they are not listed.
+	safety, err := self.prepareSelectedCommitRebase(target.SourceOID(), true, baseOID == "")
 	if err != nil {
 		return BranchActionRebasePlan{}, err
 	}
@@ -90,10 +91,9 @@ func (self *RebaseCommands) BranchActionRebaseCommand(plan BranchActionRebasePla
 	opts := PrepareInteractiveRebaseCommandOpts{
 		baseHashOrRoot:    plan.target.SourceOID() + "^{commit}",
 		disableUpdateRefs: true,
-	}
-	if plan.ignoredApproved {
-		// Fork: the captured review above already approved this exact risk snapshot.
-		opts.approvedIgnoredFingerprint = plan.ignoredFingerprint
+		// Fork: the fresh preparation above has just run the clean-start and
+		// ignored-file checks for this start.
+		startChecksDone: true,
 	}
 	if plan.baseOID != "" {
 		opts.baseHashOrRoot = plan.baseOID + "^{commit}"
@@ -107,6 +107,25 @@ func (self *RebaseCommands) BranchActionRebaseCommand(plan BranchActionRebasePla
 		return nil, fmt.Errorf("prepare captured branch rebase: %w", err)
 	}
 	return cmd.SetWd(self.repoPaths.WorktreePath()), nil
+}
+
+// ConfirmBranchActionRebaseHandoff is the check at terminal handoff for a command
+// that BranchActionRebaseCommand built on the worker. It confirms with a few ref queries
+// that neither branch has moved and that no other worktree reserves the checked-out
+// one. It does not repeat the review.
+func (self *RebaseCommands) ConfirmBranchActionRebaseHandoff(plan BranchActionRebasePlan) error {
+	branches := NewBranchCommands(self.GitCommon)
+	if err := branches.CheckBranchActionTarget(plan.target); err != nil {
+		return err
+	}
+	occupation, err := branches.branchOccupancy(plan.target.HeadRef(), true)
+	if err != nil {
+		return err
+	}
+	if occupation != nil {
+		return BranchReservedError{Name: strings.TrimPrefix(plan.target.HeadRef(), "refs/heads/"), Reservation: occupation.reservation()}
+	}
+	return nil
 }
 
 // CheckBranchActionRebaseInProgress identifies the rebase started from this

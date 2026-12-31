@@ -332,3 +332,33 @@ func TestBranchActionMergeAbortGuard(t *testing.T) {
 		assert.Error(t, separateCommands.CheckBranchActionMergeInProgress(squash))
 	})
 }
+
+func TestBranchActionSquashCommitHandoffRefusesChangedIndex(t *testing.T) {
+	t.Run("reviewed index is confirmed", func(t *testing.T) {
+		_, commands, plan := prepareSquashCommitFixture(t, false)
+		assert.NoError(t, runNativeSquash(t, commands, plan))
+		commitPlan, needed, err := commands.PrepareBranchActionSquashCommit(plan, BranchActionSquashCommitOptions{Message: "reviewed"})
+		assert.NoError(t, err)
+		assert.True(t, needed)
+		assert.NoError(t, commands.ConfirmBranchActionSquashCommitHandoff(commitPlan))
+	})
+	t.Run("index staged after review is refused", func(t *testing.T) {
+		root, commands, plan := prepareSquashCommitFixture(t, false)
+		assert.NoError(t, runNativeSquash(t, commands, plan))
+		commitPlan, needed, err := commands.PrepareBranchActionSquashCommit(plan, BranchActionSquashCommitOptions{Message: "reviewed"})
+		assert.NoError(t, err)
+		assert.True(t, needed)
+		writeTestFile(t, filepath.Join(root, "late"), []byte("late\n"), 0o644)
+		gitTest(t, root, "add", "late")
+		assert.ErrorIs(t, commands.ConfirmBranchActionSquashCommitHandoff(commitPlan), ErrBranchActionChanged)
+	})
+	t.Run("branch that moved is refused", func(t *testing.T) {
+		root, commands, plan := prepareSquashCommitFixture(t, false)
+		assert.NoError(t, runNativeSquash(t, commands, plan))
+		commitPlan, needed, err := commands.PrepareBranchActionSquashCommit(plan, BranchActionSquashCommitOptions{Message: "reviewed"})
+		assert.NoError(t, err)
+		assert.True(t, needed)
+		gitTest(t, root, "commit", "-q", "--allow-empty", "-m", "moved")
+		assert.ErrorIs(t, commands.ConfirmBranchActionSquashCommitHandoff(commitPlan), ErrBranchActionChanged)
+	})
+}

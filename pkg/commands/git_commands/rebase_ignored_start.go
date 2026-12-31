@@ -76,7 +76,7 @@ func (self *RebaseCommands) requireIgnoredRebaseStart(opts PrepareInteractiveReb
 	if err != nil {
 		return err
 	}
-	return requireIgnoredRebaseApproval(paths, fingerprint, opts.approvedIgnoredFingerprint, self.currentIgnoredRebaseApproval())
+	return requireIgnoredRebaseApproval(paths, fingerprint, self.currentIgnoredRebaseApproval())
 }
 
 // instructionMovesCommits reports whether an instruction moves todo commits, so
@@ -104,7 +104,7 @@ func (self *RebaseCommands) requireIgnoredRebaseSquashAbove(baseHashOrRoot strin
 	if err != nil {
 		return err
 	}
-	return requireIgnoredRebaseApproval(paths, fingerprint, "", self.currentIgnoredRebaseApproval())
+	return requireIgnoredRebaseApproval(paths, fingerprint, self.currentIgnoredRebaseApproval())
 }
 
 // CheckCompoundRebaseIgnoredRisks is the preflight for a flow that writes a commit
@@ -131,7 +131,7 @@ func (self *RebaseCommands) CheckCompoundRebaseIgnoredRisks(commits []*models.Co
 	if err != nil {
 		return err
 	}
-	return requireIgnoredRebaseApproval(paths, fingerprint, "", self.currentIgnoredRebaseApproval())
+	return requireIgnoredRebaseApproval(paths, fingerprint, self.currentIgnoredRebaseApproval())
 }
 
 // rebaseStartReplay describes HEAD's range above baseHashOrRoot, replayed onto
@@ -148,16 +148,11 @@ func rebaseStartReplay(destination, baseHashOrRoot string) rebaseReplay {
 	return replay
 }
 
-// requireIgnoredRebaseApproval accepts risks only when the approval fingerprint
-// matches the fresh one. The explicit approval, if any, takes precedence over the
-// scoped one.
-func requireIgnoredRebaseApproval(paths []string, fingerprint, explicit, scoped string) error {
+// requireIgnoredRebaseApproval accepts risks only when the approved fingerprint
+// matches the fresh one.
+func requireIgnoredRebaseApproval(paths []string, fingerprint, approved string) error {
 	if len(paths) == 0 {
 		return nil
-	}
-	approved := explicit
-	if approved == "" {
-		approved = scoped
 	}
 	if approved == fingerprint {
 		return nil

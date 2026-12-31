@@ -51,18 +51,14 @@ Agreed, to be built after the renderers are removed:
   directory, as commit drafts are, but shared by its worktrees. lazygitk doesn't
   write to `lazygitk.yml`, which the user edits.
 
-## Slow and frozen rebases
+## Slow and frozen operations
 
-Agreed, before the syntax language. Found: with 200,000 ignored files `git rebase` takes
-0.15 s, and one of our checks before it 2.4 s, about half of it to list every
-ignored file. Preparing and starting a rebase lists them five times, the last two
-on the UI thread (`capturedRebaseReview.runTerminal`), which freezes the UI. The merge, pull and hard reset checks list the ignored files too.
+The checks before a rebase, merge, pull or hard reset no longer list what is in
+ignored folders, and the full ones no longer run on the UI thread. An operation that
+never ends, which the user saw on Windows, was not reproduced.
 
-- List ignored folders without what is in them (`--directory`: 12 ms), and look
-  inside a folder only where the rebase would write.
-- Run no check on the UI thread, there and in the other `runTerminal`s, and
-  don't repeat a check that has just run.
-- Show the running Git command and how long it has run, with a way to stop it.
+Agreed, to be designed: show the running Git command and how long it has run, with
+a way to stop it.
 
 ## Retry after an expired OAuth token
 

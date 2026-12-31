@@ -108,11 +108,11 @@ func (self *BranchCommands) PrepareBranchActionMerge(review BranchActionMergeRev
 		return BranchActionMergePlan{}, err
 	}
 	if !review.alreadyMerged {
-		ignored, err := self.branchActionMergeIgnoredPaths()
+		ignored, err := (&RebaseCommands{GitCommon: self.GitCommon}).ignoredFilesSnapshot()
 		if err != nil {
 			return BranchActionMergePlan{}, err
 		}
-		if len(ignored) == 0 {
+		if len(ignored.entries) == 0 {
 			// If ignored files appear before launch, require a new review. There
 			// is no reason to run user drivers just to predict an empty risk set.
 			plan.allIgnoredAtRisk = true
@@ -175,32 +175,47 @@ func (self *BranchCommands) branchActionMergeIgnoredPaths() ([]string, error) {
 }
 
 func (self *BranchCommands) branchActionMergeIgnoredRisk(plan BranchActionMergePlan) ([]string, string, error) {
-	ignored, err := self.branchActionMergeIgnoredPaths()
-	if err != nil {
-		return nil, "", err
-	}
-	ignoreCase, err := (&RebaseCommands{GitCommon: self.GitCommon}).selectedRebaseIgnoreCase()
-	if err != nil {
-		return nil, "", err
-	}
-	candidates := make(map[string]struct{}, len(plan.predictedPaths))
-	paths := make([]string, 0, len(plan.predictedPaths))
-	for _, path := range plan.predictedPaths {
-		key := rebasePathKey(path, ignoreCase)
-		candidates[key] = struct{}{}
-		paths = append(paths, key)
-	}
-	sort.Strings(paths)
-	risks := make([]string, 0, len(ignored))
-	for _, path := range ignored {
-		if plan.allIgnoredAtRisk || rebaseCandidatePathCollides(rebasePathKey(path, ignoreCase), candidates, paths) {
-			risks = append(risks, path)
+	rebase := &RebaseCommands{GitCommon: self.GitCommon}
+	var risks []string
+	if plan.allIgnoredAtRisk {
+		// Every ignored file is at risk, so the full listing is needed.
+		ignored, err := self.branchActionMergeIgnoredPaths()
+		if err != nil {
+			return nil, "", err
+		}
+		risks = ignored
+	} else {
+		ignored, err := rebase.ignoredFilesSnapshot()
+		if err != nil {
+			return nil, "", err
+		}
+		candidates := make(map[string]struct{}, len(plan.predictedPaths))
+		for _, path := range plan.predictedPaths {
+			candidates[path] = struct{}{}
+		}
+		risks, err = rebase.collidingIgnoredPaths(candidates, ignored)
+		if err != nil {
+			return nil, "", err
 		}
 	}
 	sort.Strings(risks)
 	risks = slices.Compact(risks)
 	fingerprint, err := fingerprintIgnoredPaths(self.repoPaths.WorktreePath(), risks)
 	return risks, fingerprint, err
+}
+
+// ConfirmBranchActionMergeHandoff is the check at terminal handoff for a command that
+// BranchActionMergeCommand built on the worker. It confirms with a few ref queries that
+// neither branch has moved and that no other worktree reserves the checked-out one. It
+// does not repeat the review or the ignored-file risks.
+func (self *BranchCommands) ConfirmBranchActionMergeHandoff(plan BranchActionMergePlan) error {
+	if !plan.prepared {
+		return utils.BugError("the merge plan was not prepared by this repository instance")
+	}
+	if err := self.CheckBranchActionTarget(plan.review.target); err != nil {
+		return err
+	}
+	return self.checkBranchActionMergeReservation(plan)
 }
 
 func (self *BranchCommands) BranchActionMergeCommand(plan BranchActionMergePlan) (*oscommands.CmdObj, error) {
