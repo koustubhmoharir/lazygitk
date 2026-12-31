@@ -771,8 +771,9 @@ asks first.
 
 ### Browsing a commit's files
 
-- Enter on a commit in Commits, Reflog or Sub-commits, or on a stash entry,
-  lists the files it changed. `v` opens a menu: `d` lists the changed files,
+- Enter on a commit in Commits or Sub-commits, or on a stash entry, lists the
+  files it changed. Enter in Reflog lists the commits up to the entry, and Enter
+  on one of those its files. `v` opens a menu: `d` lists the changed files,
   `f` every file at the commit (for a stash entry, the working tree as
   stashed). Untracked files saved with `git stash -u` are not in either
   listing; the stash's page lists them (see [the stash page](#the-stash-page)).
@@ -862,7 +863,8 @@ asks first.
 
 Commits, Sub-commits, Reflog and a range of commits show a page of their own
 instead of a patch, titled `Commit`. A stash entry shows its own page of the same
-kind (see [the stash page](#the-stash-page)); branches and tags show Git's diff.
+kind (see [the stash page](#the-stash-page)); branches and tags
+show the graph of their commits.
 
 - At the top, laid out as by `git show`: `commit` with the full hash and the
   refs; for a merge, `Merge:` with its parents; `Author:` with the e-mail
@@ -2046,8 +2048,8 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   staged and yellow when part of it is. In a commit's files, the `●` and `◐`
   marks and the arrows show what is in the custom patch in the same way.
 - A single file's diff and a whole commit open in the built-in view (for a
-  commit, the commit view). Branches and tags are shown by Git's own diff. Notices appear one at a time, each for two
-  seconds, in this order: unreadable usage counts, then ignored key settings.
+  commit, the commit view). Branches and tags show the graph of their commits.
+  Notices appear one at a time, each for two seconds, in this order: unreadable usage counts, then ignored key settings.
   On a dark terminal with true colour, changed lines get dark green and red
   backgrounds, a little brighter for the changed words, so that syntax colours
   such as comments stay readable.
