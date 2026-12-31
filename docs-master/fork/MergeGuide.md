@@ -2043,6 +2043,8 @@ The commit view (the built-in view's page of a whole commit):
     rules that can start with the next character and can stop between batches. Its
     tokens must equal chroma's: run `TestTokensAreChromas` after an update of
     chroma.
+    `asciidoc.go` registers our AsciiDoc lexer among chroma's, which has none.
+    Drop ours if chroma gets one that passes `asciidoc_test.go`.
   - `filediff/sequence_split.go`: a region that needs more than `maxEditCost` edits is
     cut at the lines that occur once on each side.
 - `gui/fork_large_file_bench_test.go` has benchmarks for files of 1 and 10 MiB and for

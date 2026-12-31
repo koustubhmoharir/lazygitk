@@ -762,7 +762,9 @@ asks first.
 - File contents are syntax highlighted, with line numbers, by a built-in
   highlighter in the theme's Catppuccin colours (Mocha on a dark terminal,
   Latte on a light one). The language comes from the file name; an unknown
-  type is shown as plain text with line numbers. A large file is shown at once,
+  type is shown as plain text with line numbers. AsciiDoc files (`.adoc`,
+  `.asciidoc`, `.asc`) are highlighted too, the code of their `[source,go]`
+  blocks in its own language. A large file is shown at once,
   and some of its colours may follow a few seconds later. `t d n` and `t d p` switch between the
   file renderers (built-in highlighting, plain text) while a file's contents
   are shown, and between the diff renderers otherwise; on a folder listing or

@@ -33,6 +33,11 @@ var samples = map[string]string{
 	"a.rb":      "x = <<~EOS\n  text #{a}\nEOS\ndef a?; :b; end\n",
 	"a.sql":     "SELECT a, 'b''c' FROM t -- x\nWHERE a = 1;\n",
 	"Makefile":  "a: b\n\techo $(X)\n",
+	"a.adoc": "= Title\n:toc: x {v}\n\n== Section *bold* _it_ `mono`\n[source,go]\n----\nfunc f() { return 1 }\n----\n" +
+		"// c\n////\nblock *x*\n////\n.Block title\n* item *a* and `b`\n  ** nested #mark# [.role]#x#\n1. one\n" +
+		"term:: NOTE: a\nNOTE: careful, see <<id,here>> and https://a.org[the *site*]\n" +
+		"include::a.adoc[leveloffset=+1]\n|===\na|b | c\n2+|d\n|===\n```ruby\nputs *a*\n```\n" +
+		"link:x.html[y] image:a.png[] {counter:n} snake_case_name 2*3*4\n'''\n+ foo\n",
 }
 
 func never() bool { return false }
