@@ -28,6 +28,11 @@ recorded here or in the user guide.
 - **Meaningful choices are presented, not made silently.** Where an operation
   has real alternatives, a menu or confirmation offers them with a sensible
   default. The application never quietly picks one.
+- **An answer holds only for the facts it was given.** A reset asks what it
+  will do, with the facts read from Git, and runs only while those facts still
+  hold: the commit, the branch, the changes it would lose and the state of a
+  merge. When they changed, it asks again rather than running on the old
+  answer. Git's own refusals are shown as such, and nothing is retried silently.
 - **Showing a commit never changes the log silently.** When `w v` or `#` needs
   the log to change before it can show a commit (removing a filter, showing
   all branches, or creating a branch when nothing reaches the commit), it

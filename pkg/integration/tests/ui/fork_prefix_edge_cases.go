@@ -92,7 +92,7 @@ var ForkPrefixEdgeCases = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"s"})
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Soft reset")).
-			Content(Contains(twoOID)).
+			Content(Contains(twoOID[:8])).
 			Cancel()
 		commits.IsFocused()
 		if got := t.Git().GetCommitHash("HEAD"); got != head {

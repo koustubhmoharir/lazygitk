@@ -36,11 +36,11 @@ var ResetToDuplicateNamedUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Lines(Contains("foo")).
 			Press(keys.Commits.ViewResetOptions)
 		t.ExpectPopup().Menu().
-			Title(Contains("Reset to origin/foo")).
+			Title(Contains("Reset foo")).
 			Select(Contains("Hard reset")).
 			Confirm()
 		review := t.ExpectPopup().Confirmation().Title(Equals("Hard reset")).
-			Content(Contains(headOID).Contains(targetOID).Contains("untracked or ignored"))
+			Content(Contains(headOID[:8]).Contains(targetOID[:8]).Contains("The index and working tree will be reset."))
 		if t.Git().GetCommitHash("HEAD") != headOID {
 			t.Fail("Reviewing a hard reset moved HEAD before approval")
 		}
@@ -55,11 +55,11 @@ var ResetToDuplicateNamedUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Commits.ViewResetOptions)
 		currentHeadOID := t.Git().GetCommitHash("HEAD")
 		t.ExpectPopup().Menu().
-			Title(Contains("Reset to origin/foo")).
+			Title(Contains("Reset foo")).
 			Select(Contains("Hard reset")).
 			Confirm()
 		review = t.ExpectPopup().Confirmation().Title(Equals("Hard reset")).
-			Content(Contains(currentHeadOID).Contains(tagOID).Contains("untracked or ignored"))
+			Content(Contains(currentHeadOID[:8]).Contains(tagOID[:8]).Contains("The index and working tree will be reset."))
 		if t.Git().GetCommitHash("HEAD") != currentHeadOID {
 			t.Fail("Reviewing a hard reset moved HEAD before approval")
 		}

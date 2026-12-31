@@ -41,12 +41,12 @@ var ResetToDuplicateNamedTag = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Commits.ViewResetOptions)
 
 		t.ExpectPopup().Menu().
-			Title(Contains("Reset to other-branch")).
+			Title(Contains("Reset current-branch")).
 			Select(Contains("Hard reset")).
 			Confirm()
 
 		review := t.ExpectPopup().Confirmation().Title(Equals("Hard reset")).
-			Content(Contains(headOID).Contains(sourceOID).Contains("untracked or ignored"))
+			Content(Contains(headOID[:8]).Contains(sourceOID[:8]).Contains("The index and working tree will be reset."))
 		if t.Git().GetCommitHash("HEAD") != headOID {
 			t.Fail("Reviewing a hard reset moved HEAD before approval")
 		}

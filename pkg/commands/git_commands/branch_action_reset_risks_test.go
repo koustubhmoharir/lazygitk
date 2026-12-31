@@ -76,7 +76,7 @@ func TestBranchActionResetCommandHardRequiresReviewedRisks(t *testing.T) {
 	paths, reviewed, err := commands.HardResetIgnoredRisks(target)
 	resetNoError(t, err)
 
-	_, err = commands.BranchActionResetCommand(target, "hard", "", false)
+	_, err = commands.BranchActionResetCommand(target, "hard", "", false, nil)
 	var riskErr *ResetIgnoredRiskError
 	if !errors.As(err, &riskErr) {
 		t.Fatalf("unapproved hard reset error = %v, want ResetIgnoredRiskError", err)
@@ -86,14 +86,14 @@ func TestBranchActionResetCommandHardRequiresReviewedRisks(t *testing.T) {
 	assert.Equal(t, reviewed, riskErr.Fingerprint)
 
 	writeTestFile(t, filepath.Join(root, "ign.txt"), []byte("changed after review\n"), 0o644)
-	_, err = commands.BranchActionResetCommand(target, "hard", reviewed, false)
+	_, err = commands.BranchActionResetCommand(target, "hard", reviewed, false, nil)
 	assert.ErrorAs(t, err, &riskErr)
 	assert.Equal(t, current, gitTest(t, root, "rev-parse", "HEAD"), "a refused reset must not move HEAD")
 	assert.Equal(t, "changed after review\n", string(mustRead(t, filepath.Join(root, "ign.txt"))))
 
 	_, fresh, err := commands.HardResetIgnoredRisks(target)
 	resetNoError(t, err)
-	cmd, err := commands.BranchActionResetCommand(target, "hard", fresh, false)
+	cmd, err := commands.BranchActionResetCommand(target, "hard", fresh, false, nil)
 	resetNoError(t, err)
 	resetNoError(t, cmd.Run())
 

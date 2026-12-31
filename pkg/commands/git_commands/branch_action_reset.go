@@ -1,9 +1,10 @@
 package git_commands
 
 import (
-	"fmt"
+	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // BranchActionResetCommand resets current HEAD, never the selected source ref.
@@ -12,12 +13,15 @@ import (
 // ignored risks the user reviewed (HardResetIgnoredRisks). The risks are recomputed
 // here, and a different list is refused with ResetIgnoredRiskError. With
 // hasSubmodules, submodule.recurse must not let a hard reset force them.
+// asked, when not nil, holds the ResetFacts that the user was asked about. The
+// reset is refused with ResetFactsChangedError when they no longer hold, and with
+// ResetRefusedError when Git would refuse it. Nil skips both checks.
 // Validation is read-only; the command runs once using the reviewed commit.
-func (self *BranchCommands) BranchActionResetCommand(target BranchActionTarget, strength, approvedFingerprint string, hasSubmodules bool) (*oscommands.CmdObj, error) {
+func (self *BranchCommands) BranchActionResetCommand(target BranchActionTarget, strength, approvedFingerprint string, hasSubmodules bool, asked *ResetFacts) (*oscommands.CmdObj, error) {
 	switch strength {
 	case "soft", "mixed", "hard":
 	default:
-		return nil, fmt.Errorf("unknown reset mode %q", strength)
+		return nil, utils.BugError("unknown reset mode %q", strength)
 	}
 	if err := self.CheckBranchActionTarget(target); err != nil {
 		return nil, err
@@ -28,7 +32,19 @@ func (self *BranchCommands) BranchActionResetCommand(target BranchActionTarget, 
 			return nil, err
 		}
 		if occupation != nil {
-			return nil, fmt.Errorf("current branch %q is reserved by another worktree (%s, Git directory %q); it cannot be reset here", target.HeadRef(), occupation.Kind, occupation.GitDir)
+			return nil, BranchReservedError{Name: strings.TrimPrefix(target.HeadRef(), "refs/heads/"), Reservation: occupation.reservation()}
+		}
+	}
+	if asked != nil {
+		fresh, err := self.ResetFactsFor(target)
+		if err != nil {
+			return nil, err
+		}
+		if strength == "soft" && fresh.SoftRefused != "" {
+			return nil, &ResetRefusedError{Reason: fresh.SoftRefused}
+		}
+		if asked.ChangedFor(strength, fresh) {
+			return nil, &ResetFactsChangedError{Fresh: fresh}
 		}
 	}
 	if strength == "hard" {

@@ -56,7 +56,7 @@ var ForkDefaultHistoryOperationsResets = NewIntegrationTest(NewIntegrationTestAr
 		resetPrefix(commits, "s")
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Soft reset")).
-			Content(Contains(m2[:7]).Contains("staged changes")).
+			Content(Contains(m2[:8]).Contains("The index and working tree will not be reset.")).
 			Cancel()
 		if got := t.Git().GetCommitHash("HEAD"); got != mergeHead {
 			t.Fail("Cancelling soft reset moved HEAD to " + got)
@@ -65,7 +65,7 @@ var ForkDefaultHistoryOperationsResets = NewIntegrationTest(NewIntegrationTestAr
 		resetPrefix(commits, "s")
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Soft reset")).
-			Content(Contains(m2[:7]).Contains("staged changes")).
+			Content(Contains(m2[:8]).Contains("The index and working tree will not be reset.")).
 			Confirm()
 		if got := t.Git().GetCommitHash("HEAD"); got != m2 {
 			t.Fail("Expected HEAD " + m2 + " after soft reset, got " + got)
@@ -78,7 +78,7 @@ var ForkDefaultHistoryOperationsResets = NewIntegrationTest(NewIntegrationTestAr
 		resetPrefix(commits, "h")
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Hard reset")).
-			Content(Contains(m1[:7]).Contains("untracked or ignored")).
+			Content(Contains(m1[:8]).Contains("The index and working tree will be reset.")).
 			Confirm()
 		t.Views().Files().IsEmpty()
 		if got := t.Git().GetCommitHash("HEAD"); got != m1 {
@@ -90,7 +90,7 @@ var ForkDefaultHistoryOperationsResets = NewIntegrationTest(NewIntegrationTestAr
 		resetPrefix(commits, "m")
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Mixed reset")).
-			Content(Contains("unstaged")).
+			Content(Contains("The index will be reset. The working tree will not.")).
 			Cancel()
 		if got := t.Git().GetCommitHash("HEAD"); got != m1 {
 			t.Fail("Cancelling mixed reset moved HEAD to " + got)

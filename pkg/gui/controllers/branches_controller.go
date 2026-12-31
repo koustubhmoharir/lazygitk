@@ -213,7 +213,7 @@ func (self *BranchesController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Verb:              "reset",
 			Keys:              opts.GetKeys(opts.Config.Commits.ViewResetOptions),
 			Handler:           self.withItem(self.createResetMenu),
-			GetDisabledReason: self.require(self.singleItemSelected()),
+			GetDisabledReason: self.resetSelectionReason,
 			Description:       self.c.Tr.BranchSyncResetCurrentToSelected,
 			OpensMenu:         true,
 			DisplayOnScreen:   true,

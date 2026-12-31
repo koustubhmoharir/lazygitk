@@ -2,20 +2,23 @@ package helpers
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/common"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 type capturedResetTestUI struct {
 	*namedCheckoutFakeIGuiCommon
-	menus []types.CreateMenuOptions
-	state *capturedResetTestState
+	menus  []types.CreateMenuOptions
+	toasts []string
+	state  *capturedResetTestState
 }
 
 type capturedResetTestState struct {
@@ -26,6 +29,10 @@ type capturedResetTestState struct {
 func (state *capturedResetTestState) GetRepoGeneration() int { return state.generation }
 
 func (ui *capturedResetTestUI) State() types.IStateAccessor { return ui.state }
+
+func (ui *capturedResetTestUI) Toast(message string) {
+	ui.toasts = append(ui.toasts, message)
+}
 
 func (ui *capturedResetTestUI) Menu(opts types.CreateMenuOptions) error {
 	ui.menus = append(ui.menus, opts)
@@ -42,7 +49,8 @@ func resetModeFixture(t *testing.T) (*namedCheckoutFixture, *capturedResetTestUI
 
 func resetModeBegin(t *testing.T, f *namedCheckoutFixture, ui *capturedResetTestUI, mode string) types.ConfirmOpts {
 	t.Helper()
-	if err := ResetCurrentToCapturedSourceMode(f.c, "captured source", f.oid, mode); err != nil {
+	// The target is another commit: a reset to the commit HEAD is at asks nothing or only a toast.
+	if err := ResetCurrentToCapturedSourceMode(f.c, "captured source", f.other, mode); err != nil {
 		t.Fatal(err)
 	}
 	if err := ui.runWorker(t); err != nil {
@@ -92,8 +100,14 @@ func TestCapturedResetMode(t *testing.T) {
 				namedCheckoutGit(t, f.root, "add", "tracked")
 				before := resetModeState(t, f.root)
 				confirm := resetModeBegin(t, f, ui, mode)
-				if !strings.Contains(confirm.Prompt, f.oid) || !strings.Contains(confirm.Prompt, before.head) || !strings.Contains(confirm.Prompt, "captured source") {
-					t.Fatalf("confirmation omitted captured endpoints: %q", confirm.Prompt)
+				// The staged tracked change is what the hard reset loses; a commit source is not named.
+				want := map[string]string{
+					"hard":  fmt.Sprintf("Reset main to %s \"other\"?\n\nmain is currently at %s \"base\".\n\nThe index and working tree will be reset. All uncommitted changes to tracked files will be lost.", utils.ShortHash(f.other), utils.ShortHash(before.head)),
+					"mixed": fmt.Sprintf("Reset main to %s \"other\"?\n\nmain is currently at %s \"base\".\n\nThe index will be reset. The working tree will not.", utils.ShortHash(f.other), utils.ShortHash(before.head)),
+					"soft":  fmt.Sprintf("Reset main to %s \"other\"?\n\nmain is currently at %s \"base\".\n\nThe index and working tree will not be reset.", utils.ShortHash(f.other), utils.ShortHash(before.head)),
+				}[mode]
+				if got := promptmark.Strip(confirm.Prompt); got != want {
+					t.Fatalf("confirmation = %q, want %q", got, want)
 				}
 				afterPrompt := resetModeState(t, f.root)
 				if afterPrompt != before {
@@ -106,8 +120,8 @@ func TestCapturedResetMode(t *testing.T) {
 					t.Fatal(err)
 				}
 				got := resetModeState(t, f.root)
-				if got.head != f.oid {
-					t.Fatalf("HEAD = %s, want captured source %s", got.head, f.oid)
+				if got.head != f.other {
+					t.Fatalf("HEAD = %s, want captured source %s", got.head, f.other)
 				}
 				switch mode {
 				case "soft":
@@ -161,7 +175,7 @@ func TestCapturedResetMode(t *testing.T) {
 
 	t.Run("captured source ref change refused", func(t *testing.T) {
 		f, ui := resetModeFixture(t)
-		namedCheckoutGit(t, f.root, "branch", "captured-source", f.oid)
+		namedCheckoutGit(t, f.root, "branch", "captured-source", f.other)
 		if err := ResetCurrentToCapturedSourceMode(f.c, "captured source", "refs/heads/captured-source", "soft"); err != nil {
 			t.Fatal(err)
 		}
@@ -172,7 +186,7 @@ func TestCapturedResetMode(t *testing.T) {
 			t.Fatal(err)
 		}
 		confirm := ui.confirms[0]
-		namedCheckoutGit(t, f.root, "update-ref", "refs/heads/captured-source", f.other)
+		namedCheckoutGit(t, f.root, "update-ref", "refs/heads/captured-source", f.oid)
 		if err := confirm.HandleConfirm(); err != nil {
 			t.Fatal(err)
 		}

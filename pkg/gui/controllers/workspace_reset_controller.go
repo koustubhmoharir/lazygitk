@@ -153,6 +153,7 @@ func (self *FilesController) createResetMenu() error {
 			// Fork: looks at the submodules first (fork_hard_reset_to_head.go).
 			OnPress: self.hardResetToHead,
 			Keys:    menuKey('h'),
+			Tooltip: self.c.Tr.ResetHardTooltip,
 		},
 	}
 

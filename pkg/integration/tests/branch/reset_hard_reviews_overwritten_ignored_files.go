@@ -31,7 +31,7 @@ var ResetHardReviewsOverwrittenIgnoredFiles = NewIntegrationTest(NewIntegrationT
 				Press(keys.Commits.ViewResetOptions)
 
 			t.ExpectPopup().Menu().
-				Title(Contains("Reset to other")).
+				Title(Contains("Reset master")).
 				Select(Contains("Hard reset")).
 				Confirm()
 		}
@@ -39,7 +39,7 @@ var ResetHardReviewsOverwrittenIgnoredFiles = NewIntegrationTest(NewIntegrationT
 
 		openReset()
 		t.ExpectPopup().Menu().
-			Title(Equals("Untracked or ignored files will be overwritten or removed")).
+			Title(Equals("Untracked or ignored files will be overwritten")).
 			Content(Contains(`"generated.txt"`)).
 			Cancel()
 
@@ -50,9 +50,9 @@ var ResetHardReviewsOverwrittenIgnoredFiles = NewIntegrationTest(NewIntegrationT
 
 		openReset()
 		t.ExpectPopup().Menu().
-			Title(Equals("Untracked or ignored files will be overwritten or removed")).
+			Title(Equals("Untracked or ignored files will be overwritten")).
 			Content(Contains(`"generated.txt"`)).
-			Select(Contains("Approve")).
+			Select(Contains("Reset and allow overwriting")).
 			Confirm()
 
 		t.Views().Commits().

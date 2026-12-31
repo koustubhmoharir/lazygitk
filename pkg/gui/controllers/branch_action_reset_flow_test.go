@@ -3,6 +3,7 @@ package controllers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,20 +14,27 @@ import (
 	guicontext "github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 type branchActionResetContexts struct{ tree *guicontext.ContextTree }
 
 func (contexts branchActionResetContexts) Contexts() *guicontext.ContextTree { return contexts.tree }
 
-type branchActionResetUI struct{ *branchSyncCurrentPullUI }
+type branchActionResetUI struct {
+	*branchSyncCurrentPullUI
+	toasts []string
+}
 
 func (ui *branchActionResetUI) LogAction(string) {}
+
+func (ui *branchActionResetUI) Toast(message string) { ui.toasts = append(ui.toasts, message) }
 
 func branchActionResetFixture(t *testing.T) (*branchSyncPushFixture, *branchSyncCurrentPullUI, *BranchesController) {
 	t.Helper()
 	f, ui := newBranchSyncCurrentPullFixture(t)
-	f.sync.c.HelperCommon.IGuiCommon = &branchActionResetUI{ui}
+	f.sync.c.HelperCommon.IGuiCommon = &branchActionResetUI{branchSyncCurrentPullUI: ui}
 	localCommits := &guicontext.LocalCommitsContext{LocalCommitsViewModel: &guicontext.LocalCommitsViewModel{}}
 	f.sync.c.HelperCommon.IGetContexts = branchActionResetContexts{tree: &guicontext.ContextTree{LocalCommits: localCommits}}
 	f.sync.c.IGetHelpers = branchSyncCurrentPullHelpers{value: &helpers.Helpers{}}
@@ -84,7 +92,8 @@ func TestBranchActionResetFlowCapturesSourceAndHeadWithoutInspectionWrites(t *te
 	if len(ui.blockingWorkers) != 0 || ui.subprocessCalls != 0 {
 		t.Fatal("inspection performed mutation work")
 	}
-	if !strings.Contains(menu.Prompt, "topic") || !strings.Contains(menu.Prompt, initialHead) || !strings.Contains(menu.Prompt, f.sourceOID) {
+	// The prompt names the captured source and shows the commits by their short hashes.
+	if !strings.Contains(menu.Prompt, "topic") || !strings.Contains(menu.Prompt, utils.ShortHash(initialHead)) || !strings.Contains(menu.Prompt, utils.ShortHash(f.sourceOID)) {
 		t.Fatalf("review omitted captured identities: %q", menu.Prompt)
 	}
 	if got := branchSyncPushGit(t, f.root, "rev-parse", "HEAD"); got != initialHead {
@@ -122,7 +131,7 @@ func TestBranchActionResetFlowNativeUpstream(t *testing.T) {
 				t.Fatal(err)
 			}
 			menu := f.ui.menus[0]
-			if !strings.Contains(menu.Prompt, ref) || !strings.Contains(menu.Prompt, f.sourceOID) {
+			if !strings.Contains(menu.Prompt, "@{upstream}") || !strings.Contains(menu.Prompt, utils.ShortHash(f.sourceOID)) {
 				t.Fatalf("review omitted native upstream: %q", menu.Prompt)
 			}
 			branchActionResetChoose(t, ui, menu, "branch.reset.soft")
@@ -266,6 +275,15 @@ func TestBranchActionResetFlowHardIgnoredCollisionWaitsForConfirmation(t *testin
 	review := f.ui.menus[len(f.ui.menus)-1]
 	if !strings.Contains(review.Title, "overwritten") || !strings.Contains(review.Prompt, "ignored") {
 		t.Fatalf("review does not name the overwrite risk: %q / %q", review.Title, review.Prompt)
+	}
+	// The target is main's commit that tracks the file; HEAD is topic, whose commit nothing else keeps.
+	wantReview := fmt.Sprintf("Reset topic to main, %s \"ignored destination\" and overwrite the files below?\n\n"+
+		"They are untracked or ignored, and Git can't restore them. Back up the ones you need first.\n\n"+
+		"topic is currently at %s \"topic\". 1 of its commits would become unreachable from any branch.\n\n"+
+		"The index and working tree will be reset. All uncommitted changes to tracked files will be lost.",
+		utils.ShortHash(branchSyncPushGit(t, f.root, "rev-parse", "main")), utils.ShortHash(branchSyncPushGit(t, f.root, "rev-parse", "topic")))
+	if got := promptmark.Strip(review.Prompt); got != wantReview {
+		t.Fatalf("review prompt = %q, want %q", got, wantReview)
 	}
 	if got, err := os.ReadFile(filepath.Join(f.root, "ignored")); err != nil || string(got) != "collision bytes" {
 		t.Fatalf("inspection lost ignored collision: %q %v", got, err)
@@ -517,7 +535,7 @@ func branchActionResetAssertOtherRepo(t *testing.T, f *branchSyncPushFixture, he
 
 func TestBranchActionResetFlowConsumedCallbackCannotReplay(t *testing.T) {
 	f, ui, controller := branchActionResetFixture(t)
-	menu := branchActionResetOpen(t, f, ui, controller, &models.Branch{Name: "main"})
+	menu := branchActionResetOpen(t, f, ui, controller, &models.Branch{Name: "topic"})
 	item := menuItem(t, menu, "branch.reset.soft")
 	if err := item.OnPress(); err != nil {
 		t.Fatal(err)
@@ -534,8 +552,8 @@ func TestBranchActionResetFlowConsumedCallbackCannotReplay(t *testing.T) {
 	if len(ui.blockingWorkers) != 0 {
 		t.Fatal("replayed menu callback queued another reset")
 	}
-	if got := branchSyncPushGit(t, f.root, "rev-parse", "HEAD"); got != branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main") {
-		t.Fatalf("same-tip reset changed HEAD unexpectedly: %s", got)
+	if got := branchSyncPushGit(t, f.root, "rev-parse", "HEAD"); got != f.sourceOID {
+		t.Fatalf("reset HEAD = %s, want the selected commit %s once", got, f.sourceOID)
 	}
 }
 

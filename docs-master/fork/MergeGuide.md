@@ -1115,7 +1115,8 @@ re-apply it if upstream changes that code.
   `helpers/captured_reset.go` (`presentHard`, `execute`) and
   `controllers/fork_hard_reset_to_head.go`, which
   `workspace_reset_controller.go` calls in place of upstream's confirmation and
-  `WorkingTree.ResetHard` (now unused). With submodules, a hard reset runs with
+  `WorkingTree.ResetHard` (now unused). It only delegates to
+  `helpers.ResetCurrentToHeadHard`. With submodules, a hard reset runs with
   `--no-recurse-submodules`, also in `BranchActionResetCommand`: a new hard
   reset that the user asks for must do the same and go through this.
   `HardResetIgnoredRisks` leaves out a repository's folder where the target has
@@ -1601,16 +1602,23 @@ the editor's Ctrl+C.
   `z u` and `z r` stay for merge conflicts and for unsaved edits in a working
   file's built-in view. If a merge brings changes to `undo_controller.go` or to
   the undo integration tests, delete them again; do not restore the feature.
-- `helpers/captured_reset.go` (replacement of the reset flow): `s h`, the
-  hard row of the reset menu all reach `reviewHard`. It
-  computes the hard reset's ignored or untracked risks on a worker
-  (`HardResetIgnoredRisks`, `git_commands/branch_action_reset_risks.go`). With
-  none it confirms as before; with risks it opens `ShowIgnoredRiskMenu`. The
-  approval passes its fingerprint to `BranchActionResetCommand`, which refuses
-  a changed list with `ResetIgnoredRiskError`; the flow then reviews afresh.
-  `BranchActionResetCommand` takes the approval as a parameter after the
-  strength. Its callers are only the captured flow and its tests. The undo
-  work added a `capturedResetOptions` and env vars here; both are removed.
+- `helpers/captured_reset.go` (replacement of the reset flow): `s h`, `s m`,
+  `s s`, the reset menu and Files' hard reset all go through
+  `resetCurrentToCapturedSource`. The worker reads the source (HEAD's commit,
+  or `@{upstream}`; `PrepareBranchActionHead` names the commit, not the branch)
+  and the facts for the question with `ResetFactsFor`
+  (`git_commands/branch_action_reset_facts.go`): unreachable commits, tracked and
+  staged changes, the merge, cherry-pick or revert in progress, and whether a
+  soft reset is refused. The question is built by the pure prompt builder in
+  `helpers/fork_reset_prompt.go`; its texts are in `fork_english.go`.
+  `ResetCurrentToHeadHard` is the Files hard reset. A hard reset computes the
+  ignored or untracked risks on a worker (`HardResetIgnoredRisks`,
+  `git_commands/branch_action_reset_risks.go`) before it asks; with risks it
+  opens `ShowIgnoredRiskMenu`. `BranchActionResetCommand` takes the
+  approval fingerprint, and the facts the user was asked about as `asked`
+  (nil skips the check). It refuses with `ResetFactsChangedError` when the
+  facts changed, and `ResetIgnoredRiskError` when the risk list changed; the
+  flow then asks again. Its callers are only the captured flow and its tests.
 - `helpers/fork_ignored_risk_review.go` (new): `ShowIgnoredRiskMenu`, the review
   menu shared by the hard reset and by the rebase starts. The rebase review
   (`controllers/fork_rebase_ignored_review.go`, `showIgnoredRebaseMenu`)

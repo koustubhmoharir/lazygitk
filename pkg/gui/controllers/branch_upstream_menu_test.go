@@ -11,6 +11,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 func branchUpstreamMenuSetup(t *testing.T, local bool) (*branchSyncPushFixture, *branchSyncCurrentPullUI, *BranchesController, string) {
@@ -91,8 +92,11 @@ func TestBranchUpstreamMenuUsesNativeRefAndCapturedSelection(t *testing.T) {
 				}
 			}
 			resetMenu := f.ui.menus[1]
-			if !strings.Contains(resetMenu.Prompt, ref) || !strings.Contains(resetMenu.Prompt, "refs/heads/main") {
-				t.Fatalf("reset omitted exact source/current destination: %q", resetMenu.Prompt)
+			// The question names the current branch and the source as the menu shows
+			// them: a branch by its name, another ref in full.
+			wantQuestion := "Reset main to " + strings.TrimPrefix(ref, "refs/heads/") + ", "
+			if plain := promptmark.Strip(resetMenu.Prompt); !strings.HasPrefix(plain, wantQuestion) || !strings.Contains(plain, "main is currently at ") {
+				t.Fatalf("reset omitted exact source/current destination: %q", plain)
 			}
 			branchActionResetChoose(t, ui, resetMenu, "branch.reset.soft")
 			if got := branchSyncPushGit(t, f.root, "rev-parse", "HEAD"); got != f.sourceOID {

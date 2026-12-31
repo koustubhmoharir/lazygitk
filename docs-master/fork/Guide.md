@@ -583,6 +583,14 @@ HEAD was, and from there `s h`, `s m` and `s s` reset the checked-out branch to
 the selected entry, `s d` detaches HEAD at it, `s c` checks it out as a branch
 with a name you give, and `n b` creates or moves a branch to it.
 
+Before a reset runs, its question says what it does: which commit the branch
+goes to, what the index and the working tree keep or lose, and how many
+commits would become unreachable from any branch. When the commit, the branch,
+the files or the state of a merge change while the question is open, the reset
+does not run on the old answer; it asks again with the new facts. In a merge, a
+soft reset is refused, since Git refuses it too. When there is nothing to
+reset, a message says so and nothing is asked.
+
 | Keys | Action |
 | --- | --- |
 | Enter, `v d` | Show the files the commit changed |
@@ -592,7 +600,7 @@ with a name you give, and `n b` creates or moves a branch to it.
 | `s c` | Check out the commit on a branch: a name prompt that lists the branches already at the commit first; a new name is created there, and a name that points elsewhere is moved here after a warning that says how many of its commits become unreachable |
 | `s d` | Check out the commit as a detached HEAD |
 | `n b` | Create or move a branch here without checking out |
-| `s h`, `s m`, `s s` | Hard, mixed, soft reset of the checked-out branch to this commit. A hard reset's review lists the untracked or ignored files that it would overwrite or remove, and approval is needed before it runs. Submodules with changes are [asked about](#submodules) first |
+| `s h`, `s m`, `s s` | Hard, mixed or soft reset of the checked-out branch to this commit, asked about first as described above. A hard reset's review lists the untracked or ignored files that it would overwrite or remove, and approval is needed before it runs. Submodules with changes are [asked about](#submodules) first |
 | `r` | Rebase the checked-out branch onto this commit |
 | `g c` | Combine the selected commits |
 | `n t`, `n w` | New tag here; new worktree |
@@ -1639,7 +1647,9 @@ that way.
   current branch untouched, and an abort does too. If the picks end outside
   lazygitk, the current branch is not moved back and an alert says so.
 - `s h`, `s m`, `s s` reset the checked-out branch to the selection, with a
-  confirmation explaining what the mode does to the index and files.
+  question explaining what the mode does to the index and files and how many
+  commits would become unreachable. The question is asked again if the facts
+  change before it is answered, and a soft reset is refused during a merge.
 - Conflicts and paused rebases are continued, skipped or aborted explicitly
   from `g o`. `c c` continues the operation in progress from any pane but
   Files, where `c` does (and commits when nothing is in progress). Continuing

@@ -18,7 +18,7 @@ var FollowHardReset = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"h"})
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Hard reset")).
-			Content(Contains("Are you sure you want to do a hard reset?")).
+			Content(Contains("The index and working tree will be reset.")).
 			Confirm()
 
 		t.Views().Files().IsEmpty()

@@ -185,8 +185,43 @@ type ForkTranslationSet struct {
 	FilteredLogRemove                      string
 	CollapseTreeNode                       string
 	ExpandTreeNode                         string
-	BranchActionResetReviewPrompt          string
-	BranchActionResetHardWarning           string
+	ResetQuestion                          string
+	ResetQuestionNamed                     string
+	ResetQuestionDetached                  string
+	ResetQuestionDetachedNamed             string
+	ResetQuestionUnborn                    string
+	ResetQuestionUnbornNamed               string
+	ResetOverwriteSuffix                   string
+	ResetCurrentAt                         string
+	ResetHeadAt                            string
+	ResetEffectSoft                        string
+	ResetEffectMixed                       string
+	ResetEffectHard                        string
+	ResetLosesTracked                      string
+	ResetEndsMerge                         string
+	ResetEndsCherryPick                    string
+	ResetEndsRevert                        string
+	ResetMenuEndsMerge                     string
+	ResetMenuEndsCherryPick                string
+	ResetMenuEndsRevert                    string
+	ResetDiscardTracked                    string
+	ResetDiscardTrackedOverwrite           string
+	ResetUnstageAll                        string
+	ResetNothingToReset                    string
+	ResetMenuTitle                         string
+	ResetRunningStatus                     string
+	ResetNoCommit                          string
+	ResetNoUpstream                        string
+	ResetNoCurrentBranch                   string
+	ResetSelectCommit                      string
+	ResetSeveralCommits                    string
+	ResetSeveralBranches                   string
+	ResetRefusedMerge                      string
+	ResetRefusedConflicts                  string
+	ResetBranchChangedError                string
+	ResetRepositoryChanged                 string
+	ResetFilesChangedNote                  string
+	ResetStateChangedNote                  string
 	BranchActionDetachedHead               string
 	BranchActionUnbornHead                 string
 	BranchActionRebasePausedError          string
@@ -774,8 +809,6 @@ type ForkTranslationSet struct {
 	ResetIgnoredTitle                  string
 	ResetIgnoredPrompt                 string
 	ResetApproveIgnored                string
-	ResetChangedTitle                  string
-	ResetIgnoredChangedNote            string
 	RepoPathPrompt                     string
 	CompareFiles                       string
 	CompareDirectories                 string
@@ -1101,8 +1134,43 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CherryPickReviewPrompt:                   promptmark.Label("Current destination:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\nCherry-pick these commits in this order:\n%s\n\nGit may stop for conflicts. No automatic stash, retry or rollback will run.",
 		CollapseTreeNode:                         "Collapse directory or select parent",
 		ExpandTreeNode:                           "Expand directory or select first child",
-		BranchActionResetReviewPrompt:            promptmark.Label("Current HEAD:") + " %s at %s\n" + promptmark.Label("Selected source:") + " %s (%s) at %s\n\nReset affects current HEAD, with index/worktree effects determined by the chosen mode. It does not reset another selected branch.",
-		BranchActionResetHardWarning:             "Are you sure you want to do a hard reset? " + promptmark.Warn("This discards staged and unstaged tracked changes and may overwrite untracked or ignored paths") + " that obstruct the selected commit. No automatic retry or rollback will run.",
+		ResetQuestion:                            "Reset %s to %s",
+		ResetQuestionNamed:                       "Reset %s to %s, %s",
+		ResetQuestionDetached:                    "Move HEAD to %s",
+		ResetQuestionDetachedNamed:               "Move HEAD to %s, %s",
+		ResetQuestionUnborn:                      "Create %s at %s",
+		ResetQuestionUnbornNamed:                 "Create %s at %s, %s",
+		ResetOverwriteSuffix:                     " and overwrite the files below",
+		ResetCurrentAt:                           "%s is currently at %s.",
+		ResetHeadAt:                              "HEAD is currently at %s.",
+		ResetEffectSoft:                          "The index and working tree will not be reset.",
+		ResetEffectMixed:                         "The index will be reset. The working tree will not.",
+		ResetEffectHard:                          "The index and working tree will be reset.",
+		ResetLosesTracked:                        promptmark.Warn("All uncommitted changes to tracked files will be lost."),
+		ResetEndsMerge:                           "This also ends the merge in progress.",
+		ResetEndsCherryPick:                      "This also ends the cherry-pick in progress.",
+		ResetEndsRevert:                          "This also ends the revert in progress.",
+		ResetMenuEndsMerge:                       "A mixed or hard reset also ends the merge in progress.",
+		ResetMenuEndsCherryPick:                  "A mixed or hard reset also ends the cherry-pick in progress.",
+		ResetMenuEndsRevert:                      "A mixed or hard reset also ends the revert in progress.",
+		ResetDiscardTracked:                      "Discard all uncommitted changes to tracked files?",
+		ResetDiscardTrackedOverwrite:             "Discard all uncommitted changes to tracked files and overwrite the files below?",
+		ResetUnstageAll:                          "Unstage all changes?",
+		ResetNothingToReset:                      "There is nothing to reset.",
+		ResetMenuTitle:                           "Reset %s",
+		ResetRunningStatus:                       "Resetting %s",
+		ResetNoCommit:                            "Can't reset: there is no commit yet.",
+		ResetNoUpstream:                          "Can't reset: %s doesn't track a remote branch.",
+		ResetNoCurrentBranch:                     "Can't reset: no branch is checked out.",
+		ResetSelectCommit:                        "Select a commit to reset to.",
+		ResetSeveralCommits:                      "Several commits are selected. Select the one to reset to.",
+		ResetSeveralBranches:                     "Several branches are selected. Select the one to reset to.",
+		ResetRefusedMerge:                        "Can't do a soft reset during a merge. Finish or abort it first.",
+		ResetRefusedConflicts:                    "Can't do a soft reset: some files have conflicts. Resolve them first.",
+		ResetBranchChangedError:                  "The current branch or the commit to reset to has changed, so nothing was reset. Start again.",
+		ResetRepositoryChanged:                   "The repository changed, so nothing was reset.",
+		ResetFilesChangedNote:                    "The list of files has changed since you were asked.",
+		ResetStateChangedNote:                    "The repository has changed since you were asked.",
 		BranchActionDetachedHead:                 "HEAD (detached)",
 		BranchActionUnbornHead:                   "(unborn)",
 		BranchActionRebasePausedError:            "The rebase stopped without conflicts. Continue, skip or abort it.",
@@ -1270,7 +1338,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncIntegrationStatus:              "Integrating reviewed commit into branch %q",
 		BranchSyncMergeSelectedIntoCurrent:       "Merge selected branch into current…",
 		BranchSyncRebaseCurrentOntoSelected:      "Rebase current onto selected branch…",
-		BranchSyncResetCurrentToSelected:         "Reset checked-out branch to selected ref…",
+		BranchSyncResetCurrentToSelected:         "Reset the current branch to this…",
 		BranchRenameNamePrompt:                   "New name for %s:",
 		BranchRenameStatus:                       "Renaming %s",
 		BranchRenamedTracking:                    "Renamed to %s. It still tracks %s.",
@@ -1683,11 +1751,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		InspectNotApplicable:                     "Not available for this entry",
 		NoPreviousBranch:                         "No branch was checked out before the current one.",
 		PreviousCheckoutUnavailable:              "The previous checkout %q is no longer a local branch or a commit, so it cannot be returned to. Check out the target explicitly.",
-		ResetIgnoredTitle:                        "Untracked or ignored files will be overwritten or removed",
-		ResetIgnoredPrompt:                       "The selected commit tracks paths where the untracked or ignored files listed below exist, so the hard reset " + promptmark.Warn("overwrites or removes them") + ". Scroll to review all paths. Cancel to move or back up files first; approval explicitly accepts this loss.",
-		ResetApproveIgnored:                      "Approve these overwrites and reset",
-		ResetChangedTitle:                        "Reset changed; review again",
-		ResetIgnoredChangedNote:                  "The untracked or ignored files at risk from this reset changed. Review the fresh list; previous approvals no longer apply.",
+		ResetIgnoredTitle:                        "Untracked or ignored files will be overwritten",
+		ResetIgnoredPrompt:                       "They are untracked or ignored, and Git can't restore them. Back up the ones you need first.",
+		ResetApproveIgnored:                      "Reset and allow overwriting",
 		RepoPathPrompt:                           "Repository path",
 		CompareFiles:                             "Compare two files",
 		CompareDirectories:                       "Compare two directories",
@@ -1977,6 +2043,10 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.DropUpdateRefPrompt = "Remove the selected update-ref lines?\n\nThe branches they name will not be moved by this rebase."
 	set.DroppingMergeRequiresSingleSelection = "Merge commits can only be dropped one at a time."
 	set.CantCheckoutBranchWhilePulling = "Can't check out another branch while the current branch is being updated."
+	// Fork: the reset tooltips state what the mode does to the index and working tree.
+	set.ResetSoftTooltip = "The index and working tree will not be reset."
+	set.ResetMixedTooltip = "The index will be reset. The working tree will not."
+	set.ResetHardTooltip = "The index and working tree will be reset. All uncommitted changes to tracked files will be lost."
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)

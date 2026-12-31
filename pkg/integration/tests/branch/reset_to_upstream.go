@@ -65,7 +65,7 @@ var ResetToUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Reset to origin/soft-branch")).
+					Title(Equals("Reset base")).
 					Select(Contains("Soft reset")).
 					Confirm()
 			})
@@ -96,13 +96,13 @@ var ResetToUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Reset to origin/hard-branch")).
+					Title(Equals("Reset base")).
 					Select(Contains("Hard reset")).
 					Confirm()
 
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Hard reset")).
-					Content(Contains("Are you sure you want to do a hard reset?")).
+					Content(Contains("Reset base to origin/hard-branch,")).
 					Confirm()
 			})
 		t.Views().Commits().Lines(Contains("hard commit"))
