@@ -42,13 +42,9 @@ var RebaseConflictsFixBuildErrors = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Files().
 			IsFocused().
-			SelectedLine(Contains("file")).
-			PressEnter()
+			SelectedLine(Contains("file"))
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			SelectNextItem().
-			PressPrimaryAction()
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file", "k")
 
 		t.Views().Information().Content(Contains("Rebasing"))
 

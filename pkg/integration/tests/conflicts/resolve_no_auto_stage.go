@@ -25,14 +25,8 @@ var ResolveNoAutoStage = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem().
 			PressEnter()
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("First Change"),
-				Contains("======="),
-			).
-			PressPrimaryAction()
+		t.Views().MergeWorkspace().IsFocused()
+		t.Common().ResolveInMergeEditor("x", "j")
 
 		t.Views().Files().
 			IsFocused().
@@ -58,14 +52,8 @@ var ResolveNoAutoStage = NewIntegrationTest(NewIntegrationTestArgs{
 			PressEnter()
 
 		// coincidentally these files have the same conflict
-		t.Views().MergeConflicts().
-			IsFocused().
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("First Change"),
-				Contains("======="),
-			).
-			PressPrimaryAction()
+		t.Views().MergeWorkspace().IsFocused()
+		t.Common().ResolveInMergeEditor("x", "j")
 
 		t.Views().Files().
 			IsFocused().

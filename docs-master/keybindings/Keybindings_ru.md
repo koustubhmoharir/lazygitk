@@ -202,22 +202,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` v b `` | Blame the file |  |
 | `` / `` | Найти |  |
 
-## Главная панель (Слияние)
-
-| Key | Action | Info |
-|-----|--------|-------------|
-| `` <space>, g h p `` | Выбрать эту часть |  |
-| `` g h b `` | Pick both hunks |  |
-| `` k, <up> `` | Выбрать предыдущую часть |  |
-| `` j, <down> `` | Выбрать следующую часть |  |
-| `` [, t p c `` | Выбрать предыдущий конфликт |  |
-| `` ], t n c `` | Выбрать следующий конфликт |  |
-| `` z u `` | Отменить | Undo last merge conflict resolution. |
-| `` e e `` | Редактировать файл | Open file in external editor. |
-| `` e o `` | Открыть файл | Open file in default application. |
-| `` <esc> `` | Вернуться к панели файлов |  |
-| `` e m `` | Open merge tool |  |
-
 ## Журнал ссылок (Reflog)
 
 | Key | Action | Info |

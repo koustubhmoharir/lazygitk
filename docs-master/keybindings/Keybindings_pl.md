@@ -361,22 +361,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` v b `` | Blame the file |  |
 | `` / `` | Szukaj w bieżącym widoku po tekście |  |
 
-## Panel główny (scalanie)
-
-| Key | Action | Info |
-|-----|--------|-------------|
-| `` <space>, g h p `` | Wybierz fragment |  |
-| `` g h b `` | Pick both hunks |  |
-| `` k, <up> `` | Poprzedni fragment |  |
-| `` j, <down> `` | Następny fragment |  |
-| `` [, t p c `` | Poprzedni konflikt |  |
-| `` ], t n c `` | Następny konflikt |  |
-| `` z u `` | Cofnij | Cofnij ostatnie rozwiązanie konfliktu scalania. |
-| `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
-| `` e o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
-| `` <esc> `` | Wróć do panelu plików |  |
-| `` e m `` | Open merge tool |  |
-
 ## Panel potwierdzenia
 
 | Key | Action | Info |

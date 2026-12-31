@@ -7,7 +7,7 @@ import (
 )
 
 // Fork: `e m` opens the external merge tool for the selected conflicted files,
-// in Files and in the conflicts view. It never lets Git guess a tool; see
+// in Files; the merge editor has its own key for it (fork_merge_keys.go). It never lets Git guess a tool; see
 // helpers/working_tree_helper.go OpenMergeTool and docs-master/fork/Guide.md.
 // The path itself is the default key route in keymap/default_paths.go.
 
@@ -41,24 +41,4 @@ func conflictedFilePaths(nodes []*filetree.FileNode) []string {
 	return lo.FilterMap(flattenSelectedNodesToFiles(nodes), func(node *filetree.FileNode, _ int) (string, bool) {
 		return node.GetPath(), node.File != nil && node.File.HasMergeConflicts
 	})
-}
-
-// mergeToolBindings is shared by Files and the conflicts view. The conflicts
-// view acts on the file it resolves, which the Files binding can't see.
-func (self *MergeConflictsController) mergeToolBindings() []*types.Binding {
-	return []*types.Binding{
-		{
-			CommandID: "conflict.open-merge-tool-selected", Verb: "open-merge-tool",
-			Handler:     self.openMergeTool,
-			Description: self.c.Tr.OpenMergeToolSelected,
-		},
-	}
-}
-
-func (self *MergeConflictsController) openMergeTool() error {
-	state := self.context().GetState()
-	if state == nil {
-		return nil
-	}
-	return self.c.Helpers().WorkingTree.OpenMergeTool([]string{state.GetPath()})
 }

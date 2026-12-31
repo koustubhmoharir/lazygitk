@@ -300,7 +300,7 @@ func forkSelectionSpaceAllowed(side any) bool {
 
 func forkCommandView(view string) bool {
 	switch view {
-	case "", "status", "files", "localBranches", "remotes", "remoteBranches", "tags", "commits", "subCommits", "reflogCommits", "commitFiles", "stash", "worktrees", "submodules", "dirDiff", "main", "secondary", "mergeConflicts", "blame", "extras":
+	case "", "status", "files", "localBranches", "remotes", "remoteBranches", "tags", "commits", "subCommits", "reflogCommits", "commitFiles", "stash", "worktrees", "submodules", "dirDiff", "main", "secondary", "blame", "extras":
 		return true
 	}
 	return false

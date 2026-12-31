@@ -29,7 +29,7 @@
 * `pkg/gui/controllers/helpers`: Contains code that is shared between multiple controllers.
 * `pkg/gui/filetree`: Contains code relating to the representation of filetrees.
 * `pkg/gui/keybindings`: Contains code for mapping between keybindings and their labels
-* `pkg/gui/mergeconflicts`: Contains code relating to the handling of merge conflicts
+* `pkg/gui/mergeconflicts`: Detects conflict markers in files, for auto-staging resolved files
 * `pkg/gui/modes`: Contains code relating to the state of different modes e.g. cherry picking mode, rebase mode.
 * `pkg/gui/popup`: Contains code that lets you easily raise popups
 * `pkg/gui/presentation`: Contains presentation code i.e. code concerned with rendering content inside views

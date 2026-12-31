@@ -29,15 +29,8 @@ var ResolveMultipleFiles = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem().
 			PressEnter()
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("First Change"),
-				Contains("======="),
-			).
-			SelectNextItem().
-			PressPrimaryAction()
+		t.Views().MergeWorkspace().IsFocused()
+		t.Common().ResolveInMergeEditor("x", "k")
 
 		// The resolved file is still shown, and stays selected so that its diff
 		// can be reviewed
@@ -52,14 +45,8 @@ var ResolveMultipleFiles = NewIntegrationTest(NewIntegrationTestArgs{
 			PressEnter()
 
 		// coincidentally these files have the same conflict
-		t.Views().MergeConflicts().
-			IsFocused().
-			SelectedLines(
-				Contains("======="),
-				Contains("Second Change"),
-				Contains(">>>>>>>"),
-			).
-			PressPrimaryAction()
+		t.Views().MergeWorkspace().IsFocused()
+		t.Common().ResolveInMergeEditor("x", "k")
 
 		// Now that all conflicts are resolved, the filter is turned off again
 		t.Views().Files().

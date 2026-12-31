@@ -332,22 +332,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <enter> `` | Uitvoeren |  |
 | `` <esc> `` | Sluiten |  |
 
-## Mergen
-
-| Key | Action | Info |
-|-----|--------|-------------|
-| `` <space>, g h p `` | Kies stuk |  |
-| `` g h b `` | Pick both hunks |  |
-| `` k, <up> `` | Selecteer bovenste hunk |  |
-| `` j, <down> `` | Selecteer onderste hunk |  |
-| `` [, t p c `` | Selecteer voorgaand conflict |  |
-| `` ], t n c `` | Selecteer volgende conflict |  |
-| `` z u `` | Ongedaan maken | Undo last merge conflict resolution. |
-| `` e e `` | Verander bestand | Open bestand in externe editor. |
-| `` e o `` | Open bestand | Open bestand in standaardapplicatie. |
-| `` <esc> `` | Ga terug naar het bestanden paneel |  |
-| `` e m `` | Open merge tool |  |
-
 ## Normaal
 
 | Key | Action | Info |

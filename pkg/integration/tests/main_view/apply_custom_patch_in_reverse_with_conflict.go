@@ -63,21 +63,11 @@ var ApplyCustomPatchInReverseWithConflict = NewIntegrationTest(NewIntegrationTes
 			Focus().
 			Lines(
 				Equals("UU file1").IsSelected(),
-			).
-			PressEnter()
+			)
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			ContainsLines(
-				Contains("file1 content"),
-				Contains("<<<<<<< ours").IsSelected(),
-				Contains("more file1 content").IsSelected(),
-				Contains("even more file1").IsSelected(),
-				Contains("=======").IsSelected(),
-				Contains(">>>>>>> theirs"),
-			).
-			SelectNextItem().
-			PressPrimaryAction()
+		t.FileSystem().FileContent("file1", Contains("file1 content\n<<<<<<< ours\nmore file1 content\neven more file1\n=======\n>>>>>>> theirs"))
+		// the incoming side, theirs
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file1", "k")
 
 		t.Views().Files().
 			Focus().

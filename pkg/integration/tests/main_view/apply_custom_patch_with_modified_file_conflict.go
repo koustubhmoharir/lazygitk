@@ -75,16 +75,8 @@ var ApplyCustomPatchWithModifiedFileConflict = NewIntegrationTest(NewIntegration
 			).
 			PressEnter()
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			Lines(
-				Equals("<<<<<<< ours"),
-				Equals("111"),
-				Equals("======="),
-				Equals("11"),
-				Equals(">>>>>>> theirs"),
-				Equals("2"),
-				Equals("3"),
-			)
+		t.Views().MergeWorkspace().
+			IsFocused()
+		t.FileSystem().FileContent("file1", Equals("<<<<<<< ours\n111\n=======\n11\n>>>>>>> theirs\n2\n3\n"))
 	},
 })

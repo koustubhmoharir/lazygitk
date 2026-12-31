@@ -179,8 +179,7 @@ func (self *guiCommon) RenderToMainViews(opts types.RefreshMainOpts) {
 
 func (self *guiCommon) MainViewPairs() types.MainViewPairs {
 	return types.MainViewPairs{
-		Normal:         self.gui.normalMainContextPair(),
-		MergeConflicts: self.gui.mergingMainContextPair(),
+		Normal: self.gui.normalMainContextPair(),
 		// Fork: the blame view, see fork_blame_pair.go.
 		Blame: self.gui.blamingMainContextPair(),
 		// Fork: the diff editor's pair (see fork_diff_editor_pair.go).

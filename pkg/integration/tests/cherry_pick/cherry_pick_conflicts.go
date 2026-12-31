@@ -61,14 +61,10 @@ var CherryPickConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Files().
 			IsFocused().
-			SelectedLine(Contains("file")).
-			PressEnter()
+			SelectedLine(Contains("file"))
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			// picking 'Second change'
-			SelectNextItem().
-			PressPrimaryAction()
+		// picking 'Second change', which is the incoming side
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file", "k")
 
 		t.Common().ContinueOnConflictsResolved("cherry-pick")
 

@@ -56,19 +56,11 @@ var MovePatchToIndexWithConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Lines(
 				Contains("UU").Contains("file1"),
-			).
-			PressEnter()
+			)
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			ContainsLines(
-				Contains("<<<<<<< HEAD").IsSelected(),
-				Contains("file1 content").IsSelected(),
-				Contains("=======").IsSelected(),
-				Contains("file1 content with new changes"),
-				Contains(">>>>>>>"),
-			).
-			PressPrimaryAction()
+		t.FileSystem().FileContent("file1", Contains("<<<<<<< HEAD\nfile1 contentfile1 content with old changes\n=======\nfile1 content with new changes\n>>>>>>>"))
+		// the incoming side, which applying the patch again conflicts with
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file1", "k")
 
 		t.Common().ContinueOnConflictsResolved("rebase")
 
@@ -84,14 +76,7 @@ var MovePatchToIndexWithConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			PressEnter()
 
-		t.Views().MergeConflicts().
-			TopLines(
-				Contains("<<<<<<< ours"),
-				Contains("file1 content"),
-				Contains("======="),
-				Contains("file1 content with old changes"),
-				Contains(">>>>>>> theirs"),
-			).
-			IsFocused()
+		t.Views().MergeWorkspace().IsFocused()
+		t.FileSystem().FileContent("file1", Contains("<<<<<<< ours\nfile1 content with new changes\n=======\nfile1 content with old changes\n>>>>>>> theirs"))
 	},
 })

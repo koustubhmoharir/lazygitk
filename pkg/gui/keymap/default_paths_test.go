@@ -39,7 +39,6 @@ func TestDefaultPathsUserRoutes(t *testing.T) {
 		{"navigation.focus-diff", "enter"},
 		{"navigation.diff.previous-hunk", "["},
 		{"navigation.diff.previous-file", "{"},
-		{"navigation.conflict.previous", "["},
 		{"clipboard.copy-commit-hash", "y h"},
 		{"clipboard.copy-abbreviated-commit-hash", "y i"},
 		{"clipboard.copy-commit-subject", "y s"},

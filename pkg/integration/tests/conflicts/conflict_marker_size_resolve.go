@@ -9,7 +9,7 @@ import (
 )
 
 var ConflictMarkerSizeResolve = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Resolves a conflict in a file whose conflict-marker-size gitattribute makes its markers longer than usual",
+	Description:  "Takes a conflict in the merge editor for a file whose conflict-marker-size gitattribute makes its markers longer than usual",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -27,14 +27,14 @@ var ConflictMarkerSizeResolve = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			PressEnter()
 
-		t.Views().MergeConflicts().
+		// The longer markers are recognized: both conflicts are listed
+		t.Views().MergeWorkspace().
 			IsFocused().
-			SelectedLines(
-				Contains(startMarker+" HEAD"),
-				Contains("First Change"),
-				Contains(strings.Repeat("=", shared.CustomConflictMarkerSize)),
-			).
-			PressPrimaryAction().
-			Content(DoesNotContain(startMarker + " HEAD\nFirst Change"))
+			Title(Contains("2 unresolved"))
+
+		// x j takes the current side of the conflict at the cursor, and saving writes it
+		t.Common().ResolveInMergeEditor("x", "j")
+
+		t.FileSystem().FileContent("file", DoesNotContain(startMarker+" HEAD\nFirst Change"))
 	},
 })

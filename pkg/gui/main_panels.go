@@ -144,17 +144,9 @@ func (gui *Gui) normalMainContextPair() types.MainContextPair {
 	)
 }
 
-func (gui *Gui) mergingMainContextPair() types.MainContextPair {
-	return types.NewMainContextPair(
-		gui.State.Contexts.MergeConflicts,
-		nil,
-	)
-}
-
 func (gui *Gui) allMainContextPairs() []types.MainContextPair {
 	return []types.MainContextPair{
 		gui.normalMainContextPair(),
-		gui.mergingMainContextPair(),
 		gui.blamingMainContextPair(),
 		gui.diffEditingMainContextPair(),
 		types.NewMainContextPair(gui.State.Contexts.MergeWorkspace, nil),

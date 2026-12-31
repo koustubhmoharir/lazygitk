@@ -7,7 +7,7 @@ import (
 )
 
 var PickBothHunksDiff3 = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Pick both hunks of a conflict rendered in the diff3 style; the common ancestor must not be included",
+	Description:  "Take both sides of a conflict rendered in the diff3 style in the merge editor; the common ancestor must not be included",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
@@ -27,13 +27,13 @@ var PickBothHunksDiff3 = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			PressEnter()
 
-		t.Views().MergeConflicts().
+		t.Views().MergeWorkspace().
 			IsFocused().
 			// the diff3 style renders the common ancestor between the two changes
-			Content(Contains("<<<<<<< HEAD\nFirst Change")).
-			Content(Contains("||||||| ")).
-			Content(Contains("Original")).
-			Press(keys.Main.PickBothHunks)
+			Content(Contains("Original"))
+
+		// x J takes the current side, then the incoming side
+		t.Common().ResolveInMergeEditor("x", "J")
 
 		t.Common().ContinueOnConflictsResolved("merge")
 

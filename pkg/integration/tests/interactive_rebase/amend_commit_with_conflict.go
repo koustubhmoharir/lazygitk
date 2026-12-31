@@ -48,21 +48,11 @@ var AmendCommitWithConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Lines(
 				Contains("UU file"),
-			).
-			PressEnter()
+			)
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			TopLines(
-				Contains("1"),
-				Contains("2"),
-				Contains("<<<<<<< HEAD"),
-				Contains("======="),
-				Contains("4"),
-				Contains(">>>>>>>"),
-			).
-			SelectNextItem().
-			PressPrimaryAction() // pick "4"
+		t.FileSystem().FileContent("file", Contains("2\n<<<<<<< HEAD\n").Contains("=======\n4\n>>>>>>>"))
+		// pick "4", the incoming side
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file", "k")
 
 		t.Common().ContinueOnConflictsResolved("rebase")
 

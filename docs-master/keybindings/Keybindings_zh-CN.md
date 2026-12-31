@@ -484,22 +484,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` v b `` | Blame the file |  |
 | `` / `` | 开始搜索 |  |
 
-## 正在合并
-
-| Key | Action | Info |
-|-----|--------|-------------|
-| `` <space>, g h p `` | 选中区块 |  |
-| `` g h b `` | Pick both hunks |  |
-| `` k, <up> `` | 选择顶部块 |  |
-| `` j, <down> `` | 选择底部块 |  |
-| `` [, t p c `` | 选择上一个冲突 |  |
-| `` ], t n c `` | 选择下一个冲突 |  |
-| `` z u `` | 撤销 | 撤消上次合并冲突解决 |
-| `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
-| `` e o `` | 打开文件 | 使用默认程序打开该文件 |
-| `` <esc> `` | 返回文件面板 |  |
-| `` e m `` | Open merge tool |  |
-
 ## 正常
 
 | Key | Action | Info |

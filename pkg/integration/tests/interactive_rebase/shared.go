@@ -1,10 +1,11 @@
 package interactive_rebase
 
 import (
+	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 )
 
-func handleConflictsFromSwap(t *TestDriver, expectedCommand string, selectConflict bool) {
+func handleConflictsFromSwap(t *TestDriver, keys config.KeybindingConfig, expectedCommand string, selectConflict bool) {
 	t.Common().AcknowledgeConflicts()
 
 	// If the conflict comes from directly moving a commit, we want to keep the moved commit
@@ -31,20 +32,11 @@ func handleConflictsFromSwap(t *TestDriver, expectedCommand string, selectConfli
 		IsFocused().
 		Lines(
 			Contains("UU myfile"),
-		).
-		PressEnter()
+		)
 
-	t.Views().MergeConflicts().
-		IsFocused().
-		TopLines(
-			Contains("<<<<<<< HEAD"),
-			Contains("one"),
-			Contains("======="),
-			Contains("three"),
-			Contains(">>>>>>>"),
-		).
-		SelectNextItem().
-		PressPrimaryAction() // pick "three"
+	t.FileSystem().FileContent("myfile", Contains("<<<<<<< HEAD\none\n=======\nthree\n>>>>>>>"))
+	// pick "three", the incoming side
+	t.Common().TakeConflictedFileSide(keys.Universal.Remove, "myfile", "k")
 
 	t.Common().ContinueOnConflictsResolved("rebase")
 
@@ -54,20 +46,11 @@ func handleConflictsFromSwap(t *TestDriver, expectedCommand string, selectConfli
 		IsFocused().
 		Lines(
 			Contains("UU myfile"),
-		).
-		PressEnter()
+		)
 
-	t.Views().MergeConflicts().
-		IsFocused().
-		TopLines(
-			Contains("<<<<<<< HEAD"),
-			Contains("three"),
-			Contains("======="),
-			Contains("two"),
-			Contains(">>>>>>>"),
-		).
-		SelectNextItem().
-		PressPrimaryAction() // pick "two"
+	t.FileSystem().FileContent("myfile", Contains("<<<<<<< HEAD\nthree\n=======\ntwo\n>>>>>>>"))
+	// pick "two", the incoming side
+	t.Common().TakeConflictedFileSide(keys.Universal.Remove, "myfile", "k")
 
 	t.Common().ContinueOnConflictsResolved("rebase")
 

@@ -458,7 +458,7 @@ func newRefreshCallbackFixture(t *testing.T) (*RefreshHelper, *refreshCallbackUI
 	}
 	ui.model.Branches = []*models.Branch{{Name: "main"}}
 	c := &HelperCommon{Common: f.c.Common, IGuiCommon: ui}
-	helper := NewRefreshHelper(c, &RefsHelper{c: c}, nil, nil, &WorktreeHelper{c: c}, nil)
+	helper := NewRefreshHelper(c, &RefsHelper{c: c}, nil, &WorktreeHelper{c: c}, nil)
 	return helper, ui
 }
 

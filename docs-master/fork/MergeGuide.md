@@ -1195,9 +1195,8 @@ re-apply it if upstream changes that code.
   the branch at the selected commit, with a menu when several are there
   (`branch_sync_commit_tip.go`).
 - `controllers/main_view_controller.go`, `working_tree_diff_actions.go`
-  (replacement), `merge_conflicts_controller.go`: mode-dependent command
-  identities for Space and `x`; `x` confirms discards except the staged-side
-  unstage.
+  (replacement): mode-dependent command identities for Space and `x`; `x`
+  confirms discards except the staged-side unstage.
 - `controllers/custom_patch_options_menu_action.go` (replacement): no stash
   confirmation; the backend refuses a dirty tree. The source-editing items are
   disabled, and their handlers refuse, when the patch's source commit is not in
@@ -1342,10 +1341,9 @@ launch, described under "Merge tool" below.
   constructor argument, wired in `pkg/gui/controllers.go`; a test fixture that
   builds the helper passes nil, which is safe as long as it does not launch.
 - `controllers/fork_merge_tool.go`: the `conflict.open-merge-tool-selected`
-  bindings for Files (flattened selection, conflicted files only, disabled as
-  inapplicable with none) and for the conflicts view (the file being resolved).
-  `controllers/files_controller.go` and `merge_conflicts_controller.go` each
-  append one line to `GetKeybindings` to include them.
+  binding for Files (flattened selection, conflicted files only, disabled as
+  inapplicable with none). `controllers/files_controller.go` appends it to
+  `GetKeybindings`.
 - `keymap/default_paths.go`: `e m` routes to that command.
 
 ### Resolving conflicted files
@@ -1377,16 +1375,29 @@ launch, described under "Merge tool" below.
   keep/delete menu, `conflict.file.take-both`, the merge-file helpers
   (`MergeFileForFiles`, `MergeFileForObjectIDs`, `ShowFileAtStage`,
   `ObjectIDAtStage`), and the command-log tip that named `g h c`. A merge that
-  brings any of them back should take them out again. The merge marker picker
-  and `git.useLegacyConflictResolver` stay.
+  brings any of them back should take them out again.
+- Removed, and to stay removed on merge: the merge marker picker, which upstream
+  opened for live conflicts when `git.useLegacyConflictResolver` was true. That
+  is `controllers/merge_conflicts_controller.go`, `controllers/helpers/merge_conflicts_helper.go`,
+  `context/merge_conflicts_context.go` and the `mergeConflicts` view and main
+  pair (`views.go`, `main_panels.go`, `gui_common.go`, `types/views.go`,
+  `types/rendering.go`), the `MERGE_CONFLICTS` refresh scope and context key,
+  the `pkg/gui/mergeconflicts` rendering, state and line-type code (its
+  `FileHasConflictMarkers` stays, for auto-staging), the commands
+  `conflict.pick-hunk`, `conflict.pick-both-hunks`, `conflict.undo`,
+  `navigation.conflict.next` and `navigation.conflict.previous` with their keys
+  (Space and `g h p` and `g h b` in the picker, `]` and `[`, `t n c` and `t p c`),
+  the picker's `e m` binding, and the `UseLegacyConflictResolver` setting. The
+  fields `Main.PickBothHunks` and `Universal.Undo` stay
+  unused. An unknown key in the config file is ignored, so an old
+  `useLegacyConflictResolver` line does not stop startup. A merge that brings
+  any of them back should take them out again.
 
 ### Four-version merge workspace
 
 - `controllers/fork_files_inspect.go` and `controllers/files_controller.go`
   route Enter and `v r` on inline conflicts through the same decision.
-  `git.useLegacyConflictResolver` retains the upstream picker. The shared
-  integration fixture enables it for upstream scenarios. Fork scenarios
-  restore the product defaults. Keep non-textual resolution dialogs intact.
+  Keep non-textual resolution dialogs intact.
 - `controllers/fork_review_merge.go` supplies the workspace entry and
   two-parent checks. `basic_commits_controller.go`, `commits_files_controller.go`,
   `fork_commit_multi_select.go` and `keymap/default_paths.go` add `d m`

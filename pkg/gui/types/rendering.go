@@ -27,8 +27,7 @@ const (
 )
 
 type MainViewPairs struct {
-	Normal         MainContextPair
-	MergeConflicts MainContextPair
+	Normal MainContextPair
 	// Fork: the single-pane blame view (see gui/fork_blame_pair.go).
 	Blame MainContextPair
 	// Fork: the diff editor, which shows a working file's comparison in place of the focused diff while it has

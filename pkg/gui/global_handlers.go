@@ -25,14 +25,6 @@ func (gui *Gui) scrollDownView(view *gocui.View) {
 func (gui *Gui) scrollUpMain() error {
 	view := gui.mainSectionView()
 
-	if view.Name() == "mergeConflicts" {
-		// although we have this same logic in the controller, this method can be invoked
-		// via the global scroll up/down keybindings, as opposed to just the mouse wheel keybinding.
-		// It would be nice to have a concept of a global keybinding that runs on the top context in a
-		// window but that might be overkill for this one use case.
-		gui.State.Contexts.MergeConflicts.SetUserScrolling(true)
-	}
-
 	gui.scrollUpView(view)
 
 	return nil
@@ -40,10 +32,6 @@ func (gui *Gui) scrollUpMain() error {
 
 func (gui *Gui) scrollDownMain() error {
 	view := gui.mainSectionView()
-
-	if view.Name() == "mergeConflicts" {
-		gui.State.Contexts.MergeConflicts.SetUserScrolling(true)
-	}
 
 	gui.scrollDownView(view)
 

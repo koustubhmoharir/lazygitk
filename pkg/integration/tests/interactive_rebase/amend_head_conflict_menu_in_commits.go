@@ -45,12 +45,8 @@ var AmendHeadConflictMenuInCommits = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Lines(
 				Contains("UU file"),
-			).
-			PressEnter()
-		t.Views().MergeConflicts().
-			IsFocused().
-			SelectNextItem().
-			PressPrimaryAction()
+			)
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file", "k")
 		// Resolving the last conflict asks whether to continue; this test stops short of that.
 		t.ExpectPopup().Confirmation().
 			Title(Contains("Continue")).

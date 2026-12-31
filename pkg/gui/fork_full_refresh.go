@@ -22,7 +22,7 @@ func (gui *Gui) refreshAllForkState() error {
 		Scope: []types.RefreshableView{
 			types.COMMITS, types.REBASE_COMMITS, types.SUB_COMMITS, types.BRANCHES,
 			types.FILES, types.STASH, types.REFLOG, types.TAGS, types.REMOTES,
-			types.WORKTREES, types.STATUS, types.SUBMODULES, types.MERGE_CONFLICTS,
+			types.WORKTREES, types.STATUS, types.SUBMODULES,
 			types.COMMIT_FILES, types.BISECT_INFO, types.PULL_REQUESTS,
 		},
 		BatchUIUpdates: true,

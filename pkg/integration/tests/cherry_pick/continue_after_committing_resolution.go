@@ -69,11 +69,10 @@ var ContinueAfterCommittingResolution = NewIntegrationTest(NewIntegrationTestArg
 			SelectedLine(Contains("file")).
 			PressEnter()
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			// picking 'one'
-			SelectNextItem().
-			PressPrimaryAction()
+		// picking 'one', the incoming side. The merge editor leaves the file unstaged,
+		// as the next steps stage it.
+		t.Views().MergeWorkspace().IsFocused()
+		t.Common().ResolveInMergeEditor("x", "k")
 
 		t.Views().Files().
 			Focus().

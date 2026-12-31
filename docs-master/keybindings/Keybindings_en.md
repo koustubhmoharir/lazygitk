@@ -324,22 +324,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <enter> `` | View commits |  |
 | `` / `` | Filter the current view by text |  |
 
-## Main panel (merging)
-
-| Key | Action | Info |
-|-----|--------|-------------|
-| `` <space>, g h p `` | Pick hunk |  |
-| `` g h b `` | Pick both hunks |  |
-| `` k, <up> `` | Previous hunk |  |
-| `` j, <down> `` | Next hunk |  |
-| `` [, t p c `` | Previous conflict |  |
-| `` ], t n c `` | Next conflict |  |
-| `` z u `` | Undo | Undo last merge conflict resolution. |
-| `` e e `` | Edit file | Open file in external editor. |
-| `` e o `` | Open file | Open file in default application. |
-| `` <esc> `` | Return to files panel |  |
-| `` e m `` | Open merge tool |  |
-
 ## Main panel (normal)
 
 | Key | Action | Info |

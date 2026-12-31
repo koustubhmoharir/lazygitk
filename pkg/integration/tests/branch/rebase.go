@@ -42,12 +42,10 @@ var Rebase = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Files().
 			IsFocused().
-			SelectedLine(Contains("file")).
-			PressEnter()
+			SelectedLine(Contains("file"))
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			PressPrimaryAction()
+		// the current side of the rebase is the branch rebased onto
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file", "j")
 
 		t.Views().Information().Content(Contains("Rebasing"))
 

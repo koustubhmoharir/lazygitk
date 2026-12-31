@@ -74,12 +74,9 @@ var RevertSingleCommitInInteractiveRebase = NewIntegrationTest(NewIntegrationTes
 		t.Views().Files().Focus().
 			Lines(
 				Contains("UU myfile").IsSelected(),
-			).
-			PressEnter()
+			)
 
-		t.Views().MergeConflicts().IsFocused().
-			SelectNextItem().
-			PressPrimaryAction()
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "myfile", "k")
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Continue")).

@@ -51,21 +51,18 @@ var JumpToAFileOnlyOverADiff = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Universal.Return)
 
-		// Working through a conflicted file gives the main section over to the merge
-		// conflicts view, which is no diff to jump around in. The pane behind it goes
-		// on holding the diff it last rendered, so it is the view on screen that
-		// decides.
+		// Selecting a conflicted file gives the main section over to the merge editor,
+		// which is no diff to jump around in. The pane behind it goes on holding the
+		// diff it last rendered, so it is the view on screen that decides.
 		t.Views().Files().
 			Focus().
-			NavigateToLine(Contains("UU file1")).
-			PressEnter()
-
-		t.Views().MergeConflicts().
-			IsFocused().
+			NavigateToLine(Contains("UU file1"))
+		t.Views().MergeWorkspace().IsVisible()
+		t.Views().Files().
 			Press(keys.Universal.OptionMenu)
 
 		// The main view's command is listed, but it is not available over the merge
-		// conflicts.
+		// editor.
 		palette = t.ExpectPopup().Menu().Title(Equals("Keybindings"))
 		palette.Filter("Jump to file").Confirm()
 		t.ExpectToast(Contains("Disabled: "))

@@ -22,7 +22,7 @@ var forkPalettePaneOrder = []string{
 	"localBranches", "remotes", "remoteBranches", "tags",
 	"commits", "reflogCommits", "subCommits", "commitFiles", "stash",
 	// The main area: staging and patch building are commands of the main view.
-	"main", "secondary", "mergeConflicts", "blame",
+	"main", "secondary", "blame",
 	"extras", "information",
 }
 
@@ -103,8 +103,6 @@ func paletteViewTitle(view string, tr *i18n.TranslationSet) string {
 		return tr.NormalTitle
 	case "secondary":
 		return tr.SecondaryTitle
-	case "mergeConflicts":
-		return tr.MergingTitle
 	case "blame":
 		return tr.BlameViewTitle
 	case "commitMessage":

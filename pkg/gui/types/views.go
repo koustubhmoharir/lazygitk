@@ -15,9 +15,8 @@ type Views struct {
 	Commits        *gocui.View
 	Stash          *gocui.View
 
-	Main           *gocui.View
-	Secondary      *gocui.View
-	MergeConflicts *gocui.View
+	Main      *gocui.View
+	Secondary *gocui.View
 	// Fork: the blame view, in the main window (see fork_blame_pair.go).
 	Blame *gocui.View
 	// Fork: the merge and diff editors, in the main window (see fork_diff_editor_context.go).

@@ -46,19 +46,12 @@ var PullMergeConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Lines(
 				Contains("UU").Contains("file"),
-			).
-			PressEnter()
+			)
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			TopLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("content4"),
-				Contains("======="),
-				Contains("content2"),
-				Contains(">>>>>>>"),
-			).
-			PressPrimaryAction() // choose 'content4'
+		t.FileSystem().FileContent("file", Contains("<<<<<<< HEAD\ncontent4\n=======\ncontent2\n>>>>>>>"))
+
+		// choose 'content4', the current side
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file", "j")
 
 		t.Common().ContinueOnConflictsResolved("merge")
 
@@ -75,11 +68,8 @@ var PullMergeConflict = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Status().EventuallyContent(Equals("↑2 repo → master"))
 		t.Shell().RunShellCommand("git merge-base --is-ancestor " + targetOID + " HEAD")
 
-		t.Views().Main().
-			Content(
-				Contains("- content4").
-					Contains(" -content2").
-					Contains("++content4"),
-			)
+		// The merge result is the current side, byte for byte, so the merge commit
+		// has no diff against the current side.
+		t.FileSystem().FileContent("file", Equals("content4"))
 	},
 })

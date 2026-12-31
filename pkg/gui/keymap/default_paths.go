@@ -79,9 +79,9 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("commit.checkout-detached", "s d")
 	add("branch.place-at-selected-commit", "n b")
 	add("file.ignore-menu", "i")
-	// Fork: z u and z r undo and redo the unsaved edits of a working file's built-in comparison, and
-	// the merge conflict's last pick (controllers/fork_working_file_keys.go).
-	add("conflict.undo diff.working-file.undo", "z u")
+	// Fork: z u and z r undo and redo the unsaved edits of a working file's built-in comparison
+	// (controllers/fork_working_file_keys.go).
+	add("diff.working-file.undo", "z u")
 	add("diff.working-file.redo", "z r")
 	add("diff.working-file.undo", "<c-z>")
 	add("diff.working-file.redo", "<c-y>")
@@ -104,10 +104,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("ui.screen.previous-mode", "-")
 	add("file.toggle-stage diff.toggle-text", "space")
 	// Fork: Space is also the selection toggle in the editing views (item 22):
-	// line staging, custom-patch inclusion and conflict-hunk picking.
-	add("diff.stage-selection diff.unstage-selection patch.toggle-selection patch.remove-selection conflict.pick-hunk", "space")
-	add("navigation.diff.next-hunk navigation.conflict.next", "]")
-	add("navigation.diff.previous-hunk navigation.conflict.previous", "[")
+	// line staging and custom-patch inclusion.
+	add("diff.stage-selection diff.unstage-selection patch.toggle-selection patch.remove-selection", "space")
+	add("navigation.diff.next-hunk", "]")
+	add("navigation.diff.previous-hunk", "[")
 	add("navigation.diff.next-file", "}")
 	add("navigation.diff.previous-file", "{")
 	// Fork: Ctrl+PageDown and Ctrl+PageUp, or t ] and t [ for terminals that keep those keys, move between tabs
@@ -180,8 +180,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("patch.toggle-file-selection patch.toggle-selection patch.remove-selection", "g h t")
 	add("patch.toggle-all-file-selection", "g h a")
 	add("patch.options-menu", "g h o")
-	add("conflict.pick-hunk", "g h p")
-	add("conflict.pick-both-hunks", "g h b")
 	add("submodule.update", "g u s")
 	add("submodule.initialize", "g u i")
 	add("submodule.bulk-menu", "g u b")
@@ -268,8 +266,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("navigation.diff.previous-hunk", "t p h")
 	add("navigation.diff.next-file", "t n f")
 	add("navigation.diff.previous-file", "t p f")
-	add("navigation.conflict.next", "t n c")
-	add("navigation.conflict.previous", "t p c")
 	add("navigation.diff.switch-pane", "t n d")
 	// Fork: t n d in Files shows the next comparison of a working file (fork_working_file_keys.go).
 	add("diff.working-file.next-comparison", "t n d")

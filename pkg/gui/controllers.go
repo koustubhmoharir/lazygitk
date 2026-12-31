@@ -56,14 +56,12 @@ func (gui *Gui) resetHelpersAndControllers() {
 	gpgHelper := helpers.NewGpgHelper(helperCommon)
 	viewHelper := helpers.NewViewHelper(helperCommon, gui.State.Contexts)
 	customPatchHelper := helpers.NewCustomPatchHelper(helperCommon)
-	mergeConflictsHelper := helpers.NewMergeConflictsHelper(helperCommon)
 	searchHelper := helpers.NewSearchHelper(helperCommon)
 
 	refreshHelper := helpers.NewRefreshHelper(
 		helperCommon,
 		refsHelper,
 		rebaseHelper,
-		mergeConflictsHelper,
 		worktreeHelper,
 		searchHelper,
 	)
@@ -103,7 +101,6 @@ func (gui *Gui) resetHelpersAndControllers() {
 		BranchesHelper:  helpers.NewBranchesHelper(helperCommon, worktreeHelper),
 		GPG:             helpers.NewGpgHelper(helperCommon),
 		MergeAndRebase:  rebaseHelper,
-		MergeConflicts:  mergeConflictsHelper,
 		CherryPick:      cherryPickHelper,
 		Upstream:        helpers.NewUpstreamHelper(helperCommon, suggestionsHelper.GetRemoteBranchesSuggestionsFunc),
 		AmendHelper:     helpers.NewAmendHelper(helperCommon, gpgHelper),
@@ -200,7 +197,6 @@ func (gui *Gui) resetHelpersAndControllers() {
 	filesController := controllers.NewFilesController(
 		common,
 	)
-	mergeConflictsController := controllers.NewMergeConflictsController(common)
 	// Fork: the blame view's keys, and the route into it from the focused diff (see fork_blame_controller.go).
 	blameController := controllers.NewBlameController(common)
 	remotesController := controllers.NewRemotesController(
@@ -334,10 +330,6 @@ func (gui *Gui) resetHelpersAndControllers() {
 	for _, pane := range []types.DiffPaneContext{gui.State.Contexts.Normal, gui.State.Contexts.NormalSecondary} {
 		controllers.AttachControllers(pane, controllers.NewBlameDiffController(common, pane))
 	}
-	controllers.AttachControllers(gui.State.Contexts.MergeConflicts,
-		mergeConflictsController,
-	)
-
 	controllers.AttachControllers(gui.State.Contexts.Normal,
 		mainViewController,
 		verticalScrollControllerFactory.Create(gui.State.Contexts.Normal),

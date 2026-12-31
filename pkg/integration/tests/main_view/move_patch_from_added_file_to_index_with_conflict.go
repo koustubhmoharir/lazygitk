@@ -52,21 +52,11 @@ var MovePatchFromAddedFileToIndexWithConflict = NewIntegrationTest(NewIntegratio
 			IsFocused().
 			Lines(
 				Contains("UU").Contains("file1"),
-			).
-			PressEnter()
+			)
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			ContainsLines(
-				Contains("1st line"),
-				Contains("<<<<<<< HEAD"),
-				Contains("======="),
-				Contains("2nd line changed"),
-				Contains(">>>>>>>"),
-				Contains("3rd line"),
-			).
-			SelectNextItem().
-			PressPrimaryAction()
+		t.FileSystem().FileContent("file1", Contains("1st line\n<<<<<<< HEAD\n=======\n2nd line changed\n>>>>>>>"))
+		// the incoming side
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file1", "k")
 
 		t.Common().ContinueOnConflictsResolved("rebase")
 
@@ -82,16 +72,8 @@ var MovePatchFromAddedFileToIndexWithConflict = NewIntegrationTest(NewIntegratio
 			).
 			PressEnter()
 
-		t.Views().MergeConflicts().
-			TopLines(
-				Contains("1st line"),
-				Contains("<<<<<<< ours"),
-				Contains("2nd line changed"),
-				Contains("======="),
-				Contains("2nd line"),
-				Contains(">>>>>>> theirs"),
-				Contains("3rd line"),
-			).
+		t.Views().MergeWorkspace().
 			IsFocused()
+		t.FileSystem().FileContent("file1", Contains("1st line\n<<<<<<< ours\n2nd line changed\n=======\n2nd line\n>>>>>>> theirs\n3rd line"))
 	},
 })

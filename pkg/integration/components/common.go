@@ -1,6 +1,10 @@
 package components
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/jesseduffield/lazygit/pkg/config"
+)
 
 // for running common actions
 type Common struct {
@@ -123,4 +127,28 @@ func (self *Common) ResetCustomPatch() {
 		Title(Equals("Patch options")).
 		Select(Contains("Reset patch")).
 		Confirm()
+}
+
+// TakeConflictedFileSide resolves a conflicted file, which must be selected in
+// Files, by taking one side of the whole file. remove is the key that opens the
+// menu for it (x). key is the menu's key for the side: "j" takes the current
+// side and "k" the incoming one, as in the merge editor.
+func (self *Common) TakeConflictedFileSide(remove config.Keybinding, path string, key string) {
+	self.t.Views().Files().Press(remove)
+
+	self.t.ExpectPopup().Menu().
+		Title(Equals("Resolve " + path)).
+		Select(Contains(key + " → Use the ")).
+		Confirm()
+}
+
+// ResolveInMergeEditor presses the given keys in the merge editor, which must be
+// focused, then saves it and leaves it for Files. Each key takes a side of the
+// conflict at the cursor, e.g. "x", "j" takes the current side.
+func (self *Common) ResolveInMergeEditor(keys ...string) {
+	for _, key := range keys {
+		self.t.GlobalPress(config.Keybinding{key})
+	}
+	self.t.GlobalPress(config.Keybinding{"<c-s>"})
+	self.t.GlobalPress(config.Keybinding{"<esc>"})
 }

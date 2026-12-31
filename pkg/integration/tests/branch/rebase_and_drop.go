@@ -77,12 +77,9 @@ var RebaseAndDrop = NewIntegrationTest(NewIntegrationTestArgs{
 			)
 
 		t.Views().Files().
-			Focus().
-			PressEnter()
+			Focus()
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			PressPrimaryAction()
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file", "j")
 
 		t.Common().ContinueOnConflictsResolved("rebase")
 

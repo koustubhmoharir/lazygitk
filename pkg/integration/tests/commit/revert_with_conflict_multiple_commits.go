@@ -62,12 +62,9 @@ var RevertWithConflictMultipleCommits = NewIntegrationTest(NewIntegrationTestArg
 		t.Views().Files().IsFocused().
 			Lines(
 				Contains("UU myfile").IsSelected(),
-			).
-			PressEnter()
+			)
 
-		t.Views().MergeConflicts().IsFocused().
-			SelectNextItem().
-			PressPrimaryAction()
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "myfile", "k")
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Continue")).

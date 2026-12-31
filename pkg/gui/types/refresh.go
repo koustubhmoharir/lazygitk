@@ -16,7 +16,6 @@ const (
 	WORKTREES
 	STATUS
 	SUBMODULES
-	MERGE_CONFLICTS
 	COMMIT_FILES
 	// not actually views. Will refactor this later
 	BISECT_INFO

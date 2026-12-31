@@ -52,22 +52,11 @@ var MovePatchFromAddedFileToEarlierCommit = NewIntegrationTest(NewIntegrationTes
 			IsFocused().
 			Lines(
 				Contains("AA").Contains("file"),
-			).
-			PressEnter()
+			)
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			TopLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("2nd line"),
-				Contains("======="),
-				Contains("1st line"),
-				Contains("2nd line"),
-				Contains("3rd line"),
-				Contains(">>>>>>>"),
-			).
-			SelectNextItem().
-			PressPrimaryAction()
+		t.FileSystem().FileContent("file1", Contains("<<<<<<< HEAD\n2nd line\n=======\n1st line\n2nd line\n3rd line\n>>>>>>>"))
+		// the incoming side
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file1", "k")
 
 		t.Common().ContinueOnConflictsResolved("rebase")
 

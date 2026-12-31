@@ -608,23 +608,6 @@ When a filter hides the selected file, the first visible file is previewed.
 With another Final, `r m` compares against the recorded merge and `\ 7`
 shows that pair. In the pair, `x m` can take the recorded merge into Work.
 
-#### Original marker picker
-
-Set `git.useLegacyConflictResolver: true` to use the previous marker picker
-for live conflicts. Its keys are listed below.
-
-| Keys | Action |
-| --- | --- |
-| Up, Down | Previous, next hunk of the conflict |
-| `]`, `[` | Next, previous conflict |
-| Space | Pick the selected hunk |
-| `g h b` | Pick both hunks |
-| `g h p` | Pick the selected hunk (the same as Space) |
-| `z u` | Undo the last pick |
-| `e e`, `e o` | Edit, open the file |
-| `e m` | Merge tool for this file |
-| Escape | Back to Files |
-
 ### Commits, Reflog and Sub-commits
 
 There is no undo for a reset, a checkout or a drop. The Reflog pane lists where
@@ -1281,11 +1264,10 @@ the reason. These actions are outside Git. **Nothing can be undone.**
 
 ### Merge tool
 
-- `e m`, in Files and in the conflicts view, opens the merge tool (`git
-  mergetool`) on the selected conflicted files. Delete/modify and add/add conflicts count. In
-  Files, selected files without a conflict are ignored, and with no conflicted
-  file selected `e m` does nothing. In the conflicts view it acts on the file
-  being resolved.
+- `e m`, in Files and in the merge editor, opens the merge tool (`git mergetool`) on the selected
+  conflicted files. Delete/modify and add/add conflicts count. Selected files
+  without a conflict are ignored, and with no conflicted file selected `e m`
+  does nothing. In the merge editor it acts on the file being resolved.
 - Git runs the tool without its per-file prompt. Git stages a file it considers
   resolved, as `git mergetool` does; a file the tool leaves unresolved stays
   conflicted. Git's `.orig` backups are not kept unless `mergetool.keepBackup`
@@ -2123,11 +2105,11 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 | Squash and fixup keys, `fixup!` commits | `g c` combine; `a` on the older commit |
 | Up and Down in the commit message box step through earlier commits' messages | Up and Down step through the cancelled drafts; see the commit message box above |
 | Copy (`C`) and paste (`V`) commits for cherry-pick | `c p` picks the selection; the selection is the copy |
-| `z` undo, Ctrl+Z redo | `z u`, `z r` for the edits in a working file's built-in view, and `z u` for a pick in a merge conflict; there is no reflog undo |
+| `z` undo, Ctrl+Z redo | `z u`, `z r` for the edits in a working file's built-in view; Ctrl+Z undoes the side being edited in the merge editor; there is no reflog undo |
 | Ctrl+J / Ctrl+K or a mouse drag moves a commit at once | `g i`, then `>` / `<` or a drag, then `c c` |
 | `e` in Commits starts a rebase; `i` starts one for the branch | `g i`, then `s` or `b` |
 | `y` copy menus with submenus | Flat `y` menu |
 | Space or Enter to switch worktree | `s w` |
 | Space to enter a submodule | Enter (in Files, also `v s`) |
-| Space / `b` / `z` in the merge view | Space / `g h b` / `z u` |
+| Space / `b` / `z` in the merge view | `x` takes a side in the merge editor (`x j`, `x k`, `x J`); Ctrl+Z undoes the side being edited |
 | `{` / `}` diff context | `t d -` / `t d +` |

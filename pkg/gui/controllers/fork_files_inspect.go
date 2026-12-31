@@ -29,15 +29,12 @@ func (self *FilesController) InspectSelected() error {
 
 // resolveConflictedFile is Enter's resolution of a conflicted file, also the v
 // menu's resolve route (fork_files_inspect_menu.go): the resolution menu where
-// the conflict needs a dialog, otherwise the merge conflicts view.
+// the conflict needs a dialog, otherwise the merge editor.
 func (self *FilesController) resolveConflictedFile(file *models.File) error {
 	if self.conflictNeedsResolutionDialog(file) {
 		return self.openConflictResolutionMenu(file)
 	}
-	// Fork: preserve all three index stages instead of writing marker picks immediately.
-	if self.c.UserConfig().Git.UseLegacyConflictResolver {
-		return self.c.Helpers().MergeConflicts.SwitchToMerge(file)
-	}
+	// Fork: the merge editor keeps all three index stages, and resolves case by case.
 	return self.c.openMergeWorkspace("", file.GetPath())
 }
 

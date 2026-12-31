@@ -30,7 +30,6 @@ type RefreshHelper struct {
 	c                    *HelperCommon
 	refsHelper           *RefsHelper
 	mergeAndRebaseHelper *MergeAndRebaseHelper
-	mergeConflictsHelper *MergeConflictsHelper
 	worktreeHelper       *WorktreeHelper
 	searchHelper         *SearchHelper
 
@@ -60,7 +59,6 @@ func NewRefreshHelper(
 	c *HelperCommon,
 	refsHelper *RefsHelper,
 	mergeAndRebaseHelper *MergeAndRebaseHelper,
-	mergeConflictsHelper *MergeConflictsHelper,
 	worktreeHelper *WorktreeHelper,
 	searchHelper *SearchHelper,
 ) *RefreshHelper {
@@ -68,7 +66,6 @@ func NewRefreshHelper(
 		c:                    c,
 		refsHelper:           refsHelper,
 		mergeAndRebaseHelper: mergeAndRebaseHelper,
-		mergeConflictsHelper: mergeConflictsHelper,
 		worktreeHelper:       worktreeHelper,
 		searchHelper:         searchHelper,
 	}
@@ -297,9 +294,6 @@ func (self *RefreshHelper) performRefresh(options types.RefreshOptions, calledFr
 	if scopeSet.Includes(types.SUBMODULES) {
 		scopeSet.Add(types.FILES)
 	}
-	if scopeSet.Includes(types.FILES) {
-		scopeSet.Add(types.MERGE_CONFLICTS)
-	}
 	if scopeSet.Includes(types.PULL_REQUESTS) {
 		scopeSet.Add(types.BRANCHES, types.REMOTES)
 	}
@@ -526,17 +520,6 @@ func (self *RefreshHelper) performRefresh(options types.RefreshOptions, calledFr
 		})
 	}
 
-	if scopeSet.Includes(types.MERGE_CONFLICTS) {
-		refresh("merge conflicts", func() {
-			// Bounce onto the UI thread: RefreshMergeState reads the current context and
-			// renders (or escapes) the merge-conflicts view, none of which may
-			// run off the UI thread.
-			self.onUIThreadUnlessRepoChanged(env, func() {
-				_ = self.mergeConflictsHelper.RefreshMergeState()
-			})
-		})
-	}
-
 	self.refreshStatus(env)
 
 	waitAndFinalize := func() {
@@ -658,22 +641,21 @@ func (self *RefreshHelper) updateRefsSnapshotIfRelevant(scopeSet *set.Set[types.
 
 func getScopeNames(scopes []types.RefreshableView) []string {
 	scopeNameMap := map[types.RefreshableView]string{
-		types.COMMITS:         "commits",
-		types.REBASE_COMMITS:  "rebaseCommits",
-		types.BRANCHES:        "branches",
-		types.FILES:           "files",
-		types.SUBMODULES:      "submodules",
-		types.SUB_COMMITS:     "subCommits",
-		types.STASH:           "stash",
-		types.REFLOG:          "reflog",
-		types.TAGS:            "tags",
-		types.REMOTES:         "remotes",
-		types.WORKTREES:       "worktrees",
-		types.STATUS:          "status",
-		types.BISECT_INFO:     "bisect",
-		types.MERGE_CONFLICTS: "mergeConflicts",
-		types.COMMIT_FILES:    "commitFiles",
-		types.PULL_REQUESTS:   "pullRequests",
+		types.COMMITS:        "commits",
+		types.REBASE_COMMITS: "rebaseCommits",
+		types.BRANCHES:       "branches",
+		types.FILES:          "files",
+		types.SUBMODULES:     "submodules",
+		types.SUB_COMMITS:    "subCommits",
+		types.STASH:          "stash",
+		types.REFLOG:         "reflog",
+		types.TAGS:           "tags",
+		types.REMOTES:        "remotes",
+		types.WORKTREES:      "worktrees",
+		types.STATUS:         "status",
+		types.BISECT_INFO:    "bisect",
+		types.COMMIT_FILES:   "commitFiles",
+		types.PULL_REQUESTS:  "pullRequests",
 	}
 
 	return lo.Map(scopes, func(scope types.RefreshableView, _ int) string {
@@ -1573,19 +1555,6 @@ func (self *RefreshHelper) refreshStateFiles(captured capturedFilesState, env re
 				// Fork: a comparison of files takes no prompt about the repository.
 				if self.c.Contexts().Status.Comparing() {
 					return
-				}
-				// The merge-conflicts scope of this refresh also notices that
-				// the conflicts are gone and escapes from the merge conflicts
-				// view to the files context (see RefreshMergeState), but it
-				// runs concurrently with us, and its escape refuses to push
-				// the files context over a popup. So if our prompt opens
-				// first, the escape does nothing, and closing the prompt
-				// would land the user in the dead merge conflicts view.
-				// Escape it ourselves before opening the prompt, so that the
-				// prompt always opens on top of the files context.
-				if self.c.Context().IsCurrent(self.c.Contexts().MergeConflicts) {
-					self.mergeConflictsHelper.ResetMergeState()
-					self.c.Context().Push(self.c.Contexts().Files, types.OnFocusOpts{})
 				}
 				self.mergeAndRebaseHelper.PromptToContinueRebase()
 			})

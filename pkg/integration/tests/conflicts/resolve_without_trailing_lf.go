@@ -35,15 +35,8 @@ var ResolveWithoutTrailingLf = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			PressEnter()
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			SelectedLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("a1"),
-				Contains("======="),
-			).
-			SelectNextItem().
-			PressPrimaryAction()
+		t.Views().MergeWorkspace().IsFocused()
+		t.Common().ResolveInMergeEditor("x", "k")
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Continue")).

@@ -52,6 +52,6 @@ var SwapInRebaseWithConflict = NewIntegrationTest(NewIntegrationTestArgs{
 				t.Common().ContinueRebase()
 			})
 
-		handleConflictsFromSwap(t, "pick", true)
+		handleConflictsFromSwap(t, keys, "pick", true)
 	},
 })

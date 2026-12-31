@@ -24,7 +24,6 @@ const (
 	STASH_CONTEXT_KEY            types.ContextKey = "stash"
 	NORMAL_MAIN_CONTEXT_KEY      types.ContextKey = "normal"
 	NORMAL_SECONDARY_CONTEXT_KEY types.ContextKey = "normalSecondary"
-	MERGE_CONFLICTS_CONTEXT_KEY  types.ContextKey = "mergeConflicts"
 	// Fork: the blame view, see fork_blame_context.go.
 	BLAME_CONTEXT_KEY types.ContextKey = "blame"
 	// Fork: the pane 0 merge and diff editors.
@@ -70,7 +69,6 @@ var AllContextKeys = []types.ContextKey{
 	STASH_CONTEXT_KEY,
 	NORMAL_MAIN_CONTEXT_KEY,
 	NORMAL_SECONDARY_CONTEXT_KEY,
-	MERGE_CONFLICTS_CONTEXT_KEY,
 	BLAME_CONTEXT_KEY,
 	MERGE_WORKSPACE_CONTEXT_KEY,
 	DIFF_EDITOR_CONTEXT_KEY,
@@ -105,7 +103,6 @@ type ContextTree struct {
 	Suggestions       *SuggestionsContext
 	Normal            *MainContext
 	NormalSecondary   *MainContext
-	MergeConflicts    *MergeConflictsContext
 	Confirmation      *ConfirmationContext
 	Prompt            *PromptContext
 	CommitMessage     *CommitMessageContext
@@ -156,7 +153,6 @@ func (self *ContextTree) Flatten() []types.Context {
 		self.CommitMessage,
 		self.CommitDescription,
 
-		self.MergeConflicts,
 		self.Blame,
 		self.MergeWorkspace,
 		self.DiffEditor,

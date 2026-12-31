@@ -266,22 +266,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <enter> `` | 실행 |  |
 | `` <esc> `` | 닫기/취소 |  |
 
-## 메인 패널 (Merging)
-
-| Key | Action | Info |
-|-----|--------|-------------|
-| `` <space>, g h p `` | Pick hunk |  |
-| `` g h b `` | Pick both hunks |  |
-| `` k, <up> `` | 이전 hunk를 선택 |  |
-| `` j, <down> `` | 다음 hunk를 선택 |  |
-| `` [, t p c `` | 이전 충돌을 선택 |  |
-| `` ], t n c `` | 다음 충돌을 선택 |  |
-| `` z u `` | 되돌리기 | Undo last merge conflict resolution. |
-| `` e e `` | 파일 편집 | Open file in external editor. |
-| `` e o `` | 파일 닫기 | Open file in default application. |
-| `` <esc> `` | 파일 목록으로 돌아가기 |  |
-| `` e m `` | Open merge tool |  |
-
 ## 메인 패널 (Normal)
 
 | Key | Action | Info |

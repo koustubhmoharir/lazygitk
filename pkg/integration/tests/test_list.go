@@ -314,7 +314,6 @@ var tests = []*components.IntegrationTest{
 	conflicts.TakeSideAsksWhenEdited,
 	conflicts.TakeSideModifyDeleteBothWays,
 	conflicts.TakeSideSeveralFilesInRebase,
-	conflicts.UndoChooseHunk,
 	custom_commands.AccessCommitProperties,
 	custom_commands.BasicCommand,
 	custom_commands.CheckForConflicts,

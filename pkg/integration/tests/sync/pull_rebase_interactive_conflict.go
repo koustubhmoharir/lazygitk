@@ -65,20 +65,12 @@ var PullRebaseInteractiveConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Lines(
 				Contains("UU").Contains("file"),
-			).
-			PressEnter()
+			)
 
-		t.Views().MergeConflicts().
-			IsFocused().
-			TopLines(
-				Contains("<<<<<<< HEAD"),
-				Contains("content2"),
-				Contains("======="),
-				Contains("content4"),
-				Contains(">>>>>>>"),
-			).
-			SelectNextItem().
-			PressPrimaryAction() // choose 'content4'
+		t.FileSystem().FileContent("file", Contains("<<<<<<< HEAD\ncontent2\n=======\ncontent4\n>>>>>>>"))
+
+		// choose 'content4', the incoming side
+		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file", "k")
 
 		t.Common().ContinueOnConflictsResolved("rebase")
 

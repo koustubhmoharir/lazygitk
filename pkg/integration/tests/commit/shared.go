@@ -53,13 +53,9 @@ func doTheRebaseForAmendTests(t *TestDriver, keys config.KeybindingConfig) {
 		)
 
 	t.Views().Files().
-		Focus().
-		PressEnter()
+		Focus()
 
-	t.Views().MergeConflicts().
-		IsFocused().
-		SelectNextItem(). // choose "incoming"
-		PressPrimaryAction()
+	t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file1", "k") // choose "incoming"
 
 	t.ExpectPopup().Confirmation().
 		Title(Equals("Continue")).

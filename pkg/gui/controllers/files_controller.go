@@ -281,17 +281,6 @@ func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types
 	)...)
 }
 
-func (self *FilesController) GetMouseKeybindings(opts types.KeybindingsOpts) []*gocui.ViewMouseBinding {
-	return []*gocui.ViewMouseBinding{
-		{
-			ViewName:    "mergeConflicts",
-			Key:         gocui.MouseLeft,
-			Handler:     self.onClickMain,
-			FocusedView: self.context().GetViewName(),
-		},
-	}
-}
-
 func (self *FilesController) GetOnClick() func(opts gocui.ViewMouseBindingOpts) error {
 	return func(opts gocui.ViewMouseBindingOpts) error {
 		clickedIdx := self.context().GetSelectedLineIdx()
@@ -362,8 +351,6 @@ func (self *FilesController) GetOnRenderToMain() func() {
 // below a divider shows the status of the repository that it is, or the files
 // in it if it isn't one.
 func (self *FilesController) renderDirectoryEntry(file *models.File) {
-	self.c.Helpers().MergeConflicts.ResetMergeState()
-
 	placeholders := map[string]string{"path": file.Path}
 	var description string
 	var heading string
@@ -427,8 +414,6 @@ func (self *FilesController) renderToMainWithTask(task types.UpdateTask) {
 // indented logs. If a side added nothing of its own (e.g. it was rewound to an
 // ancestor of the other), the commit it points at is shown instead.
 func (self *FilesController) renderSubmoduleConflict(node *filetree.FileNode) {
-	self.c.Helpers().MergeConflicts.ResetMergeState()
-
 	path := node.GetPath()
 	_, ours, theirs, err := self.c.Git().Submodule.GetConflictCommits(path)
 	if err != nil {
@@ -462,25 +447,15 @@ func (self *FilesController) renderSubmoduleConflict(node *filetree.FileNode) {
 // (it was resolved in an editor), in which case the caller should fall back to
 // showing the file's diff.
 func (self *FilesController) renderInlineMergeConflict(node *filetree.FileNode) bool {
-	// Fork: preview the index stages and Work in the same pane used for resolution.
-	if !self.c.UserConfig().Git.UseLegacyConflictResolver {
-		if ui, ok := self.c.IGetHelpers.(interface {
-			PreviewMerge(*mergegit.ReviewSet, string)
-		}); ok {
-			ui.PreviewMerge(nil, node.GetPath())
-			return true
-		}
-	}
-	hasConflicts, err := self.c.Helpers().MergeConflicts.SetMergeState(node.File)
-	if err != nil {
-		return true
-	}
-
-	if !hasConflicts {
+	// Fork: preview the index stages and Work in the merge editor's pane, which is where
+	// the file is resolved (fork_merge_workspace.go).
+	ui, ok := self.c.IGetHelpers.(interface {
+		PreviewMerge(*mergegit.ReviewSet, string)
+	})
+	if !ok {
 		return false
 	}
-
-	self.c.Helpers().MergeConflicts.Render()
+	ui.PreviewMerge(nil, node.GetPath())
 	return true
 }
 
@@ -506,8 +481,6 @@ func (self *FilesController) renderNonTextualConflict(node *filetree.FileNode) {
 }
 
 func (self *FilesController) renderWorkingTreeDiff(node *filetree.FileNode) {
-	self.c.Helpers().MergeConflicts.ResetMergeState()
-
 	// Fork: a working file shows as one comparison in the built-in view, when that is shown
 	// (fork_working_file_diff.go).
 	if self.renderBuiltinWorkingDiff(node) {
@@ -1569,10 +1542,6 @@ func (self *FilesController) handleStashSave(stashFunc func(message string) erro
 	})
 
 	return nil
-}
-
-func (self *FilesController) onClickMain(opts gocui.ViewMouseBindingOpts) error {
-	return self.enterFile(opts.Y)
 }
 
 // Couldn't think of a better term than 'normalised'. Alas.

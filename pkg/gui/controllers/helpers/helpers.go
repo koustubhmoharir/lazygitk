@@ -25,7 +25,6 @@ type Helpers struct {
 	BranchesHelper *BranchesHelper
 	Tags           *TagsHelper
 	MergeAndRebase *MergeAndRebaseHelper
-	MergeConflicts *MergeConflictsHelper
 	CherryPick     *CherryPickHelper
 	Host           *HostHelper
 	CustomPatch    *CustomPatchHelper
@@ -71,7 +70,6 @@ func NewStubHelpers() *Helpers {
 		WorkingTree:       &WorkingTreeHelper{},
 		Tags:              &TagsHelper{},
 		MergeAndRebase:    &MergeAndRebaseHelper{},
-		MergeConflicts:    &MergeConflictsHelper{},
 		CherryPick:        &CherryPickHelper{},
 		Host:              &HostHelper{},
 		CustomPatch:       &CustomPatchHelper{},

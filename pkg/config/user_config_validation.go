@@ -196,7 +196,6 @@ var ValidCustomCommandContexts = []string{
 	"stash",
 	"normal",
 	"normalSecondary",
-	"mergeConflicts",
 	"blame",
 	"forkMerge",
 	"diffEditor",

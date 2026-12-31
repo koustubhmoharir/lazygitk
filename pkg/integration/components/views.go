@@ -37,10 +37,6 @@ func (self *Views) regularView(viewName string) *ViewDriver {
 // MergeWorkspace is the pane 0 merge preview and editor.
 func (self *Views) MergeWorkspace() *ViewDriver { return self.regularView("forkMerge") }
 
-func (self *Views) MergeConflicts() *ViewDriver {
-	return self.regularView("mergeConflicts")
-}
-
 // Fork: the blame view, in the main window.
 func (self *Views) Blame() *ViewDriver {
 	return self.regularView("blame")

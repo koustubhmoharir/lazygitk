@@ -114,3 +114,15 @@ func TestForkTabAndBlockDefaultKeys(t *testing.T) {
 		}
 	}
 }
+
+// A config written before useLegacyConflictResolver was removed still loads,
+// and its other settings still apply.
+func TestRemovedLegacyConflictResolverKeyIsIgnored(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "user.yml")
+	content := []byte("git:\n  useLegacyConflictResolver: true\n  autoFetch: true\n")
+	assert.NoError(t, os.WriteFile(path, content, 0o600))
+	files := []*ConfigFile{{Path: path, Policy: ConfigFilePolicyErrorIfMissing}}
+	loaded, err := loadUserConfigWithDefaults(files, false)
+	assert.NoError(t, err)
+	assert.True(t, loaded.Git.AutoFetch)
+}

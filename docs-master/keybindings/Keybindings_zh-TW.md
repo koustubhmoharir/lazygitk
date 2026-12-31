@@ -145,22 +145,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` v b `` | Blame the file |  |
 | `` / `` | 搜尋 |  |
 
-## 主面板（合併）
-
-| Key | Action | Info |
-|-----|--------|-------------|
-| `` <space>, g h p `` | 挑選程式碼片段 |  |
-| `` g h b `` | 選取兩個區塊 |  |
-| `` k, <up> `` | 選擇上一段 |  |
-| `` j, <down> `` | 選擇下一段 |  |
-| `` [, t p c `` | 選擇上一個衝突 |  |
-| `` ], t n c `` | 選擇下一個衝突 |  |
-| `` z u `` | 復原 | 撤消上次合併衝突解決。 |
-| `` e e `` | 編輯檔案 | 使用外部編輯器開啟 |
-| `` e o `` | 開啟檔案 | 使用預設軟體開啟 |
-| `` <esc> `` | 返回檔案面板 |  |
-| `` e m `` | Open merge tool |  |
-
 ## 功能表
 
 | Key | Action | Info |
