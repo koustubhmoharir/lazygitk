@@ -34,3 +34,17 @@ func TestDiffHeaderAllTabsAreClickable(t *testing.T) {
 	}
 	assert.Equal(t, 3, seen)
 }
+
+func TestDiffHeaderOfARenamedFile(t *testing.T) {
+	drawn := func(width int) string {
+		v := &View{x1: width, Title: "12345678 vs 87654321", HeaderPath: "dir/old.go → dir/new.go"}
+		var text strings.Builder
+		for _, part := range v.diffHeaderLayout() {
+			text.WriteString(part.text)
+		}
+		return text.String()
+	}
+	assert.Equal(t, "dir/old.go → dir/new.go - 12345678 vs 87654321", drawn(80))
+	// A narrow title keeps the name of the new file.
+	assert.Equal(t, "…/new.go - 12345678 vs 87654321", drawn(40))
+}

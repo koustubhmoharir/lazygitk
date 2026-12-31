@@ -4,7 +4,18 @@ import (
 	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
+
+// titlePathOf names the file that the title of a diff is about: both paths of a file that has another path on
+// the old side, as the file lists show a rename, and otherwise its one path. A narrow title keeps the new file's
+// name (see gocui's diffHeaderLayout).
+func titlePathOf(oldSide types.FileRevision, newSide types.FileRevision) string {
+	if oldSide.Path == newSide.Path || oldSide.Source == types.FileAbsent || newSide.Source == types.FileAbsent {
+		return newSide.Path
+	}
+	return oldSide.Path + " → " + newSide.Path
+}
 
 // workingDiffHeader names the compared versions, retaining dirty markers on their sides.
 func workingDiffHeader(c *ControllerCommon, session *filediff.EditSession) []string {

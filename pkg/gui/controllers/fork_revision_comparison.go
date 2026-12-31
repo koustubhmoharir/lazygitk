@@ -349,7 +349,7 @@ func (self *CommitFilesController) renderComparison(r *context.Comparison) {
 				options.NoChangesNote = "No differences"
 				opts.Task = &types.FileDiffTask{
 					Key:  fmt.Sprintf("comparison\x00%s\x00%s\x00%d\x00%t", old.Key(), newSide.Key(), options.Context, options.IgnoreWhitespace),
-					Path: file.Path, HeaderPath: file.Path, Old: old, New: newSide, Reader: newFileSideReader(c), Fallback: cmd.GetCmd(), Options: options,
+					Path: file.Path, HeaderPath: titlePathOf(old, newSide), Old: old, New: newSide, Reader: newFileSideReader(c), Fallback: cmd.GetCmd(), Options: options,
 				}
 			}
 		}

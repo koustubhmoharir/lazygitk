@@ -34,6 +34,7 @@ type Reading struct {
 type EditSession struct {
 	headHash   string
 	path       string
+	titlePath  string
 	comparison git_commands.WorkingFileComparison
 	// files, when set, are the absolute paths of the two files compared, and disk is what each held
 	// when it was last loaded or saved. comparison, index and working are then not used. A side
@@ -201,6 +202,17 @@ func (s *EditSession) Path() string {
 		return cmp.Or(s.files[SideNew], s.files[SideOld])
 	}
 	return s.path
+}
+
+// TitlePath returns the path that the title of the session's diff and editor shows, which SetTitlePath sets for a
+// file that has another path on the old side.
+func (s *EditSession) TitlePath() string {
+	return cmp.Or(s.titlePath, s.Path())
+}
+
+// SetTitlePath sets the path that the title shows.
+func (s *EditSession) SetTitlePath(path string) {
+	s.titlePath = path
 }
 
 // Comparison returns the comparison the session edits.

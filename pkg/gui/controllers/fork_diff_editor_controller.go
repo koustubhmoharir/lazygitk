@@ -51,7 +51,7 @@ func diffEditorHeaderOf(c *ControllerCommon, session *filediff.EditSession) type
 		Title:      title,
 		Subtitle:   newWorkingFileEditor(c).subtitle(session, base),
 		Tabs:       workingDiffHeader(c, session),
-		HeaderPath: session.Path(),
+		HeaderPath: session.TitlePath(),
 		TabIndex:   int(session.Comparison()),
 	}
 }

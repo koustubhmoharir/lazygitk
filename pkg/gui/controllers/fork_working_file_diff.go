@@ -87,6 +87,7 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 	} else {
 		r = nil
 	}
+	session.SetTitlePath(titlePathOf(oldSide, newSide))
 	options := builtinDiffOptions(c)
 	oldName, newName := comparisonSideNames(tr, comparison)
 	options.NoChangesNote = fmt.Sprintf(tr.WorkingComparisonNoChanges, oldName, newName)
@@ -129,7 +130,7 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 		Options:    options,
 		Working:    true,
 		Tabs:       workingDiffHeader(c, session),
-		HeaderPath: session.Path(),
+		HeaderPath: session.TitlePath(),
 		TabIndex:   int(comparison),
 		Edits:      editedSides(session),
 		Prepare: func(task *types.FileDiffTask) error {

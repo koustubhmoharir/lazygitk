@@ -124,6 +124,16 @@ func (self *ViewDriver) TitlePrefix(expected *TextMatcher) *ViewDriver {
 	return self
 }
 
+// PathInTitle asserts on the path that the title of a built-in diff starts with, which Title leaves out.
+func (self *ViewDriver) PathInTitle(expected *TextMatcher) *ViewDriver {
+	self.t.assertWithRetries(func() (bool, string) {
+		actual := self.getView().HeaderPath
+		return expected.context(fmt.Sprintf("%s path in the title", self.context)).test(actual)
+	})
+
+	return self
+}
+
 func (self *ViewDriver) Clear() *ViewDriver {
 	// clearing multiple times in case there's multiple lines
 	//  (the clear button only clears a single line at a time)

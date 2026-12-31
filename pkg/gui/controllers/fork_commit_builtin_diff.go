@@ -35,7 +35,7 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 	task := &types.FileDiffTask{
 		Key:        fmt.Sprintf("builtin\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t", oldSide.Rev, oldSide.Path, newSide.Rev, newSide.Path, options.Context, options.IgnoreWhitespace),
 		Path:       newSide.Path,
-		HeaderPath: newSide.Path,
+		HeaderPath: titlePathOf(oldSide, newSide),
 		Old:        oldSide,
 		New:        newSide,
 		Reader:     newFileSideReader(self.c),
