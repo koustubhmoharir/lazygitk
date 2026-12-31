@@ -17,7 +17,7 @@ type forkCommandVariant struct{ id, verb string }
 // Separate routes keep their applicability live as the selection/mode changes.
 var forkCommandVariants = map[string][]forkCommandVariant{
 	"file.toggle-stage": {
-		{"file.toggle-stage", "toggle-stage"}, {"conflict.options-menu", "conflict-options"},
+		{"file.toggle-stage", "toggle-stage"}, {"conflict.file.resolve", "resolve"},
 	},
 	"diff.primary-selection": {
 		{"diff.stage-selection", "stage"},

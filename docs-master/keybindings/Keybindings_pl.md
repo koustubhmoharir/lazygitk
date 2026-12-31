@@ -374,7 +374,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` z u `` | Cofnij | Cofnij ostatnie rozwiązanie konfliktu scalania. |
 | `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
 | `` e o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
-| `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` <esc> `` | Wróć do panelu plików |  |
 | `` e m `` | Open merge tool |  |
 
@@ -393,7 +392,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | Kopiuj ścieżkę do schowka |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Przełącz zatwierdzenie dla wybranego pliku. |
-| `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` w s `` | Filtruj pliki według statusu |  |
 | `` c `` | Commit | Zatwierdź zmiany zatwierdzone. |
 | `` g e n `` | Zatwierdź zmiany bez hooka pre-commit |  |

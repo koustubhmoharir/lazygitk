@@ -548,7 +548,8 @@ re-apply it if upstream changes that code.
   `Universal.CycleDiffRenderers` and its reverse stay as unused key fields, as
   `Undo` and `Redo` do. A merge that brings back a renderer setting, these keys or a pager migration
   should take it out again. The test switch `git.showGitDiff` is temporary;
-  see Tracker.
+  see Tracker. The conflict menu's removed items are listed under
+  "Resolving conflicted files".
 - Key configuration is ignored for users, but the integration runner sets
   `LAZYGITK_HONOUR_KEY_CONFIG` (`pkg/integration/components/runner.go`) so
   upstream scenarios that drive legacy key fields run unchanged.
@@ -1337,8 +1338,7 @@ launch, described under "Merge tool" below.
   and launches through `WithExternalTool(ExternalToolMerge, ...)`, then
   `runMergeTool` (`helpers/fork_merge_tool.go`), which refreshes Files whether
   the tool succeeds or fails; upstream `RunSubprocessAndRefresh` skips the
-  refresh on failure. `CreateMergeConflictMenu` passes the files the
-  menu was opened on. The helper takes the `ExternalToolHelper` as a
+  refresh on failure. The helper takes the `ExternalToolHelper` as a
   constructor argument, wired in `pkg/gui/controllers.go`; a test fixture that
   builds the helper passes nil, which is safe as long as it does not launch.
 - `controllers/fork_merge_tool.go`: the `conflict.open-merge-tool-selected`
@@ -1347,6 +1347,38 @@ launch, described under "Merge tool" below.
   `controllers/files_controller.go` and `merge_conflicts_controller.go` each
   append one line to `GetKeybindings` to include them.
 - `keymap/default_paths.go`: `e m` routes to that command.
+
+### Resolving conflicted files
+
+- `controllers/fork_conflict_menu.go` is the menu that `x` (and Enter, Space and
+  `v r` on a conflict without markers) opens on conflicted files. Its items take
+  a side, delete the file where a side has none, or open the merge editor for
+  one text conflict. `controllers/files_controller.go` routes `remove()` to it
+  when only conflicted files are selected (`filesToResolve`), and its `x`
+  binding carries `CommandIDFunc`, `VerbFunc` and `DescriptionFunc`. The Discard
+  prompt for a mixed selection is in `controllers/fork_discard_prompt.go`, which
+  counts conflicted files separately. `controllers/file_command_identity.go`
+  gives the command ID and verb for the dialog that Space opens on a conflict.
+- `mergegit/conflict_sides.go` names each side of a conflict in the operation
+  in progress, and identifies a side in each file by comparing its blob with the
+  stage blobs. `mergegit/mergegit.go` uses it for the four-version editor: its
+  `liveVersions` replaces the old per-stage lookup, and `Version` carries the
+  subject of a commit.
+- `git_commands/fork_conflict_sides.go` takes a side with `git checkout --ours`
+  or `--theirs`, stages with `git add` and removes with `git rm`, all on literal
+  paths. `git_command_builder.go` adds `runGitCmdWithArgsOnPaths` beside
+  `runGitCmdOnPaths`.
+- `i18n/fork_english.go` holds the menu, prompt and Discard texts. The texts of
+  the menu depend on the conflict state, so keep the labels in the function
+  `conflictTakeLabel` and the prompts in `conflictEditedPrompt` in step with them.
+- Removed, and to stay removed on merge: the `conflict.options-menu` command
+  (`g h c`, `openMergeConflictMenu`; the key field `Files.OpenMergeOptions` stays
+  unused, as `Undo` does), `CreateMergeConflictMenu`, the
+  keep/delete menu, `conflict.file.take-both`, the merge-file helpers
+  (`MergeFileForFiles`, `MergeFileForObjectIDs`, `ShowFileAtStage`,
+  `ObjectIDAtStage`), and the command-log tip that named `g h c`. A merge that
+  brings any of them back should take them out again. The merge marker picker
+  and `git.useLegacyConflictResolver` stay.
 
 ### Four-version merge workspace
 

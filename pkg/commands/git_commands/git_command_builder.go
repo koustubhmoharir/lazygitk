@@ -186,6 +186,13 @@ func (self *GitCommandBuilder) ToString() string {
 // multiple calls if needed to stay under the OS command-line length limit.
 // Windows CreateProcess has a ~32 KB limit; we use 30 KB as a safe threshold.
 func runGitCmdOnPaths(subcommand string, paths []string, cmd oscommands.ICmdObjBuilder) error {
+	return runGitCmdWithArgsOnPaths(subcommand, nil, paths, cmd)
+}
+
+// runGitCmdWithArgsOnPaths is runGitCmdOnPaths with options that come before the
+// `--`, as in `git checkout --ours -- <paths...>`.
+// Fork: the options are added for taking a side of conflicted files (fork_conflict_sides.go).
+func runGitCmdWithArgsOnPaths(subcommand string, args []string, paths []string, cmd oscommands.ICmdObjBuilder) error {
 	const maxArgBytes = 30_000
 
 	start := 0
@@ -200,7 +207,7 @@ func runGitCmdOnPaths(subcommand string, paths []string, cmd oscommands.ICmdObjB
 			end++
 		}
 		// Fork: discard only the enumerated leaves of a filtered folder.
-		if err := cmd.New(NewGitCmd(subcommand).Arg("--").
+		if err := cmd.New(NewGitCmd(subcommand).Arg(args...).Arg("--").
 			Arg(paths[start:end]...).
 			ToArgv()).AddEnvVars(literalPathspecsEnv).Run(); err != nil {
 			return err

@@ -17,22 +17,17 @@ Agreed:
   symlinks and changes of only the mode or name are described in words.
 - The external tools (`e d …`, `e m`) stay, since they are opened explicitly.
 - A conflict is resolved case by case in the merge editor, so nothing resolves
-  all conflicts of a file from one side or both. `x` on conflicted files in Files
-  takes the whole file as one side has it: `j` the version of the current side,
-  `k` that of the incoming side, as `x j` and `x k` do in the merge editor. The
-  labels name the branch or commit, and say so when that side deleted the file.
-  It works on several files and on conflicts without markers, stages the files,
-  and asks first only when a file was edited since the conflict. Discard is not
-  offered when only conflicted files are selected. `g h c` goes.
+  all conflicts of a file from one side or both. `x` in Files takes a whole file
+  from one side (Guide, "Resolving conflicted files"); it replaced `g h c`.
 
 The folder page is built (Guide, "The folder page"), and so are the same pages for
 a stash entry, for folders in a commit's files and for comparisons (Guide, "The
 stash page" and "Folders of a commit's files"). The renderers are removed
 (MergeGuide, "Removed, and to stay removed on merge"). Tasks: removing the line
-actions of Git's diff, the marker picker and `g h c`, together with
+actions of Git's diff, the marker picker, together with
 `git.showGitDiff`, a temporary setting with which the test fixture shows Git's
-diff in place of the built-in view (without it, 175 of 1,094 scenarios failed); the
-conflict menu; Diffing mode. Batch 4 of the messages below follows them.
+diff in place of the built-in view (without it, 175 of 1,094 scenarios failed); and
+Diffing mode. Batch 4 of the messages below follows them.
 
 ## Slow and frozen operations
 

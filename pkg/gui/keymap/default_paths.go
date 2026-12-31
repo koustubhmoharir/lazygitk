@@ -180,7 +180,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("patch.toggle-file-selection patch.toggle-selection patch.remove-selection", "g h t")
 	add("patch.toggle-all-file-selection", "g h a")
 	add("patch.options-menu", "g h o")
-	add("conflict.options-menu", "g h c")
 	add("conflict.pick-hunk", "g h p")
 	add("conflict.pick-both-hunks", "g h b")
 	add("submodule.update", "g u s")

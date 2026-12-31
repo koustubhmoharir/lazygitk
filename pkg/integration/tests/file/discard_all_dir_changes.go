@@ -91,8 +91,8 @@ var DiscardAllDirChanges = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Discard changes")).
-					Select(Contains("Discard all changes")).
+					Title(Equals("Resolve 7 conflicted files")).
+					Select(Contains("Use the version of conflict_second")).
 					Confirm()
 			}).
 			Tap(func() {

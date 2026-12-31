@@ -10,8 +10,8 @@ func (gui *Gui) labelForkCommandVariant(binding *types.Binding) {
 	switch binding.CommandID {
 	case "file.toggle-stage":
 		description, tooltip = gui.Tr.ForkToggleFileStage, gui.Tr.StageTooltip
-	case "conflict.options-menu":
-		description, tooltip = gui.Tr.ViewMergeConflictOptions, gui.Tr.ViewMergeConflictOptionsTooltip
+	case "conflict.file.resolve":
+		description = gui.Tr.InspectResolveConflict
 	case "diff.stage-selection":
 		description, tooltip = gui.Tr.Stage, gui.Tr.StageSelectionTooltip
 	case "diff.unstage-selection":

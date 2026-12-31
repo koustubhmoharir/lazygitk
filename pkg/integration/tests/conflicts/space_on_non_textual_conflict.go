@@ -38,7 +38,7 @@ var SpaceOnNonTextualConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("bar")).
 			PressPrimaryAction().
 			Tap(func() {
-				t.ExpectPopup().Menu().Title(Equals("Merge conflicts")).Cancel()
+				t.ExpectPopup().Menu().Title(Equals("Resolve bar")).Cancel()
 			}).
 			// Staging is disabled for a range selection that includes a conflict.
 			Press(keys.Universal.ToggleRangeSelect).

@@ -234,7 +234,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | Copy path to clipboard |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Toggle staged for selected file. |
-| `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` w s `` | Filter files by status |  |
 | `` c `` | Commit | Commit staged changes. |
 | `` g e n `` | Commit changes without pre-commit hook |  |
@@ -338,7 +337,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` z u `` | Undo | Undo last merge conflict resolution. |
 | `` e e `` | Edit file | Open file in external editor. |
 | `` e o `` | Open file | Open file in default application. |
-| `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` <esc> `` | Return to files panel |  |
 | `` e m `` | Open merge tool |  |
 

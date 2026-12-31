@@ -52,9 +52,10 @@ var CherryPickConflictsEmptyCommitAfterResolving = NewIntegrationTest(NewIntegra
 			SelectedLine(Contains("file")).
 			Press(keys.Universal.Remove)
 
+		// The file takes the version of the current branch, which makes the cherry-pick empty.
 		t.ExpectPopup().Menu().
-			Title(Equals("Discard changes")).
-			Select(Contains("Discard all changes")).
+			Title(Equals("Resolve file")).
+			Select(Contains("Use the version of first-change-branch")).
 			Confirm()
 
 		t.Common().ContinueOnConflictsResolved("cherry-pick")

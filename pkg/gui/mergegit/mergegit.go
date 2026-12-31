@@ -19,7 +19,7 @@ import (
 )
 
 type (
-	Version struct{ Hash, Branch, Details string }
+	Version struct{ Hash, Branch, Subject, Details string }
 	Entry   struct {
 		Path, Status                string
 		DiffJ, DiffK                bool
@@ -81,7 +81,13 @@ func version(root, rev string) (Version, error) {
 	if e != nil {
 		return Version{}, e
 	}
-	return Version{Hash: h, Branch: strings.Join(strings.Fields(string(branches)), ", "), Details: strings.TrimSpace(string(details))}, nil
+	// The details start with the hash, then the subject.
+	lines := strings.SplitN(strings.TrimSpace(string(details)), "\n", 3)
+	subject := ""
+	if len(lines) > 1 {
+		subject = lines[1]
+	}
+	return Version{Hash: h, Branch: strings.Join(strings.Fields(string(branches)), ", "), Subject: subject, Details: strings.TrimSpace(string(details))}, nil
 }
 
 func blob(root, rev, path string) (filediff.Document, error) {
@@ -220,7 +226,10 @@ func Live(path string) (*File, error) {
 	if len(idx) == 0 {
 		return nil, fmt.Errorf("file is not conflicted")
 	}
-	f.Versions = liveVersions(root, path, stageOIDs)
+	f.Versions, err = liveVersions(root, path, stageOIDs)
+	if err != nil {
+		return nil, err
+	}
 	f.Docs[3], e = work(root, path)
 	f.original = f.Docs[3]
 	return f, e
@@ -548,81 +557,68 @@ func tree(root, rev string) (map[string]string, error) {
 	return m, nil
 }
 
-// liveVersions assigns a commit only when its tree confirms the index stage.
-func liveVersions(root, path string, stages [3]string) [4]Version {
+// liveVersions names the sides of a conflicted file by the commit whose tree has the
+// index stage's blob (see identifySides). A side that no commit has is shown by its blob.
+func liveVersions(root, path string, stages [3]string) ([4]Version, error) {
 	var result [4]Version
 	result[3] = Version{Hash: "Work"}
-	for i, oid := range stages {
-		if oid != "" {
-			short := oid
+	files := []FileSides{{Path: path, Current: Side{Blob: stages[1]}, Incoming: Side{Blob: stages[2]}}}
+	if err := identifySides(root, files); err != nil {
+		return result, err
+	}
+	sides := [2]Side{files[0].Current, files[0].Incoming}
+	for i, side := range sides {
+		if stages[i+1] == "" {
+			continue
+		}
+		if side.Commit != nil {
+			result[i+1] = *side.Commit
+		} else {
+			short := stages[i+1]
 			if len(short) > 12 {
 				short = short[:12]
 			}
-			result[i] = Version{Hash: short, Branch: "Unknown", Details: "Index blob " + oid}
+			result[i+1] = Version{Hash: short, Branch: "Unknown", Details: "Index blob " + stages[i+1]}
 		}
 	}
-	var candidates []Version
-	for _, ref := range []string{"HEAD", "MERGE_HEAD", "REBASE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"} {
-		v, err := version(root, ref)
-		if err == nil {
-			duplicate := false
-			for _, old := range candidates {
-				if old.Hash == v.Hash {
-					duplicate = true
-				}
-			}
-			if !duplicate {
-				candidates = append(candidates, v)
-			}
+	if stages[0] != "" {
+		if base, ok := mergeBase(root, result[1], result[2], path, stages[0]); ok {
+			result[0] = base
 		}
 	}
-	// Match exact blob IDs, never infer roles from operation type.
-	var matches [3][]Version
-	for _, v := range candidates {
-		b, err := git(root, "ls-tree", "-z", v.Hash, "--", path)
-		if err != nil {
-			continue
-		}
-		parts := bytes.SplitN(b, []byte{'\t'}, 2)
-		if len(parts) != 2 || strings.TrimSuffix(string(parts[1]), "\x00") != path {
-			continue
-		}
-		fields := strings.Fields(string(parts[0]))
-		if len(fields) != 3 {
-			continue
-		}
-		for i := 1; i < 3; i++ {
-			if stages[i] != "" && fields[2] == stages[i] {
-				matches[i] = append(matches[i], v)
-			}
-		}
+	return result, nil
+}
+
+// mergeBase is the one common base of the two stage commits, when its tree has the
+// stage 1 blob. A base is meaningful only if both stage commits are identified.
+func mergeBase(root string, current, incoming Version, path, stage string) (Version, bool) {
+	// A placeholder for a side that no commit has is a short blob, not a commit.
+	if len(current.Hash) <= 12 || len(incoming.Hash) <= 12 {
+		return Version{}, false
 	}
-	for i := 1; i < 3; i++ {
-		if len(matches[i]) == 1 {
-			result[i] = matches[i][0]
-		}
+	b, err := git(root, "merge-base", "--all", current.Hash, incoming.Hash)
+	if err != nil {
+		return Version{}, false
 	}
-	// A base is meaningful only if the two stage commits are identified and have one common base.
-	if len(result[1].Hash) > 12 && len(result[2].Hash) > 12 {
-		b, err := git(root, "merge-base", "--all", result[1].Hash, result[2].Hash)
-		if err == nil {
-			bases := strings.Fields(string(b))
-			if len(bases) == 1 {
-				v, err := version(root, bases[0])
-				if err == nil {
-					entry, err := git(root, "ls-tree", "-z", v.Hash, "--", path)
-					if err == nil {
-						parts := bytes.SplitN(entry, []byte{'\t'}, 2)
-						if len(parts) == 2 && strings.TrimSuffix(string(parts[1]), "\x00") == path {
-							fields := strings.Fields(string(parts[0]))
-							if len(fields) == 3 && stages[0] != "" && fields[2] == stages[0] {
-								result[0] = v
-							}
-						}
-					}
-				}
-			}
-		}
+	bases := strings.Fields(string(b))
+	if len(bases) != 1 {
+		return Version{}, false
 	}
-	return result
+	v, err := version(root, bases[0])
+	if err != nil {
+		return Version{}, false
+	}
+	entry, err := git(root, "ls-tree", "-z", v.Hash, "--", path)
+	if err != nil {
+		return Version{}, false
+	}
+	parts := bytes.SplitN(entry, []byte{'\t'}, 2)
+	if len(parts) != 2 || strings.TrimSuffix(string(parts[1]), "\x00") != path {
+		return Version{}, false
+	}
+	fields := strings.Fields(string(parts[0]))
+	if len(fields) != 3 || fields[2] != stage {
+		return Version{}, false
+	}
+	return v, true
 }

@@ -23,7 +23,7 @@ var ResolveNonTextualConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 		shell.RunShellCommand(`git commit -m one`)
 
 		// stuff on other branch
-		shell.RunShellCommand(`git branch conflict_second`)
+		shell.RunShellCommand(`git branch second`)
 		shell.RunShellCommand(`git mv both-deleted1.txt added-them-changed-us1.txt`)
 		shell.RunShellCommand(`git mv both-deleted2.txt added-them-changed-us2.txt`)
 		shell.RunShellCommand(`git rm deleted-them1.txt deleted-them2.txt`)
@@ -32,14 +32,14 @@ var ResolveNonTextualConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 		shell.RunShellCommand(`git commit -m "two"`)
 
 		// stuff on our branch
-		shell.RunShellCommand(`git checkout conflict_second`)
+		shell.RunShellCommand(`git checkout second`)
 		shell.RunShellCommand(`git mv both-deleted1.txt changed-them-added-us1.txt`)
 		shell.RunShellCommand(`git mv both-deleted2.txt changed-them-added-us2.txt`)
 		shell.RunShellCommand(`echo modded1 > deleted-them1.txt && git add deleted-them1.txt`)
 		shell.RunShellCommand(`echo modded2 > deleted-them2.txt && git add deleted-them2.txt`)
 		shell.RunShellCommand(`git rm deleted-us1.txt deleted-us2.txt`)
 		shell.RunShellCommand(`git commit -m "three"`)
-		shell.RunShellCommand(`git reset --hard conflict_second`)
+		shell.RunShellCommand(`git reset --hard second`)
 		shell.RunCommandExpectError([]string{"git", "merge", "conflict"})
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
@@ -51,11 +51,22 @@ var ResolveNonTextualConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 				}).
 				Press(keys.Universal.GoInto).
 				Tap(func() {
-					t.ExpectPopup().Menu().Title(Equals("Merge conflicts")).
+					t.ExpectPopup().Menu().Title(Equals("Resolve " + filename)).
 						Select(Contains(menuChoice)).
 						Confirm()
 				})
 		}
+
+		// The current side is second, and the incoming side is conflict.
+		const (
+			takeCurrent           = "Use the version of second"
+			takeIncoming          = "Use the version of conflict"
+			deleteAsCurrentDid    = "Delete the file, as second did"
+			deleteAsCurrentLacks  = "Delete the file, which second does not have"
+			deleteAsIncomingDid   = "Delete the file, as conflict did"
+			deleteAsIncomingLacks = "Delete the file, which conflict does not have"
+			deleteBoth            = "Delete the file"
+		)
 
 		t.Views().Files().
 			IsFocused().
@@ -73,16 +84,16 @@ var ResolveNonTextualConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("  DU deleted-us2.txt"),
 			).
 			Tap(func() {
-				resolve("added-them-changed-us1.txt", "Delete file")
-				resolve("added-them-changed-us2.txt", "Keep file")
-				resolve("both-deleted1.txt", "Delete file")
-				resolve("both-deleted2.txt", "Delete file")
-				resolve("changed-them-added-us1.txt", "Delete file")
-				resolve("changed-them-added-us2.txt", "Keep file")
-				resolve("deleted-them1.txt", "Delete file")
-				resolve("deleted-them2.txt", "Keep file")
-				resolve("deleted-us1.txt", "Delete file")
-				resolve("deleted-us2.txt", "Keep file")
+				resolve("added-them-changed-us1.txt", deleteAsCurrentLacks)
+				resolve("added-them-changed-us2.txt", takeIncoming)
+				resolve("both-deleted1.txt", deleteBoth)
+				resolve("both-deleted2.txt", deleteBoth)
+				resolve("changed-them-added-us1.txt", deleteAsIncomingLacks)
+				resolve("changed-them-added-us2.txt", takeCurrent)
+				resolve("deleted-them1.txt", deleteAsIncomingDid)
+				resolve("deleted-them2.txt", takeCurrent)
+				resolve("deleted-us1.txt", deleteAsCurrentDid)
+				resolve("deleted-us2.txt", takeIncoming)
 			}).
 			Lines(
 				Equals("▼ /"),

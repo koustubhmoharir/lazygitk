@@ -423,38 +423,69 @@ type ForkTranslationSet struct {
 	BranchSyncFastForwardIgnoredPrompt       string
 	OpenMergeToolSelected                    string
 	StageConflictsRangeDisabledNoKey         string
-	CheckoutAsBranch                         string
-	CreateMoveBranchHere                     string
-	CreateBranchAndCheckout                  string
-	RebaseOntoSelectedCommit                 string
-	ChangedFiles                             string
-	AllFiles                                 string
-	AllFilesDynamicTitle                     string
-	SelectOneCommitForAllFiles               string
-	SelectedRebaseTooltip                    string
-	SelectedRebaseSelectCommit               string
-	SelectedRebaseRepositoryChanged          string
-	SelectedRebaseOrdinary                   string
-	SelectedRebasePreserveMerges             string
-	SelectedRebaseChangedNote                string
-	SelectedRebaseApplying                   string
-	SelectedRebaseIgnoredTitle               string
-	SelectedRebaseIgnoredPrompt              string
-	SelectedRebaseApproveIgnored             string
-	ContinueIgnoredPrompt                    string
-	ContinueApproveIgnored                   string
-	RebaseIgnoredChangedNote                 string
-	RebaseIgnoredApprovalRequired            string
-	RebaseRiskAfterCommit                    string
-	NamedCheckoutNamePrompt                  string
-	NamedCheckoutTooltip                     string
-	NamedCheckoutMoveTitle                   string
-	NamedCheckoutCreateTitle                 string
-	NamedCheckoutAttachTitle                 string
-	NamedCheckoutMovePrompt                  string
-	NamedCheckoutCurrentMovePrompt           string
-	NamedCheckoutOldTipLine                  string
-	NamedCheckoutCurrentFilesLine            string
+	// The Files conflict menu takes whole files from one side (fork_conflict_menu.go).
+	ConflictMenuTitle               string
+	ConflictMenuTitleMany           string
+	ConflictUseVersion              string
+	ConflictUseCurrentVersion       string
+	ConflictUseIncomingVersion      string
+	ConflictCurrentSide             string
+	ConflictIncomingSide            string
+	ConflictDeleteFile              string
+	ConflictDeleteFileAsDid         string
+	ConflictDeleteFileAsLacks       string
+	ConflictFilesDeletedTooltip     string
+	ConflictOneFileDeletedTooltip   string
+	ConflictOpenMergeEditor         string
+	ResolvingConflictedFiles        string
+	ConflictManyFiles               string
+	ConflictUsePrompt               string
+	ConflictDeletePrompt            string
+	ConflictDeleteAsDidPrompt       string
+	ConflictDeleteAsLacksPrompt     string
+	ConflictEditedOne               string
+	ConflictEditedMany              string
+	ConflictEditsLost               string
+	ConflictLogTake                 string
+	ConflictChanged                 string
+	ConflictedSubmoduleNotAlone     string
+	CheckingConflictedFiles         string
+	DiscardOneConflictedRestored    string
+	DiscardManyConflictedRestored   string
+	DiscardOneConflictedDeleted     string
+	DiscardManyConflictedDeleted    string
+	CheckoutAsBranch                string
+	CreateMoveBranchHere            string
+	CreateBranchAndCheckout         string
+	RebaseOntoSelectedCommit        string
+	ChangedFiles                    string
+	AllFiles                        string
+	AllFilesDynamicTitle            string
+	SelectOneCommitForAllFiles      string
+	SelectedRebaseTooltip           string
+	SelectedRebaseSelectCommit      string
+	SelectedRebaseRepositoryChanged string
+	SelectedRebaseOrdinary          string
+	SelectedRebasePreserveMerges    string
+	SelectedRebaseChangedNote       string
+	SelectedRebaseApplying          string
+	SelectedRebaseIgnoredTitle      string
+	SelectedRebaseIgnoredPrompt     string
+	SelectedRebaseApproveIgnored    string
+	ContinueIgnoredPrompt           string
+	ContinueApproveIgnored          string
+	RebaseIgnoredChangedNote        string
+	RebaseIgnoredApprovalRequired   string
+	RebaseRiskAfterCommit           string
+	NamedCheckoutNamePrompt         string
+	NamedCheckoutTooltip            string
+	NamedCheckoutMoveTitle          string
+	NamedCheckoutCreateTitle        string
+	NamedCheckoutAttachTitle        string
+	NamedCheckoutMovePrompt         string
+	NamedCheckoutCurrentMovePrompt  string
+	NamedCheckoutOldTipLine         string
+	NamedCheckoutCurrentFilesLine   string
 	// PreviousCheckoutName names the previous checkout in the status of its checkout.
 	PreviousCheckoutName                     string
 	NamedCheckoutMoveUnreachableOne          string
@@ -2144,6 +2175,39 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.LockFileTitle = "Lock file left behind"
 	set.LockFilePrompt = "The stopped command left `index.lock` behind, which blocks other Git commands. Delete it?"
 	set.LockFileChangedToast = "The lock file changed since it was found, so it was not deleted."
+	// Fork: taking a side of conflicted files. The labels name the branch or the commit of a side,
+	// and say so when the side deleted the file.
+	set.ConflictMenuTitle = "Resolve %s"
+	set.ConflictMenuTitleMany = "Resolve %d conflicted files"
+	set.ConflictUseVersion = "Use the version of %s"
+	set.ConflictUseCurrentVersion = "Use the current version"
+	set.ConflictUseIncomingVersion = "Use the incoming version"
+	set.ConflictCurrentSide = "the current side"
+	set.ConflictIncomingSide = "the incoming side"
+	set.ConflictDeleteFile = "Delete the file"
+	set.ConflictDeleteFileAsDid = "Delete the file, as %s did"
+	set.ConflictDeleteFileAsLacks = "Delete the file, which %s does not have"
+	set.ConflictFilesDeletedTooltip = promptmark.Warn("%d files will be deleted.")
+	set.ConflictOneFileDeletedTooltip = promptmark.Warn("1 file will be deleted.")
+	set.ConflictOpenMergeEditor = "Resolve in the merge editor"
+	set.ResolvingConflictedFiles = "Resolving conflicts"
+	set.ConflictManyFiles = "%d files"
+	set.ConflictUsePrompt = "Use the version of %s for %s?"
+	set.ConflictDeletePrompt = "Delete %s?"
+	set.ConflictDeleteAsDidPrompt = "Delete %s, as %s did?"
+	set.ConflictDeleteAsLacksPrompt = "Delete %s, which %s does not have?"
+	set.ConflictEditedOne = "The file has been edited since the conflict. %s"
+	set.ConflictEditedMany = "%d of them have been edited since the conflict. %s"
+	set.ConflictEditsLost = promptmark.Warn("Those edits will be lost.")
+	set.ConflictLogTake = "Use the version of %s for %s"
+	set.ConflictChanged = "The conflicts have changed since the menu was opened. Open the menu again."
+	set.ConflictedSubmoduleNotAlone = "The selection includes a conflicted submodule. Resolve it on its own."
+	set.CheckingConflictedFiles = "Checking the conflicted files"
+	// Fork: x discards the conflicted files of a mixed selection; they go back to the current side.
+	set.DiscardOneConflictedRestored = "1 conflicted file will go back to the version of the current side."
+	set.DiscardManyConflictedRestored = "%d conflicted files will go back to the version of the current side."
+	set.DiscardOneConflictedDeleted = promptmark.Warn("1 conflicted file will be deleted, since the current side does not have it.")
+	set.DiscardManyConflictedDeleted = promptmark.Warn("%d conflicted files will be deleted, since the current side does not have them.")
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)

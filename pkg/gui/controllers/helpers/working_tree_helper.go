@@ -2,7 +2,6 @@ package helpers
 
 import (
 	"fmt"
-	"os"
 	"regexp"
 	"strings"
 
@@ -11,7 +10,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
-	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
@@ -342,146 +340,4 @@ func (self *WorkingTreeHelper) commitPrefixConfigsForRepo() []config.CommitPrefi
 	}
 
 	return self.c.UserConfig().Git.CommitPrefix
-}
-
-func (self *WorkingTreeHelper) mergeFile(filepath string, strategy string) (string, error) {
-	if self.c.Git().Version.IsOlderThan(2, 43, 0) {
-		return self.mergeFileWithTempFiles(filepath, strategy)
-	}
-
-	return self.mergeFileWithObjectIDs(filepath, strategy)
-}
-
-func (self *WorkingTreeHelper) mergeFileWithTempFiles(filepath string, strategy string) (string, error) {
-	showToTempFile := func(stage int, label string) (string, error) {
-		output, err := self.c.Git().WorkingTree.ShowFileAtStage(filepath, stage)
-		if err != nil {
-			return "", err
-		}
-
-		f, err := os.CreateTemp(self.c.GetConfig().GetTempDir(), "mergefile-"+label+"-*")
-		if err != nil {
-			return "", err
-		}
-		defer f.Close()
-
-		if _, err := f.Write([]byte(output)); err != nil {
-			return "", err
-		}
-
-		return f.Name(), nil
-	}
-
-	baseFilepath, err := showToTempFile(1, "base")
-	if err != nil {
-		return "", err
-	}
-	defer os.Remove(baseFilepath)
-
-	oursFilepath, err := showToTempFile(2, "ours")
-	if err != nil {
-		return "", err
-	}
-	defer os.Remove(oursFilepath)
-
-	theirsFilepath, err := showToTempFile(3, "theirs")
-	if err != nil {
-		return "", err
-	}
-	defer os.Remove(theirsFilepath)
-
-	return self.c.Git().WorkingTree.MergeFileForFiles(strategy, oursFilepath, baseFilepath, theirsFilepath)
-}
-
-func (self *WorkingTreeHelper) mergeFileWithObjectIDs(filepath, strategy string) (string, error) {
-	baseID, err := self.c.Git().WorkingTree.ObjectIDAtStage(filepath, 1)
-	if err != nil {
-		return "", err
-	}
-
-	oursID, err := self.c.Git().WorkingTree.ObjectIDAtStage(filepath, 2)
-	if err != nil {
-		return "", err
-	}
-
-	theirsID, err := self.c.Git().WorkingTree.ObjectIDAtStage(filepath, 3)
-	if err != nil {
-		return "", err
-	}
-
-	return self.c.Git().WorkingTree.MergeFileForObjectIDs(strategy, oursID, baseID, theirsID)
-}
-
-func (self *WorkingTreeHelper) CreateMergeConflictMenu(selectedFilepaths []string) error {
-	onMergeStrategySelected := func(strategy string) error {
-		for _, filepath := range selectedFilepaths {
-			output, err := self.mergeFile(filepath, strategy)
-			if err != nil {
-				return err
-			}
-
-			if err = os.WriteFile(filepath, []byte(output), 0o644); err != nil {
-				return err
-			}
-		}
-
-		err := self.c.Git().WorkingTree.StageFiles(selectedFilepaths, nil)
-		self.c.Refresh(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES}})
-		return err
-	}
-
-	cmdColor := style.FgBlue
-	return self.c.Menu(types.CreateMenuOptions{
-		Title: self.c.Tr.MergeConflictOptionsTitle,
-		Items: []*types.MenuItem{
-			{
-				LabelColumns: []string{
-					self.c.Tr.UseCurrentChanges,
-					cmdColor.Sprint("git merge-file --ours"),
-				},
-				CommandID: "conflict.file.take-current",
-				Verb:      "take-current",
-				OnPress: func() error {
-					return onMergeStrategySelected("--ours")
-				},
-				Keys: menuKey('c'),
-			},
-			{
-				LabelColumns: []string{
-					self.c.Tr.UseIncomingChanges,
-					cmdColor.Sprint("git merge-file --theirs"),
-				},
-				CommandID: "conflict.file.take-incoming",
-				Verb:      "take-incoming",
-				OnPress: func() error {
-					return onMergeStrategySelected("--theirs")
-				},
-				Keys: menuKey('i'),
-			},
-			{
-				LabelColumns: []string{
-					self.c.Tr.UseBothChanges,
-					cmdColor.Sprint("git merge-file --union"),
-				},
-				CommandID: "conflict.file.take-both",
-				Verb:      "take-both",
-				OnPress: func() error {
-					return onMergeStrategySelected("--union")
-				},
-				Keys: menuKey('b'),
-			},
-			{
-				LabelColumns: []string{
-					self.c.Tr.OpenMergeTool,
-					cmdColor.Sprint("git mergetool"),
-				},
-				CommandID: "conflict.open-mergetool",
-				Verb:      "open-mergetool",
-				// Fork: passes the files this menu was opened on, rather than
-				// letting `git mergetool` pick every conflicted file.
-				OnPress: func() error { return self.OpenMergeTool(selectedFilepaths) },
-				Keys:    menuKey('m'),
-			},
-		},
-	})
 }

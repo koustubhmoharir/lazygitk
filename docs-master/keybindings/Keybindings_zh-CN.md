@@ -334,7 +334,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | 复制路径到剪贴板 |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | 为选定的文件切换暂存状态 |
-| `` g h c `` | 查看合并冲突选项 | 查看用于解决合并冲突的选项。 |
 | `` w s `` | 通过状态过滤文件 |  |
 | `` c `` | 提交变更 | 提交暂存文件 |
 | `` g e n `` | 提交变更而无需预先提交钩子 |  |
@@ -498,7 +497,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` z u `` | 撤销 | 撤消上次合并冲突解决 |
 | `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
 | `` e o `` | 打开文件 | 使用默认程序打开该文件 |
-| `` g h c `` | 查看合并冲突选项 | 查看用于解决合并冲突的选项。 |
 | `` <esc> `` | 返回文件面板 |  |
 | `` e m `` | Open merge tool |  |
 

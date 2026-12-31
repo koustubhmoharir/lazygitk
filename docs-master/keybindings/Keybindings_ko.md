@@ -279,7 +279,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` z u `` | 되돌리기 | Undo last merge conflict resolution. |
 | `` e e `` | 파일 편집 | Open file in external editor. |
 | `` e o `` | 파일 닫기 | Open file in default application. |
-| `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` <esc> `` | 파일 목록으로 돌아가기 |  |
 | `` e m `` | Open merge tool |  |
 
@@ -586,7 +585,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | 파일명을 클립보드에 복사 |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Toggle staged for selected file. |
-| `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` w s `` | 파일을 필터하기 (Staged/unstaged) |  |
 | `` c `` | 커밋 변경내용 | 스테이징된 변경 사항 커밋. |
 | `` g e n `` | Commit changes without pre-commit hook |  |

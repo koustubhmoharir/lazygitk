@@ -56,8 +56,8 @@ func TestFilePrimaryCommandIdentity(t *testing.T) {
 				return true
 			},
 			wantCalls: 1,
-			wantID:    "conflict.options-menu",
-			wantVerb:  "conflict-options",
+			wantID:    "conflict.file.resolve",
+			wantVerb:  "resolve",
 		},
 		{
 			name: "multiple nodes",

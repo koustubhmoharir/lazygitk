@@ -194,13 +194,17 @@ func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types
 		{
 			Keys:              opts.GetKeys(opts.Config.Universal.Remove),
 			CommandID:         "file.discard-menu",
+			CommandIDFunc:     self.removeCommandID,
 			Verb:              "discard",
+			VerbFunc:          self.removeVerb,
 			Handler:           self.withItems(self.remove),
 			GetDisabledReason: self.require(self.itemsSelected(self.canRemove)),
 			Description:       self.c.Tr.Discard,
-			Tooltip:           self.c.Tr.DiscardFileChangesTooltip,
-			OpensMenu:         true,
-			DisplayOnScreen:   true,
+			// Fork: x on conflicted files resolves them (fork_conflict_menu.go).
+			DescriptionFunc: self.removeDescription,
+			Tooltip:         self.c.Tr.DiscardFileChangesTooltip,
+			OpensMenu:       true,
+			DisplayOnScreen: true,
 		},
 		{
 			Keys:        opts.GetKeys(opts.Config.Commits.ViewResetOptions),
@@ -235,17 +239,6 @@ func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types
 			Handler:           self.withItem(self.openDiffTool),
 			GetDisabledReason: self.require(self.singleItemSelected()),
 			Description:       self.c.Tr.OpenDiffTool,
-		},
-		{
-			Keys:              opts.GetKeys(opts.Config.Files.OpenMergeOptions),
-			CommandID:         "conflict.options-menu",
-			Verb:              "conflict-options",
-			Handler:           self.withItems(self.openMergeConflictMenu),
-			Description:       self.c.Tr.ViewMergeConflictOptions,
-			Tooltip:           self.c.Tr.ViewMergeConflictOptionsTooltip,
-			GetDisabledReason: self.require(self.itemsSelected(self.canOpenMergeConflictMenu)),
-			OpensMenu:         true,
-			DisplayOnScreen:   true,
 		},
 		// Fork: repo.fetch is a global binding (fork_fetch.go), roadmap item 19.
 		{
@@ -1023,57 +1016,6 @@ func (self *FilesController) openConflictResolutionMenu(file *models.File) error
 	return self.openFileConflictMenu(file)
 }
 
-func (self *FilesController) openFileConflictMenu(file *models.File) error {
-	handle := func(command func(command string) error, logText string) error {
-		self.c.LogAction(logText)
-		if err := command(file.GetPath()); err != nil {
-			return err
-		}
-		self.c.Refresh(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES}})
-		return nil
-	}
-	keepItem := &types.MenuItem{
-		Label:     self.c.Tr.MergeConflictKeepFile,
-		CommandID: "conflict.keep-file",
-		Verb:      "keep-file",
-		OnPress: func() error {
-			return handle(self.c.Git().WorkingTree.StageFile, self.c.Tr.Actions.ResolveConflictByKeepingFile)
-		},
-		Keys: menuKey('k'),
-	}
-	deleteItem := &types.MenuItem{
-		Label:     self.c.Tr.MergeConflictDeleteFile,
-		CommandID: "conflict.delete-file",
-		Verb:      "delete-file",
-		OnPress: func() error {
-			return handle(self.c.Git().WorkingTree.RemoveConflictedFile, self.c.Tr.Actions.ResolveConflictByDeletingFile)
-		},
-		Keys: menuKey('d'),
-	}
-	items := []*types.MenuItem{}
-	switch file.ShortStatus {
-	case "DD":
-		// For "both deleted" conflicts, deleting the file is the only reasonable thing you can do.
-		// Restoring to the state before deletion is not the responsibility of a conflict resolution tool.
-		items = append(items, deleteItem)
-	case "DU", "UD":
-		// For these, we put the delete option first because it's the most common one,
-		// even if it's more destructive.
-		items = append(items, deleteItem, keepItem)
-	case "AU", "UA":
-		// For these, we put the keep option first because it's less destructive,
-		// and the chances between keep and delete are 50/50.
-		items = append(items, keepItem, deleteItem)
-	default:
-		panic("should only be called if there's a merge conflict")
-	}
-	return self.c.Menu(types.CreateMenuOptions{
-		Title:  self.c.Tr.MergeConflictsTitle,
-		Prompt: file.GetMergeStateDescription(self.c.Tr),
-		Items:  items,
-	})
-}
-
 func (self *FilesController) openSubmoduleConflictMenu(file *models.File) error {
 	path := file.GetPath()
 	_, ours, theirs, err := self.c.Git().Submodule.GetConflictCommits(path)
@@ -1554,34 +1496,6 @@ func (self *FilesController) createStashMenu() error {
 	})
 }
 
-func (self *FilesController) openMergeConflictMenu(nodes []*filetree.FileNode) error {
-	normalizedNodes := flattenSelectedNodesToFiles(nodes)
-
-	fileNodesWithConflicts := lo.Filter(normalizedNodes, func(node *filetree.FileNode, _ int) bool {
-		return node.File != nil && node.File.HasInlineMergeConflicts
-	})
-
-	filepaths := lo.Map(fileNodesWithConflicts, func(node *filetree.FileNode, _ int) string {
-		return node.GetPath()
-	})
-
-	return self.c.Helpers().WorkingTree.CreateMergeConflictMenu(filepaths)
-}
-
-func (self *FilesController) canOpenMergeConflictMenu(nodes []*filetree.FileNode) *types.DisabledReason {
-	normalizedNodes := flattenSelectedNodesToFiles(nodes)
-
-	hasFileNodesWithConflicts := lo.SomeBy(normalizedNodes, func(node *filetree.FileNode) bool {
-		return node.File != nil && node.File.HasInlineMergeConflicts
-	})
-
-	if !hasFileNodesWithConflicts {
-		return &types.DisabledReason{Text: self.c.Tr.NoFilesWithMergeConflicts}
-	}
-
-	return nil
-}
-
 // Fork: the items come from copyMenuItems (fork_files_copy.go), which the flat y
 // copy bindings share.
 func (self *FilesController) openCopyMenu() error {
@@ -1814,6 +1728,14 @@ func findWorktreeNode(nodes []*filetree.FileNode) *models.File {
 }
 
 func (self *FilesController) canRemove(selectedNodes []*filetree.FileNode) *types.DisabledReason {
+	// Fork: x on conflicted files takes a side rather than discarding them (fork_conflict_menu.go).
+	if reason := self.conflictSelectionDisabledReason(selectedNodes); reason != nil {
+		return reason
+	}
+	if _, resolves := self.filesToResolve(selectedNodes); resolves {
+		return nil
+	}
+
 	// Return disabled if the selection contains multiple changed items and
 	// includes a submodule change or a worktree. These have menus of their own.
 	submodules := self.c.Model().Submodules
@@ -1849,6 +1771,11 @@ func (self *FilesController) remove(selectedNodes []*filetree.FileNode) error {
 	submodules := self.c.Model().Submodules
 
 	selectedNodes = normalisedSelectedNodes(selectedNodes)
+
+	// Fork: x on conflicted files only takes a side of them. A mix is discarded, as before.
+	if conflicted, resolves := self.filesToResolve(selectedNodes); resolves {
+		return self.openConflictMenu(conflicted)
+	}
 
 	// If we have one submodule then we must only have one submodule or `canRemove` would have
 	// returned an error

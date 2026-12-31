@@ -129,10 +129,6 @@ func (gui *Gui) getRandomTip() string {
 			commandRoute{"commit.drop", "commits"},
 		),
 		gui.keyTip(
-			"If you need to pull out the big guns to resolve merge conflicts, you can press '%s' in the files panel to open merge options",
-			commandRoute{"conflict.options-menu", "files"},
-		),
-		gui.keyTip(
 			"To revert a commit, press '%s' on that commit",
 			commandRoute{"commit.revert", "commits"},
 		),

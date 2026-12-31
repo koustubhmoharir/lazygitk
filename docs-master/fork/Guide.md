@@ -197,7 +197,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `v` | A menu: `d` show the diff (on every file), `b` blame the file (crossed out, with its reason, where there is no history: untracked, no commits yet, conflicted, submodule); on a conflicted file also `r` resolve here; on a submodule entry also `s` enter it |
 | `a` | Amend the last commit |
 | Left, Right | Collapse the directory or select its parent; expand it or select its first child |
-| `x` | Discard changes, always with confirmation; on a submodule, a menu (see below) |
+| `x` | Discard changes, always with confirmation; on conflicted files only, the resolve menu (see below); on a submodule, a menu |
 | `g u s` | Update the selected submodule (not a conflicted one) |
 | `i` | Ignore or exclude |
 | `e e`, `e o` | Edit, open |
@@ -205,7 +205,6 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `e m` | Merge tool for the selected conflicted files |
 | `e c`, `g e n` | Commit with the Git editor; commit without hooks |
 | `g s s`, `g s o` | Stash all changes; stash options |
-| `g h c` | Merge conflict options |
 | `g z u`, `g z w` | Upstream reset options; working-tree reset options |
 | `w s` | Filter by status |
 | `w g` | Include or exclude files by glob |
@@ -449,6 +448,29 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
   first. Nothing is done until every side is answered. Cancel brings back the
   same file, comparison, focus and line.
 
+### Resolving conflicted files
+
+On conflicted files in Files, `x` opens a menu that takes a whole side of the
+file. Enter, Space and `v r` open the same menu on a conflict that has no
+markers. The menu title names the file, or says how many files are selected.
+
+- `j` **Use the version of** the branch or commit of the current side, and `k`
+  **Use the version of** the incoming side. Each names the branch where it has
+  one, and otherwise its commit as an eight-character ID and subject. Where a
+  side has no version of the file, its item reads **Delete the file, as X did**
+  or **Delete the file, which X does not have**, and it deletes the file.
+- `m` **Resolve in the merge editor** opens the merge editor, for one selected text
+  conflict.
+- Several selected files take the same side for each. Where a side deletes a
+  file, the menu shows `N files will be deleted.` on the item.
+- A file that was edited since the conflict asks first: `The file has been
+  edited since the conflict. Those edits will be lost.` Cancel keeps the edits.
+- A selection that mixes conflicted and other files does not open this menu.
+  It offers Discard, which says that each conflicted file goes back to the
+  version of the current side, and that files with no version there are deleted.
+- Once the last conflict is resolved, lazygitk asks whether to continue the
+  operation.
+
 ### Four-version merge editor
 
 Select a text conflict in Files to preview it in pane 0. Enter or `v r`
@@ -456,9 +478,9 @@ opens that preview in Full with the first unresolved region selected and
 focus in Final. Use `0`, `v d` or a click to focus it at its current size.
 In Row, `-` brings the list back and `+` enlarges the editor. Leaving the
 editor restores your previous screen mode and file selection. You can also
-open an unmerged file after removing its markers. Delete/modify conflicts
-and submodules keep their existing resolution menus. For an external tool
-use `e m` in Files or in Row during live resolution.
+open an unmerged file after removing its markers. Submodules keep their own
+resolution menu. For an external tool use `e m` in Files or in Row during live
+resolution.
 
 **Base**, **J** and **K** are read-only. Their identities stay fixed even
 when their positions change. During a live operation they are Git's index
@@ -600,7 +622,6 @@ for live conflicts. Its keys are listed below.
 | `g h p` | Pick the selected hunk (the same as Space) |
 | `z u` | Undo the last pick |
 | `e e`, `e o` | Edit, open the file |
-| `g h c` | Conflict options |
 | `e m` | Merge tool for this file |
 | Escape | Back to Files |
 
@@ -1261,8 +1282,7 @@ the reason. These actions are outside Git. **Nothing can be undone.**
 ### Merge tool
 
 - `e m`, in Files and in the conflicts view, opens the merge tool (`git
-  mergetool`) on the selected conflicted files. The item Open external merge
-  tool in `g h c` does the same. Delete/modify and add/add conflicts count. In
+  mergetool`) on the selected conflicted files. Delete/modify and add/add conflicts count. In
   Files, selected files without a conflict are ignored, and with no conflicted
   file selected `e m` does nothing. In the conflicts view it acts on the file
   being resolved.

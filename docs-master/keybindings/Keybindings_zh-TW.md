@@ -158,7 +158,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` z u `` | 復原 | 撤消上次合併衝突解決。 |
 | `` e e `` | 編輯檔案 | 使用外部編輯器開啟 |
 | `` e o `` | 開啟檔案 | 使用預設軟體開啟 |
-| `` g h c `` | 檢視合併衝突選項 | 檢視用於解決合併衝突的選項。 |
 | `` <esc> `` | 返回檔案面板 |  |
 | `` e m `` | Open merge tool |  |
 
@@ -483,7 +482,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | 複製檔案名稱到剪貼簿 |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | 切換所選檔案的暫存狀態。 |
-| `` g h c `` | 檢視合併衝突選項 | 檢視用於解決合併衝突的選項。 |
 | `` w s `` | 篩選檔案 (預存/未預存) |  |
 | `` c `` | 提交變更 | 提交暫存區變更 |
 | `` g e n `` | 沒有預提交 hook 就提交更改 |  |

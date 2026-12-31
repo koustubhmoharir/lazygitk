@@ -86,7 +86,6 @@ var legacyFields = map[string][]string{
 	"config.edit-menu":                           {"Universal.EditConfig", "Universal.Edit"},
 	"confirmation.cancel":                        {"Universal.Return"},
 	"confirmation.confirm":                       {"Universal.Confirm"},
-	"conflict.options-menu":                      {"Files.OpenMergeOptions"},
 	"conflict.pick-both-hunks":                   {"Main.PickBothHunks"},
 	"conflict.pick-hunk":                         {"Universal.Select"},
 	"conflict.undo":                              {"Universal.Undo"},

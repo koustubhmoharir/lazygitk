@@ -215,7 +215,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` z u `` | Отменить | Undo last merge conflict resolution. |
 | `` e e `` | Редактировать файл | Open file in external editor. |
 | `` e o `` | Открыть файл | Open file in default application. |
-| `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` <esc> `` | Вернуться к панели файлов |  |
 | `` e m `` | Open merge tool |  |
 
@@ -580,7 +579,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | Скопировать название файла в буфер обмена |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Toggle staged for selected file. |
-| `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` w s `` | Фильтровать файлы (проиндексированные/непроиндексированные) |  |
 | `` c `` | Сохранить изменения | Commit staged changes. |
 | `` g e n `` | Закоммитить изменения без предварительного хука коммита |  |

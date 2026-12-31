@@ -385,7 +385,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y p `` | パスをクリップボードにコピー |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | 選択したファイルのステージ状態を切り替えます。 |
-| `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` w s `` | ステータスでファイルをフィルタリング |  |
 | `` c `` | コミット | ステージされた変更をコミットします。 |
 | `` g e n `` | pre-commitフックなしで変更をコミット |  |
@@ -440,7 +439,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` z u `` | 元に戻す | 最後のマージコンフリクト解決を元に戻します。 |
 | `` e e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
 | `` e o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
-| `` g h c `` | View merge conflict options | View options for resolving merge conflicts. |
 | `` <esc> `` | ファイルパネルに戻る |  |
 | `` e m `` | Open merge tool |  |
 

@@ -36,9 +36,10 @@ var DiscardVariousChangesRangeSelect = NewIntegrationTest(NewIntegrationTestArgs
 			NavigateToLine(Contains("deleted-us.txt")).
 			Press(keys.Universal.Remove).
 			Tap(func() {
+				// The seven conflicted files take the current side's versions, and the ones the current side does not have are deleted.
 				t.ExpectPopup().Menu().
-					Title(Equals("Discard changes")).
-					Select(Contains("Discard all changes")).
+					Title(Equals("Resolve 7 conflicted files")).
+					Select(Contains("Use the version of conflict_second")).
 					Confirm()
 
 				t.ExpectPopup().Confirmation().

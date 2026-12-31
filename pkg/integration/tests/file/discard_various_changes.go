@@ -44,7 +44,28 @@ var DiscardVariousChanges = NewIntegrationTest(NewIntegrationTestArgs{
 			}
 		}
 
-		discardOneByOne([]statusFile{
+		// Conflicted files are not discarded: x takes a side of each one. The current side
+		// has no version of the deleted ones, so those are deleted.
+		resolveOneByOne := func(files []statusFile) {
+			for _, file := range files {
+				t.Views().Files().
+					IsFocused().
+					NavigateToLine(Contains(file.status + " " + file.label)).
+					Press(keys.Universal.Remove)
+
+				// The current side has no version of the deleted files, so the item for it deletes them.
+				choice := "Use the version of conflict_second"
+				if file.status == "UA" || file.status == "DU" || file.status == "DD" {
+					choice = "Delete the file"
+				}
+				t.ExpectPopup().Menu().
+					Title(Equals("Resolve " + file.label)).
+					Select(Contains(choice)).
+					Confirm()
+			}
+		}
+
+		resolveOneByOne([]statusFile{
 			{status: "UA", label: "added-them-changed-us.txt"},
 			{status: "AA", label: "both-added.txt"},
 			{status: "DD", label: "both-deleted.txt"},

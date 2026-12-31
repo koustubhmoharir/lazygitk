@@ -174,7 +174,9 @@ var CreateMergeConflictFileMultiple = func(shell *Shell) {
 	shell.RunCommandExpectError([]string{"git", "merge", "--no-edit", "second-change-branch"})
 }
 
-var CreateMergeConflictFileForMergeFileTests = func(shell *Shell, originalFileContent string, currentChangeFileContent string, incomingChangeFileContent string) {
+// CreateMergeConflictFileForTakeSideTests makes a text conflict between the current and the incoming
+// branch, which are checked out in that order: the current branch is current-change-branch.
+var CreateMergeConflictFileForTakeSideTests = func(shell *Shell, originalFileContent string, currentChangeFileContent string, incomingChangeFileContent string) {
 	shell.
 		NewBranch("original-branch").
 		EmptyCommit("one").
