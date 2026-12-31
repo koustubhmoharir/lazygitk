@@ -2,6 +2,7 @@ package context
 
 import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -50,6 +51,25 @@ type MainContext struct {
 	// Fork: see ShowsCommitFolder and ShowsStashEntry.
 	showsCommitFolder bool
 	showsStashEntry   bool
+	// Fork: the file whose content the pane shows, while it shows a file's content (see FileContent).
+	fileContent *FileContent
+}
+
+// FileContent is a file whose content the pane shows as text, and the language that its text is coloured as.
+type FileContent struct {
+	Path     string
+	Language highlight.FileLanguage
+}
+
+// FileContent returns the file whose content the pane shows as text, or nil when it shows none. It is set
+// once the text is highlighted, and cleared by any other render of the pane.
+func (self *MainContext) FileContent() *FileContent {
+	return self.fileContent
+}
+
+// SetFileContent records the file whose content the pane shows, or nil.
+func (self *MainContext) SetFileContent(value *FileContent) {
+	self.fileContent = value
 }
 
 var (

@@ -94,7 +94,7 @@ func TestForFileByName(t *testing.T) {
 		{"a name is not a version", "run", "#!/usr/bin/env python3.11.x", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			assert.Equal(t, c.want, lexerName(ForFile(c.path, c.firstLine)))
+			assert.Equal(t, c.want, lexerName(ForFile(c.path, c.firstLine, nil)))
 		})
 	}
 }
@@ -130,10 +130,10 @@ func BenchmarkForFileNewName(b *testing.B) {
 
 // Only the file's name is looked up in the cache, so the same name in two folders is the same lexer.
 func TestForFileCachesByName(t *testing.T) {
-	assert.Same(t, ForFile("a/Makefile", ""), ForFile("b/Makefile", "#!/bin/sh"))
-	assert.Same(t, ForFile("x.go", ""), ForFile("y/x.go", "hello"))
-	assert.Nil(t, ForFile("notes.unknownext", ""))
-	assert.Nil(t, ForFile("notes.unknownext", "hello"))
+	assert.Same(t, ForFile("a/Makefile", "", nil), ForFile("b/Makefile", "#!/bin/sh", nil))
+	assert.Same(t, ForFile("x.go", "", nil), ForFile("y/x.go", "hello", nil))
+	assert.Nil(t, ForFile("notes.unknownext", "", nil))
+	assert.Nil(t, ForFile("notes.unknownext", "hello", nil))
 }
 
 // The cache is emptied when it is full, so it cannot grow without bound.
@@ -148,6 +148,6 @@ func TestNameCacheIsBounded(t *testing.T) {
 
 func BenchmarkForFileCachedName(b *testing.B) {
 	for range b.N {
-		ForFile("some/dir/main.go", "")
+		ForFile("some/dir/main.go", "", nil)
 	}
 }

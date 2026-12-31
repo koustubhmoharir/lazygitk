@@ -4,6 +4,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/blame"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -54,6 +55,8 @@ type BlameReview interface {
 	FollowLine()
 	// Close ends the work for a blame that is not shown any more.
 	Close()
+	// SyntaxFile returns the file of the blame and the language its text is coloured as.
+	SyntaxFile() (string, highlight.FileLanguage)
 }
 
 // ClearReview releases the source buffer and hooks on leave, loading or error.

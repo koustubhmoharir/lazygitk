@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/common"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/jesseduffield/lazygit/pkg/tasks"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/sasha-s/go-deadlock"
@@ -503,6 +504,9 @@ type IStateAccessor interface {
 	GetRepoState() IRepoStateAccessor
 	// Fork: how the built-in diff view lays out a file, and whether it shows the whole file.
 	GetBuiltinDiffViewState() *config.BuiltinDiffViewState
+	// Fork: the languages chosen for the files of the repository, and the choice of one (fork_syntax_language.go).
+	GetSyntaxChoices() *highlight.Choices
+	ChooseSyntaxLanguage(path, language string) (moved string, err error)
 	// Fork: whether the main view shows a diff with the built-in view, rather than Git's own diff.
 	ShowsBuiltinDiffView() bool
 	// tells us whether we're currently updating lazygit

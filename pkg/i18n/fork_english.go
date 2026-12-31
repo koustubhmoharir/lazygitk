@@ -924,40 +924,59 @@ type ForkTranslationSet struct {
 	DiffLayoutAutomatic                string
 	DiffLayoutSideBySide               string
 	DiffLayoutInline                   string
-	WorkingSideCommitted               string
-	WorkingSideStaged                  string
-	WorkingSideWorking                 string
-	WorkingComparisonLabel             string
-	WorkingComparisonNoChanges         string
-	WorkingComparisonHiddenStaged      string
-	WorkingBuiltinReadOnlyReason       string
-	NextWorkingComparison              string
-	NoWorkingComparisonReason          string
-	WorkingEditUnavailable             string
-	WorkingNothingToSave               string
-	WorkingNothingToUndo               string
-	WorkingNothingToRedo               string
-	SaveWorkingSide                    string
-	UndoWorkingEdit                    string
-	RedoWorkingEdit                    string
-	SwitchWorkingSide                  string
-	EditWorkingFile                    string
-	DiffEditorTitle                    string
-	BackToDiff                         string
-	WorkingEditingSide                 string
-	WorkingUnsavedSides                string
-	WorkingSaveDeletesFile             string
-	WorkingSaveRemovesFromIndex        string
-	WorkingUnsavedTitle                string
-	WorkingUnsavedPrompt               string
-	WorkingUnsavedSave                 string
-	WorkingUnsavedDiscard              string
-	WorkingUnsavedCancel               string
-	WorkingChangedTitle                string
-	WorkingChangedPrompt               string
-	WorkingChangedOverwrite            string
-	WorkingChangedReload               string
-	WorkingChangedCancel               string
+	// The syntax language of a file (t d l, see controllers/fork_context_lines.go). The "now" in a title is
+	// the language, or SyntaxPlainTextNow; the files of an extension are named by their extension.
+	SyntaxLanguageInDiffView        string
+	SyntaxLanguageInDiffViewTooltip string
+	SyntaxLanguageTitleExtension    string
+	SyntaxLanguageTitleName         string
+	SyntaxDetectAutomatically       string
+	SyntaxPlainText                 string
+	SyntaxPlainTextNow              string
+	SyntaxLanguageSetFiles          string
+	SyntaxLanguageSetFile           string
+	SyntaxLanguageDetectedFiles     string
+	SyntaxLanguageDetectedFile      string
+	SyntaxLanguagePlainFiles        string
+	SyntaxLanguagePlainFile         string
+	SyntaxLanguageNeedsFileReason   string
+	SyntaxLanguageFocusPageReason   string
+	SyntaxLanguageNotSaved          string
+	SyntaxLanguagesMovedAside       string
+	WorkingSideCommitted            string
+	WorkingSideStaged               string
+	WorkingSideWorking              string
+	WorkingComparisonLabel          string
+	WorkingComparisonNoChanges      string
+	WorkingComparisonHiddenStaged   string
+	WorkingBuiltinReadOnlyReason    string
+	NextWorkingComparison           string
+	NoWorkingComparisonReason       string
+	WorkingEditUnavailable          string
+	WorkingNothingToSave            string
+	WorkingNothingToUndo            string
+	WorkingNothingToRedo            string
+	SaveWorkingSide                 string
+	UndoWorkingEdit                 string
+	RedoWorkingEdit                 string
+	SwitchWorkingSide               string
+	EditWorkingFile                 string
+	DiffEditorTitle                 string
+	BackToDiff                      string
+	WorkingEditingSide              string
+	WorkingUnsavedSides             string
+	WorkingSaveDeletesFile          string
+	WorkingSaveRemovesFromIndex     string
+	WorkingUnsavedTitle             string
+	WorkingUnsavedPrompt            string
+	WorkingUnsavedSave              string
+	WorkingUnsavedDiscard           string
+	WorkingUnsavedCancel            string
+	WorkingChangedTitle             string
+	WorkingChangedPrompt            string
+	WorkingChangedOverwrite         string
+	WorkingChangedReload            string
+	WorkingChangedCancel            string
 
 	// Interactive rebase menu (g i): its two starts, and the reason that edit and move
 	// are disabled outside a rebase.
@@ -1884,6 +1903,23 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DiffLayoutAutomatic:                      "automatic",
 		DiffLayoutSideBySide:                     "side by side",
 		DiffLayoutInline:                         "inline",
+		SyntaxLanguageInDiffView:                 "Syntax language",
+		SyntaxLanguageInDiffViewTooltip:          "Choose the language that this file is coloured as. The choice applies to every file with the same extension in this repository, or to every file with the same name if it has no extension.",
+		SyntaxLanguageTitleExtension:             "Language for {{.file}} files (now {{.language}})",
+		SyntaxLanguageTitleName:                  "Language for {{.file}} (now {{.language}})",
+		SyntaxDetectAutomatically:                "Detect automatically",
+		SyntaxPlainText:                          "Plain text",
+		SyntaxPlainTextNow:                       "plain text",
+		SyntaxLanguageSetFiles:                   "{{.file}} files are now coloured as {{.language}}.",
+		SyntaxLanguageSetFile:                    "{{.file}} is now coloured as {{.language}}.",
+		SyntaxLanguageDetectedFiles:              "{{.file}} files are now coloured as detected ({{.language}}).",
+		SyntaxLanguageDetectedFile:               "{{.file}} is now coloured as detected ({{.language}}).",
+		SyntaxLanguagePlainFiles:                 "{{.file}} files are now coloured as plain text.",
+		SyntaxLanguagePlainFile:                  "{{.file}} is now coloured as plain text.",
+		SyntaxLanguageNeedsFileReason:            "No file's text is shown here.",
+		SyntaxLanguageFocusPageReason:            "Focus the page and move to a file first.",
+		SyntaxLanguageNotSaved:                   "The choice could not be saved, so it applies only until lazygitk is closed: {{.error}}",
+		SyntaxLanguagesMovedAside:                "The syntax languages file could not be read, so it was moved to {{.path}}. The choices start empty.",
 		WorkingSideCommitted:                     "Committed",
 		WorkingSideStaged:                        "Staged",
 		WorkingSideWorking:                       "Working",

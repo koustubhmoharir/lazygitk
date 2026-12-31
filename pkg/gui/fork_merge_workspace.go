@@ -213,7 +213,7 @@ func (gui *Gui) startMergeFile(m *mergeWorkspace, f *mergegit.File, model *merge
 			model = m.session.Model
 		}
 	}
-	m.setColors(fileHighlightAppearance{lightBackground: gui.terminalHasLightBackground(), trueColor: gui.g.TrueColor()}, gui.passHooks(m.adoptColors))
+	m.setColors(gui.fileHighlightAppearance(), gui.passHooks(m.adoptColors))
 	m.selectRow(0, false)
 	if len(model.Conflicts) > 0 {
 		m.selectConflict(0)

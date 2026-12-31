@@ -28,6 +28,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/cherrypicking"
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/diffing"
@@ -73,6 +74,9 @@ type Gui struct {
 
 	// Fork: how the built-in diff view lays out a file, and whether it shows the whole file (fork_builtin_diff_view_state.go).
 	builtinDiffViewState *config.BuiltinDiffViewState
+
+	// Fork: the languages chosen for files in this repository, read when it is opened (fork_syntax_language.go).
+	syntaxChoices *highlight.Choices
 
 	CustomCommandsClient *custom_commands.Client
 
@@ -239,6 +243,16 @@ func (self *StateAccessor) GetRepoGeneration() int {
 // Fork: GetBuiltinDiffViewState returns how the built-in diff view lays out a file (fork_builtin_diff_view_state.go).
 func (self *StateAccessor) GetBuiltinDiffViewState() *config.BuiltinDiffViewState {
 	return self.gui.builtinDiffViewState
+}
+
+// Fork: GetSyntaxChoices returns the languages chosen for the files of the repository (fork_syntax_language.go).
+func (self *StateAccessor) GetSyntaxChoices() *highlight.Choices {
+	return self.gui.syntaxChoices
+}
+
+// Fork: ChooseSyntaxLanguage makes the language the choice for a file (fork_syntax_language.go).
+func (self *StateAccessor) ChooseSyntaxLanguage(path, language string) (string, error) {
+	return self.gui.ChooseSyntaxLanguage(path, language)
 }
 
 // Fork: ShowsBuiltinDiffView reports whether the main view shows a diff with the built-in view, rather than
@@ -444,6 +458,8 @@ func (gui *Gui) onNewRepo(startArgs appTypes.StartArgs, contextKey types.Context
 	gui.Config.CommitRepoUserConfig(prepared)
 	gui.git = git
 	gui.emptyStart = false
+	// Fork: the choices of the repository being opened (see loadSyntaxChoices).
+	gui.loadSyntaxChoices()
 
 	// Fork: the language was checked above, so this cannot fail on it.
 	err = gui.onUserConfigLoaded()

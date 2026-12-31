@@ -165,7 +165,7 @@ func (d *diffEditorState) syncHighlights(session *filediff.EditSession, appearan
 	if d.highlightKey != key {
 		d.highlights = [2]*editHighlight{}
 		d.highlightKey = key
-		d.lexer = highlight.ForFile(session.Path(), firstLineOf(lines[filediff.SideNew], lines[filediff.SideOld]))
+		d.lexer = highlight.ForFile(session.Path(), firstLineOf(lines[filediff.SideNew], lines[filediff.SideOld]), appearance.choices)
 		d.pass.close()
 		d.pass, d.started = newHighlightPass(d.hooks), false
 	}
@@ -263,11 +263,8 @@ func (gui *Gui) diffEditorOptions() diffEditorOptions {
 		layout:           gui.stateAccessor.GetBuiltinDiffViewState().Layout(),
 		ignoreWhitespace: gui.UserConfig().Git.IgnoreWhitespaceInDiffView,
 		tabWidth:         gui.diffEditorSession().DisplayTabWidth(),
-		appearance: fileHighlightAppearance{
-			lightBackground: gui.terminalHasLightBackground(),
-			trueColor:       gui.g.TrueColor(),
-		},
-		notes: diffNotes{noFinalNewline: tr.DiffNoFinalNewlineNote, carriageReturn: tr.DiffCarriageReturnNote},
+		appearance:       gui.fileHighlightAppearance(),
+		notes:            diffNotes{noFinalNewline: tr.DiffNoFinalNewlineNote, carriageReturn: tr.DiffCarriageReturnNote},
 	}
 }
 

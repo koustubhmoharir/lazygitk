@@ -63,6 +63,7 @@ func newFileDiff(path string, pair filePair, opts types.FileDiffOptions, appeara
 // escapes, so a copy with other escapes can draw at the same time.
 type inlineDiff struct {
 	path      string
+	language  highlight.FileLanguage
 	old, new  fileSide
 	blocks    []filediff.Block
 	notes     diffNotes
@@ -98,13 +99,14 @@ func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []fil
 	notes := diffNotes{noFinalNewline: opts.NoFinalNewlineNote, carriageReturn: opts.CarriageReturnNote}
 	// The lexer is found once for the two sides, from the new side's first line, or from the old side's when
 	// the new side is empty.
-	lexer := highlight.ForFile(path, firstLineOf(newLines, oldLines))
+	lexer, language := highlight.Language(path, firstLineOf(newLines, oldLines), appearance.choices)
 	tabWidth := filediff.DisplayTabWidth(opts.TabWidth, oldLines, newLines)
 	if tabWidth < 1 {
 		tabWidth = 4
 	}
 	return &inlineDiff{
 		path:         path,
+		language:     language,
 		old:          newFileSide(lexer, oldLines, appearance),
 		new:          newFileSide(lexer, newLines, appearance),
 		blocks:       blocks,

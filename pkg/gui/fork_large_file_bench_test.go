@@ -303,7 +303,7 @@ func BenchmarkLargeFileHighlight(b *testing.B) {
 		doc := filediff.NewDocument(strings.Join(sourceLines(lines), "\n") + "\n")
 		b.ResetTimer()
 		for range b.N {
-			adoptWhole(newEditHighlight(highlight.ForFile("file.go", ""), doc.Lines, darkTrueColor))
+			adoptWhole(newEditHighlight(highlight.ForFile("file.go", "", nil), doc.Lines, darkTrueColor))
 		}
 	})
 }

@@ -37,8 +37,8 @@ func newKeystrokeFixture(path string, lines []string, changed int) *keystrokeFix
 		old:     oldLines,
 		new:     newLines,
 		mid:     len(lines) / 2,
-		oldHigh: newEditHighlight(highlight.ForFile(path, ""), oldLines, darkTrueColor),
-		newHigh: newEditHighlight(highlight.ForFile(path, ""), newLines, darkTrueColor),
+		oldHigh: newEditHighlight(highlight.ForFile(path, "", nil), oldLines, darkTrueColor),
+		newHigh: newEditHighlight(highlight.ForFile(path, "", nil), newLines, darkTrueColor),
 	}
 }
 

@@ -32,7 +32,7 @@ func newTestEditLayoutIn(appearance fileHighlightAppearance, path string, old, n
 		sides[s] = editSide{
 			lines:     doc.Lines,
 			virtual:   editable[s] && filediff.LineCount(doc.Lines) > len(doc.Lines),
-			highlight: newEditHighlight(highlight.ForFile(path, ""), doc.Lines, appearance),
+			highlight: newEditHighlight(highlight.ForFile(path, "", nil), doc.Lines, appearance),
 		}
 	}
 	return newEditLayout(editLayoutInput{

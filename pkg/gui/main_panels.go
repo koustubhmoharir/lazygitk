@@ -103,6 +103,9 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 		// Fork: the editing keys of a working file act on the pane only while it shows one (see
 		// showsWorkingFileIn in controllers/fork_working_file_edit.go).
 		mainContext.SetShowsWorkingFileComparison(types.ShowsWorkingFileComparison(opts.Task))
+		// Fork: a file's content is recorded when its text is highlighted, and any other render clears it (see
+		// fileContentRender).
+		mainContext.SetFileContent(nil)
 		// Fork: a commit's built-in diff is read-only, where Space does nothing (see fork_command_projection.go).
 		mainContext.SetShowsCommitFileDiff(types.ShowsCommitFileDiff(opts.Task))
 		// A diff is wrapped as the user asks; anything else a main pane shows is prose

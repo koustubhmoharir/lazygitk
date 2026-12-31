@@ -120,11 +120,13 @@ func renderBlame(blame git_commands.BlameResult, path string, width int, appeara
 	}
 	drawer.formats.tabWidth = filediff.DisplayTabWidth(formats.tabWidth, lines)
 	review := &blameReview{
-		closed:  &atomic.Bool{},
-		lines:   lines,
-		tab:     drawer.formats.tabWidth,
-		numbers: gocui.ColumnRange{Start: columns.width() + 1, End: columns.width() + numberWidth + 2},
-		editor:  filediff.NewTextEditor(filediff.NewBuffer(filediff.Document{Lines: lines, Exists: true}), drawer.formats.tabWidth),
+		closed:   &atomic.Bool{},
+		path:     path,
+		language: drawer.language,
+		lines:    lines,
+		tab:      drawer.formats.tabWidth,
+		numbers:  gocui.ColumnRange{Start: columns.width() + 1, End: columns.width() + numberWidth + 2},
+		editor:   filediff.NewTextEditor(filediff.NewBuffer(filediff.Document{Lines: lines, Exists: true}), drawer.formats.tabWidth),
 	}
 	// The text of a line is drawn when it is read, and what is before it here, as it takes the colours of
 	// the authors and the ages, which only one goroutine may use.
@@ -169,6 +171,8 @@ func blameDate(commit git_commands.BlameCommit, formats blameFormats, now time.T
 
 // blameDrawer holds what the rows of a blame are drawn from.
 type blameDrawer struct {
+	// language is what the text is coloured as (see highlight.FileLanguage).
+	language      highlight.FileLanguage
 	blame         git_commands.BlameResult
 	columns       blameColumns
 	formats       blameFormats
@@ -185,7 +189,9 @@ type blameDrawer struct {
 
 // newBlameDrawer prepares the drawing of a blame: the text of its lines, highlighted, and the colours.
 func newBlameDrawer(path string, blame git_commands.BlameResult, columns blameColumns, formats blameFormats, appearance fileHighlightAppearance, now time.Time, notCommitted string) *blameDrawer {
+	side, language := blameTextSide(path, blame.Lines, appearance)
 	return &blameDrawer{
+		language:      language,
 		blame:         blame,
 		columns:       columns,
 		formats:       formats,
@@ -194,7 +200,7 @@ func newBlameDrawer(path string, blame git_commands.BlameResult, columns blameCo
 		numberWidth:   len(strconv.Itoa(len(blame.Lines))),
 		formatter:     forkFileHighlightFormatter(appearance.trueColor),
 		subduedStyle:  forkLineNumberStyle(appearance.lightBackground),
-		side:          blameTextSide(path, blame.Lines, appearance),
+		side:          side,
 		runBackground: forkBlameRunBackground(appearance),
 		appearance:    appearance,
 		ageColours:    make(map[string]string),
@@ -203,12 +209,13 @@ func newBlameDrawer(path string, blame git_commands.BlameResult, columns blameCo
 
 // blameTextSide returns the text of the lines, with control characters shown and each line's
 // syntax highlighted, as the diff view does.
-func blameTextSide(path string, lines []git_commands.BlameLine, appearance fileHighlightAppearance) fileSide {
+func blameTextSide(path string, lines []git_commands.BlameLine, appearance fileHighlightAppearance) (fileSide, highlight.FileLanguage) {
 	filediffLines := make([]filediff.Line, len(lines))
 	for i, line := range lines {
 		filediffLines[i] = filediff.Line{Text: line.Text, Ending: "\n"}
 	}
-	return newFileSide(highlight.ForFile(path, firstLineOf(filediffLines)), filediffLines, appearance)
+	lexer, language := highlight.Language(path, firstLineOf(filediffLines), appearance.choices)
+	return newFileSide(lexer, filediffLines, appearance), language
 }
 
 // area returns the blame columns of a line, exactly as wide as the columns. A line that starts a run

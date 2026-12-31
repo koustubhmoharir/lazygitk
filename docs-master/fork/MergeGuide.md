@@ -1831,6 +1831,47 @@ drafts, instead of earlier commits' messages. The behaviour is in the
 - Generated: `docs-master/keybindings` lists the two descriptions. Run
   `go generate ./...` after merges.
 
+### Syntax languages
+
+- `gui/highlight/choices.go` (new): `Choices`, the languages chosen for files,
+  immutable and used by pointer (nil has none). `KeyOf` is a file's extension, or
+  its name for a file without one. `Languages` is the menu's list: chroma's
+  lexers and `Go Module`, without chroma's `plaintext` and `fallback`, which
+  "Plain text" stands for. `FileLanguage` and `Language` record what a renderer
+  found: the language detected without a choice, and the one used.
+- `gui/highlight/choices_file.go` (new): the file `LAZYGITK_SYNTAX_LANGUAGES` in
+  the repository's Git directory. It follows the commit drafts: the change is
+  made under `<file>.lock`, the file is read again under the lock, a malformed
+  file is moved aside, and an empty set removes the file.
+- `utils/fork_atomic_write.go` (new), used by the commit drafts too:
+  `WriteFileAtomically`, `MoveAsideCorrupt` and `RemoveIfExists` are the parts
+  of `context/fork_commit_draft.go` that both files need.
+- `gui/fork_file_highlight.go`: `fileHighlightAppearance` gains `choices`, which
+  keeps it comparable, since `highlightKey` compares it. Every appearance is made
+  by `gui.fileHighlightAppearance()` (`fork_syntax_language.go`), including the
+  merge workspace and the diff editor. `newFileContentRowsWithLanguage` also
+  returns the language, which `newFileContentRows` drops.
+- `gui/fork_syntax_language.go` (new): `loadSyntaxChoices`, called by `onNewRepo`
+  after the Git command is set (synchronously: it reads one small file once per
+  repository opened), and `ChooseSyntaxLanguage`, which keeps the choice for the
+  session when saving fails.
+- `gui/gui.go` (additions): the `syntaxChoices` field, the call in `onNewRepo`,
+  and `StateAccessor.GetSyntaxChoices` and `ChooseSyntaxLanguage`, declared in
+  `types/common.go` `IStateAccessor`.
+- Where a renderer's language is recorded for the menu: `inlineDiff.language`
+  (`fork_file_diff_render.go`), `diffReview.language` (`fork_diff_review.go`), the
+  page's `pageReview.Language` (`fork_commit_view_review.go`, which skips a note's
+  block with no language), `blameReview` (`fork_blame_render.go`,
+  `fork_blame_review.go`, and `context/fork_blame_context.go` `BlameReview`), and
+  `MainContext.FileContent` for a file's contents, which `main_panels.go` clears
+  for every other render. `context/fork_diff_review.go` `DiffReview.Language` is
+  the common lookup.
+- `controllers/context_lines_controller.go` (addition): the `diff.syntax-language`
+  binding, `t d l`, whose handler, target and menu are in `fork_context_lines.go`.
+  `keymap/default_paths.go` has the key, and `fork_file_comparison_gate.go` lists
+  the command so that it is on in a comparison of files.
+- `i18n/fork_english.go`: the `SyntaxLanguage…` and `SyntaxPlainText…` strings.
+
 ### Dormant upstream cherry-pick marks
 
 Upstream's copy and paste of commits (`commit.copy-for-cherry-pick`, `C`) kept
@@ -2093,10 +2134,11 @@ The commit view (the built-in view's page of a whole commit):
     chroma.
     `asciidoc.go` registers our AsciiDoc lexer among chroma's, which has none.
     Drop ours if chroma gets one that passes `asciidoc_test.go`.
-    `detect.go` (`ForFile`) finds a file's lexer: our corrections, chroma's names,
-    then the same without regard to case, then a script's interpreter. Callers
-    use it and nothing else. `gomod.go` is our go.mod lexer, which is not
-    registered, so chroma's `AMPL` for go.mod is never used.
+    `detect.go` (`ForFile`) finds a file's lexer: a choice of language for the
+    file (`choices.go`) first, then our corrections, chroma's names, then the same
+    without regard to case, then a script's interpreter. Callers use it and
+    nothing else. `gomod.go` is our go.mod lexer, which is not registered, so
+    chroma's `AMPL` for go.mod is never used.
   - `filediff/sequence_split.go`: a region that needs more than `maxEditCost` edits is
     cut at the lines that occur once on each side.
 - `gui/fork_large_file_bench_test.go` has benchmarks for files of 1 and 10 MiB and for

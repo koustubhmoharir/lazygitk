@@ -31,10 +31,7 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 	gui.PrevLayout.BlameWidth = -1
 	width := view.InnerWidth()
 	content := view.NewScratch()
-	appearance := fileHighlightAppearance{
-		lightBackground: gui.terminalHasLightBackground(),
-		trueColor:       gui.g.TrueColor(),
-	}
+	appearance := gui.fileHighlightAppearance()
 	formats := blameFormats{
 		tabWidth:        gui.UserConfig().Gui.TabWidth,
 		hashLength:      utils.COMMIT_HASH_SHORT_SIZE,

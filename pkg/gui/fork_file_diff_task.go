@@ -19,10 +19,7 @@ import (
 
 func (gui *Gui) newFileDiffTask(view *gocui.View, task *types.FileDiffTask) error {
 	// The terminal's appearance is read here, on the UI thread, as the task is made.
-	appearance := fileHighlightAppearance{
-		lightBackground: gui.terminalHasLightBackground(),
-		trueColor:       gui.g.TrueColor(),
-	}
+	appearance := gui.fileHighlightAppearance()
 	comparison := task.Old.Key() + "\x00" + task.New.Key()
 	offset := 0
 	if pane := gui.mainContextForView(view); pane != nil && pane.Review != nil && pane.Review.Path == task.Path && pane.Review.Comparison == comparison {

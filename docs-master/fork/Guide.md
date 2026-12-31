@@ -265,6 +265,7 @@ In the main view of a working file (staging), of a commit (patch building, or
 | `b` | Select the change block or return to a line |
 | Shift+Up/Down, `K`/`J`, drag | Extend a range |
 | `\`, `~` | Cycle layout, toggle whole file (in [the commit view](#the-commit-view), open the file under the cursor whole) |
+| `t d l` | Choose the language the file's text is coloured as, for its extension in the repository (see above) |
 | Ctrl+Z, Ctrl+Y | Undo and redo working edits in Row |
 | `t n j` | Jump to a file in the diff |
 | `y d` | Copy the selected lines |
@@ -769,7 +770,8 @@ asks first.
   the language is found when it opens, so typing does not change it. AsciiDoc
   files (`.adoc`, `.asciidoc`, `.asc`) are highlighted too, the code of their
   `[source,go]` blocks in its own language. A large file is shown at once,
-  and some of its colours may follow a few seconds later.
+  and some of its colours may follow a few seconds later. `t d l` chooses another
+  language for a file (see [the diff views](#diff-views)).
 - A changed file's diff is drawn by the built-in view. It shows one file: both sides' line numbers, the changed words, and a row for
   each run of unchanged lines that is folded away. Both versions of the file are
   read, so a binary file is shown as Git's diff instead, and so is a symlink, a
@@ -784,6 +786,21 @@ asks first.
   automatic, side by side, inline, and back to automatic. The `t d` menu names
   the current one, and a toast names the new one. It is crossed out unless the
   built-in view shows the file.
+- `t d l` chooses the language that a file's text is coloured as. The menu opens
+  on the language that is chosen now, or on "Detect automatically", which is first
+  and shows the language that would be detected beside it. Then comes "Plain
+  text", then the languages in alphabetical order. Typing filters the list, Enter
+  chooses, and Escape closes it. The choice applies to every file with the same
+  extension in the repository, or to every file with the same name when it has
+  none (`Jenkinsfile`), and all of them are coloured again at once. The
+  choices are remembered for the repository in `LAZYGITK_SYNTAX_LANGUAGES` in its
+  Git directory, so every worktree of it has them. "Detect automatically" removes a
+  choice. The key works wherever a file's text is coloured: a file's diff, the file
+  under the cursor of a commit's page (the page must be focused, as Enter needs),
+  the contents of a file, a blame, and a comparison of two files outside a
+  repository, where the choice is kept for the session only. The full-screen diff
+  editor and the merge editor have no `t d l` of their own; they colour with the
+  choices in force.
 - Automatic uses side by side from 100 columns with wrapping (140 without), and
   inline when it is narrower, so `+` and `-` can change it. Side by side, the old
   side is on the left and the new side on the right, each with its own line
@@ -983,6 +1000,7 @@ stay in place as the text scrolls sideways.
 | `e e` | Edit the working file at this line (working-file blames only) |
 | `t d m` | Detect moved and copied lines, checked or not; kept for the session |
 | `t d w` | Ignore whitespace, as in the diff views |
+| `t d l` | Choose the language the blame's text is coloured as, as in the diff views |
 | F5 | Draw the blame again from the repository; a working-file blame reads the file on disk again and keeps the line |
 
 - `v b` is crossed out, with the reason, on a line of the commit that added the

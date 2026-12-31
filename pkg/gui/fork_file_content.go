@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/utils"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/tasks"
 )
@@ -26,10 +27,7 @@ const binaryDetectionSize = utils.BinaryDetectionSize
 
 func (gui *Gui) newFileContentTask(view *gocui.View, task *types.FileContentTask) error {
 	// The terminal's appearance is read here, on the UI thread, as the task is made.
-	appearance := fileHighlightAppearance{
-		lightBackground: gui.terminalHasLightBackground(),
-		trueColor:       gui.g.TrueColor(),
-	}
+	appearance := gui.fileHighlightAppearance()
 	// The key of the render is the one that newCmdTaskWithRender gives it.
 	key := strings.Join(task.Cmd.Args, " ")
 	run := func(spec renderSpec) (startRender, onCloseRender) {
@@ -63,10 +61,13 @@ func (gui *Gui) highlightFileStream(spec renderSpec, key string, cmd tasks.Cmd, 
 		// A read error is left to repeat in the stream, as it is for plain text.
 		return cmd, io.MultiReader(bytes.NewReader(data), output)
 	}
-	rows := newFileContentRows(path, data, appearance, gui.syntaxWork(spec))
+	rows, language := newFileContentRowsWithLanguage(path, data, appearance, gui.syntaxWork(spec))
 	err = gui.g.OnUIThreadAndWaitBackground(func() {
 		if !spec.superseded() {
 			gui.showFreshLines(spec.view, key, rows.fresh)
+			if pane := gui.mainContextForView(spec.view); pane != nil {
+				pane.SetFileContent(&context.FileContent{Path: path, Language: language})
+			}
 		}
 	})
 	if err != nil {

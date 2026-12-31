@@ -29,7 +29,7 @@ func spelledTokens(lexer *Lexer, line string) []string {
 }
 
 func TestGoModTokens(t *testing.T) {
-	lexer := ForFile("go.mod", "")
+	lexer := ForFile("go.mod", "", nil)
 	lines := strings.Split(goModSample, "\n")
 
 	assert.Equal(t, []string{`CommentSingle "// Module comment."`}, spelledTokens(lexer, lines[0]))
@@ -55,7 +55,7 @@ func TestGoModTokens(t *testing.T) {
 
 // A directive's word is a keyword only at the start of a line, so that a path in a block is not one.
 func TestGoModDirectiveWordsInABlockAreNames(t *testing.T) {
-	lexer := ForFile("go.mod", "")
+	lexer := ForFile("go.mod", "", nil)
 	assert.Equal(t, []string{`Text "\t"`, `Name "module"`}, spelledTokens(lexer, "\tmodule"))
 	assert.Equal(t, []string{`Keyword "go"`}, spelledTokens(lexer, "go"))
 	assert.Equal(t, []string{`Text "\t"`, `Name "go"`}, spelledTokens(lexer, "\tgo"))

@@ -227,6 +227,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// Fork: the built-in view's layout, automatic, side by side or inline (fork_context_lines.go).
 	add("diff.cycle-layout", "t d s")
 	add("diff.cycle-layout", "\\")
+	// Fork: the language that a file's text is coloured as (fork_context_lines.go).
+	add("diff.syntax-language", "t d l")
 	add("diff.rename-threshold.increase", "t d >")
 	add("diff.rename-threshold.decrease", "t d <")
 	// Fork: commit scope filters, declared before the menu entries so they list first.

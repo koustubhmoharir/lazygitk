@@ -33,6 +33,7 @@ var fileComparisonCommands = lo.Keyify([]string{
 	"selection.diff.extend-up", "selection.diff.extend-down",
 	"clipboard.copy-diff-selection",
 	"diff.toggle-text", "diff.toggle-whitespace", "diff.toggle-whole-file", "diff.cycle-layout",
+	"diff.syntax-language",
 	"diff.context.increase", "diff.context.decrease",
 	"diff.working-file.edit", "diff.working-file.undo", "diff.working-file.redo",
 	"diff.working-file.save", "diff.working-file.switch-side", "diff.working-file.take",

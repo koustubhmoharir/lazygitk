@@ -24,11 +24,20 @@ type fileHighlightAppearance struct {
 	lightBackground bool
 	// trueColor selects a formatter for 24-bit colour; otherwise 256 colours.
 	trueColor bool
+	// Fork: the languages chosen for files, which come before the detection (see highlight.ForFile). It is a
+	// pointer, so that a change of choice is a change of appearance.
+	choices *highlight.Choices
 }
 
 // newFileContentRows returns the lines of content, numbered, and each coloured with the syntax of the language
 // that path names. A path that names no language is shown as plain text, with its line numbers.
 func newFileContentRows(path string, content []byte, appearance fileHighlightAppearance, work syntaxWork) *lazyRows {
+	rows, _ := newFileContentRowsWithLanguage(path, content, appearance, work)
+	return rows
+}
+
+// newFileContentRowsWithLanguage is newFileContentRows, which also returns the language that the text is coloured as.
+func newFileContentRowsWithLanguage(path string, content []byte, appearance fileHighlightAppearance, work syntaxWork) (*lazyRows, highlight.FileLanguage) {
 	lines := filediff.SplitLines(string(content))
 	for i, line := range lines {
 		// The tokens count each byte that isn't valid UTF-8 as the replacement character that the view shows
@@ -40,7 +49,8 @@ func newFileContentRows(path string, content []byte, appearance fileHighlightApp
 	formatter := forkFileHighlightFormatter(appearance.trueColor)
 	numberStyle := forkLineNumberStyle(appearance.lightBackground)
 	width := len(strconv.Itoa(len(lines)))
-	side := newFileSide(highlight.ForFile(path, firstLineOf(lines)), lines, appearance)
+	lexer, language := highlight.Language(path, firstLineOf(lines), appearance.choices)
+	side := newFileSide(lexer, lines, appearance)
 	side.syntax.raw = true
 
 	drawer := func() func(i int, alone bool) string {
@@ -61,7 +71,7 @@ func newFileContentRows(path string, content []byte, appearance fileHighlightApp
 	side.syntax.start(len(lines), work.stopped, work.arrived)
 	return newLazyRows(rowSource{
 		count: len(lines), draw: drawer(), drawOnUI: drawer(), final: side.syntax.has, wait: side.syntax.wait,
-	})
+	}), language
 }
 
 // firstLineOf returns the first line of the first of the sides that has lines, or "" when none does. It is what

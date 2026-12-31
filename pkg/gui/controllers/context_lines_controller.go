@@ -63,6 +63,15 @@ func (self *ContextLinesController) GetKeybindings(opts types.KeybindingsOpts) [
 			DescriptionFunc:   func() string { return fmt.Sprintf(self.c.Tr.DiffLayoutMenuLabel, self.layoutName()) },
 			Tooltip:           self.c.Tr.CycleDiffLayoutInDiffViewTooltip,
 		},
+		// Fork: the language that the file's text is coloured as, chosen for its extension (see SyntaxLanguage).
+		{
+			CommandID:         "diff.syntax-language",
+			Verb:              "syntax-language",
+			Handler:           self.SyntaxLanguage,
+			GetDisabledReason: self.canSyntaxLanguage,
+			Description:       self.c.Tr.SyntaxLanguageInDiffView,
+			Tooltip:           self.c.Tr.SyntaxLanguageInDiffViewTooltip,
+		},
 	}
 
 	return bindings

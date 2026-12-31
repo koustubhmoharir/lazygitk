@@ -9,6 +9,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 )
@@ -83,6 +84,16 @@ func newPageReview(gui *Gui, pane *context.MainContext, view *gocui.View, identi
 	p := &pageReview{
 		DiffReview: &context.DiffReview{Comparison: identity, Split: split, Scroll: scroll, Side: filediff.SideNew},
 		gui:        gui, pane: pane, view: view,
+	}
+	// Fork: each file of the page has its own language, which is that of its block's rows. A file's
+	// note, such as one that is binary, has a block of text with no language, and is passed over.
+	p.Language = func(path string) (highlight.FileLanguage, bool) {
+		for _, b := range p.blocks {
+			if b.review != nil && b.file != nil && b.file.Path == path && b.review.language != (highlight.FileLanguage{}) {
+				return b.review.language, true
+			}
+		}
+		return highlight.FileLanguage{}, false
 	}
 	p.Resize = func(int) {}
 	p.Toggle = func() {

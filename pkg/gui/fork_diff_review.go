@@ -4,6 +4,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -18,6 +19,8 @@ type reviewRow struct {
 // the controllers see; in a commit's page every block shares the page's (see pageReview).
 type diffReview struct {
 	*context.DiffReview
+	// language is the language of the file whose rows these are (see context.DiffReview.Language).
+	language highlight.FileLanguage
 	// first is the buffer line of the view that rows[0] is on.
 	first int
 	// plain says that the rows are text without line numbers and sides.
@@ -158,6 +161,9 @@ func newDiffReview(state *context.DiffReview, drawn drawnRows, opts types.FileDi
 		lastY:   -1,
 	}
 	r.makeEditors()
+	// Fork: the file's language is what the rows were drawn with (see highlight.FileLanguage).
+	r.language = d.language
+	state.Language = func(path string) (highlight.FileLanguage, bool) { return r.language, path == d.path }
 	return r
 }
 

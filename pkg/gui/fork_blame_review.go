@@ -6,13 +6,18 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 )
 
 // Blame has one screen row per source line. Only the source goes into the
 // editor, so moving or copying across rows never picks up attribution.
 type blameReview struct {
-	gui        *Gui
-	view       *gocui.View
+	gui  *Gui
+	view *gocui.View
+	// path and language are the file of the blame and the language its text is coloured as (see
+	// context.BlameReview.SyntaxFile).
+	path       string
+	language   highlight.FileLanguage
 	editor     *filediff.TextEditor
 	lines      []filediff.Line
 	numbers    gocui.ColumnRange
@@ -20,6 +25,11 @@ type blameReview struct {
 	caretX     int // Source column, independent of gocui’s search origin.
 	// closed ends the tokenising of the blame's lines.
 	closed *atomic.Bool
+}
+
+// SyntaxFile returns the file of the blame and the language its text is coloured as.
+func (r *blameReview) SyntaxFile() (string, highlight.FileLanguage) {
+	return r.path, r.language
 }
 
 func (gui *Gui) installBlameReview(view *gocui.View, r *blameReview) {

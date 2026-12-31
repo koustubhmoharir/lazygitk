@@ -28,10 +28,7 @@ import (
 
 func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) error {
 	// The terminal's appearance and the theme are read here, on the UI thread.
-	appearance := fileHighlightAppearance{
-		lightBackground: gui.terminalHasLightBackground(),
-		trueColor:       gui.g.TrueColor(),
-	}
+	appearance := gui.fileHighlightAppearance()
 	layout := commitViewLayout{
 		wrapLines:   task.Options.WrapLines,
 		tabWidth:    task.Options.TabWidth,

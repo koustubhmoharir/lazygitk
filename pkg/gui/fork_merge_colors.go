@@ -44,7 +44,7 @@ func (m *mergeWorkspace) setColors(appearance fileHighlightAppearance, hooks hig
 	cache := map[chroma.TokenType]string{}
 	// The language is found from the result's first line, or from a version's when the result has no lines.
 	docs := m.session.Model.Docs
-	lexer := highlight.ForFile(m.path, firstLineOf(docs[3].Lines, docs[0].Lines, docs[1].Lines, docs[2].Lines))
+	lexer := highlight.ForFile(m.path, firstLineOf(docs[3].Lines, docs[0].Lines, docs[1].Lines, docs[2].Lines), appearance.choices)
 	c := &mergeColors{lexer: lexer, pass: newHighlightPass(hooks), pane: -1}
 	for i, d := range docs {
 		c.versions[i] = newEditHighlight(lexer, d.Lines, appearance)

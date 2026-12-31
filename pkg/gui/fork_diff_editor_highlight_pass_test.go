@@ -59,7 +59,7 @@ func (c *fakeClock) drain() {
 }
 
 func snapshotOf(text string) highlightSnapshot {
-	return highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{nil, filediff.SplitLines(text)}}
+	return highlightSnapshot{lexer: highlight.ForFile("main.go", "", nil), lines: [][]filediff.Line{nil, filediff.SplitLines(text)}}
 }
 
 // TestHighlightPassStartsAfterTheDelayAndAdoptsItsResult: a change starts the pass 300 ms after it, not
@@ -108,7 +108,7 @@ func TestHighlightPassStopsForANewText(t *testing.T) {
 func TestHighlightPassTokenisesOnlyTheVersionsThatChanged(t *testing.T) {
 	clock := &fakeClock{}
 	pass := newHighlightPass(clock.hooks())
-	snap := highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{filediff.SplitLines("a\n"), filediff.SplitLines("b\n")}}
+	snap := highlightSnapshot{lexer: highlight.ForFile("main.go", "", nil), lines: [][]filediff.Line{filediff.SplitLines("a\n"), filediff.SplitLines("b\n")}}
 	pass.changed(snap, 0)
 	clock.drain()
 	assert.Len(t, clock.adopted, 2)
@@ -128,12 +128,12 @@ func TestHighlightPassTokenisesAVersionThatCameBack(t *testing.T) {
 	pass := newHighlightPass(clock.hooks())
 	first, second := filediff.SplitLines("a\n"), filediff.SplitLines("b\n")
 	for _, between := range [][]filediff.Line{filediff.SplitLines("c\n"), nil} {
-		pass.changed(highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{first, second}}, 0)
+		pass.changed(highlightSnapshot{lexer: highlight.ForFile("main.go", "", nil), lines: [][]filediff.Line{first, second}}, 0)
 		clock.drain()
 		clock.adopted, clock.timers = nil, nil
 
-		pass.changed(highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{between, second}}, highlightDelay)
-		pass.changed(highlightSnapshot{lexer: highlight.ForFile("main.go", ""), lines: [][]filediff.Line{first, second}}, highlightDelay)
+		pass.changed(highlightSnapshot{lexer: highlight.ForFile("main.go", "", nil), lines: [][]filediff.Line{between, second}}, highlightDelay)
+		pass.changed(highlightSnapshot{lexer: highlight.ForFile("main.go", "", nil), lines: [][]filediff.Line{first, second}}, highlightDelay)
 		for _, timer := range clock.timers {
 			timer()
 		}
@@ -156,7 +156,7 @@ func TestHighlightPassStopsInTheMiddleOfAFile(t *testing.T) {
 	stopped := time.Since(started)
 
 	started = time.Now()
-	highlight.ForFile("main.go", "").Tokenise([]rune(strings.Repeat("var x = 1 + 2 // some code\n", 100_000)), 100_000, func() bool { return false }, func(highlight.Batch) bool { return true })
+	highlight.ForFile("main.go", "", nil).Tokenise([]rune(strings.Repeat("var x = 1 + 2 // some code\n", 100_000)), 100_000, func() bool { return false }, func(highlight.Batch) bool { return true })
 	assert.Less(t, stopped, time.Since(started)/2)
 }
 
@@ -178,7 +178,7 @@ func TestHighlightPassStopsWhenTheEditorCloses(t *testing.T) {
 func TestHighlightingOfAMultiLineCommentIsWholeFileAfterThePass(t *testing.T) {
 	text := "/* start\ninside */\nint x;\n"
 	lines := filediff.SplitLines(text)
-	h := newEditHighlight(highlight.ForFile("main.c", ""), lines, testAppearance())
+	h := newEditHighlight(highlight.ForFile("main.c", "", nil), lines, testAppearance())
 	h.version = 1
 
 	alone := h.tokensOf(1, lines[1].Text, lines[1].Ending)
@@ -194,7 +194,7 @@ func TestHighlightingOfAMultiLineCommentIsWholeFileAfterThePass(t *testing.T) {
 func TestHighlightKeepsTheTokensOfUnchangedLinesWhileTyping(t *testing.T) {
 	text := "/* start\ninside */\nint x;\n"
 	lines := filediff.SplitLines(text)
-	h := newEditHighlight(highlight.ForFile("main.c", ""), lines, testAppearance())
+	h := newEditHighlight(highlight.ForFile("main.c", "", nil), lines, testAppearance())
 	h.version = 1
 	adoptWhole(h)
 	before := h.tokensOf(1, lines[1].Text, lines[1].Ending)
@@ -222,7 +222,7 @@ func TestEditorDrawAndPassUseTheLexerFoundWhenItOpened(t *testing.T) {
 	d := &diffEditorState{hooks: clock.hooks()}
 	d.pass = newHighlightPass(d.hooks)
 	highlights := d.syncHighlights(s, testAppearance())
-	python := highlight.ForFile("main.py", "")
+	python := highlight.ForFile("main.py", "", nil)
 	assert.Same(t, python, d.lexer)
 	assert.Same(t, python, highlights[filediff.SideNew].lexer, "the draw uses the lexer of the editor")
 

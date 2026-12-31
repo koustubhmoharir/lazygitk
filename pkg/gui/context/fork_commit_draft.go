@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/filelock"
@@ -136,11 +135,11 @@ func (self *CommitMessageContext) updateCommitDrafts(change func([]string) []str
 
 	drafts, err := self.readCommitDrafts()
 	if errors.Is(err, errMalformedCommitDrafts) {
-		aside := self.GetCommitDraftsPath() + ".corrupt-" + time.Now().Format("20060102-150405.000000000")
-		self.c.Log.Errorf("%v; moving it to %s and starting with no drafts", err, aside)
-		if renameErr := self.c.Fs.Rename(self.GetCommitDraftsPath(), aside); renameErr != nil {
+		aside, renameErr := utils.MoveAsideCorrupt(self.c.Fs, self.GetCommitDraftsPath())
+		if renameErr != nil {
 			return renameErr
 		}
+		self.c.Log.Errorf("%v; moved it to %s and starting with no drafts", err, aside)
 		self.c.ErrorToast(utils.ResolvePlaceholderString(self.c.Tr.CommitDraftsMovedAside, map[string]string{"path": aside}))
 		drafts = nil
 	} else if err != nil {
@@ -154,41 +153,14 @@ func (self *CommitMessageContext) updateCommitDrafts(change func([]string) []str
 func (self *CommitMessageContext) writeCommitDrafts(drafts []string) error {
 	path := self.GetCommitDraftsPath()
 	if len(drafts) == 0 {
-		err := self.c.Fs.Remove(path)
-		if os.IsNotExist(err) {
-			return nil
-		}
-		return err
+		return utils.RemoveIfExists(self.c.Fs, path)
 	}
 
 	buf, err := json.Marshal(drafts)
 	if err != nil {
 		return err
 	}
-	// A unique name, so that no other writer can share or clobber the temporary file.
-	tmp, err := afero.TempFile(self.c.Fs, filepath.Dir(path), filepath.Base(path)+".tmp-*")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	// Removes the temporary file if the rename below does not happen.
-	defer func() { _ = self.c.Fs.Remove(tmpPath) }()
-
-	if _, err := tmp.Write(buf); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Sync(); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := self.c.Fs.Chmod(tmpPath, 0o644); err != nil {
-		return err
-	}
-	return self.c.Fs.Rename(tmpPath, path)
+	return utils.WriteFileAtomically(self.c.Fs, path, buf)
 }
 
 func (self *CommitMessageContext) resetCommitDraftSession() {

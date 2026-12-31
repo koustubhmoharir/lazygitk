@@ -94,7 +94,7 @@ func TestTokensAreChromas(t *testing.T) {
 			for range 20 {
 				texts = append(texts, damaged(random, sample))
 			}
-			reference := ForFile(name, "")
+			reference := ForFile(name, "", nil)
 			if !assert.NotNil(t, reference) {
 				return
 			}
@@ -165,11 +165,11 @@ func TestMostLexersHaveMachines(t *testing.T) {
 }
 
 func TestNoLexer(t *testing.T) {
-	assert.Nil(t, ForFile("file.unknown-extension", ""))
+	assert.Nil(t, ForFile("file.unknown-extension", "", nil))
 }
 
 func TestTokeniseLine(t *testing.T) {
-	lexer := ForFile("a.go", "")
+	lexer := ForFile("a.go", "", nil)
 	tokens := lexer.TokeniseLine("return 1 // é\n")
 	length := 0
 	for _, token := range tokens {
@@ -183,7 +183,7 @@ func TestTokeniseLine(t *testing.T) {
 }
 
 func TestTokeniseStops(t *testing.T) {
-	lexer := ForFile("a.go", "")
+	lexer := ForFile("a.go", "", nil)
 	text := []rune(strings.Repeat("var a = b(1, \"c\")\n", 100000))
 
 	stop := false
@@ -204,7 +204,7 @@ func TestTokeniseStops(t *testing.T) {
 
 // Only the lines asked for are tokenised, and they are given in more than one batch when it takes a while.
 func TestTokeniseBatches(t *testing.T) {
-	lexer := ForFile("a.go", "")
+	lexer := ForFile("a.go", "", nil)
 	text := []rune(strings.Repeat("var a = b(1, \"c\")\n", 40000))
 	next, batches := 0, 0
 	assert.True(t, lexer.Tokenise(text, 30000, never, func(b Batch) bool {

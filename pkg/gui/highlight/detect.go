@@ -82,10 +82,18 @@ func (c *lexerCache) put(name string, lexer *Lexer) {
 	c.lexers[name] = lexer
 }
 
-// ForFile returns the lexer for the file at path, or nil when the file names no language, and so is plain text.
-// firstLine is the file's first line, or empty when it is not known: it finds the language of a script that the
-// name does not, from its interpreter. The lexer of a name is cached, so that a page of many files costs little.
-func ForFile(path, firstLine string) *Lexer {
+// ForFile returns the lexer for the file at path, or nil when the file is plain text. A choice in choices for the
+// file's key is used first; otherwise the lexer is found from the name, and then from the interpreter that
+// firstLine names, which is empty when it is not known. The lexer of a name is cached, so that a page of many
+// files costs little.
+func ForFile(path, firstLine string, choices *Choices) *Lexer {
+	// Fork: a choice made for the file's key comes before everything else. A name that this version does not
+	// know is no choice, so the file is detected as it would be without one.
+	if language, ok := choices.Language(KeyOf(path)); ok {
+		if lexer, known := choiceLexer(language); known {
+			return lexer
+		}
+	}
 	if lexer := nameLexer(filepath.Base(path)); lexer != nil {
 		return lexer
 	}

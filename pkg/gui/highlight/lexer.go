@@ -243,3 +243,11 @@ func (b *batcher) addRunes(typ chroma.TokenType, text []rune) {
 	}
 	b.add(typ, n)
 }
+
+// Name returns the name of the language, as chroma has it, or PlainText for a nil lexer.
+func (l *Lexer) Name() string {
+	if l == nil {
+		return PlainText
+	}
+	return l.chroma.Config().Name
+}

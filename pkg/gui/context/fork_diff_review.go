@@ -2,6 +2,7 @@ package context
 
 import (
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -24,6 +25,9 @@ type DiffReview struct {
 	Position       func() (filediff.Position, bool)
 	Restore        func(filediff.Side, filediff.Position)
 	Click          func(x, y int, extend, double bool) (gutter bool)
+	// Fork: Language is the language of the text of a file that the review shows, as its renderer found it,
+	// and whether the review shows that file. It is nil for a review that shows no file.
+	Language func(path string) (highlight.FileLanguage, bool)
 
 	// The rest is set for a commit's page only (see gui/fork_commit_view_review.go).
 
