@@ -80,7 +80,7 @@ func newForkKeymapTestGuiWithConfig(t testing.TB, cfg *config.AppConfig) *Gui {
 
 func TestForkProjectionKeepsModeRoutesLiveWithoutReusingStageForPatch(t *testing.T) {
 	gui := newForkKeymapTestGui(t)
-	id := "diff.stage-selection"
+	id := "patch.toggle-selection"
 	original := &types.Binding{
 		CommandID: "diff.primary-selection", ViewName: "main", Description: "Selection action",
 		CommandIDFunc: func() string { return id },
@@ -92,23 +92,24 @@ func TestForkProjectionKeepsModeRoutesLiveWithoutReusingStageForPatch(t *testing
 	}
 	// Space is a route of its own, after the toggle, so that a commit's built-in view can use it for Text
 	// while g h t still toggles (see forkSpaceRouteSplit).
-	assert.Len(t, bindings, 8)
+	assert.Len(t, bindings, 4)
 	byID := map[string]*types.Binding{}
 	for _, binding := range bindings {
 		if _, seen := byID[binding.CommandID]; !seen {
 			byID[binding.CommandID] = binding
 		}
 	}
-	assert.Equal(t, []string{"g h s"}, byID["diff.stage-selection"].KeyLabels())
 	assert.Equal(t, []string{"g h t"}, byID["patch.toggle-selection"].KeyLabels())
-	assert.Equal(t, "patch.toggle-selection", bindings[4].CommandID)
-	assert.Equal(t, []string{"<space>"}, bindings[5].KeyLabels())
-	assert.Equal(t, "patch.toggle-selection", bindings[5].CommandID)
-	assert.Nil(t, byID["diff.stage-selection"].GetDisabledReason())
-	assert.True(t, byID["patch.toggle-selection"].GetDisabledReason().Inapplicable)
-	id = "patch.toggle-selection"
-	assert.True(t, byID["diff.stage-selection"].GetDisabledReason().Inapplicable)
+	assert.Equal(t, "patch.toggle-selection", bindings[1].CommandID)
+	assert.Equal(t, []string{"<space>"}, bindings[1].KeyLabels())
 	assert.Nil(t, byID["patch.toggle-selection"].GetDisabledReason())
+	assert.True(t, byID["patch.remove-selection"].GetDisabledReason().Inapplicable)
+	id = "patch.remove-selection"
+	assert.True(t, byID["patch.toggle-selection"].GetDisabledReason().Inapplicable)
+	assert.Nil(t, byID["patch.remove-selection"].GetDisabledReason())
+	// Over Git's diff of the working tree neither route is offered: no command is named there.
+	id = ""
+	assert.Empty(t, forkApplicableBindings(bindings))
 	assert.Equal(t, []gocui.Key{gocui.NewKeyRune(' ')}, original.Keys)
 }
 
@@ -209,39 +210,36 @@ func TestForkSearchAliasesKeepHistoryLoadingHandlerFirst(t *testing.T) {
 	assert.Zero(t, generic)
 }
 
-func TestForkProjectionStagedDiscardAliasKeepsImmediateUnstage(t *testing.T) {
+func TestForkProjectionDiscardIsOnlyOfferedToTakeInAWorkingFile(t *testing.T) {
 	gui := newForkKeymapTestGui(t)
-	bindings, err := gui.projectForkBindings([]*types.Binding{{CommandID: "diff.discard-selection", ViewName: "secondary", CommandIDFunc: func() string { return "diff.unstage-selection" }}})
+	id := ""
+	bindings, err := gui.projectForkBindings([]*types.Binding{{CommandID: "diff.discard-selection", ViewName: "secondary", CommandIDFunc: func() string { return id }}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := false
-	for _, b := range bindings {
-		if b.CommandID == "diff.unstage-selection" {
-			found = true
-			assert.Equal(t, []string{"x"}, b.KeyLabels())
-			assert.Nil(t, b.GetDisabledReason())
-		} else {
-			assert.True(t, b.GetDisabledReason().Inapplicable)
-		}
-	}
-	assert.True(t, found)
+	// x has no route over Git's diff of the working tree, staged or not, nor over a commit's custom patch.
+	assert.Len(t, bindings, 1)
+	assert.Empty(t, forkApplicableBindings(bindings))
+	id = "diff.working-file.take"
+	assert.Equal(t, []*types.Binding{bindings[0]}, forkApplicableBindings(bindings))
+	assert.Equal(t, []string{"x"}, bindings[0].KeyLabels())
+	assert.Equal(t, "diff.working-file.take", bindings[0].CommandID)
+	assert.Nil(t, bindings[0].GetDisabledReason())
 }
 
 func TestForkProjectionNamesInactiveActionsByTheirOwnVerb(t *testing.T) {
 	gui := newForkKeymapTestGui(t)
-	bindings, err := gui.projectForkBindings([]*types.Binding{{CommandID: "diff.primary-selection", ViewName: "main", CommandIDFunc: func() string { return "diff.stage-selection" }, DescriptionFunc: func() string { return "Stage current mode" }, TooltipFunc: func() string { return "Current staging tooltip" }}})
+	bindings, err := gui.projectForkBindings([]*types.Binding{{CommandID: "diff.primary-selection", ViewName: "main", CommandIDFunc: func() string { return "patch.remove-selection" }, DescriptionFunc: func() string { return "Remove current mode" }, TooltipFunc: func() string { return "Current patch tooltip" }}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	labels := map[string]string{}
 	for _, b := range bindings {
 		labels[b.CommandID] = b.GetDescription()
-		if b.CommandID != "diff.stage-selection" {
-			assert.NotEqual(t, "Current staging tooltip", b.GetTooltip())
+		if b.CommandID != "patch.remove-selection" {
+			assert.NotEqual(t, "Current patch tooltip", b.GetTooltip())
 		}
 	}
-	assert.Equal(t, gui.Tr.ForkUnstageSelection, labels["diff.unstage-selection"])
 	assert.Equal(t, gui.Tr.ToggleSelectionForPatch, labels["patch.toggle-selection"])
 	assert.Equal(t, gui.Tr.ForkRemovePatchSelection, labels["patch.remove-selection"])
 }
@@ -257,7 +255,7 @@ func TestForkProjectionLegacyModeKeyStaysLiveWithSpecificOverride(t *testing.T) 
 		t.Fatal(err)
 	}
 	gui.Common.SetUserConfig(gui.Config.GetUserConfig())
-	id := "diff.stage-selection"
+	id := "patch.remove-selection"
 	bindings, err := gui.projectForkBindings([]*types.Binding{{CommandID: "diff.primary-selection", ViewName: "main", CommandIDFunc: func() string { return id }}})
 	if err != nil {
 		t.Fatal(err)
@@ -266,9 +264,9 @@ func TestForkProjectionLegacyModeKeyStaysLiveWithSpecificOverride(t *testing.T) 
 	for _, b := range bindings {
 		byID[b.CommandID] = b
 	}
-	assert.Equal(t, []string{"<f6>"}, byID["diff.stage-selection"].KeyLabels())
+	assert.Equal(t, []string{"<f6>"}, byID["patch.remove-selection"].KeyLabels())
 	assert.Equal(t, []string{"g p"}, byID["patch.toggle-selection"].KeyLabels())
-	assert.Equal(t, []*types.Binding{byID["diff.stage-selection"]}, forkApplicableBindings(bindings))
+	assert.Equal(t, []*types.Binding{byID["patch.remove-selection"]}, forkApplicableBindings(bindings))
 	id = "patch.toggle-selection"
 	assert.Equal(t, []*types.Binding{byID["patch.toggle-selection"]}, forkApplicableBindings(bindings))
 	assert.False(t, byID["patch.toggle-selection"].DefaultCommand)
@@ -428,39 +426,18 @@ func TestForkListingYieldsToExplicitSpaceClaim(t *testing.T) {
 // would run where it isn't the one that applies.
 func TestForkProjectionCommitDiffHasNoDiscardRouteOutsideTheCustomPatch(t *testing.T) {
 	gui := newForkKeymapTestGui(t)
-	id := "commit.discard-selection"
+	// Neither a commit's diff nor the custom patch above it has a discard route: x takes lines only in a
+	// working file's built-in comparison, and the palette lists no x entry where it does not.
 	for _, view := range []string{"main", "secondary"} {
 		bindings, err := gui.projectForkBindings([]*types.Binding{{
-			CommandID: "diff.discard-selection", ViewName: view, CommandIDFunc: func() string { return id },
+			CommandID: "diff.discard-selection", ViewName: view, CommandIDFunc: func() string { return "" },
 		}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		var commitRoutes []*types.Binding
+		assert.Empty(t, forkApplicableBindings(bindings), view)
 		for _, binding := range bindings {
-			if binding.CommandID == "commit.discard-selection" {
-				commitRoutes = append(commitRoutes, binding)
-			}
-		}
-		if view == "main" {
-			assert.Empty(t, commitRoutes, "the commit's diff has no discard route")
-			continue
-		}
-		if assert.Len(t, commitRoutes, 1) {
-			assert.Equal(t, []string{"x"}, commitRoutes[0].KeyLabels())
-		}
-	}
-
-	// Over a commit's diff no discard route is listed, so the palette has no x entry there either.
-	bindings, err := gui.projectForkBindings([]*types.Binding{{
-		CommandID: "diff.discard-selection", ViewName: "main", CommandIDFunc: func() string { return id },
-	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, binding := range bindings {
-		if binding.GetDescription() != "" && binding.CommandActive != nil && !binding.CommandActive() {
-			t.Errorf("%s is listed while it is not the discard that x runs", binding.CommandID)
+			assert.Empty(t, binding.GetDescription(), view)
 		}
 	}
 }

@@ -17,7 +17,8 @@ var SelectionCommandTooltipsFollowTheDiff = NewIntegrationTest(NewIntegrationTes
 		shell.UpdateFile("file1", "one\nTWO\nthree\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		// Over the working tree's diff the two keys act on the index.
+		// Over the working tree's diff the keys that act on lines are not offered, so the palette
+		// has no Stage for Space, and none for x either.
 		t.Views().Files().
 			Focus().
 			Press(keys.Universal.FocusMainView)
@@ -26,24 +27,18 @@ var SelectionCommandTooltipsFollowTheDiff = NewIntegrationTest(NewIntegrationTes
 			IsFocused().
 			Press(keys.Universal.OptionMenu)
 
-		// The main view's own copy of Discard is the first match: the other panes' copies follow it.
 		// The palette is filtered rather than scrolled to each item, which is far down it.
 		palette := t.ExpectPopup().Menu().Title(Equals("Keybindings"))
 		palette.Filter("Stage")
-		t.Views().Menu().SelectedLine(Contains("<space> → Stage"))
-		palette.Tooltip(Equals("Toggle selection staged / unstaged."))
+		t.Views().Menu().Content(DoesNotContain("<space> → Stage"))
 		// Escape clears the filter, and a second Escape closes the palette.
-		palette.Cancel()
-		palette.Filter("Discard")
-		palette.Tooltip(Contains("discard the change using `git reset`"))
 		palette.Cancel()
 		palette.Cancel()
 
 		t.Views().Main().PressEscape()
 
-		// Over a commit's diff they build a custom patch and rewrite the commit, so
-		// the index wording would be wrong; taking lines out of a commit is worth a
-		// warning of its own.
+		// Over a commit's diff Space builds a custom patch, which is not the index, so its
+		// tooltip says so. Nothing takes lines out of the commit itself.
 		t.Views().Commits().
 			Focus().
 			PressEnter()
@@ -62,8 +57,7 @@ var SelectionCommandTooltipsFollowTheDiff = NewIntegrationTest(NewIntegrationTes
 		palette.Tooltip(Equals(""))
 		palette.Cancel()
 		palette.Filter("Remove lines from commit")
-		t.Views().Menu().SelectedLine(Contains("Remove lines from commit"))
-		palette.Tooltip(Contains("runs an interactive rebase in the background"))
+		t.Views().Menu().Content(DoesNotContain("Remove lines from commit"))
 		palette.Cancel()
 		palette.Cancel()
 	},

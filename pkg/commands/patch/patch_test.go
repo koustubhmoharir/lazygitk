@@ -589,7 +589,10 @@ index dcd3485..1ba5540 100644
 
 	for _, s := range scenarios {
 		t.Run(s.testName, func(t *testing.T) {
-			lineIndices := ExpandRange(s.firstLineIndex, s.lastLineIndex)
+			lineIndices := []int{}
+			for i := s.firstLineIndex; i <= s.lastLineIndex; i++ {
+				lineIndices = append(lineIndices, i)
+			}
 
 			result := Parse(s.diffText).
 				Transform(TransformOpts{

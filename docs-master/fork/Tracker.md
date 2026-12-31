@@ -10,8 +10,8 @@ Agreed:
 
 - No diff or file is drawn by another program: delta, the custom renderers and
   their settings and keys are gone. lazygitk is as self-contained as possible.
-- Staging, unstaging and discarding lines in Git's diff, `e h`, and `x` on the
-  lines of a commit go. Lines leave a commit through the custom patch.
+- Git's diff of a working file is read-only. Lines are staged, unstaged and
+  discarded in the built-in comparison, and leave a commit through the custom patch.
 - Folders get a page of all their files, like the commit view. Submodules,
   symlinks and changes of only the mode or name are described in words.
 - The external tools (`e d …`, `e m`) stay, since they are opened explicitly.
@@ -22,10 +22,9 @@ Agreed:
 The folder page is built (Guide, "The folder page"), and so are the same pages for
 a stash entry, for folders in a commit's files and for comparisons (Guide, "The
 stash page" and "Folders of a commit's files"). The renderers are removed
-(MergeGuide, "Removed, and to stay removed on merge"). Tasks: removing the line
-actions of Git's diff, together with
+(MergeGuide, "Removed, and to stay removed on merge"). Tasks: removing
 `git.showGitDiff`, a temporary setting with which the test fixture shows Git's
-diff in place of the built-in view (without it, 175 of 1,094 scenarios failed); and
+diff in place of the built-in view, so that the scenarios test what users see; and
 Diffing mode. Batch 4 of the messages below follows them.
 
 ## Slow and frozen operations

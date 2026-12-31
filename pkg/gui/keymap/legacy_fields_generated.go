@@ -94,7 +94,6 @@ var legacyFields = map[string][]string{
 	"diff.directory.file-menu":                   {"Universal.Remove"},
 	"diff.directory.open":                        {"Universal.GoInto"},
 	"diff.discard-selection":                     {"Universal.Remove"},
-	"diff.edit-hunk":                             {"Main.EditSelectHunk"},
 	"diff.editor.back":                           {"Universal.Return"},
 	"diff.history-file.external":                 {"Universal.OpenDiffTool"},
 	"diff.history-file.previous":                 {"Universal.DiffWithPreviousCommit"},

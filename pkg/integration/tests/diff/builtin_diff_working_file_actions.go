@@ -67,17 +67,17 @@ var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
 			Content(Contains("unstaged fifteen")).
 			Press(keys.Universal.Select)
 
-		// Staging and editing a hunk are out of reach, and the reason says what this view does instead.
-		// A crossed-out item keeps its menu open, and each Escape steps back one menu.
-		for _, path := range [][]string{{"e", "h"}, {"g", "h", "s"}} {
-			pressPath(t.Views().Main(), path...)
-			t.ExpectToast(Contains("This view changes a side with"))
-			// Each open menu takes one Escape, so a path of n keys opens n-1 menus.
-			for i := 0; i < len(path)-1; i++ {
-				t.Views().Menu().PressEscape()
-			}
-			t.Views().Main().IsFocused()
-		}
+		// Editing a hunk and staging it are not offered over this view, so their menus do not list them.
+		t.Views().Main().Press(config.Keybinding{"e"})
+		t.Views().Menu().Content(DoesNotContain("Edit hunk"))
+		t.Views().Menu().PressEscape()
+		t.Views().Main().IsFocused()
+		t.Views().Main().Press(config.Keybinding{"g"})
+		t.Views().Menu().Press(config.Keybinding{"h"})
+		t.Views().Menu().Content(DoesNotContain("Stage"))
+		t.Views().Menu().PressEscape()
+		t.Views().Menu().PressEscape()
+		t.Views().Main().IsFocused()
 		// None of them touched the index or the file.
 		t.Views().Files().ContainsLines(Contains("MM notes.txt"))
 

@@ -301,12 +301,11 @@ type FocusedMainViewBlameSource interface {
 
 // FocusedMainViewActions describes what a side panel does when the user acts on a
 // selection of diff lines in the focused main view. The main view owns the selection
-// and the keys; what acting on it means is the panel's business, e.g. the working
-// tree panel stages and unstages.
+// and the keys; what acting on it means is the panel's business. Here that is the
+// custom patch: the lines of a commit's diff that Space takes into it or removes.
 //
 // It extends the diff source rather than standing beside it, because acting on a
-// selection needs the diff behind the rendering just as reading it does; a panel that
-// implements only the source offers a diff to read and copy but nothing to do to it.
+// selection needs the diff behind the rendering just as reading it does.
 type FocusedMainViewActions interface {
 	FocusedMainViewDiffSource
 
@@ -316,21 +315,28 @@ type FocusedMainViewActions interface {
 	// one that knows what it did to it.
 	PrimaryAction(pane DiffPaneContext, firstBufferLine int, lastBufferLine int) error
 
-	// DiscardSelection takes the selected diff lines back out of whatever they are part
-	// of: the working tree for the files panel, the commit itself for the panels showing
-	// a commit's diff.
-	DiscardSelection(pane DiffPaneContext, firstBufferLine int, lastBufferLine int) error
-
-	// DiscardSelectionDisabledReason says why the selection can't be discarded where it
-	// is, and nil when it can. Taking lines out of a commit means rewriting it, which
-	// isn't always something we may do; the working tree has no such condition.
-	DiscardSelectionDisabledReason(pane DiffPaneContext) *DisabledReason
-
 	// PatchInclusion says which lines of the diff this panel shows are in the custom
 	// patch being built from it. The marks over those lines are drawn from this. nil
 	// where nothing about this diff is being built into a patch, which is always so
 	// for a diff that can't be.
 	PatchInclusion() func(info DiffLineInfo) bool
+}
+
+// FocusedMainViewDiscardActions describes what a side panel does with a selection of
+// diff lines in the focused main view when the user takes them out of what the diff
+// shows. It is x in a working file's built-in comparison, which takes the other side's
+// lines as an unsaved edit, and so is offered by the working tree's diff and by the
+// comparisons a commit's files panel shows.
+type FocusedMainViewDiscardActions interface {
+	FocusedMainViewDiffSource
+
+	// DiscardSelection takes the selected diff lines out of the diff, in the inclusive
+	// buffer-line range that the current selection in the given pane covers.
+	DiscardSelection(pane DiffPaneContext, firstBufferLine int, lastBufferLine int) error
+
+	// DiscardSelectionDisabledReason says why the selection can't be taken out where it
+	// is, and nil when it can.
+	DiscardSelectionDisabledReason(pane DiffPaneContext) *DisabledReason
 }
 
 type IListContext interface {

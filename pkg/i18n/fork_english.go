@@ -122,7 +122,6 @@ type ForkTranslationSet struct {
 	SubmodulePreviousLabel                 string
 	SubmoduleRemoved                       string
 	ForkToggleFileStage                    string
-	ForkUnstageSelection                   string
 	ForkRemovePatchSelection               string
 	CheckoutDetached                       string
 	MoveCommitsReadingStatus               string
@@ -832,7 +831,6 @@ type ForkTranslationSet struct {
 	CopyFileDiffToClipboard            string
 	CopyAllFilesDiffToClipboard        string
 	CopyFileContentToClipboard         string
-	ForkDiscardChangePrompt            string
 	RepoSwitchLoading                  string
 	RepoSwitchOpenedToast              string
 	CommandUsageReset                  string
@@ -980,10 +978,11 @@ type ForkTranslationSet struct {
 	WorkingComparisonLabel          string
 	WorkingComparisonNoChanges      string
 	WorkingComparisonHiddenStaged   string
-	WorkingBuiltinReadOnlyReason    string
 	NextWorkingComparison           string
 	NoWorkingComparisonReason       string
 	WorkingEditUnavailable          string
+	WorkingTakeLines                string
+	WorkingTakeLinesTooltip         string
 	WorkingNothingToSave            string
 	WorkingNothingToUndo            string
 	WorkingNothingToRedo            string
@@ -1151,7 +1150,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		SubmodulePreviousLabel:                   "Previous:",
 		SubmoduleRemoved:                         "none, removed by this commit",
 		ForkToggleFileStage:                      "Toggle staging of selected files",
-		ForkUnstageSelection:                     "Unstage selected changes",
 		ForkRemovePatchSelection:                 "Remove selected lines from custom patch",
 		CheckoutDetached:                         "Checkout detached HEAD",
 		MoveCommitsReadingStatus:                 "Reading the branch to move commits from",
@@ -1826,7 +1824,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CopyFileDiffToClipboard:                  "Copy file diff",
 		CopyAllFilesDiffToClipboard:              "Copy all files diff",
 		CopyFileContentToClipboard:               "Copy file content",
-		ForkDiscardChangePrompt:                  "Discard the selected unstaged changes from the working tree? " + promptmark.Warn("This cannot be undone."),
 		RepoSwitchLoading:                        "Loading…",
 		RepoSwitchOpenedToast:                    "Opened {{.repo}}",
 		CommandUsageReset:                        "Command usage counts were unreadable and have been reset.",
@@ -1972,10 +1969,11 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorkingComparisonLabel:                   "%s ↔ %s",
 		WorkingComparisonNoChanges:               "No changes between %s and %s",
 		WorkingComparisonHiddenStaged:            "staged changes undone in the working file are hidden; %s shows them",
-		WorkingBuiltinReadOnlyReason:             "This view changes a side with %s and saves it with %s; it doesn't stage or edit hunks",
 		NextWorkingComparison:                    "Next comparison of the file",
 		NoWorkingComparisonReason:                "Comparisons of a file are shown by the built-in view",
 		WorkingEditUnavailable:                   "Git's diff of this file can't be edited; the built-in view shows it only for text files",
+		WorkingTakeLines:                         "Take the other side's lines",
+		WorkingTakeLinesTooltip:                  "Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side.",
 		WorkingNothingToSave:                     "Nothing to save: the %s side has no unsaved changes",
 		WorkingNothingToUndo:                     "Nothing to undo in the %s side",
 		WorkingNothingToRedo:                     "Nothing to redo in the %s side",

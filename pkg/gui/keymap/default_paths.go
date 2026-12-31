@@ -63,11 +63,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("app.refresh", "f5")
 	add("branch.delete-menu remote-branch.delete remote.delete tag.delete-menu stash.drop commit.drop submodule.delete worktree.remove-menu", "delete")
 	// Fork: x takes the other side's lines in a working file's built-in comparison (controllers/fork_working_file_edit.go).
-	// commit.discard-selection keeps x only in the custom patch pane, which explains why it can't discard
-	// (commit_diff_actions.go). A commit's diff is read-only, and discarding a file from a commit has no
-	// key (Design.md), so the palette runs it.
+	// A commit's diff is read-only, and discarding a file from a commit has no key (Design.md), so the
+	// palette runs it.
 	// Fork: x in the list of n d copies or deletes files (controllers/fork_dir_file_actions.go).
-	add("file.discard-menu diff.discard-worktree-selection commit.discard-selection diff.working-file.take diff.directory.file-menu", "x")
+	add("file.discard-menu diff.working-file.take diff.directory.file-menu", "x")
 	add("commit.amend-head commit.amend-selected", "a")
 	add("branch.rebase-current-onto-selected branch.rebase-current-onto-selected-commit", "r")
 	add("branch.merge-selected-into-current", "m")
@@ -103,9 +102,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("ui.screen.next-mode", "+")
 	add("ui.screen.previous-mode", "-")
 	add("file.toggle-stage diff.toggle-text", "space")
-	// Fork: Space is also the selection toggle in the editing views (item 22):
-	// line staging and custom-patch inclusion.
-	add("diff.stage-selection diff.unstage-selection patch.toggle-selection patch.remove-selection", "space")
+	// Fork: Space also toggles the selected lines in the custom patch.
+	add("patch.toggle-selection patch.remove-selection", "space")
 	add("navigation.diff.next-hunk", "]")
 	add("navigation.diff.previous-hunk", "[")
 	add("navigation.diff.next-file", "}")
@@ -167,7 +165,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("commit.create-without-hooks", "g e n")
 	add("commit.reword-with-editor", "e r")
 	add("commit.edit-attributes-menu", "g e a")
-	add("diff.edit-hunk", "e h")
 	add("branch.create-pull-request", "e p c")
 	add("branch.pull-request-menu", "e p o")
 	add("branch.open-pull-request commit.open-pull-request diff.open-line-pull-request", "e p v")
@@ -175,8 +172,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("stash.create-menu", "g s o")
 	add("stash.pop", "g s p")
 	add("stash.apply", "g s a")
-	add("diff.stage-selection", "g h s")
-	add("diff.unstage-selection", "g h u")
 	add("patch.toggle-file-selection patch.toggle-selection patch.remove-selection", "g h t")
 	add("patch.toggle-all-file-selection", "g h a")
 	add("patch.options-menu", "g h o")

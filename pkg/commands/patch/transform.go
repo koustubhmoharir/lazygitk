@@ -53,16 +53,6 @@ func transform(patch *Patch, opts TransformOpts) *Patch {
 	return transformer.transform()
 }
 
-// helper function that takes a start and end index and returns a slice of all
-// indexes inbetween (inclusive)
-func ExpandRange(start int, end int) []int {
-	expanded := []int{}
-	for i := start; i <= end; i++ {
-		expanded = append(expanded, i)
-	}
-	return expanded
-}
-
 func (self *patchTransformer) transform() *Patch {
 	header := self.transformHeader()
 	hunks := self.transformHunks()

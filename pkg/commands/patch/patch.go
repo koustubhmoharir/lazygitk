@@ -72,13 +72,6 @@ func (self *Patch) HunkStartIdx(hunkIndex int) int {
 	return result
 }
 
-// Returns the patch line index of the last line in the given hunk
-func (self *Patch) HunkEndIdx(hunkIndex int) int {
-	hunkIndex = lo.Clamp(hunkIndex, 0, len(self.hunks)-1)
-
-	return self.HunkStartIdx(hunkIndex) + self.hunks[hunkIndex].lineCount() - 1
-}
-
 // IsWellFormed reports whether every hunk's body matches the lengths declared in
 // its header. A faithful unified diff always satisfies this; a rendering that
 // restructured the diff body does not — a diff renderer that puts line numbers in

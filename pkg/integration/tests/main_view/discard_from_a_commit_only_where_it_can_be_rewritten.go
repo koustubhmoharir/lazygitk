@@ -7,7 +7,7 @@ import (
 )
 
 var DiscardFromACommitOnlyWhereItCanBeRewritten = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "x does nothing over a stash entry's diff, which is read-only, and is refused over the custom patch itself",
+	Description:  "x does nothing over a stash entry's diff, which is read-only, nor over the custom patch itself",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
@@ -45,8 +45,8 @@ var DiscardFromACommitOnlyWhereItCanBeRewritten = NewIntegrationTest(NewIntegrat
 			Content(Contains("+TWO"))
 
 		// The pane previewing the patch shows the patch's own lines, which are not the
-		// commit's to discard; space takes them back out of the patch instead. Its x is
-		// refused, with the reason.
+		// commit's to discard; space takes them back out of the patch instead. x is not
+		// offered there, so it does nothing.
 		t.Views().Main().
 			IsFocused().
 			PressPrimaryAction().
@@ -61,9 +61,9 @@ var DiscardFromACommitOnlyWhereItCanBeRewritten = NewIntegrationTest(NewIntegrat
 			).
 			Press(config.Keybinding{"x"})
 
-		t.ExpectPopup().Alert().
-			Title(Equals("Error")).
-			Content(Contains("Lines shown here are the custom patch's")).
-			Confirm()
+		t.Views().Confirmation().IsInvisible()
+		t.Views().Secondary().
+			IsFocused().
+			Content(Contains("-two"))
 	},
 })

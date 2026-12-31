@@ -384,17 +384,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Ativa/desativa modo linha por linha vs. modo de seleção por partes. |
 | `` e e `` | Editar arquivo | Abrir arquivo no editor externo. |
-| `` g h s `` | Etapa | Ativar/desativar seleção em staged/unstaged |
-| `` <space> `` | Etapa | Ativar/desativar seleção em staged/unstaged |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Alternar linhas no caminho |  |
 | `` <space> `` | Alternar linhas no caminho |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | Descartar | Quando a mudança não desejada for selecionada, descarte a mudança usando `git reset`. Quando a mudança em fase é selecionada, despare a mudança. |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | Editar hunk | Editar o local selecionado no editor externo. |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Ir para o local anterior |  |
 | `` ], t n h `` | Ir para o próximo trecho |  |
@@ -483,18 +477,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Ativa/desativa modo linha por linha vs. modo de seleção por partes. |
 | `` e e `` | Editar arquivo | Abrir arquivo no editor externo. |
-| `` g h s `` | Etapa | Ativar/desativar seleção em staged/unstaged |
-| `` <space> `` | Etapa | Ativar/desativar seleção em staged/unstaged |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Alternar linhas no caminho |  |
 | `` <space> `` | Alternar linhas no caminho |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | Descartar | Quando a mudança não desejada for selecionada, descarte a mudança usando `git reset`. Quando a mudança em fase é selecionada, despare a mudança. |
-| `` x `` | Remover linhas do commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | Editar hunk | Editar o local selecionado no editor externo. |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Ir para o local anterior |  |
 | `` ], t n h `` | Ir para o próximo trecho |  |

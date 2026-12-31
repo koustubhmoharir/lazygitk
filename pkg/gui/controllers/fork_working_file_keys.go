@@ -49,21 +49,10 @@ func (self *MainViewController) nextWorkingComparison() bool {
 	return true
 }
 
-// workingFileReadOnlyReason says why the main view can't stage, unstage or discard the selected lines
-// when it shows a working file's comparison, where the view changes a side and saves it instead;
-// nil otherwise.
-func (self *MainViewController) workingFileReadOnlyReason() *types.DisabledReason {
-	actions, ok := self.diffSource().(*WorkingTreeDiffActions)
-	if !ok {
-		return nil
-	}
-	return actions.builtinReadOnlyReason(self.context)
-}
-
-// stagingDisabledReason is the reason the keys that stage, unstage or edit a hunk are off. Over a
-// working file's comparison they are read-only, and the menus show them crossed out with the way
-// out as the reason. Space belongs to review mode in the built-in view.
-func (self *MainViewController) stagingDisabledReason() *types.DisabledReason {
+// patchingDisabledReason is the reason Space, which takes lines into the custom patch, is off. Over
+// a commit's diff it is on, unless the commit is a page or a revision comparison, which the menus
+// show crossed out with the way out as the reason.
+func (self *MainViewController) patchingDisabledReason() *types.DisabledReason {
 	if self.context.ShowsFolderPage() || self.context.ShowsStashEntry() {
 		return self.folderPageReadOnlyReason()
 	}
@@ -75,10 +64,6 @@ func (self *MainViewController) stagingDisabledReason() *types.DisabledReason {
 		return &types.DisabledReason{Text: "Unavailable in a revision comparison"}
 	}
 	if reason := self.textReviewDisabledReason(); reason != nil {
-		return reason
-	}
-	if reason := self.workingFileReadOnlyReason(); reason != nil {
-		reason.SilentAsSingleKey = true
 		return reason
 	}
 	return self.diffSelectionDisabledReason()

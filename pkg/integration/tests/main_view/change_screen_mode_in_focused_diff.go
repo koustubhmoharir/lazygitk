@@ -11,7 +11,9 @@ var ChangeScreenModeInFocusedDiff = NewIntegrationTest(NewIntegrationTestArgs{
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
 	SetupRepo: func(shell *Shell) {
-		shell.CreateFile("file", "first line\nsecond line")
+		// The first line is staged, so the second is the only change left unstaged.
+		shell.CreateFileAndAdd("file", "first line\n")
+		shell.UpdateFile("file", "first line\nsecond line")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Files().
@@ -20,7 +22,6 @@ var ChangeScreenModeInFocusedDiff = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			PressPrimaryAction().
 			Title(Equals("Unstaged changes")).
 			Content(Contains("+second line").DoesNotContain("+first line")).
 			PressTab()

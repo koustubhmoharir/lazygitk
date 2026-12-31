@@ -114,44 +114,6 @@ func TestEditFileAtLineCmd(t *testing.T) {
 	}
 }
 
-func TestEditFileAtLineAndWaitCmd(t *testing.T) {
-	type scenario struct {
-		filename       string
-		lineNumber     int
-		osConfig       config.OSConfig
-		expectedCmdStr string
-	}
-
-	scenarios := []scenario{
-		{
-			filename:       "test",
-			lineNumber:     42,
-			osConfig:       config.OSConfig{},
-			expectedCmdStr: `vim +42 -- "test"`,
-		},
-		{
-			filename:   "file/with space",
-			lineNumber: 12,
-			osConfig: config.OSConfig{
-				EditPreset: "sublime",
-			},
-			expectedCmdStr: `subl --wait -- "file/with space":12`,
-		},
-	}
-
-	for _, s := range scenarios {
-		userConfig := config.GetDefaultConfig()
-		userConfig.OS = s.osConfig
-
-		instance := buildFileCommands(commonDeps{
-			userConfig: userConfig,
-		})
-
-		cmdStr := instance.GetEditAtLineAndWaitCmdStr(s.filename, s.lineNumber)
-		assert.Equal(t, s.expectedCmdStr, cmdStr)
-	}
-}
-
 func TestGuessDefaultEditor(t *testing.T) {
 	type scenario struct {
 		gitConfigMockResponses map[string]string

@@ -14,6 +14,9 @@ var StashStagedPartialFile = NewIntegrationTest(NewIntegrationTestArgs{
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file-staged", "line1\nline2\nline3\nline4\n")
 		shell.Commit("initial commit")
+		// The change to line2 is staged, and the change to line4 is left unstaged.
+		shell.UpdateFile("file-staged", "line1\nline2 mod\nline3\nline4\n")
+		shell.GitAdd("file-staged")
 		shell.UpdateFile("file-staged", "line1\nline2 mod\nline3\nline4 mod\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
@@ -23,10 +26,6 @@ var StashStagedPartialFile = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			Content(
-				Contains(" line1\n-line2\n+line2 mod\n line3\n-line4\n+line4 mod"),
-			).
-			PressPrimaryAction().
 			Content(
 				Contains(" line1\n line2 mod\n line3\n-line4\n+line4 mod"),
 			).

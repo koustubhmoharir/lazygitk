@@ -8,7 +8,7 @@ import (
 )
 
 var ForkShortKeysEditing = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "Real default short keys: ] [ and Space in the staging view, , . (unbound) and > < moving commits, / filtering Branches, t s with no t item, and 0 focusing the main view",
+	Description: "Real default short keys: ] [ in the staging view, where Space does nothing, , . (unbound) and > < moving commits, / filtering Branches, t s with no t item, and 0 focusing the main view",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -56,8 +56,8 @@ var ForkShortKeysEditing = NewIntegrationTest(NewIntegrationTestArgs{
 		shell.UpdateFile("file.txt", changed)
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
-		// 1. Staging: ] and [ move between the two hunks; Space stages the
-		// selected change.
+		// 1. Staging: ] and [ move between the two hunks. Space does nothing over
+		// Git's diff of the working tree, so nothing is staged.
 		t.Views().Files().
 			IsFocused().
 			NavigateToLine(Contains("file.txt")).
@@ -73,17 +73,15 @@ var ForkShortKeysEditing = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"["}).
 			SelectedLines(Contains("+added A"))
 		t.Views().Main().
-			Press(config.Keybinding{"<space>"})
-
-		t.Views().Secondary().
-			Content(Contains("+added A")).
-			Content(DoesNotContain("+added B"))
+			Press(config.Keybinding{"<space>"}).
+			SelectedLines(Contains("+added A"))
+		t.Views().Secondary().IsInvisible()
 		t.Views().Main().
 			Content(Contains("+added B")).
-			Content(DoesNotContain("+added A"))
+			Content(Contains("+added A"))
 
-		// The staging checks are done, so the leftover unstaged change is
-		// removed to leave a clean tree for the commit and branch checks.
+		// The staging checks are done, so the unstaged change is removed to leave
+		// a clean tree for the commit and branch checks.
 		t.Shell().RunCommand([]string{"git", "reset", "--hard"})
 
 		// 2. Commits: , and . are unbound, so they leave the order alone. Outside a rebase

@@ -45,10 +45,9 @@ var NoSelectionOverAConflictHint = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			SelectionIsHidden().
+			// Space is not offered over this diff, so it does nothing and no selection appears.
 			PressPrimaryAction().
-			Tap(func() {
-				t.ExpectToast(Contains("There is nothing to select here"))
-			}).
+			SelectionIsHidden().
 			// A pane with nothing to select still has lines to point at. A modified
 			// click names its own line rather than acting on the selection, so it
 			// opens the file there. The file is in the working tree for a conflict

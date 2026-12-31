@@ -320,18 +320,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
-| `` g h s `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
-| `` <space> `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | パッチ内の行を切り替え |  |
 | `` <space> `` | パッチ内の行を切り替え |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | 破棄 | ステージされていない変更が選択されている場合、`git reset`を使用して変更を破棄します。ステージされた変更が選択されている場合、変更をアンステージします。 |
-| `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | ハンクを編集 | 選択したハンクを外部エディタで編集します。 |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 前のハンクに移動 |  |
 | `` ], t n h `` | 次のハンクに移動 |  |
@@ -437,17 +430,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
-| `` g h s `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
-| `` <space> `` | ステージ | 選択された部分のステージ / アンステージを切り替えます。 |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | パッチ内の行を切り替え |  |
 | `` <space> `` | パッチ内の行を切り替え |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | 破棄 | ステージされていない変更が選択されている場合、`git reset`を使用して変更を破棄します。ステージされた変更が選択されている場合、変更をアンステージします。 |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | ハンクを編集 | 選択したハンクを外部エディタで編集します。 |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 前のハンクに移動 |  |
 | `` ], t n h `` | 次のハンクに移動 |  |

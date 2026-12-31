@@ -16,7 +16,7 @@ var CommitFromMainView = NewIntegrationTest(NewIntegrationTestArgs{
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\n")
 		shell.Commit("one")
 
-		shell.UpdateFile("file1", "one\nADDED\ntwo\nthree\n")
+		shell.UpdateFileAndAdd("file1", "one\nADDED\ntwo\nthree\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		// Committing acts on the working tree, so it is offered over the working tree's
@@ -31,21 +31,18 @@ var CommitFromMainView = NewIntegrationTest(NewIntegrationTestArgs{
 			// Nothing happened: the commit message panel would have taken the focus.
 			IsFocused()
 
+		// The change is staged already, so the only diff left is the staged side, which is the pane the
+		// focus goes to.
 		t.Views().Files().
 			Focus().
 			Press(keys.Universal.FocusMainView)
 
-		t.Views().Main().
+		t.Views().Main().IsInvisible()
+		t.Views().Secondary().
 			IsFocused().
 			SelectedLines(
 				Contains("+ADDED"),
 			).
-			PressPrimaryAction()
-
-		// Staging it left nothing unstaged, so the diff — and the focus with it — is in
-		// the pane the staged side has.
-		t.Views().Secondary().
-			IsFocused().
 			Press(keys.Files.CommitChanges)
 
 		t.ExpectPopup().CommitMessagePanel().

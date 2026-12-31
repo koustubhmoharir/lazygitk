@@ -26,7 +26,8 @@ var BuiltinDiffEditHunk = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().SelectedLines(Contains("- line 5"), Contains("+ changed five"))
 		t.Views().Main().Press(config.Keybinding{"x"})
 		t.Views().Main().Content(DoesNotContain("- line 5"))
-		t.Views().Main().Content(Contains("- line 15"))
+		// The selection goes on to the next change, so that x can be pressed again.
+		t.Views().Main().SelectedLines(Contains("- line 15"), Contains("+ changed fifteen"))
 
 		t.Views().Main().Press(config.Keybinding{"<c-s>"})
 		t.FileSystem().FileContent("notes.txt", Equals(notesWith("line 5", "changed fifteen")))

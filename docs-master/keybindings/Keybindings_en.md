@@ -335,17 +335,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | Edit file | Open file in external editor. |
-| `` g h s `` | Stage | Toggle selection staged / unstaged. |
-| `` <space> `` | Stage | Toggle selection staged / unstaged. |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Toggle lines in patch |  |
 | `` <space> `` | Toggle lines in patch |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | Discard | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | Edit hunk | Edit selected hunk in external editor. |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Go to previous hunk |  |
 | `` ], t n h `` | Go to next hunk |  |
@@ -464,18 +458,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | Edit file | Open file in external editor. |
-| `` g h s `` | Stage | Toggle selection staged / unstaged. |
-| `` <space> `` | Stage | Toggle selection staged / unstaged. |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Toggle lines in patch |  |
 | `` <space> `` | Toggle lines in patch |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | Discard | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
-| `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | Edit hunk | Edit selected hunk in external editor. |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Go to previous hunk |  |
 | `` ], t n h `` | Go to next hunk |  |

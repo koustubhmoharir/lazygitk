@@ -32,8 +32,6 @@ func TestDefaultPathsUserRoutes(t *testing.T) {
 		{"commit.cherry-pick", "c p"},
 		{"operation.continue-in-progress", "c c"},
 		{"file.toggle-stage", "space"},
-		{"diff.stage-selection", "space"},
-		{"diff.unstage-selection", "space"},
 		{"branch.place-at-selected-commit", "n b"},
 		{"app.refresh", "f5"},
 		{"navigation.focus-diff", "enter"},

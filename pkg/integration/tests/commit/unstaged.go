@@ -6,14 +6,15 @@ import (
 )
 
 var Unstaged = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Staging a couple files, going in the unstaged files menu, staging a line and committing",
+	Description:  "Staging a couple files, going in the unstaged files menu, with a line of one of them staged already, and committing",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
 	SetupRepo: func(shell *Shell) {
-		shell.
-			CreateFile("myfile", "myfile content\nwith a second line").
-			CreateFile("myfile2", "myfile2 content")
+		// The first line is staged, the second is left unstaged.
+		shell.CreateFileAndAdd("myfile", "myfile content\n")
+		shell.UpdateFile("myfile", "myfile content\nwith a second line")
+		shell.CreateFile("myfile2", "myfile2 content")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Commits().
@@ -32,15 +33,9 @@ var Unstaged = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			Tap(func() {
-				t.Views().Secondary().Content(DoesNotContain("+myfile content"))
-				t.Views().Main().SelectedLine(Equals("+myfile content"))
-			}).
-			// stage the first line
-			PressPrimaryAction().
-			Tap(func() {
+				t.Views().Secondary().Content(Contains("+myfile content"))
 				t.Views().Main().Content(DoesNotContain("+myfile content")).
 					SelectedLine(Equals("+with a second line"))
-				t.Views().Secondary().Content(Contains("+myfile content"))
 			}).
 			Press(keys.Files.CommitChanges)
 

@@ -174,18 +174,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
-| `` g h s `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
-| `` <space> `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Przełącz linie w łatce |  |
 | `` <space> `` | Przełącz linie w łatce |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | Odrzuć | Gdy zaznaczona jest niezatwierdzona zmiana, odrzuć ją używając `git reset`. Gdy zaznaczona jest zatwierdzona zmiana, cofnij zatwierdzenie. |
-| `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | Edytuj fragment | Edytuj wybrany fragment w zewnętrznym edytorze. |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Idź do poprzedniego fragmentu |  |
 | `` ], t n h `` | Idź do następnego fragmentu |  |
@@ -332,17 +325,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
-| `` g h s `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
-| `` <space> `` | Zatwierdź | Przełącz zaznaczenie zatwierdzone/niezatwierdzone. |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Przełącz linie w łatce |  |
 | `` <space> `` | Przełącz linie w łatce |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | Odrzuć | Gdy zaznaczona jest niezatwierdzona zmiana, odrzuć ją używając `git reset`. Gdy zaznaczona jest zatwierdzona zmiana, cofnij zatwierdzenie. |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | Edytuj fragment | Edytuj wybrany fragment w zewnętrznym edytorze. |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Idź do poprzedniego fragmentu |  |
 | `` ], t n h `` | Idź do następnego fragmentu |  |

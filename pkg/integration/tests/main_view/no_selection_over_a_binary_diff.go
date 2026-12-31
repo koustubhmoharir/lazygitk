@@ -50,7 +50,12 @@ var NoSelectionOverABinaryDiff = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("-two"),
 			).
 			Press(keys.Main.ToggleSelectHunk).
-			PressPrimaryAction().
+			Tap(func() {
+				// Git's diff of the working tree can't stage from here, so the text file is staged in the
+				// shell, and the refresh renders the diff of the binary file alone.
+				t.Shell().GitAdd("text")
+				t.GlobalPress(keys.Universal.Refresh)
+			}).
 			SelectionIsHidden()
 	},
 })

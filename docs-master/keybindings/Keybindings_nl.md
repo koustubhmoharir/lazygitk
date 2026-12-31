@@ -343,17 +343,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Wissel tussen hunk selectie aan of uit | Wissel tussen regel-voor-regel of hunk selectie modus. |
 | `` e e `` | Verander bestand | Open bestand in externe editor. |
-| `` g h s `` | Toggle staged | Toggle lijnen staged / unstaged |
-| `` <space> `` | Toggle staged | Toggle lijnen staged / unstaged |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Voeg toe/verwijder lijn(en) in patch |  |
 | `` <space> `` | Voeg toe/verwijder lijn(en) in patch |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | Verwijdert change (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | Edit hunk | Edit selected hunk in external editor. |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Selecteer de vorige hunk |  |
 | `` ], t n h `` | Selecteer de volgende hunk |  |
@@ -464,18 +458,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Wissel tussen hunk selectie aan of uit | Wissel tussen regel-voor-regel of hunk selectie modus. |
 | `` e e `` | Verander bestand | Open bestand in externe editor. |
-| `` g h s `` | Toggle staged | Toggle lijnen staged / unstaged |
-| `` <space> `` | Toggle staged | Toggle lijnen staged / unstaged |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | Voeg toe/verwijder lijn(en) in patch |  |
 | `` <space> `` | Voeg toe/verwijder lijn(en) in patch |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | Verwijdert change (git reset) | When unstaged change is selected, discard the change using `git reset`. When staged change is selected, unstage the change. |
-| `` x `` | Remove lines from commit | Remove the selected lines from this commit. This runs an interactive rebase in the background, so you may get a merge conflict if a later commit also changes these lines. |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | Edit hunk | Edit selected hunk in external editor. |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Selecteer de vorige hunk |  |
 | `` ], t n h `` | Selecteer de volgende hunk |  |

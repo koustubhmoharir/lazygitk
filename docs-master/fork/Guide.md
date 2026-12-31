@@ -272,19 +272,17 @@ In the main view of a working file (staging), of a commit (patch building, or
 
 | Keys | Action |
 | --- | --- |
-| Space | Toggle Row and Text in a built-in comparison. In Git's diff, stage or unstage selected lines, or toggle them in the patch |
-| `x` | Discard the selected unstaged lines, with confirmation; unstage staged lines immediately. In a commit's or a stash entry's diff it does nothing: the diff is read-only |
+| Space | Toggle Row and Text in a built-in comparison. In Git's diff of a commit's file, toggle the selected lines in the custom patch. In Git's diff of a working file it does nothing: that diff is read-only |
+| `x` | In the built-in view of a working file, take the other side's lines (see below). In a commit's or a stash entry's diff, and in Git's diff of the working tree, it does nothing |
 | `]`, `[` | Next, previous hunk |
 | `}`, `{` | Next, previous file |
 | `e e` | Edit the file |
 | Enter | In the built-in view of a working file, open the diff editor on the selected line (see below). In [the commit view](#the-commit-view), go to the file's diff or open the file. In another diff of a commit it does nothing |
-| `g h s`, `g h u`, `g h t` | Stage, unstage, toggle in patch. Use `g h t` in a file's diff to toggle lines from a commit; the commit view has no `g h t` |
-| `e h` | Edit the hunk in the external editor |
+| `g h t` | Toggle the selected lines in the custom patch. Use `g h t` in a file's diff to toggle lines from a commit; the commit view has no `g h t` |
 | `e c`, `g e n` | Commit with the Git editor; without hooks |
 | `e p v` | Open the pull request at this line |
 | `t n d` | Switch between the staged and unstaged diff; in the built-in view of a working file, the next comparison |
 | Ctrl+PageDown, Ctrl+PageUp, `t ]`, `t [` | Next, previous comparison, in the built-in view of a working file |
-| `x` | In the built-in view of a working file, take the other side's lines (see below) |
 | `z u`, `z r` | In the built-in view of a working file, undo, redo the unsaved edits of the side being edited |
 | Ctrl+S | In the built-in view of a working file, save the side being edited |
 | F6 | Switch review focus between left and right, including read-only sides |
@@ -324,9 +322,11 @@ side receives edits.
   selected row. A read-only side refuses Enter. Use F6 to return to the
   editable side. Escape returns to the previous review mode.
 
-Line actions (Space, `x`, `y d`, `e p v`, and the hunk and line selection) work
-on the rows of the built-in view and of Git's own diff, where that is shown, since
-both say which line each row is.
+Line actions (`y d`, `e p v`, and the hunk and line selection) work on the rows
+of the built-in view and of Git's own diff, where that is shown, since both say
+which line each row is. Git's diff of a working file is read-only: no lines are
+staged, unstaged or discarded from it. Such a file is staged and discarded as a
+whole in Files.
 
 To take lines out of a commit, open its files (Enter on the commit), put the
 lines in the custom patch with `g h t` in a file's diff, then
@@ -347,10 +347,10 @@ the active comparison and its tab number when there is room.
 - A comparison without changes says so; it never switches by itself.
 - A change that you staged and then undid in the file is not visible in
   Committed ↔ Working. The subtitle says so, and names Committed ↔ Staged.
-- In the built-in view of a working file, the commands that stage,
-  unstage or edit a hunk are crossed out with the reason: this view changes a
-  side with `x` in Row and saves it with Ctrl+S. Space in Files stages the whole
-  file as always.
+- In the built-in view of a working file, `x` in Row takes the other side's lines
+  into the side being edited, and Ctrl+S saves that side. That is how lines are
+  staged, unstaged and discarded: which it is depends on the comparison and the
+  side. Space in Files stages the whole file as always.
 - Git's own diff of the same comparison is shown for a binary file, a symlink, a
   file with a Git filter such as Git LFS, and a file of which only the name or
   mode changed. It can't be edited.
@@ -731,7 +731,7 @@ asks first.
 | Group | Entries |
 | --- | --- |
 | `v` inspect | `d` changed files or diff, `f` all files, `b` blame, `r` resolve, `s` enter submodule |
-| `e` external applications | `e` edit, `o` open, `b` browser, `w` worktree, `a` edit config, `m` merge tool, `d` difftool (`d` current diff, `f` chosen file, `w`/`p`/`s`/`c` like built-in comparisons), `c` commit, `r` reword, `h` edit hunk, `p c`/`p o`/`p v` create, manage or open pull request |
+| `e` external applications | `e` edit, `o` open, `b` browser, `w` worktree, `a` edit config, `m` merge tool, `d` difftool (`d` current diff, `f` chosen file, `w`/`p`/`s`/`c` like built-in comparisons), `c` commit, `r` reword, `p c`/`p o`/`p v` create, manage or open pull request |
 | `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit, `r` reverse two commits, `m` review a merge |
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
 | `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `d` compare directories, `f` compare two files and `s` compare typed text |
@@ -950,9 +950,8 @@ Selecting a folder in Files, the root included, shows a page of the folder's fil
   shown here`; Enter on it does what Enter does in Files. A submodule with
   uncommitted changes says so, and Enter enters it. Another repository or a
   worktree says so, and Enter selects it in Files.
-- The page is read-only. `x`, `g h s`, `g h u`, `e h`, `g h t` and Ctrl+S are
-  crossed out with `Open the file with Enter to change it`. Space switches Row and
-  Text. `e e` and `y d` act on the file or lines under the cursor, and `t d a`
+- The page is read-only. `x`, `g h t` and Ctrl+S are crossed out with `Open the
+  file with Enter to change it`. Space switches Row and Text. `e e` and `y d` act on the file or lines under the cursor, and `t d a`
   opens the file whole.
 - Enter on a file's row opens that file in its own built-in working-file view, at
   the same line, side and mode. Escape there goes back to the folder's page at the
@@ -2099,6 +2098,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 | `n`/`N` search results | F3 / Shift+F3 |
 | `d` delete, `R` rename, `r` reword | Delete, F2, F2 |
 | `d` discards a file's changes from a commit, or the lines of a commit's diff | `?`, then Discard for a file (it has no key); for lines, `g h t` and the custom patch's menu. `x` does nothing in a commit's diff |
+| `g h s`, `g h u` stage and unstage lines; `e h` edits a hunk in the external editor; `x` on a staged or unstaged line discards or unstages it | In the built-in view of a working file, `x` takes the other side's lines and Ctrl+S saves the side. There is no external editing of a hunk |
 | Space to check out a branch | `s c` |
 | `-` previous branch | `?`, then "Checkout by name" and `-` |
 | `c` checkout by name | "Checkout by name" in `?`; normally select the branch and `s c` |

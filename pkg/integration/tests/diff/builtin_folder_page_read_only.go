@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinFolderPageReadOnly = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A folder's page is read-only: x, staging and saving do nothing there and say to open the file with Enter; Space switches Row and Text",
+	Description:  "A folder's page is read-only: x and saving do nothing there, and the diff is not changed; Space switches Row and Text",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupFolderPageConfig,
@@ -30,16 +30,6 @@ var BuiltinFolderPageReadOnly = NewIntegrationTest(NewIntegrationTestArgs{
 		// None of these changes anything, and none of them opens a prompt.
 		t.Views().Main().Press(config.Keybinding{"x"})
 		t.Views().Main().Press(config.Keybinding{"<c-s>"})
-		// Staging and editing a hunk are crossed out, and the reason says how to change the file. A
-		// crossed-out item keeps its menu open, and each Escape steps back one menu.
-		for _, path := range [][]string{{"e", "h"}, {"g", "h", "s"}} {
-			pressEditPath(t, t.Views().Main(), path...)
-			t.ExpectToast(Contains("Open the file with Enter to change it"))
-			for i := 0; i < len(path)-1; i++ {
-				t.Views().Menu().PressEscape()
-			}
-			t.Views().Main().IsFocused()
-		}
 		t.Views().Confirmation().IsInvisible()
 		t.FileSystem().FileContent("src/a.txt", Equals(notesWith("changed five", "line 15")))
 		t.Views().Main().Content(Contains("changed five"))

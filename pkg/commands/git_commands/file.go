@@ -1,7 +1,6 @@
 package git_commands
 
 import (
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -19,15 +18,6 @@ func NewFileCommands(gitCommon *GitCommon) *FileCommands {
 	return &FileCommands{
 		GitCommon: gitCommon,
 	}
-}
-
-// Cat obtains the content of a file
-func (self *FileCommands) Cat(fileName string) (string, error) {
-	buf, err := os.ReadFile(fileName)
-	if err != nil {
-		return "", nil
-	}
-	return string(buf), nil
 }
 
 func (self *FileCommands) GetEditCmdStr(filenames []string) (string, bool) {
@@ -52,18 +42,6 @@ func (self *FileCommands) GetEditAtLineCmdStr(filename string, lineNumber int) (
 
 	cmdStr := utils.ResolvePlaceholderString(template, templateValues)
 	return cmdStr, suspend
-}
-
-func (self *FileCommands) GetEditAtLineAndWaitCmdStr(filename string, lineNumber int) string {
-	template := config.GetEditAtLineAndWaitTemplate(self.os.Platform.Shell, &self.UserConfig().OS, self.guessDefaultEditor)
-
-	templateValues := map[string]string{
-		"filename": self.cmd.Quote(filename),
-		"line":     strconv.Itoa(lineNumber),
-	}
-
-	cmdStr := utils.ResolvePlaceholderString(template, templateValues)
-	return cmdStr
 }
 
 func (self *FileCommands) GetOpenDirInEditorCmdStr(path string) (string, bool) {

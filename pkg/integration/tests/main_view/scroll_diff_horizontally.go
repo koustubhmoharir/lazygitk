@@ -58,9 +58,12 @@ var ScrollDiffHorizontally = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("-two"),
 			).
 			OriginX(52).
-			PressPrimaryAction().
+			// Rendering the diff again keeps the scroll position, and the selection.
+			Tap(func() {
+				t.GlobalPress(keys.Universal.Refresh)
+			}).
 			SelectedLines(
-				Contains("+one"),
+				Contains("-two"),
 			).
 			OriginX(52).
 			// Leaving the view gives up the horizontal scroll position.

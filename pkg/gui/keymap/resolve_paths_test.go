@@ -107,7 +107,7 @@ func TestResolveLegacySharedIDDoesNotLeakBranchOverrideIntoCommitView(t *testing
 func TestResolveSharedRouteOverrideAndSpecificPriority(t *testing.T) {
 	t.Setenv(config.HonourKeyConfigEnvVar, "1")
 	cfg := loadedKeymapConfig(t, "keybinding:\n  universal:\n    select: '<f6>'\ncommandBindings:\n  diff.primary-selection: [['g', 'h']]\n  patch.toggle-selection: [['g', 'p']]\n")
-	paths, explicit, known, err := ResolvePaths(cfg, "diff.stage-selection", "diff.primary-selection", "main")
+	paths, explicit, known, err := ResolvePaths(cfg, "patch.remove-selection", "diff.primary-selection", "main")
 	requireKeymapNoError(t, err)
 	assert.True(t, explicit && known)
 	assert.Equal(t, "g h", pathString(paths[0]))

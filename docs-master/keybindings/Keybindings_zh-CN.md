@@ -454,18 +454,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
 | `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
-| `` g h s `` | 切换暂存状态 | 切换行暂存状态 |
-| `` <space> `` | 切换暂存状态 | 切换行暂存状态 |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | 添加/移除 行到补丁 |  |
 | `` <space> `` | 添加/移除 行到补丁 |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | 取消变更(git reset) | 当选择未暂存的变更时，使用git reset丢弃该变更。当选择已暂存的变更时，取消暂存该变更 |
-| `` x `` | 从提交中移除行 | 从本次提交中移除所选行。此操作会在后台运行交互式变基，因此如果后续提交也修改了这些行，您可能会遇到合并冲突。 |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | 编辑代码块 | 在外部编辑器中编辑选中的代码块 |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 选择上一个区块 |  |
 | `` ], t n h `` | 选择下一个区块 |  |
@@ -495,17 +488,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
 | `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
-| `` g h s `` | 切换暂存状态 | 切换行暂存状态 |
-| `` <space> `` | 切换暂存状态 | 切换行暂存状态 |
-| `` g h u `` | Unstage selected changes |  |
-| `` <space> `` | Unstage selected changes |  |
 | `` g h t `` | 添加/移除 行到补丁 |  |
 | `` <space> `` | 添加/移除 行到补丁 |  |
 | `` g h t `` | Remove selected lines from custom patch |  |
 | `` <space> `` | Remove selected lines from custom patch |  |
-| `` x `` | 取消变更(git reset) | 当选择未暂存的变更时，使用git reset丢弃该变更。当选择已暂存的变更时，取消暂存该变更 |
-| `` x `` | Unstage selected changes |  |
-| `` e h `` | 编辑代码块 | 在外部编辑器中编辑选中的代码块 |
+| `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 选择上一个区块 |  |
 | `` ], t n h `` | 选择下一个区块 |  |

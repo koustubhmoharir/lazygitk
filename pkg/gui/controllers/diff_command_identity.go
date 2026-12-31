@@ -1,59 +1,27 @@
 package controllers
 
-type diffCommandSource uint8
-
-const (
-	diffCommandSourceNone diffCommandSource = iota
-	diffCommandSourceWorkingTree
-	diffCommandSourceCommit
-)
-
-// diffSelectionIdentity describes the existing mode-dependent operations, not
-// the selected paths, refs or line contents. It performs no Git calls.
-func diffSelectionIdentity(source diffCommandSource, secondary, discard bool) (string, string) {
-	switch source {
-	case diffCommandSourceWorkingTree:
-		if secondary {
-			return "diff.unstage-selection", "unstage"
-		}
-		if discard {
-			return "diff.discard-worktree-selection", "discard"
-		}
-		return "diff.stage-selection", "stage"
-	case diffCommandSourceCommit:
-		if discard {
-			// Disabled on the custom-patch side by the existing handler guard.
-			return "commit.discard-selection", "discard-from-commit"
-		}
-		if secondary {
-			return "patch.remove-selection", "remove-from-patch"
-		}
-		return "patch.toggle-selection", "toggle-patch-selection"
-	case diffCommandSourceNone:
-		// Off-stack panes still contribute generic metadata to static tooling.
-		// These operations are unavailable there and must not count as usage.
-		if discard {
-			return "diff.discard-selection", "discard"
-		}
-		return "diff.primary-selection", "primary-action"
-	}
-	panic("unknown diff command source")
-}
-
+// diffSelectionCommandIdentity returns the command, and its verb, that Space (discard false)
+// or x (discard true) is over the focused main view. An empty ID means the key is not offered
+// there. It performs no Git calls.
+//
+// Space over a commit's diff takes its lines into the custom patch, and in the pane previewing
+// the patch it takes them back out. x takes the lines of a working file's built-in comparison
+// (fork_working_file_edit.go). Git's diff of the working tree has neither: its lines are not
+// acted on, so no command is named there.
 func (self *MainViewController) diffSelectionCommandIdentity(discard bool) (string, string) {
-	// Fork: x in a working file's built-in comparison takes the other side's lines.
-	if discard && showsWorkingFileIn(self.c, self.context) {
-		return "diff.working-file.take", "take"
+	if discard {
+		if showsWorkingFileIn(self.c, self.context) {
+			return "diff.working-file.take", "take"
+		}
+		return "", ""
 	}
-	source := diffCommandSourceNone
-	switch self.diffSource().(type) {
-	case *WorkingTreeDiffActions:
-		source = diffCommandSourceWorkingTree
-	case *CommitDiffActions:
-		source = diffCommandSourceCommit
+	if _, ok := self.diffSource().(*CommitDiffActions); !ok {
+		return "", ""
 	}
-	secondary := self.context.GetKey() == self.c.Contexts().NormalSecondary.GetKey()
-	return diffSelectionIdentity(source, secondary, discard)
+	if self.context.GetKey() == self.c.Contexts().NormalSecondary.GetKey() {
+		return "patch.remove-selection", "remove-from-patch"
+	}
+	return "patch.toggle-selection", "toggle-patch-selection"
 }
 
 func (self *MainViewController) primaryActionCommandID() string {

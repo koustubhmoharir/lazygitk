@@ -7,7 +7,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/patch"
-	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/samber/lo"
@@ -36,6 +35,7 @@ type commitDiffTarget struct {
 }
 
 var _ types.FocusedMainViewActions = &CommitDiffActions{}
+var _ types.FocusedMainViewDiscardActions = &CommitDiffActions{}
 
 func NewCommitDiffActions(
 	c *ControllerCommon, panel types.Context, target func() *commitDiffTarget,
@@ -243,16 +243,9 @@ func (self *CommitDiffActions) removePatchLines(
 	return nil
 }
 
-// DiscardSelection takes the selected lines out of the commit they are part of, by
-// building a patch of exactly those lines and removing that patch from the commit. It is
-// a rebase, so a later commit that touches the same lines can conflict with it.
-//
-// The patch it needs is its own, so a patch being built is given up first — which the
-// prompt says, there being no way to get it back.
-//
-// Fork: unreachable. A commit's diff is read-only, so x has no route to this from the
-// diff (fork_command_projection.go), and the custom patch pane is refused before this
-// runs (DiscardSelectionDisabledReason). Do not reconnect it; the merge guide lists it.
+// DiscardSelection takes the selected lines of a revision comparison's working file, which
+// x does in the comparison's built-in view. Taking lines out of a commit's diff is not offered:
+// that rewrote the commit, and the custom patch takes them out of what it is built from instead.
 func (self *CommitDiffActions) DiscardSelection(pane types.DiffPaneContext, firstBufferLine int, lastBufferLine int) error {
 	if r := self.comparison(); r != nil {
 		if r.Right != "" {
@@ -260,93 +253,18 @@ func (self *CommitDiffActions) DiscardSelection(pane types.DiffPaneContext, firs
 		}
 		return newWorkingFileEditor(self.c).takeLines(pane, firstBufferLine, lastBufferLine)
 	}
-	target := self.target()
-	if target == nil {
-		return nil
-	}
-	lines := self.c.Helpers().DiffLine.ChangeLinesInBufferRange(pane.GetView(), firstBufferLine, lastBufferLine)
-	if len(lines) == 0 {
-		return nil
-	}
-	// Fork: the commit the diff belongs to is captured from Git when the command starts; see
-	// fork_history_target.go. A commit Git refuses to rewrite is refused with its reason.
-	commit, err := captureHistoryTarget(self.c, target.to)
-	if err != nil {
-		return err
-	}
-	selection, err := self.selectionByFile(lines)
-	if err != nil {
-		return err
-	}
-
-	patchBuilder := self.c.Git().Patch.PatchBuilder
-	prompt := lo.Ternary(patchBuilder.IsEmpty(),
-		self.c.Tr.DiscardLinesFromCommitPrompt,
-		self.c.Tr.DiscardLinesFromCommitPromptWithReset)
-
-	self.c.Confirm(types.ConfirmOpts{
-		Title:  self.c.Tr.DiscardLinesFromCommitTitle,
-		Prompt: prompt,
-		HandleConfirm: func() error {
-			from, reverse := self.patchEndpoints(target)
-			patchBuilder.Reset()
-			patchBuilder.Start(from, target.to, reverse, target.canRebase)
-			if err := self.togglePatchLines(selection); err != nil {
-				// This patch exists only to be removed from the commit, so don't leave it
-				// behind.
-				patchBuilder.Reset()
-				return err
-			}
-			if patchBuilder.IsEmpty() {
-				return nil
-			}
-
-			return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
-				Message:              self.c.Tr.RebasingStatus,
-				HideWorkingTreeState: true,
-			}, func(gocui.Task) error {
-				self.c.LogAction(self.c.Tr.Actions.RemovePatchFromCommit)
-				// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
-				return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
-					if err := commit.verify(); err != nil {
-						return err
-					}
-					return self.c.Git().Patch.DeletePatchesFromCommit(commit.targets.Commits, 0)
-				}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
-			})
-		},
-	})
 	return nil
 }
 
 // DiscardSelectionDisabledReason says why the selected lines can't be taken out of the
-// commit: doing so rewrites it, which is only ours to do for a commit of the branch we
-// are on, and not while a rebase is already under way. In the pane previewing the custom
-// patch there is nothing to discard from — the lines there are the patch's, and space
-// takes them back out of it.
+// comparison: only a working file's comparison takes them, and only in its built-in view.
+// Over a commit's diff nothing is offered, so there is no reason to give.
 func (self *CommitDiffActions) DiscardSelectionDisabledReason(pane types.DiffPaneContext) *types.DisabledReason {
 	if r := self.comparison(); r != nil {
 		if r.Right != "" || !showsWorkingFileIn(self.c, pane) || newWorkingFileEditor(self.c).unavailableIn(pane) {
 			return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
 		}
 		return nil
-	}
-	if self.showsCustomPatch(pane) {
-		return &types.DisabledReason{Text: self.c.Tr.CannotDiscardFromCustomPatchView, ShowErrorInPanel: true}
-	}
-	target := self.target()
-	if target == nil || !target.canRebase {
-		return &types.DisabledReason{Text: self.c.Tr.CanOnlyDiscardFromLocalCommits, ShowErrorInPanel: true}
-	}
-	if self.c.Git().Status.WorkingTreeState().Any() {
-		return &types.DisabledReason{Text: self.c.Tr.CantPatchWhileRebasingError, ShowErrorInPanel: true}
-	}
-	if self.c.UserConfig().Git.DiffContextSize == 0 {
-		return &types.DisabledReason{
-			Text: fmt.Sprintf(self.c.Tr.Actions.NotEnoughContextToRemoveLines,
-				self.c.CommandKeyLabel("diff.context.increase", "")),
-			ShowErrorInPanel: true,
-		}
 	}
 	return nil
 }

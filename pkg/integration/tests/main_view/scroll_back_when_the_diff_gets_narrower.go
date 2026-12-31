@@ -43,11 +43,12 @@ var ScrollBackWhenTheDiffGetsNarrower = NewIntegrationTest(NewIntegrationTestArg
 			Press(keys.Universal.ScrollRight).
 			OriginX(52).
 			// What is left of the diff fits in the pane, so the pane goes back to the left
-			// edge.
-			PressPrimaryAction().
-			SelectedLines(
-				Contains("+ONE"),
-			).
+			// edge. The long line is taken out of the file in the shell, and the diff is
+			// rendered again.
+			Tap(func() {
+				t.Shell().UpdateFile("file1", "ONE\ntwo\nthree\nfour\nfive\n")
+				t.GlobalPress(keys.Universal.Refresh)
+			}).
 			OriginX(0)
 	},
 })

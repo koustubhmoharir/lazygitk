@@ -550,6 +550,28 @@ re-apply it if upstream changes that code.
   should take it out again. The test switch `git.showGitDiff` is temporary;
   see Tracker. The conflict menu's removed items are listed under
   "Resolving conflicted files".
+- Removed, and to stay removed on merge: the line actions of Git's diff of the
+  working tree, which is read-only now. That is staging and unstaging selected
+  lines (`diff.stage-selection`, `diff.unstage-selection`, `g h s`, `g h u`, and
+  Space over that diff), discarding selected lines (`diff.discard-worktree-selection`,
+  and the staged side's unstage on `x`, with `controllers/fork_diff_discard.go`
+  and its `confirmDiffDiscard` and prompt), editing a hunk (`diff.edit-hunk`,
+  `e h`, `WorkingTreeDiffActions.EditHunk`, `FilesHelper.EditFileAtLineAndWait`,
+  `FileCommands.GetEditAtLineAndWaitCmdStr` and the `File.Cat` it read with,
+  `Patch.HunkEndIdx` and `patch.ExpandRange`), and taking lines out of a commit
+  with `x` (`commit.discard-selection` and the rebase in
+  `CommitDiffActions.DiscardSelection`, with its disabled reasons). The
+  helpers only those used are removed with them (`builtinReadOnlyReason`,
+  `workingFileReadOnlyReason`, `diffLineSelection`, `applyDiffLineSelection`,
+  `buildDiffLinesPatch`, the `PatchInclusion` of the working tree, the Space
+  identity over it, `diffActionDescription`). The interface
+  `types.FocusedMainViewActions` keeps its custom patch methods, and
+  `types.FocusedMainViewDiscardActions` holds x. The config field
+  `Main.EditSelectHunk` stays unused, as the other removed keys do. Fork texts that lost their last use are gone from `fork_english.go`
+  (`ForkUnstageSelection`, `WorkingBuiltinReadOnlyReason`, `ForkDiscardChangePrompt`);
+  the upstream texts of `english.go` stay. A merge that brings back a line action
+  on Git's diff, or a rebase of a commit from its diff, should take it out again.
+  The test switch `git.showGitDiff` is separate: see Tracker.
 - Key configuration is ignored for users, but the integration runner sets
   `LAZYGITK_HONOUR_KEY_CONFIG` (`pkg/integration/components/runner.go`) so
   upstream scenarios that drive legacy key fields run unchanged.
@@ -801,7 +823,9 @@ re-apply it if upstream changes that code.
 - `fork_command_projection.go` (the read-only diff and the Space route):
   `forkSpaceRouteSplit` separates Space on each variant of the primary
   selection. Built-in comparisons use `diff.toggle-text` there. Keep `g h t`
-  for the custom patch in Row and Space for Git's own diff.
+  for the custom patch in Row and Space for a commit's diff. Git's diff of the
+  working tree has no route for Space or x: `diffSelectionCommandIdentity` names
+  no command there, so the palette and the hints do not offer them.
   `forkShowWhileActive` hides an inactive
   discard route's description, so the palette lists only the discard that x
   runs. `forkKeylessCommand` gives `commit.discard-file-changes` no key, and
@@ -1194,9 +1218,11 @@ re-apply it if upstream changes that code.
   captured focused branch through the branch-sync flows. In Commits that is
   the branch at the selected commit, with a menu when several are there
   (`branch_sync_commit_tip.go`).
-- `controllers/main_view_controller.go`, `working_tree_diff_actions.go`
-  (replacement): mode-dependent command identities for Space and `x`; `x`
-  confirms discards except the staged-side unstage.
+- `controllers/main_view_controller.go`, `diff_command_identity.go`
+  (replacement): the command identities of Space and `x`. Space is the custom
+  patch's over a commit's diff; `x` is `diff.working-file.take` over a working
+  file's built-in comparison. Neither is offered over Git's diff of the working
+  tree, which has no line actions (see "Removed, and to stay removed on merge").
 - `controllers/custom_patch_options_menu_action.go` (replacement): no stash
   confirmation; the backend refuses a dirty tree. The source-editing items are
   disabled, and their handlers refuse, when the patch's source commit is not in
@@ -1972,12 +1998,12 @@ unreachable` marker that names its replacement. Do not reconnect them.
 - `helpers/refs_helper.go`: `CheckoutPreviousRef`. Replaced by
   `CheckoutPreviousFlat` (`controllers/fork_checkout_previous.go`). It runs
   plain `git checkout` and offers an autostash.
-- `controllers/commit_diff_actions.go`: `CommitDiffActions.DiscardSelection`.
-  A commit's and a stash entry's diff is read-only, so no route reaches it from
-  the diff: `commit.discard-selection` is not bound to the main pane
-  (`projectForkBindings` skips it there), and the custom patch keeps its own
-  actions. Discarding a file's changes from a commit is the palette's
-  `commit.discard-file-changes` (no key; `forkKeylessCommand`).
+- `controllers/commit_diff_actions.go`: `CommitDiffActions.DiscardSelection`
+  takes lines only of a revision comparison's working file (`x` in its built-in
+  view, `fork_working_file_edit.go`). Taking lines out of a commit by rebasing
+  is removed (see "Removed, and to stay removed on merge"); the custom patch
+  keeps its own actions. Discarding a file's changes from a commit is the
+  palette's `commit.discard-file-changes` (no key; `forkKeylessCommand`).
 
 - `controllers/local_commits_controller.go`: the part of `move` that starts a
   rebase. Moves act only on the todos of a paused rebase.
@@ -2242,10 +2268,10 @@ The commit view (the built-in view's page of a whole commit):
 - `controllers/working_tree_diff_actions.go`: upstream tells the staged side from
   the pane, which is wrong for a comparison. `PlainDiff` therefore asks for the
   comparison shown. Over it, `x` takes the other side's lines
-  (`DiscardSelection` hands to `fork_working_file_edit.go`), and the actions that
-  stage or discard are disabled (`builtinReadOnlyReason`, and
-  `stagingDisabledReason` in `main_view_controller.go`). A new upstream action on
-  this diff needs the same.
+  (`DiscardSelection` hands to `fork_working_file_edit.go`). The working tree's
+  diff has no line actions of its own, so it implements only
+  `types.FocusedMainViewDiscardActions`; a new upstream action on this diff
+  needs the same care.
 - The editing of a working file (fork code): `filediff/edit_session.go` is the
   session, with no GUI dependency, and `filediff/take.go` is the take.
   `filediff/buffer.go` holds the undo history of a side. The session lives in
@@ -2265,7 +2291,8 @@ The commit view (the built-in view's page of a whole commit):
   view is left), `files_controller.go` (the guard is set on the Files context), `quit_actions.go`
   (quit waits for the answers), `helpers/repos_helper.go` (switching repository
   waits for them), `fork_command_projection.go` (the `take` variant of
-  `diff.discard-selection`) and `diff_command_identity.go`.
+  `diff.discard-selection`) and `diff_command_identity.go`. The Space and `x`
+  identities of Git's diff of the working tree were removed with the line actions.
 - Keep the F6 binding ID `diff.working-file.switch-side` for existing overrides.
   In `controllers/fork_working_file_keys.go`, dispatch it to the built-in
   review even without an edit session. `fork_diff_review_move.go` pairs inline

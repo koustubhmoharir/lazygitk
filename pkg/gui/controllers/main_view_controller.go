@@ -105,8 +105,9 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Tooltip:           self.c.Tr.EditFileTooltip,
 		},
 		// Fork: the primary and discard commands are dynamic: their command IDs and verbs
-		// depend on the diff's source (working tree or commit) and on the focused panel
-		// (diff_command_identity.go).
+		// depend on the diff in the view (diff_command_identity.go). Over the working tree's
+		// diff neither is offered; Space is for a commit's diff, and x for a working file's
+		// built-in comparison.
 		{
 			Keys:          opts.GetKeys(opts.Config.Universal.Select),
 			CommandID:     "diff.primary-selection",
@@ -114,43 +115,23 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Verb:          "primary-action",
 			VerbFunc:      self.primaryActionVerb,
 			Handler:       self.primaryAction,
-			// The description is of the working tree's diff, which is where the key does
-			// the thing users know it for; over a commit's diff it says so for itself.
-			Description:       self.c.Tr.Stage,
-			DescriptionFunc:   self.diffActionDescription(self.c.Tr.Stage, self.c.Tr.ToggleSelectionForPatch),
-			GetDisabledReason: self.stagingDisabledReason,
-			Tooltip:           self.c.Tr.StageSelectionTooltip,
 			// Over a commit's diff the key toggles lines in the custom patch, which the
-			// description says for itself; there is nothing to add to it.
-			TooltipFunc:     self.diffActionDescription(self.c.Tr.StageSelectionTooltip, ""),
-			DisplayOnScreen: true,
+			// description says for itself.
+			Description:       self.c.Tr.ToggleSelectionForPatch,
+			GetDisabledReason: self.patchingDisabledReason,
+			DisplayOnScreen:   true,
 		},
 		{
 			Keys:              opts.GetKeys(opts.Config.Universal.Remove),
 			Handler:           self.discardSelection,
 			CommandID:         "diff.discard-selection",
 			CommandIDFunc:     self.discardSelectionCommandID,
-			Verb:              "discard",
+			Verb:              "take",
 			VerbFunc:          self.discardSelectionVerb,
-			Description:       self.c.Tr.DiscardSelection,
-			DescriptionFunc:   self.diffActionDescription(self.c.Tr.DiscardSelection, self.c.Tr.RemoveSelectionFromPatch),
+			Description:       self.c.Tr.WorkingTakeLines,
 			GetDisabledReason: self.discardSelectionDisabledReason,
-			Tooltip:           self.c.Tr.DiscardSelectionTooltip,
-			// Over a commit's diff the key rewrites the commit rather than touching the
-			// index, which is worth the warning the other tooltip carries.
-			TooltipFunc: self.diffActionDescription(
-				self.c.Tr.DiscardSelectionTooltip, self.c.Tr.RemoveSelectionFromPatchTooltip),
-			DisplayOnScreen: true,
-		},
-		{
-			Keys:              opts.GetKeys(opts.Config.Main.EditSelectHunk),
-			CommandID:         "diff.edit-hunk",
-			Verb:              "edit-hunk",
-			Handler:           self.editHunk,
-			Description:       self.c.Tr.EditHunk,
-			DescriptionFunc:   self.workingTreeActionDescription(self.c.Tr.EditHunk),
-			GetDisabledReason: self.stagingDisabledReason,
-			Tooltip:           self.c.Tr.EditHunkTooltip,
+			Tooltip:           self.c.Tr.WorkingTakeLinesTooltip,
+			DisplayOnScreen:   true,
 		},
 		{
 			Keys:              opts.GetKeys(opts.Config.Universal.CopyToClipboard),
@@ -561,6 +542,12 @@ func (self *MainViewController) focusedMainViewActions() types.FocusedMainViewAc
 	return actions
 }
 
+// focusedMainViewDiscardActions is focusedMainViewActions for taking lines out of the diff.
+func (self *MainViewController) focusedMainViewDiscardActions() types.FocusedMainViewDiscardActions {
+	actions, _ := self.diffSource().(types.FocusedMainViewDiscardActions)
+	return actions
+}
+
 // primaryAction acts on the selected diff lines, leaving what that means to the panel
 // beneath — which also re-renders the diff, since it is the one that changed it.
 func (self *MainViewController) primaryAction() error {
@@ -575,11 +562,10 @@ func (self *MainViewController) primaryAction() error {
 	return actions.PrimaryAction(self.context, first, last)
 }
 
-// discardSelection takes the selected diff lines back out of what they are part of,
-// which — like the primary action — is the panel's business, and so is the re-render
-// that follows.
+// discardSelection takes the selected diff lines out of what they are part of, which — like the
+// primary action — is the panel's business, and so is the re-render that follows.
 func (self *MainViewController) discardSelection() error {
-	actions := self.focusedMainViewActions()
+	actions := self.focusedMainViewDiscardActions()
 	if actions == nil {
 		return nil
 	}
@@ -588,21 +574,6 @@ func (self *MainViewController) discardSelection() error {
 		return nil
 	}
 	return actions.DiscardSelection(self.context, first, last)
-}
-
-// editHunk hands the hunk around the selection to an editor, and is only offered over
-// the working tree's diff: what comes back is applied to the index, which is not
-// something a commit's diff has any use for.
-func (self *MainViewController) editHunk() error {
-	actions, ok := self.diffSource().(*WorkingTreeDiffActions)
-	if !ok {
-		return nil
-	}
-	first, last, ok := self.context.GetView().SelectedBufferLineRange()
-	if !ok {
-		return nil
-	}
-	return actions.EditHunk(self.context, first, last)
 }
 
 // workingTreeAction wraps a command that acts on the working tree — committing, finding
@@ -622,23 +593,11 @@ func (self *MainViewController) workingTreeAction(action func() error) func() er
 // workingTreeActionDescription gives a command's description only where the command
 // applies — over the working tree's diff — so that it is listed there and nowhere else.
 func (self *MainViewController) workingTreeActionDescription(description string) func() string {
-	return self.diffActionDescription(description, "")
-}
-
-// diffActionDescription describes a command in the words that suit the diff it applies
-// to: acting on the working tree's diff stages, acting on a commit's builds a custom
-// patch. Over content that is no diff at all the command doesn't apply, and describes
-// itself as nothing, which keeps it out of the keybindings menu there.
-func (self *MainViewController) diffActionDescription(staging string, patchBuilding string) func() string {
 	return func() string {
-		switch self.diffMainViewType() {
-		case types.DiffMainViewTypeStaging:
-			return staging
-		case types.DiffMainViewTypePatchBuilding:
-			return patchBuilding
-		default:
+		if self.diffMainViewType() != types.DiffMainViewTypeStaging {
 			return ""
 		}
+		return description
 	}
 }
 
@@ -740,9 +699,9 @@ func (self *MainViewController) diffSelectionDisabledReason() *types.DisabledRea
 	return nil
 }
 
-// discardSelectionDisabledReason disables discarding while there is nothing to discard,
-// and where the panel beneath won't have it: taking lines out of a commit means
-// rewriting it, which isn't always something we may do.
+// discardSelectionDisabledReason disables taking lines out of the diff while there is nothing
+// to take, and where the panel beneath won't have it: x takes lines only in a working file's
+// built-in comparison.
 func (self *MainViewController) discardSelectionDisabledReason() *types.DisabledReason {
 	if self.context.ShowsFolderPage() || self.context.ShowsStashEntry() {
 		return self.folderPageReadOnlyReason()
@@ -753,7 +712,7 @@ func (self *MainViewController) discardSelectionDisabledReason() *types.Disabled
 	if reason := self.diffSelectionDisabledReason(); reason != nil {
 		return reason
 	}
-	if actions := self.focusedMainViewActions(); actions != nil {
+	if actions := self.focusedMainViewDiscardActions(); actions != nil {
 		return actions.DiscardSelectionDisabledReason(self.context)
 	}
 	return nil

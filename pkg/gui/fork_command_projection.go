@@ -19,16 +19,13 @@ var forkCommandVariants = map[string][]forkCommandVariant{
 	"file.toggle-stage": {
 		{"file.toggle-stage", "toggle-stage"}, {"conflict.file.resolve", "resolve"},
 	},
+	// Fork: Git's diff of the working tree is read-only, so Space has no route there, and neither
+	// has x, except in a working file's built-in comparison (below).
 	"diff.primary-selection": {
-		{"diff.stage-selection", "stage"},
-		{"diff.unstage-selection", "unstage"},
 		{"patch.toggle-selection", "toggle-patch-selection"},
 		{"patch.remove-selection", "remove-from-patch"},
 	},
 	"diff.discard-selection": {
-		{"diff.discard-worktree-selection", "discard"},
-		{"commit.discard-selection", "discard-from-commit"},
-		{"diff.unstage-selection", "unstage"},
 		// Fork: x takes lines in a working file's built-in comparison (fork_working_file_edit.go).
 		{"diff.working-file.take", "take"},
 	},
@@ -83,11 +80,6 @@ func (gui *Gui) projectForkBindings(bindings []*types.Binding) ([]*types.Binding
 			continue
 		}
 		for _, variant := range variants {
-			// Fork: a commit's diff is read-only, so x has no route there. The custom patch pane
-			// keeps its discard route, which explains that it can't discard (commit_diff_actions.go).
-			if variant.id == "commit.discard-selection" && original.ViewName != "secondary" {
-				continue
-			}
 			copy := *original
 			copy.CommandID, copy.Verb = variant.id, variant.verb
 			copy.CommandIDFunc, copy.VerbFunc = nil, nil
@@ -186,11 +178,6 @@ func (gui *Gui) projectForkBinding(binding *types.Binding, sourceID string) erro
 			// binding adds no route; Status's own binding keeps s r.
 			paths = nil
 		}
-		// User-approved exception: x in the staged diff keeps upstream's
-		// immediate unstage operation, alongside the explicit unstage path.
-		if sourceID == "diff.discard-selection" && binding.CommandID == "diff.unstage-selection" {
-			paths = [][]gocui.Key{{gocui.NewKeyRune('x')}}
-		}
 		if forkInspectionCommand(binding.CommandID) {
 			paths = forkInspectionPaths(binding.CommandID, binding.ViewName, paths)
 		}
@@ -211,8 +198,8 @@ func forkKeylessCommand(id string) bool {
 }
 
 // forkShowWhileActive lists a route of the shared discard key in the palette only while it is the
-// one x runs here. Over a commit's diff none is, so the palette does not offer the key there either
-// (Design.md: a commit's diff is read-only). Its description is otherwise the one the route has.
+// one x runs here. Where none is, as over Git's diff of the working tree, the palette does not offer
+// the key either. Its description is otherwise the one the route has.
 func forkShowWhileActive(binding *types.Binding) {
 	active := binding.CommandActive
 	previous, static := binding.DescriptionFunc, binding.Description
