@@ -41,8 +41,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
 | `` w c `` | Clear the log filter |  |
-| `` z u `` | 元に戻す | 最後のgitコマンドを元に戻すために実行するgitコマンドを決定するためにreflogが使用されます。これにはワーキングツリーへの変更は含まれません。コミットのみが考慮されます。 |
-| `` z r `` | やり直す | 最後のgitコマンドをやり直すために実行するgitコマンドを決定するためにreflogが使用されます。これにはワーキングツリーへの変更は含まれません。コミットのみが考慮されます。 |
 | `` <f10> `` | Context menu |  |
 
 ## リストパネルのナビゲーション

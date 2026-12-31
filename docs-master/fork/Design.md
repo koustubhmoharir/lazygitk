@@ -55,6 +55,9 @@ recorded here or in the user guide.
   even when an upstream setting would skip the warning. `x` in the built-in view
   of a working file is the exception: it makes an unsaved edit that `z u` undoes,
   because nothing is written until Ctrl+S, which is the step that asks.
+  There is no reflog undo: not every operation can be undone, so an undo that
+  covered several of them would promise more than it can keep. Reset, checkout
+  and the Reflog pane reach earlier states instead.
 
 - **An action leaves the user where they started it.** It never moves the focus
   to another pane, unless going there is its purpose (show in Commits, a log

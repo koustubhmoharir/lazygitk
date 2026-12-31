@@ -98,10 +98,6 @@ func forkStatusPage(tr *i18n.TranslationSet, opts forkStatusPageOptions) string 
 			entry("branch.push-current", "", tr.StatusPagePush),
 		),
 		statusPageLine(entry("file.commit-or-continue", "files", tr.StatusPageCommit)),
-		statusPageLine(
-			entry("branch.reflog-undo", "", tr.StatusPageUndo),
-			entry("branch.reflog-redo", "", tr.StatusPageRedo),
-		),
 	)
 
 	group(tr.StatusPageCompare,

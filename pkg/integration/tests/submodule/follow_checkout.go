@@ -22,15 +22,5 @@ var FollowCheckout = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Commits().ContainsLines(Contains("update submodule"))
 		t.Views().Files().IsEmpty()
 		expectSubmodule(t, "v2\n", true)
-
-		// Undoing the checkout takes the submodule back too.
-		t.Views().Branches().Press(config.Keybinding{"z"})
-		t.Views().Menu().Press(config.Keybinding{"u"})
-		t.ExpectPopup().Confirmation().
-			Title(Equals("Undo")).
-			Content(Contains("old")).
-			Confirm()
-		t.Views().Files().IsEmpty()
-		expectSubmodule(t, "v1\n", false)
 	},
 })

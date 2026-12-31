@@ -41,8 +41,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
 | `` w c `` | Clear the log filter |  |
-| `` z u `` | 撤销 | Reflog将用于确定运行哪个git命令来撤消最后一个git命令。这并不包括对工作树的更改，只考虑提交。 |
-| `` z r `` | 重做 | Reflog将用于确定运行哪个git命令来重做上一个git命令。这并不包括对工作树的更改，只考虑提交。 |
 | `` <f10> `` | Context menu |  |
 
 ## 列表面板导航

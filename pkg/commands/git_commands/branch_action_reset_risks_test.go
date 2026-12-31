@@ -3,7 +3,6 @@ package git_commands
 import (
 	"errors"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -94,7 +93,7 @@ func TestBranchActionResetCommandHardRequiresReviewedRisks(t *testing.T) {
 
 	_, fresh, err := commands.HardResetIgnoredRisks(target)
 	resetNoError(t, err)
-	cmd, err := commands.BranchActionResetCommand(target, "hard", fresh, false, "GIT_REFLOG_ACTION=[lazygit undo]")
+	cmd, err := commands.BranchActionResetCommand(target, "hard", fresh, false)
 	resetNoError(t, err)
 	resetNoError(t, cmd.Run())
 
@@ -102,7 +101,6 @@ func TestBranchActionResetCommandHardRequiresReviewedRisks(t *testing.T) {
 	assert.Equal(t, "p.txt committed\n", string(mustRead(t, filepath.Join(root, "p.txt"))), "approved untracked collision is overwritten")
 	assert.Equal(t, "untracked u\n", string(mustRead(t, filepath.Join(root, "u.txt"))), "non-colliding untracked file is kept")
 	assert.Equal(t, "ignored z\n", string(mustRead(t, filepath.Join(root, "z.log"))), "non-colliding ignored file is kept")
-	assert.True(t, strings.HasPrefix(gitTest(t, root, "reflog", "-1", "--format=%gs"), "[lazygit undo]"), "reset keeps the undo reflog marker")
 }
 
 func TestBranchActionTrackedChangesPresent(t *testing.T) {

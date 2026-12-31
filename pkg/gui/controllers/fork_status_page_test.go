@@ -27,8 +27,6 @@ func statusPageTestOptions() forkStatusPageOptions {
 		"branch.update-current/":                "u",
 		"branch.push-current/":                  "p",
 		"file.commit-or-continue/files":         "c",
-		"branch.reflog-undo/":                   "z u",
-		"branch.reflog-redo/":                   "z r",
 		"diff.compare-directories/status":       "n d",
 		"diff.compare-files/status":             "n f",
 		"diff.scratch/status":                   "n s",
@@ -60,7 +58,6 @@ Find your way  ?     every command, with its keys
                keys in the bottom bar to run them
 Everyday       f     fetch      u    update      p  push
                c     commit (in Files)
-               z u   undo       z r  redo
 Compare        n d   directories
                n f   files      n s  typed text
 

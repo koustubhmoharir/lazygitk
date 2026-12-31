@@ -108,11 +108,6 @@ func (gui *Gui) getRandomTip() string {
 			commandRoute{"ui.file-tree.toggle", "files"},
 		),
 		gui.keyTip(
-			"If you press '%s'/'%s' you can undo/redo your changes. Be wary though, this only applies to branches/commits, so only do this if your worktree is clear.\nDocs: "+constants.Links.Docs.Undoing,
-			commandRoute{"branch.reflog-undo", "commits"},
-			commandRoute{"branch.reflog-redo", "commits"},
-		),
-		gui.keyTip(
 			"to hard reset onto your current upstream branch, press '%s' in the files panel",
 			commandRoute{"branch.reset-upstream-menu", "files"},
 		),

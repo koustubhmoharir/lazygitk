@@ -41,8 +41,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
 | `` w c `` | Clear the log filter |  |
-| `` z u `` | Desfazer | O reflog será usado para determinar qual comando git para executar para desfazer o último comando git. Isto não inclui mudanças na árvore de trabalho; apenas compromissos são tidos em consideração. |
-| `` z r `` | Refazer | O reflog será usado para determinar qual comando git para executar para refazer o último comando git. Isto não inclui mudanças na árvore de trabalho; apenas compromissos são tidos em consideração. |
 | `` <f10> `` | Context menu |  |
 
 ## List panel navigation

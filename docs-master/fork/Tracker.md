@@ -35,7 +35,7 @@ The work goes operation by operation, the most used first. For each one, every
 message on its paths is traced in the code, checked against the condition that
 shows it, and reviewed with the user as before and after. Batches:
 
-3. Undo and reset: `z u`, `z r`, `s h`, `s m`, `s s`
+3. Reset: `s h`, `s m`, `s s`
 4. Diffs and conflicts: Enter, `d …`, `v …`, Ctrl+S, `e e`, `e m`
 5. History: `c p`, `g c`, `g i`, `<`, `>`, `b f`, `b t`
 6. Finding and filtering: `/`, `#`, `w …`, `y …`

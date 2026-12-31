@@ -206,9 +206,8 @@ func (self *RefsHelper) namedCheckoutFlowAt(oid string, repository *capturedActi
 }
 
 // checkoutCapturedDetached detaches HEAD at oid, using the same captured
-// checkout as the detached item of the upstream menus. envVars are set on the
-// Git command only (undo and redo use them for the reflog action).
-func (self *RefsHelper) checkoutCapturedDetached(oid string, repository *capturedActionRepository, envVars ...string) error {
+// checkout as the detached item of the upstream menus.
+func (self *RefsHelper) checkoutCapturedDetached(oid string, repository *capturedActionRepository) error {
 	if err := repository.checkCheckoutRepository(); err != nil {
 		return err
 	}
@@ -217,7 +216,7 @@ func (self *RefsHelper) checkoutCapturedDetached(oid string, repository *capture
 			return err
 		}
 		follow := CaptureSubmodules(self.c, repository.git, repository.generation)
-		err := repository.git.Branch.CheckoutCapturedCommit(oid, envVars...)
+		err := repository.git.Branch.CheckoutCapturedCommit(oid)
 		follow.Follow(task, err)
 		self.c.RefreshFromWorker(namedCheckoutFailureRefreshOptions())
 		follow.Report()

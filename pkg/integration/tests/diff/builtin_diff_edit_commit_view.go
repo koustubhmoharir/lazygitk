@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffEditCommitView = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "While a commit's changed file is in the built-in view, x does nothing and Space switches review mode, and a working file selected in Files is not edited by z u or Ctrl+S: they act on the commit's diff",
+	Description:  "While a commit's changed file is in the built-in view, x does nothing and Space switches review mode, and a working file selected in Files is not edited by z u or Ctrl+S: z u does nothing in the commit's diff, and Ctrl+S saves nothing",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,
@@ -47,12 +47,13 @@ var BuiltinDiffEditCommitView = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().Press(config.Keybinding{"<space>"})
 
-		// z u in a commit's diff is the reflog undo, which asks first; that question is declined.
-		pressEditPath(t, t.Views().Main(), "z", "u")
-		t.ExpectPopup().Confirmation().
-			Title(Contains("Undo")).
-			Content(Contains("soft reset")).
-			Cancel()
+		// z u in a commit's diff has no unsaved edit to take back, and asks nothing.
+		t.Views().Main().Press(config.Keybinding{"z"})
+		t.Views().Main().Press(config.Keybinding{"u"})
+		// z is a group key with nothing to offer here, so the printable keys after it
+		// are ignored for half a second. Wait that out before g h t below.
+		t.Wait(600)
+		t.Views().Confirmation().IsInvisible()
 		t.Views().Main().IsFocused()
 
 		// Ctrl+S in the commit's diff saves nothing and opens nothing: the view stays as it is.

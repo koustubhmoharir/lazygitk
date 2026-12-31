@@ -93,7 +93,6 @@ func (self *MainViewController) workingFileEditBindings() []*types.Binding {
 			Verb:              "undo-edit",
 			Handler:           self.undoWorkingFileEdit,
 			Description:       tr.UndoWorkingEdit,
-			DescriptionFunc:   self.undoWorkingFileEditDescription,
 			GetDisabledReason: self.undoWorkingFileEditDisabledReason,
 		},
 		{
@@ -101,7 +100,6 @@ func (self *MainViewController) workingFileEditBindings() []*types.Binding {
 			Verb:              "redo-edit",
 			Handler:           self.redoWorkingFileEdit,
 			Description:       tr.RedoWorkingEdit,
-			DescriptionFunc:   self.redoWorkingFileEditDescription,
 			GetDisabledReason: self.redoWorkingFileEditDisabledReason,
 		},
 		{
@@ -129,24 +127,8 @@ func (self *MainViewController) redoWorkingFileEdit() error {
 	return newWorkingFileEditor(self.c).redo(self.context)
 }
 
-// undoWorkingFileEditDescription names z u as the undo of the edits where the pane shows a working
-// file, and as the reflog undo, its other meaning, everywhere else.
-func (self *MainViewController) undoWorkingFileEditDescription() string {
-	if showsWorkingFileIn(self.c, self.context) {
-		return self.c.Tr.UndoWorkingEdit
-	}
-	return self.c.Tr.UndoReflog
-}
-
-func (self *MainViewController) redoWorkingFileEditDescription() string {
-	if showsWorkingFileIn(self.c, self.context) {
-		return self.c.Tr.RedoWorkingEdit
-	}
-	return self.c.Tr.RedoReflog
-}
-
 // undoWorkingFileEditDisabledReason says why there is nothing to take back, where the pane shows a
-// working file. Elsewhere the key is not disabled: it has its other meaning.
+// working file. Elsewhere the key is inapplicable: it does nothing, and the prefix menu leaves it out.
 func (self *MainViewController) undoWorkingFileEditDisabledReason() *types.DisabledReason {
 	if reason := self.textReviewDisabledReason(); reason != nil {
 		return reason
@@ -154,7 +136,7 @@ func (self *MainViewController) undoWorkingFileEditDisabledReason() *types.Disab
 	editor := newWorkingFileEditor(self.c)
 	session := editor.shownIn(self.context)
 	if session == nil {
-		return nil
+		return &types.DisabledReason{Inapplicable: true}
 	}
 	if editor.unavailableIn(self.context) {
 		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
@@ -165,6 +147,7 @@ func (self *MainViewController) undoWorkingFileEditDisabledReason() *types.Disab
 	return nil
 }
 
+// redoWorkingFileEditDisabledReason is undoWorkingFileEditDisabledReason for z r.
 func (self *MainViewController) redoWorkingFileEditDisabledReason() *types.DisabledReason {
 	if reason := self.textReviewDisabledReason(); reason != nil {
 		return reason
@@ -172,7 +155,7 @@ func (self *MainViewController) redoWorkingFileEditDisabledReason() *types.Disab
 	editor := newWorkingFileEditor(self.c)
 	session := editor.shownIn(self.context)
 	if session == nil {
-		return nil
+		return &types.DisabledReason{Inapplicable: true}
 	}
 	if editor.unavailableIn(self.context) {
 		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}

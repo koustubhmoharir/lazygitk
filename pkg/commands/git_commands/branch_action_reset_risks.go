@@ -112,8 +112,7 @@ func (self *BranchCommands) hardResetRisks(sourceOID string) ([]string, string, 
 }
 
 // TrackedChangesPresent reports whether a tracked file, other than a submodule, has
-// staged or unstaged changes. Untracked and ignored files do not count. Undo and
-// redo refuse to reset while it is true, because they never stash.
+// staged or unstaged changes. Untracked and ignored files do not count.
 func (self *BranchCommands) TrackedChangesPresent() (bool, error) {
 	output, err := self.cmd.New(NewGitCmd("status").Arg("--porcelain", "--untracked-files=no", "--ignore-submodules=all", "-z").ToArgv()).
 		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()

@@ -907,15 +907,6 @@ re-apply it if upstream changes that code.
   re-apply that removal or fetch is registered twice. Conflict hints use
   `resolveKeyLabel`. The copy-selected-diff item calls
   `GetLiteralPathsDiff` (literal pathspecs) rather than upstream's `GetDiff`.
-- `controllers/undo_controller.go` (replacement, CHECKOUT, REBASE and COMMIT
-  redo cases): undo and redo of a checkout confirm with `UndoCheckoutPrompt` and
-  then call `CheckoutReflogTarget`. Undo of a rebase, and redo of a rebase or a
-  commit, call `Refs.ResetReflogTarget` (`helpers/fork_undo_reset.go`). It
-  refuses tracked changes and otherwise runs the captured hard reset with the
-  undo or redo reflog marker. It replaces upstream's `hardResetWithAutoStash`,
-  which stashed and popped; that method is removed. Undo of a commit still
-  soft-resets with `ResetToRef`. The upstream `HardResetAutostashPrompt` string
-  is no longer used by undo.
 - `controllers/branches_controller.go` (replacement): wrapped in
   `addSelectedResetBindings`; merge, rebase, fast-forward, reset, rename,
   delete and new branch go through captured flows; `branch.checkout-previous`
@@ -991,8 +982,6 @@ re-apply it if upstream changes that code.
   - `files_controller.go` `isResolvingConflicts` (`fork_files_conflicts.go`) and
     `merge_and_rebase_helper.go` `hasExecTodos`: `helpers/fork_operation_todos.go`
     reads the operation's todo list from Git.
-  - `undo_controller.go` `parseReflogForActions` takes the reflog that
-    `fork_undo_reflog.go` loads when the key is pressed.
   - `context/local_commits_context.go` `pullRequestBranchAt` is replaced by
     `pullRequestLinks`, which follows parent links, not row order.
   - `helpers/branch_stack.go`: the stack comes from `InspectBranchStack`
@@ -1233,12 +1222,6 @@ re-apply it if upstream changes that code.
     its tests (`helpers/selected_ref_checkout.go`, `selected_ref_checkout_test.go`)
     were removed: no production code called them, and their tests covered the
     unused menu rather than the default handlers.
-  - Replaced for undo and redo of a checkout (`controllers/undo_controller.go`,
-    `CHECKOUT` action, which calls `CheckoutReflogTarget` in
-    `helpers/fork_undo_checkout.go`). The reflog action is passed as
-    `envVars` to `ApplyNamedCheckout` and `CheckoutCapturedCommit`, so the
-    entry keeps its undo or redo marker. `CheckoutAutostashPrompt` is no
-    longer used by undo; the upstream string stays.
 - In Status, `s` is for repositories: the global `repo.switch-menu` binding in
   `keybindings.go` gets no path (Status's own binding keeps `s r`),
   `repo.open-path` is a Status binding.
@@ -1607,25 +1590,27 @@ the editor's Ctrl+C.
   `conflictStrings` gains the generic `"CONFLICT ("` entry, so add/add,
   modify/delete and other non-content conflicts offer the conflict flow; keep
   it if upstream changes the list.
-- `helpers/fork_undo_checkout.go`: `CheckoutReflogTarget`, the undo and redo
-  checkout (`git_commands/fork_undo_checkout.go`, `ClassifyReflogCheckoutTarget`).
-  It replaces upstream's `CheckoutRef` there, which runs plain `git checkout`
-  and offers an autostash; see the controllers' undo entry above.
-- `helpers/fork_undo_reset.go` (new): `ResetReflogTarget`, the undo and redo
-  reset. It passes `capturedResetOptions` to `captured_reset.go`: a `preflight`
-  that calls `git_commands/branch_action_reset_risks.go`
-  (`TrackedChangesPresent`), the title and warning for undo or redo, and the
-  reflog `envVars`. Undo and redo of a rebase and of a commit use it; see the
-  controllers' undo entry above.
+- Undo and redo of the reflog are removed (a deliberate reversal of the fork's
+  own undo work, not an upstream change). Deleted: `controllers/undo_controller.go`,
+  `controllers/fork_undo_reflog.go`, `helpers/fork_undo_reset.go`,
+  `helpers/fork_undo_checkout.go` with its test, `git_commands/fork_undo_checkout.go`,
+  and the integration scenarios under `tests/undo/`, `tests/demo/undo.go` and
+  `tests/submodule/hard_reset_undo_asks.go`. The env vars that marked reflog
+  entries as undo or redo are gone from `ApplyNamedCheckout`,
+  `CheckoutCapturedCommit`, `BranchActionResetCommand` and the captured reset.
+  `z u` and `z r` stay for merge conflicts and for unsaved edits in a working
+  file's built-in view. If a merge brings changes to `undo_controller.go` or to
+  the undo integration tests, delete them again; do not restore the feature.
 - `helpers/captured_reset.go` (replacement of the reset flow): `s h`, the
-  hard row of the reset menu, and undo or redo all reach `reviewHard`. It
+  hard row of the reset menu all reach `reviewHard`. It
   computes the hard reset's ignored or untracked risks on a worker
   (`HardResetIgnoredRisks`, `git_commands/branch_action_reset_risks.go`). With
   none it confirms as before; with risks it opens `ShowIgnoredRiskMenu`. The
   approval passes its fingerprint to `BranchActionResetCommand`, which refuses
   a changed list with `ResetIgnoredRiskError`; the flow then reviews afresh.
-  `BranchActionResetCommand` takes the approval and the env vars as parameters
-  after the strength. Its callers are only the captured flow and its tests.
+  `BranchActionResetCommand` takes the approval as a parameter after the
+  strength. Its callers are only the captured flow and its tests. The undo
+  work added a `capturedResetOptions` and env vars here; both are removed.
 - `helpers/fork_ignored_risk_review.go` (new): `ShowIgnoredRiskMenu`, the review
   menu shared by the hard reset and by the rebase starts. The rebase review
   (`controllers/fork_rebase_ignored_review.go`, `showIgnoredRebaseMenu`)
@@ -2330,14 +2315,14 @@ In `pkg/gui/controllers/`: `confirmation_controller.go`,
 These files also changed behaviour and are not metadata-only. Keep them with
 their integration entries: `bisect_controller.go` (the commit-selection guard in
 `GetKeybindings`), `tags_controller.go` (the `w b`, `w v` and placement
-bindings), `undo_controller.go` (Controllers), `helpers/refresh_helper.go` and
+bindings), `helpers/refresh_helper.go` and
 `helpers/repos_helper.go` (Helpers), and
 `pkg/gui/services/custom_commands/keybinding_creator.go`, which computes each
 custom command's identity (Palette).
 
 `go run new-features/inventory/check_annotations.go -base <commit> <files…>`
-confirms that a file differs from a baseline only in this metadata. On the 30
-files above it passes 24; the six named here fail.
+confirms that a file differs from a baseline only in this metadata. On the 29
+files above it passes 24; the five named here fail.
 
 ### Upstream tests
 

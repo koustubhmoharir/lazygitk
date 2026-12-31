@@ -41,8 +41,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
 | `` w c `` | Clear the log filter |  |
-| `` z u `` | 復原 | 將使用 reflog 確任 git 指令以復原。這不包括工作區更改；只考慮提交。 |
-| `` z r `` | 取消復原 | 將使用 reflog 確任 git 指令以重作。這不包括工作區更改；只考慮提交。 |
 | `` <f10> `` | Context menu |  |
 
 ## 移動

@@ -37,7 +37,6 @@ var ClickToFocus = NewIntegrationTest(NewIntegrationTestArgs{
 			Equals("               keys in the bottom bar to run them"),
 			Equals("Everyday       f     fetch      u    update      p  push"),
 			Equals("               c     commit (in Files)"),
-			Equals("               z u   undo       z r  redo"),
 			Equals("Compare        n d   directories"),
 			Equals("               n f   files      n s  typed text"),
 			Equals(""),

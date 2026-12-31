@@ -31,7 +31,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/sync"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/tag"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/ui"
-	"github.com/jesseduffield/lazygit/pkg/integration/tests/undo"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/worktree"
 )
 
@@ -349,7 +348,6 @@ var tests = []*components.IntegrationTest{
 	demo.RebaseOnto,
 	demo.RemoveHunkFromCommit,
 	demo.StageHunksOrLines,
-	demo.Undo,
 	demo.WorktreeCreateFromBranches,
 	diff.BuiltinDefaultRenderer,
 	diff.BuiltinDiffCommitFile,
@@ -824,8 +822,8 @@ var tests = []*components.IntegrationTest{
 	submodule.HardResetFollowsWithRecurse,
 	submodule.HardResetKeepsOrStashes,
 	submodule.HardResetOnlySubmoduleDirty,
+	submodule.HardResetReflogAsks,
 	submodule.HardResetStashUnavailable,
-	submodule.HardResetUndoAsks,
 	submodule.NukeRefused,
 	submodule.NukeWarnsAboutCommitsOnNoBranch,
 	submodule.NukeWorkingTree,
@@ -1078,12 +1076,6 @@ var tests = []*components.IntegrationTest{
 	ui.ToggleWhitespaceKeepsUnfocusedSelectionDimmed,
 	ui.UnfocusedListHidesSelectionWhenEmptied,
 	ui.UnfocusedListShowsSelectionWhenFilled,
-	undo.UndoCheckoutAndDrop,
-	undo.UndoCommit,
-	undo.UndoCommitMadeOutsideLazygitWithoutRefresh,
-	undo.UndoDrop,
-	undo.UndoRebaseCleanTreeAndRedo,
-	undo.UndoRebaseRefusesTrackedChanges,
 	worktree.AddForExistingBranch,
 	worktree.AddFromBranch,
 	worktree.AddFromBranchDetached,

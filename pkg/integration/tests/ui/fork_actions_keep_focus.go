@@ -6,7 +6,7 @@ import (
 )
 
 var ForkActionsKeepFocus = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "Real default keys: successful checkout, undo, tag checkout and stash apply keep focus in the pane where the action started",
+	Description: "Real default keys: successful checkout, tag checkout and stash apply keep focus in the pane where the action started",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -60,20 +60,7 @@ var ForkActionsKeepFocus = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			SelectedLine(Contains("two"))
 
-		// 2. Undo the checkout from Commits. Focus stays in Commits.
-		// The fork's reflog undo is the z prefix menu's u key, not Universal.Undo.
-		t.Views().Commits().Press(config.Keybinding{"z"})
-		t.ExpectPopup().Menu().Title(Equals("z"))
-		t.Views().Menu().Press(config.Keybinding{"u"})
-		t.ExpectPopup().Confirmation().
-			Title(Equals("Undo")).
-			Content(Contains("Check out 'master'?")).
-			Confirm()
-
-		t.Git().CurrentBranchName("master")
-		t.Views().Commits().IsFocused()
-
-		// 3. In Tags, s c on the tag opens the named-checkout prompt for the tag's
+		// 2. In Tags, s c on the tag opens the named-checkout prompt for the tag's
 		// commit. Focus stays in Tags after the checkout.
 		t.Views().Tags().
 			Focus().
@@ -89,7 +76,7 @@ var ForkActionsKeepFocus = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Git().CurrentBranchName("keep-tags")
 		t.Views().Tags().IsFocused()
 
-		// 4. In Stash, g s a applies the stash. Focus stays in Stash, and the
+		// 3. In Stash, g s a applies the stash. Focus stays in Stash, and the
 		// stash entry stays because apply does not pop it.
 		t.Views().Stash().
 			Focus().

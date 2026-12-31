@@ -89,7 +89,6 @@ in the [design principles](Design.md). The generated per-pane reference is
 | `u` | Update the branch chosen as for push. Fetch, then choose what to do |
 | `g l` | Advanced pull with target and integration reviews |
 | F5 | Reload all repository state and redraw every pane, drawing the commit graph again; never fetches |
-| `z u`, `z r` | Undo, redo (from the reflog) |
 | `c p` | Cherry-pick the selected commits, after reviewing the list; a successful pick clears the selection, and one that stops on conflicts keeps it |
 | `c c` | Continue the cherry-pick, rebase, merge or revert in progress, from any pane but Files (where `c` does it); refuses while files are unmerged |
 | `:` | Run a shell command |
@@ -403,7 +402,7 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
   In a side-by-side comparison, a take replaces the selected row in place.
   Nothing reaches the file or the index until Ctrl+S saves the side.
 - `z u` undoes the last edit of that side, and `z r` redoes it. Outside a working
-  file's view they keep their meaning: `z u` is the reflog undo.
+  file's view they do nothing.
 - Ctrl+S saves the side being edited. It is crossed out when that side has no
   unsaved changes. Saving keeps the undo history.
 - A working file is saved in place, so it keeps its owner, group, mode and
@@ -579,6 +578,11 @@ for live conflicts. Its keys are listed below.
 
 ### Commits, Reflog and Sub-commits
 
+There is no undo for a reset, a checkout or a drop. The Reflog pane lists where
+HEAD was, and from there `s h`, `s m` and `s s` reset the checked-out branch to
+the selected entry, `s d` detaches HEAD at it, `s c` checks it out as a branch
+with a name you give, and `n b` creates or moves a branch to it.
+
 | Keys | Action |
 | --- | --- |
 | Enter, `v d` | Show the files the commit changed |
@@ -692,7 +696,7 @@ asks first.
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
 | `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `d` compare directories, `f` compare two files and `s` compare typed text |
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
-| `z` undo | `z` undo, `r` redo |
+| `z` undo | `z u` undo, `z r` redo, for the edits in a working file's built-in view; `z u` also takes back a pick in a merge conflict |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
 | `b` branch | `f` fast-forward to upstream, `t` upstream options (Remote branches: set as upstream) |
 | `g` Git | `c` combine, `l` advanced pull, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
@@ -717,7 +721,7 @@ asks first.
 
 ### Actions stay in their pane
 
-- A checkout, its undo or redo, a new branch, a fork remote's checkout, a stash
+- A checkout, a new branch, a fork remote's checkout, a stash
   apply or pop, and moving a custom patch into a new commit all leave the focus
   in the pane where they started. Upstream jumps to Branches, Files or Commits.
   `gui.switchToFilesAfterStashPop` and `gui.switchToFilesAfterStashApply` are off
@@ -1203,21 +1207,6 @@ the reason. These actions are outside Git. **Nothing can be undone.**
   checkout does. Finish or abort the operation first, so its state is kept.
 - Other new branches show the source and a tracking choice (Git's configured
   policy, none, or track the source) before they are created.
-- `z u` and `z r` read HEAD's reflog from Git when pressed, so they see what Git
-  commands outside lazygitk did. They undo and redo a checkout: the target is
-  the branch or commit the reflog recorded. An existing local branch is
-  checked out as `s c` does it, and a commit is detached as `s d` does. Undo
-  and redo ask once, naming the target; uncommitted changes are carried when
-  Git can, nothing is stashed, and ignored files block the checkout. A target
-  that is neither an existing local branch nor a commit ID is refused, and the
-  message names it.
-- `z u` and `z r` also undo and redo a commit or a rebase with a hard reset to
-  HEAD's reflog target. Undo and redo ask once, naming the target. Tracked
-  files must have no staged or unstaged changes; otherwise the action is
-  refused, and nothing is stashed. Untracked or ignored files that the target
-  tracks at the same paths are listed for approval, as `s h` lists them.
-  Submodules with changes do not refuse it: the
-  [menu of a hard reset](#submodules) asks whether to keep or stash them.
 - `?` then "Checkout by name" (no key) asks for a name and reads it literally;
   it is never treated as a path, and nothing is stashed or forced. A local
   branch is checked out as `s c` does it, and wins over a tag or remote branch
@@ -1252,13 +1241,13 @@ the reason. These actions are outside Git. **Nothing can be undone.**
 A parent records a commit for each submodule, and the submodules follow the
 checkout without being asked. They are updated after:
 
-- a checkout: `s c`, `s d`, a new branch that is checked out, `z u` and `z r`,
-  "Checkout by name", force checkout and `g m n` (move commits to a new
+- a checkout: `s c`, `s d`, a new branch that is checked out, "Checkout by
+  name", force checkout and `g m n` (move commits to a new
   branch);
 - a fast-forward of the checked-out branch;
 - a merge or rebase that finishes in one go, including those of `u`;
-- a hard reset, including the ones of `z u`, `z r` and the reset menu of
-  Files; it asks first when submodules have changes (see below). Soft and mixed
+- a hard reset, including the reset menu of Files; it asks first when
+  submodules have changes (see below). Soft and mixed
   resets keep the working tree, so the submodules stay.
 
 A submodule is updated when it was at its recorded commit before the
@@ -1311,7 +1300,7 @@ nested submodule's folder is in the way (see below), or when what the
 confirmation said no longer holds. A failed stash leaves the parent
 as it was. An alert lists the submodules that could not be updated.
 
-A hard reset (`s h`, the reset menus, `z u`, `z r`) asks first when a
+A hard reset (`s h`, the reset menus) asks first when a
 submodule has changes: uncommitted ones, untracked files included, a staged
 submodule commit, or a commit other than the one HEAD records, in it or in one
 below it. This does not depend on `submodule.recurse`, which never makes the
@@ -2006,7 +1995,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
 | Squash and fixup keys, `fixup!` commits | `g c` combine; `a` on the older commit |
 | Up and Down in the commit message box step through earlier commits' messages | Up and Down step through the cancelled drafts; see the commit message box above |
 | Copy (`C`) and paste (`V`) commits for cherry-pick | `c p` picks the selection; the selection is the copy |
-| `z` undo, Ctrl+Z redo | `z u`, `z r` |
+| `z` undo, Ctrl+Z redo | `z u`, `z r` for the edits in a working file's built-in view, and `z u` for a pick in a merge conflict; there is no reflog undo |
 | Ctrl+J / Ctrl+K or a mouse drag moves a commit at once | `g i`, then `>` / `<` or a drag, then `c c` |
 | `e` in Commits starts a rebase; `i` starts one for the branch | `g i`, then `s` or `b` |
 | `y` copy menus with submenus | Flat `y` menu |

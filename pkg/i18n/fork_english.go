@@ -771,17 +771,11 @@ type ForkTranslationSet struct {
 	InspectNotApplicable               string
 	NoPreviousBranch                   string
 	PreviousCheckoutUnavailable        string
-	UndoCheckoutPrompt                 string
-	UndoCheckoutUnavailable            string
 	ResetIgnoredTitle                  string
 	ResetIgnoredPrompt                 string
 	ResetApproveIgnored                string
 	ResetChangedTitle                  string
 	ResetIgnoredChangedNote            string
-	UndoResetEffect                    string
-	RedoResetEffect                    string
-	UndoRefuseTrackedChanges           string
-	RedoRefuseTrackedChanges           string
 	RepoPathPrompt                     string
 	CompareFiles                       string
 	CompareDirectories                 string
@@ -957,8 +951,6 @@ type ForkTranslationSet struct {
 	// t l s (select commits of the current branch) is disabled in Reflog, which has no branch.
 	SelectBranchCommitsNotInReflog string
 	SelectBranchCommitsNotInRow    string
-	// Undo and redo read the reflog while the waiting status shows this.
-	ReadingReflog string
 
 	// The commit finder (commit.find-fixup-target) finds the commit and stages nothing.
 	BaseCommitNotInCheckedOutBranch string
@@ -983,8 +975,6 @@ type ForkTranslationSet struct {
 	StatusPageUpdate             string
 	StatusPagePush               string
 	StatusPageCommit             string
-	StatusPageUndo               string
-	StatusPageRedo               string
 	StatusPageCompare            string
 	StatusPageDirectories        string
 	StatusPageFiles              string
@@ -1693,17 +1683,11 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		InspectNotApplicable:                     "Not available for this entry",
 		NoPreviousBranch:                         "No branch was checked out before the current one.",
 		PreviousCheckoutUnavailable:              "The previous checkout %q is no longer a local branch or a commit, so it cannot be returned to. Check out the target explicitly.",
-		UndoCheckoutPrompt:                       "Check out '%s'? Uncommitted changes are carried over when Git can; nothing is stashed.",
-		UndoCheckoutUnavailable:                  "Cannot return to %q: it is neither a local branch nor a commit ID that names one commit, so undo or redo refuses it. Check out the target explicitly.",
 		ResetIgnoredTitle:                        "Untracked or ignored files will be overwritten or removed",
 		ResetIgnoredPrompt:                       "The selected commit tracks paths where the untracked or ignored files listed below exist, so the hard reset " + promptmark.Warn("overwrites or removes them") + ". Scroll to review all paths. Cancel to move or back up files first; approval explicitly accepts this loss.",
 		ResetApproveIgnored:                      "Approve these overwrites and reset",
 		ResetChangedTitle:                        "Reset changed; review again",
 		ResetIgnoredChangedNote:                  "The untracked or ignored files at risk from this reset changed. Review the fresh list; previous approvals no longer apply.",
-		UndoResetEffect:                          "Undo performs a hard reset. Tracked files have no changes, so none are discarded.",
-		RedoResetEffect:                          "Redo performs a hard reset. Tracked files have no changes, so none are discarded.",
-		UndoRefuseTrackedChanges:                 "Commit or discard the changes to tracked files first. Undo never stashes.",
-		RedoRefuseTrackedChanges:                 "Commit or discard the changes to tracked files first. Redo never stashes.",
 		RepoPathPrompt:                           "Repository path",
 		CompareFiles:                             "Compare two files",
 		CompareDirectories:                       "Compare two directories",
@@ -1874,7 +1858,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		StartInteractiveRebaseFirstWithKey:       "Start an interactive rebase first (%s)",
 		SelectBranchCommitsNotInReflog:           "The reflog has no branch, so it has no branch commits to select",
 		SelectBranchCommitsNotInRow:              "This list is only a part of a branch; select the branch's commits in Commits",
-		ReadingReflog:                            "Reading the reflog",
 		BaseCommitNotInCheckedOutBranch:          "The base commit for this change is not in the history of the checked-out branch",
 		CommitViewTitle:                          "Commit",
 		CommitViewDate:                           "%s (%s ago)",
@@ -1935,8 +1918,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		StatusPageUpdate:                         "update",
 		StatusPagePush:                           "push",
 		StatusPageCommit:                         "commit (in Files)",
-		StatusPageUndo:                           "undo",
-		StatusPageRedo:                           "redo",
 		StatusPageCompare:                        "Compare",
 		StatusPageDirectories:                    "directories",
 		StatusPageFiles:                          "files",

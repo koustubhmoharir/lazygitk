@@ -31,8 +31,6 @@ var legacyFields = map[string][]string{
 	"branch.push-current":                        {"Universal.Push"},
 	"branch.rebase-current-onto-selected":        {"Branches.RebaseBranch"},
 	"branch.rebase-current-onto-selected-commit": {"Commits.RebaseOntoSelectedCommit"},
-	"branch.reflog-redo":                         {"Universal.Redo"},
-	"branch.reflog-undo":                         {"Universal.Undo"},
 	"branch.rename":                              {"Branches.RenameBranch"},
 	"branch.reset-menu":                          {"Commits.ViewResetOptions"},
 	"branch.reset-upstream-menu":                 {"Commits.ViewResetOptions"},

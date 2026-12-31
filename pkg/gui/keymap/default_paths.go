@@ -79,10 +79,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("commit.checkout-detached", "s d")
 	add("branch.place-at-selected-commit", "n b")
 	add("file.ignore-menu", "i")
-	// Fork: in a working file's built-in comparison, z u and z r undo and redo its unsaved edits, and
-	// never reach the reflog (controllers/fork_working_file_keys.go).
-	add("branch.reflog-undo conflict.undo diff.working-file.undo", "z u")
-	add("branch.reflog-redo diff.working-file.redo", "z r")
+	// Fork: z u and z r undo and redo the unsaved edits of a working file's built-in comparison, and
+	// the merge conflict's last pick (controllers/fork_working_file_keys.go).
+	add("conflict.undo diff.working-file.undo", "z u")
+	add("diff.working-file.redo", "z r")
 	add("diff.working-file.undo", "<c-z>")
 	add("diff.working-file.redo", "<c-y>")
 	// Fork: Ctrl+S saves the side that is edited, and F6 switches the side in Staged and Working.

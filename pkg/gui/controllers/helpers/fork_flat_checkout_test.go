@@ -286,6 +286,74 @@ func TestPreviousCheckoutRefusesDeletedPreviousBranch(t *testing.T) {
 	assert.Equal(t, head, after)
 }
 
+// ignoredFileInTheWay makes branch tracks-ignored, which tracks ignored.txt, and
+// leaves main checked out with an untracked, ignored ignored.txt of its own. It
+// returns the commit of tracks-ignored.
+func ignoredFileInTheWay(t *testing.T, f *namedCheckoutFixture) string {
+	t.Helper()
+	namedCheckoutWrite(t, f.root, ".gitignore", "ignored.txt\n")
+	namedCheckoutGit(t, f.root, "add", ".gitignore")
+	namedCheckoutGit(t, f.root, "commit", "-qm", "ignore rule")
+	namedCheckoutGit(t, f.root, "checkout", "-qb", "tracks-ignored")
+	namedCheckoutWrite(t, f.root, "ignored.txt", "tracked on the branch\n")
+	namedCheckoutGit(t, f.root, "add", "-f", "ignored.txt")
+	namedCheckoutGit(t, f.root, "commit", "-qm", "track ignored file")
+	tracked := namedCheckoutGit(t, f.root, "rev-parse", "HEAD")
+	namedCheckoutGit(t, f.root, "checkout", "-q", "main")
+	namedCheckoutWrite(t, f.root, "ignored.txt", "local ignored content\n")
+	return tracked
+}
+
+// TestNamedCheckoutKeepsIgnoredFiles covers an ignored file in the way of an
+// existing branch that tracks it. Git must refuse rather than overwrite it, and the
+// file keeps its content.
+func TestNamedCheckoutKeepsIgnoredFiles(t *testing.T) {
+	f, ui := checkoutByNameFixture(t)
+	enterCheckoutFixtureRepo(t, f)
+	ignoredFileInTheWay(t, f)
+	headRef, head := checkoutByNameHead(t, f)
+
+	err := (&RefsHelper{c: f.c}).CaptureCheckoutByName(nil).Confirm("tracks-ignored")
+	if err == nil {
+		err = drainCheckoutByName(t, ui)
+	}
+	if err == nil {
+		t.Fatal("named checkout overwrote an ignored file")
+	}
+	assert.Contains(t, err.Error(), "ignored.txt", "Git must name the ignored file it refused to overwrite")
+	ref, after := checkoutByNameHead(t, f)
+	assert.Equal(t, headRef, ref)
+	assert.Equal(t, head, after)
+	content, readErr := os.ReadFile(filepath.Join(f.root, "ignored.txt"))
+	assert.NoError(t, readErr)
+	assert.Equal(t, "local ignored content\n", string(content))
+}
+
+// TestDetachedCheckoutKeepsIgnoredFiles covers the same ignored file in the way of a
+// detached checkout of the commit that tracks it. Git must refuse, and the file keeps
+// its content.
+func TestDetachedCheckoutKeepsIgnoredFiles(t *testing.T) {
+	f, ui := checkoutByNameFixture(t)
+	enterCheckoutFixtureRepo(t, f)
+	tracked := ignoredFileInTheWay(t, f)
+	headRef, head := checkoutByNameHead(t, f)
+
+	err := (&RefsHelper{c: f.c}).CheckoutCommitDetached(tracked)
+	if err == nil {
+		err = drainCheckoutByName(t, ui)
+	}
+	if err == nil {
+		t.Fatal("detached checkout overwrote an ignored file")
+	}
+	assert.Contains(t, err.Error(), "ignored.txt", "Git must name the ignored file it refused to overwrite")
+	ref, after := checkoutByNameHead(t, f)
+	assert.Equal(t, headRef, ref)
+	assert.Equal(t, head, after)
+	content, readErr := os.ReadFile(filepath.Join(f.root, "ignored.txt"))
+	assert.NoError(t, readErr)
+	assert.Equal(t, "local ignored content\n", string(content))
+}
+
 func fileExists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil

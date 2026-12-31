@@ -11,14 +11,12 @@ import (
 )
 
 // Fork: a hard reset reviews the untracked and ignored files it would overwrite
-// or remove (ShowIgnoredRiskMenu). Undo and redo of a commit or rebase reach this
-// same flow through capturedResetOptions (fork_undo_reset.go).
+// or remove (ShowIgnoredRiskMenu).
 
 type branchActionResetFlow struct {
 	target   *capturedActionRepository
 	snapshot git_commands.BranchActionTarget
 	label    string
-	opts     capturedResetOptions
 	started  bool
 	// submodules is what was asked about them.
 	submodules submoduleResetAnswer
@@ -31,24 +29,10 @@ type submoduleResetAnswer struct {
 	stash bool
 }
 
-// capturedResetOptions adjusts the captured reset. The zero value is the reset menu
-// and the plain reset keys.
-type capturedResetOptions struct {
-	// mode is "" for the reset menu, or "hard", "mixed" or "soft" to confirm directly.
-	mode string
-	// title and effect replace the hard reset confirmation's title and warning.
-	title, effect string
-	// envVars are set on the reset command, so undo and redo mark its reflog entry.
-	envVars []string
-	// preflight runs before the review and again before the reset runs. Undo and
-	// redo use it to refuse tracked changes instead of stashing them.
-	preflight func(branch *git_commands.BranchCommands) error
-}
-
 // Capture source identity before any menu, not a pointer into a mutable model.
 // The source may be a full local/upstream ref or a full detached commit OID.
 func ResetCurrentToCapturedSource(c *HelperCommon, label, ref string) error {
-	return resetCurrentToCapturedSource(c, label, ref, capturedResetOptions{})
+	return resetCurrentToCapturedSource(c, label, ref, "")
 }
 
 // ResetCurrentToCapturedSourceMode resets the current branch to a captured
@@ -59,10 +43,12 @@ func ResetCurrentToCapturedSourceMode(c *HelperCommon, label, ref, mode string) 
 	default:
 		return fmt.Errorf("invalid reset mode %q", mode)
 	}
-	return resetCurrentToCapturedSource(c, label, ref, capturedResetOptions{mode: mode})
+	return resetCurrentToCapturedSource(c, label, ref, mode)
 }
 
-func resetCurrentToCapturedSource(c *HelperCommon, label, ref string, opts capturedResetOptions) error {
+// resetCurrentToCapturedSource opens the reset of the current branch to a captured source. mode
+// is "" for the reset menu.
+func resetCurrentToCapturedSource(c *HelperCommon, label, ref, mode string) error {
 	target := captureActionRepository(c)
 	var upstreamBranch string
 	if ref == "@{upstream}" {
@@ -74,11 +60,6 @@ func resetCurrentToCapturedSource(c *HelperCommon, label, ref string, opts captu
 	return c.WithWaitingStatus(c.Tr.BranchSyncInspecting, func(gocui.Task) error {
 		if err := target.checkRepository(); err != nil {
 			return err
-		}
-		if opts.preflight != nil {
-			if err := opts.preflight(target.git.Branch); err != nil {
-				return err
-			}
 		}
 		sourceRef := ref
 		var upstreamHeadRef, upstreamHeadOID string
@@ -108,9 +89,9 @@ func resetCurrentToCapturedSource(c *HelperCommon, label, ref string, opts captu
 			return git_commands.ErrBranchActionChanged
 		}
 		c.OnUIThread(func() error {
-			flow := &branchActionResetFlow{target: target, snapshot: snapshot, label: label, opts: opts}
-			if opts.mode != "" {
-				return flow.confirmMode(opts.mode)
+			flow := &branchActionResetFlow{target: target, snapshot: snapshot, label: label}
+			if mode != "" {
+				return flow.confirmMode(mode)
 			}
 			return flow.menu()
 		})
@@ -233,16 +214,10 @@ func (flow *branchActionResetFlow) confirmChangedHardReview(submodules git_comma
 }
 
 func (flow *branchActionResetFlow) hardTitle() string {
-	if flow.opts.title != "" {
-		return flow.opts.title
-	}
 	return flow.target.c.Tr.Actions.HardReset
 }
 
 func (flow *branchActionResetFlow) hardEffect() string {
-	if flow.opts.effect != "" {
-		return flow.opts.effect
-	}
 	return flow.target.c.Tr.BranchActionResetHardWarning
 }
 
@@ -308,11 +283,6 @@ func (flow *branchActionResetFlow) execute(mode, approved string) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
-		if flow.opts.preflight != nil {
-			if err := flow.opts.preflight(flow.target.git.Branch); err != nil {
-				return err
-			}
-		}
 		// Only a hard reset moves the working tree, so only it takes the submodules along.
 		var submodules git_commands.SubmoduleResetPlan
 		if mode == "hard" {
@@ -324,7 +294,7 @@ func (flow *branchActionResetFlow) execute(mode, approved string) error {
 		}
 		report := func() {}
 		cmd, err := flow.target.git.Branch.BranchActionResetCommand(
-			flow.snapshot, mode, approved, submodules.HasSubmodules, flow.opts.envVars...)
+			flow.snapshot, mode, approved, submodules.HasSubmodules)
 		if err == nil {
 			err = flow.target.checkRepository()
 		}
