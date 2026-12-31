@@ -29,6 +29,8 @@ func (self *MainViewController) enterCommitView(review *context.DiffReview) erro
 	case target == nil:
 	case target.ListPath != "":
 		self.c.Helpers().DiffLine.JumpToFileInCommitView(self.context, target.ListPath)
+	case self.context.ShowsWorkingFolder():
+		return self.enterFolderFile(review, target)
 	case target.Submodule:
 		self.c.Toast(self.c.Tr.CommitViewSubmoduleNotOpened)
 	default:
@@ -130,14 +132,15 @@ func (self *MainViewController) returnToCommitView(back *context.CommitViewRetur
 	self.context.JumpPlace = back.Jump
 }
 
-// forgetCommitViewReturn drops the way back to the page, when the diff is left in another way.
-func (self *MainViewController) forgetCommitViewReturn(newContextKey types.ContextKey) {
-	if self.context.CommitViewReturn == nil {
+// forgetCommitViewReturn drops the pane's way back to the page, when the file opened from it is left in another
+// way. The diff editor shows the same file, so going there or back from there keeps the way back.
+func forgetCommitViewReturn(c *ControllerCommon, pane *context.MainContext, newContextKey types.ContextKey) {
+	if pane.CommitViewReturn == nil || newContextKey == c.Contexts().DiffEditor.GetKey() || newContextKey == pane.GetKey() {
 		return
 	}
-	self.context.CommitViewReturn = nil
+	pane.CommitViewReturn = nil
 	// In the list of files the file that was opened stays in view.
-	if commitFiles := self.c.Contexts().CommitFiles; newContextKey != commitFiles.GetKey() {
+	if commitFiles := c.Contexts().CommitFiles; newContextKey != commitFiles.GetKey() {
 		commitFiles.PutGlobBack()
 	}
 }

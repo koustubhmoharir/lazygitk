@@ -107,6 +107,25 @@ func (self *WorkingTreeContext) isSubmodule(path string) bool {
 	return false
 }
 
+// ShowsBuiltinFolderPage reports whether the built-in view shows the selected entry as a folder's page of
+// its files (see controllers/fork_working_folder_page.go). It is asked apart from ShowsBuiltinDiff, which
+// is about one file.
+func (self *WorkingTreeContext) ShowsBuiltinFolderPage() bool {
+	node := self.GetSelected()
+	return node != nil && node.File == nil && self.builtinDiffSelected()
+}
+
+// SetInspect sets what Enter does on the selected entry of Files, which a file of a folder's page uses
+// after it selects the entry (see controllers/fork_working_folder_open.go).
+func (self *WorkingTreeContext) SetInspect(inspect func() error) {
+	self.inspect = inspect
+}
+
+// Inspect does what Enter does on the selected entry.
+func (self *WorkingTreeContext) Inspect() error {
+	return self.inspect()
+}
+
 // EditSession returns the editing of the working file the built-in view shows, or nil when no
 // working file's comparison has been shown yet.
 func (self *WorkingTreeContext) EditSession() *filediff.EditSession {

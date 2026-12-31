@@ -29,5 +29,11 @@ func workingDiffHeader(c *ControllerCommon, session *filediff.EditSession) []str
 			}
 		}
 	}
+	return comparisonTabs(committed, staged, working)
+}
+
+// comparisonTabs names the three comparisons of a working file by their versions: Committed and Working,
+// Committed and Staged, Staged and Working, in the order of the tabs.
+func comparisonTabs(committed string, staged string, working string) []string {
 	return []string{fmt.Sprintf("%s vs %s", committed, working), fmt.Sprintf("%s vs %s", committed, staged), fmt.Sprintf("%s vs %s", staged, working)}
 }

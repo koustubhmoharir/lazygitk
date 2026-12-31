@@ -23,7 +23,7 @@ import (
 // renderBuiltinWorkingDiff renders the selected working file in the built-in view, and reports
 // whether it did. It reports false for anything else, which the other renderers keep.
 func (self *FilesController) renderBuiltinWorkingDiff(node *filetree.FileNode) bool {
-	return renderWorkingFileComparison(self.c, node)
+	return renderWorkingFolderPage(self.c, node) || renderWorkingFileComparison(self.c, node)
 }
 
 // renderWorkingFileComparison draws the comparison of the selected file in the built-in view, from

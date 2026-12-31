@@ -143,9 +143,13 @@ func (p *commitViewPage) unchangedNote(file git_commands.ChangedFile) string {
 	return tr.CommitViewRenamed
 }
 
-// noteWithoutReading returns the note of a file whose sides there is no need to read, or "".
+// noteWithoutReading returns the note of a file whose sides there is no need to read, or "". A folder's
+// page has the notes of its files as they are listed (see types.CommitViewFiles).
 func (p *commitViewPage) noteWithoutReading(file git_commands.ChangedFile) string {
 	tr := p.layout.tr
+	if note, ok := p.folderNote(file.Path); ok {
+		return note
+	}
 	switch {
 	case file.OldMode == git_commands.GitModeSubmodule || file.NewMode == git_commands.GitModeSubmodule:
 		return p.submoduleNote(file)
@@ -153,7 +157,8 @@ func (p *commitViewPage) noteWithoutReading(file git_commands.ChangedFile) strin
 		return tr.CommitViewSymlink
 	case file.Binary:
 		return tr.CommitViewBinaryFile
-	case file.OldObject == file.NewObject:
+	// A side with no file has zeros for its object, which is no sign of equal sides.
+	case file.OldObject == file.NewObject && file.OldMode != absentMode && file.NewMode != absentMode:
 		return p.unchangedNote(file)
 	}
 	if note := p.foldedNote(file); note != "" {
@@ -166,6 +171,15 @@ func (p *commitViewPage) noteWithoutReading(file git_commands.ChangedFile) strin
 	return ""
 }
 
+// folderNote returns the note that a folder's page gives a file in place of its diff, if it has one.
+func (p *commitViewPage) folderNote(path string) (string, bool) {
+	if p.folder == nil {
+		return "", false
+	}
+	note, ok := p.folder.Notes[path]
+	return note, ok
+}
+
 // fileLines returns the lines under a file's heading, or the drawn rows when they are its diff.
 func (p *commitViewPage) fileLines(file git_commands.ChangedFile) ([]string, *drawnRows) {
 	note := func(text string) ([]string, *drawnRows) { return []string{p.layout.note(text)}, nil }
@@ -173,19 +187,19 @@ func (p *commitViewPage) fileLines(file git_commands.ChangedFile) ([]string, *dr
 		return note(reason)
 	}
 
-	// A side is named by its object, which is what the reader reads.
-	task := &types.FileDiffTask{
-		Path:    file.Path,
-		Old:     types.FileRevision{Source: types.FileInCommit, Rev: file.OldObject, Path: file.OldPath},
-		New:     types.FileRevision{Source: types.FileInCommit, Rev: file.NewObject, Path: file.Path},
-		Reader:  stoppableReader{FileReader: &commitFileReader{page: p, file: file}, closed: &p.closed},
-		Options: p.task.Options,
-	}
-	if file.OldMode == absentMode {
-		task.Old.Source = types.FileAbsent
-	}
-	if file.NewMode == absentMode {
-		task.New.Source = types.FileAbsent
+	var task *types.FileDiffTask
+	if p.folder != nil {
+		// The sides are those the view of one file names, and the folder's reader reads them.
+		sides := p.folder.Sides[file.Path]
+		task = &types.FileDiffTask{
+			Path:    file.Path,
+			Old:     sides[0],
+			New:     sides[1],
+			Reader:  stoppableReader{FileReader: p.folder.Reader, closed: &p.closed},
+			Options: p.task.Options,
+		}
+	} else {
+		task = p.commitFileTask(file)
 	}
 
 	sides, err := loadFileDiffSides(task)
@@ -206,4 +220,23 @@ func (p *commitViewPage) fileLines(file git_commands.ChangedFile) ([]string, *dr
 	}
 	drawn := drawFileRows(file.Path, sides.pair, p.task.Options, p.appearance, p.layout.width, p.offset, p.escapes, p.work)
 	return nil, &drawn
+}
+
+// commitFileTask is the task that draws a file of a commit's page. A side is named by its object, which
+// is what the reader reads.
+func (p *commitViewPage) commitFileTask(file git_commands.ChangedFile) *types.FileDiffTask {
+	task := &types.FileDiffTask{
+		Path:    file.Path,
+		Old:     types.FileRevision{Source: types.FileInCommit, Rev: file.OldObject, Path: file.OldPath},
+		New:     types.FileRevision{Source: types.FileInCommit, Rev: file.NewObject, Path: file.Path},
+		Reader:  stoppableReader{FileReader: &commitFileReader{page: p, file: file}, closed: &p.closed},
+		Options: p.task.Options,
+	}
+	if file.OldMode == absentMode {
+		task.Old.Source = types.FileAbsent
+	}
+	if file.NewMode == absentMode {
+		task.New.Source = types.FileAbsent
+	}
+	return task
 }

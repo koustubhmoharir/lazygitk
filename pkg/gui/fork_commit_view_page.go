@@ -36,7 +36,8 @@ type commitViewStyles struct {
 func newCommitViewStyles(lightBackground bool) commitViewStyles {
 	subtext := style.New().SetFg(style.NewRGBColor(color.HEX(config.ForkPaletteSubtext(lightBackground))))
 	statuses := map[string]style.TextStyle{}
-	for _, status := range []string{"A", "C", "D", "M", "R", "T"} {
+	// The letters of a folder's list add ? for an untracked file and U for a conflicted one.
+	for _, status := range []string{"A", "C", "D", "M", "R", "T", "?", "U"} {
 		statuses[status] = presentation.ChangeStatusStyle(status)
 	}
 	return commitViewStyles{

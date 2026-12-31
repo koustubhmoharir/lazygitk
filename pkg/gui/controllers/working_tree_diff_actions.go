@@ -33,6 +33,10 @@ func (self *WorkingTreeDiffActions) context() *context.WorkingTreeContext {
 // PlainDiff hands out the working tree's diff for the given files, taken from the
 // side of the index that the asking pane shows.
 func (self *WorkingTreeDiffActions) PlainDiff(pane types.DiffPaneContext, paths []string) string {
+	// Fork: a folder's page copies the diff of the comparison of each of the files it copies (see folderPageDiff).
+	if main, ok := pane.(*context.MainContext); ok && main.ShowsWorkingFolder() {
+		return self.folderPageDiff(paths)
+	}
 	node := self.context().GetSelected()
 	if node == nil {
 		return ""

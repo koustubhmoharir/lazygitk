@@ -87,4 +87,7 @@ type CommitViewReturn struct {
 	Place  CommitViewPlace
 	// Jump is the pane's JumpPlace, which leaving the page for the file would otherwise forget.
 	Jump CommitViewPlace
+	// Folder, when set, is the internal path of the folder whose page the file was opened from, which
+	// Escape selects in Files again.
+	Folder string
 }

@@ -45,6 +45,8 @@ type MainContext struct {
 	showsCommitFileDiff bool
 	// Fork: see ShowsCommitView.
 	showsCommitView bool
+	// Fork: see ShowsWorkingFolder.
+	showsWorkingFolder bool
 	// rowsCanBePlaced says the render this pane was last given has rows that state the line
 	// and file each shows, so that they can be placed (see types.ShowsPlaceableRows).
 	rowsCanBePlaced bool
@@ -134,6 +136,18 @@ func (self *MainContext) ShowsCommitView() bool {
 // SetShowsCommitView records whether the render the pane is being given is one.
 func (self *MainContext) SetShowsCommitView(value bool) {
 	self.showsCommitView = value
+}
+
+// ShowsWorkingFolder reports whether the pane is showing the built-in view's page of a folder of the
+// working tree. It is a commit's page, read-only, whose files are the working tree's (see
+// fork_working_folder_page.go).
+func (self *MainContext) ShowsWorkingFolder() bool {
+	return self.showsWorkingFolder
+}
+
+// SetShowsWorkingFolder records whether the render the pane is being given is one.
+func (self *MainContext) SetShowsWorkingFolder(value bool) {
+	self.showsWorkingFolder = value
 }
 
 // RowsCanBePlaced reports whether the render this pane was last given has rows that can be

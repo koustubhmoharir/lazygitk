@@ -41,17 +41,22 @@ func (self *DiffHelper) contextSize() int {
 	return int(min(self.c.UserConfig().Git.DiffContextSize, math.MaxInt32))
 }
 
+// CommitViewOptions returns how a page of commits or of a folder lays out its files: with their
+// context, whatever the choice of the whole file (t d a), which opens a file of the page. It is not in
+// the key either, so that the choice renders nothing again.
+func (self *DiffHelper) CommitViewOptions() types.FileDiffOptions {
+	options := self.BuiltinDiffOptions()
+	options.Context = self.contextSize()
+	return options
+}
+
 // commitViewTask returns the page of the commit, or of the range when there is one, or nil when
 // the main view shows the commit as a patch.
 func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.RefRange) types.UpdateTask {
 	if !context.ShowsCommitView(self.c.IGuiCommon, commit) {
 		return nil
 	}
-	options := self.BuiltinDiffOptions()
-	// The page shows its files with their context, whatever the choice of the whole file (t d a),
-	// which opens a file of the page. It is not in the key either, so that the choice renders
-	// nothing again.
-	options.Context = self.contextSize()
+	options := self.CommitViewOptions()
 	task := &types.CommitViewTask{
 		Source:  self.c.Git().Commit,
 		Options: options,
@@ -65,6 +70,8 @@ func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.Re
 		task.Commit = commit.Hash()
 		task.Paths = self.FilterPathsForCommit(commit)
 	}
+	// The identity is the page without its options, which a change of them keeps.
+	task.Identity = strings.Join(append([]string{task.Commit, task.From, task.To}, task.Paths...), "\x00")
 	task.Key = fmt.Sprintf("commit-view\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t",
 		task.Commit, task.From, task.To, strings.Join(task.Paths, "\x00"), options.Context, options.IgnoreWhitespace)
 	return task

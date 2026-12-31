@@ -115,8 +115,10 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 		// or a log, and reads as badly cut off at the edge of the pane as it would
 		// anywhere else.
 		// Fork: a commit's page has its own read-ahead, links and layout (see fork_commit_view_task.go).
-		_, showsCommitView := opts.Task.(*types.CommitViewTask)
+		page, showsCommitView := opts.Task.(*types.CommitViewTask)
 		mainContext.SetShowsCommitView(showsCommitView)
+		// Fork: a folder's page is of the working tree's files, which are read-only in it.
+		mainContext.SetShowsWorkingFolder(showsCommitView && page.Folder != nil)
 		view.Wrap = !mainContext.ContentIsDiff() || gui.c.UserConfig().Gui.WrapLinesInDiffView
 		// The files named in the diffstat are linked to where their diff begins, over a
 		// render that has both: the panel's own diff, and rows that can be placed in the
@@ -447,6 +449,7 @@ func (gui *Gui) clearMainView(mainContext types.Context) {
 		pane.SetShowsWorkingFileComparison(false)
 		pane.SetShowsCommitFileDiff(false)
 		pane.SetShowsCommitView(false)
+		pane.SetShowsWorkingFolder(false)
 	}
 	// Fork: nothing is shown in the view, so it has no tabs (fork_working_file_tabs.go).
 	setTabsOfTask(view, nil)
@@ -573,6 +576,12 @@ func (gui *Gui) diffPaneHasSomethingToSelect(
 	// can't be placed, so the pane shows no selection and the line actions say why.
 	if !gui.helpers.DiffLine.PaneRowsCanBePlaced(mainContext) {
 		return false, true
+	}
+
+	// Fork: a page of a commit or a folder has its cursor on its text too, such as its list of files and their
+	// notes, so it has something to select even where no line changed.
+	if mainContext.ShowsCommitView() {
+		return true, true
 	}
 
 	if !contentIsComplete && mainContext.HasSelectableContent() {

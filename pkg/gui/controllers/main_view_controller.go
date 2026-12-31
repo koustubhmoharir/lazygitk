@@ -450,6 +450,11 @@ func (self *MainViewController) escape() error {
 
 	// Fork: a file opened from a commit's page returns to the page (fork_commit_view_open.go).
 	if back := self.context.CommitViewReturn; back != nil {
+		if back.Folder != "" {
+			// Fork: a file of a folder's page goes back to the page, after unsaved edits are dealt with.
+			self.c.Contexts().Files.GuardLeaving(func() { self.returnToFolderPage(back) })
+			return nil
+		}
 		self.returnToCommitView(back)
 		return nil
 	}
@@ -744,6 +749,9 @@ func (self *MainViewController) diffSelectionDisabledReason() *types.DisabledRea
 // and where the panel beneath won't have it: taking lines out of a commit means
 // rewriting it, which isn't always something we may do.
 func (self *MainViewController) discardSelectionDisabledReason() *types.DisabledReason {
+	if self.context.ShowsWorkingFolder() {
+		return self.folderPageReadOnlyReason()
+	}
 	if reason := self.textReviewDisabledReason(); reason != nil {
 		return reason
 	}
@@ -912,7 +920,7 @@ func (self *MainViewController) onDragRelease(gocui.ViewMouseBindingOpts) error 
 func (self *MainViewController) GetOnFocusLost() func(types.OnFocusLostOpts) {
 	return func(opts types.OnFocusLostOpts) {
 		// Fork: leaving a file opened from a commit's page forgets the way back to the page.
-		self.forgetCommitViewReturn(opts.NewContextKey)
+		forgetCommitViewReturn(self.c, self.context, opts.NewContextKey)
 		// Fork: and the line a jump from the page's file list was made from.
 		self.context.JumpPlace = nil
 		// Fork: leaving a working file's comparison with unsaved edits asks first, once the focus has

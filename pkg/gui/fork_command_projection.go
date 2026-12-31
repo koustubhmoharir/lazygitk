@@ -294,8 +294,8 @@ func forkSplitRoute(binding *types.Binding, key gocui.Key) *types.Binding {
 }
 
 func forkSelectionSpaceAllowed(side any) bool {
-	shower, ok := side.(builtinDiffShower)
-	return !ok || !shower.ShowsBuiltinDiff()
+	// Space in a folder's page is for the review, as in a commit's page.
+	return !showsBuiltinPage(side)
 }
 
 func forkCommandView(view string) bool {

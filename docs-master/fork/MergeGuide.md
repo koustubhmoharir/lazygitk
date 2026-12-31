@@ -2007,6 +2007,23 @@ The commit view (the built-in view's page of a whole commit):
   `RestorePlace` and `CopySelection`.
 - The view's options moved from `controllers` to `controllers/helpers`. The page
   has its own file reader over batched git reads (`gui/fork_commit_view_files.go`).
+- The folder page (a folder's files in the built-in view, `controllers/fork_working_folder_*.go`):
+  - `types.CommitViewTask` has an optional `Folder`, whose `List` gives a
+    `CommitViewFiles` (changed files, sides, notes, reader, tabs, the no-changes
+    line). `fork_commit_view_task.go` `folderTop` draws it through the commit page's
+    rows, review and scroll. `Identity` is the page's identity without its options
+    (`helpers/fork_commit_view.go`, `CommitViewOptions`).
+  - `commands/git_commands/fork_working_folder.go`: `ChangedFilesOfComparison` and
+    `SubmoduleHead`. The listing asks git through `folderGit`, which its tests script.
+  - `gui/main_panels.go` sets `MainContext.SetShowsWorkingFolder`.
+    `WorkingTreeContext.ShowsBuiltinFolderPage` and `SetInspect` (wired in
+    `controllers.go`) let the main view's Enter inspect the Files selection, as Files'
+    own Enter does. Main has no reference to the Files controller.
+  - `CommitViewReturn.Folder` is the way back to the page. `forgetCommitViewReturn`
+    keeps it while the diff editor is open, and drops it when the editor is left for
+    another panel.
+  - `showsBuiltinPage` (`gui/fork_file_diff_layout.go`) is for the width re-render
+    and Space. Callers of `ShowsBuiltinDiff` are unchanged.
 - Both built-in diff views draw through an `escapeMemo`.
 - There is no size limit. What makes that work for the diff, the commit page, the
   file contents and the blame:

@@ -892,6 +892,34 @@ and a range of commits show a page of their own instead of a patch, titled
   is crossed out. To work with a commit's lines, open the file with Enter.
 - `t d n` switches between this page, delta and Git's diff.
 
+### The folder page
+
+While the built-in view is the current renderer, selecting a folder in Files,
+the root included, shows a page of the folder's files instead of Git's diff, as
+[the commit view](#the-commit-view) does for a commit.
+
+- A bold heading with the folder's path; the root's is the name of the worktree's
+  folder. Then the totals and one line per changed file, in Files' order, with
+  its status letter, path, the lines added and removed, and the bar. Then each
+  file's diff, with the built-in view's context, layout and whitespace settings.
+- The tabs Committed and Working, Committed and Staged, and Staged and Working
+  (Ctrl+PageDown, Ctrl+PageUp, `t ]`, `t [`, or a click) change the comparison,
+  which Files shares. Where nothing changed, one line says `No changes between`
+  the two sides.
+- An untracked file is listed with `?` and all its lines as added. A conflicted file says `Conflict: not
+  shown here`; Enter on it does what Enter does in Files. A submodule with
+  uncommitted changes says so, and Enter enters it. Another repository or a
+  worktree says so, and Enter selects it in Files.
+- The page is read-only. `x`, `g h s`, `g h u`, `e h`, `g h t` and Ctrl+S are
+  crossed out with `Open the file with Enter to change it`. Space switches Row and
+  Text. `e e` and `y d` act on the file or lines under the cursor, and `t d a`
+  opens the file whole.
+- Enter on a file's row opens that file in its own built-in working-file view, at
+  the same line, side and mode. Escape there goes back to the folder's page at the
+  place it was left. If there are unsaved edits, Escape asks first. If the folder
+  no longer exists, Escape goes to Files.
+- A refresh keeps the place, the selection and the scroll.
+
 ### Blame
 
 `v b` on a file in Files, on a file of a commit (Commits, Commit files), or on a

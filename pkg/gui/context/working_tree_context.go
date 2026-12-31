@@ -26,6 +26,8 @@ type WorkingTreeContext struct {
 	leaveGuard func(focus types.Context, then func())
 	// Fork: whether the built-in view is the diff renderer that is current.
 	builtinDiffSelected func() bool
+	// Fork: inspect is what Enter does on the selected entry (see SetInspect).
+	inspect func() error
 }
 
 var (

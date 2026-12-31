@@ -156,6 +156,7 @@ func (self *DiffEditorController) GetMouseKeybindings(opts types.KeybindingsOpts
 func (self *DiffEditorController) GetOnFocusLost() func(types.OnFocusLostOpts) {
 	return func(opts types.OnFocusLostOpts) {
 		self.context.Left()
+		forgetCommitViewReturn(self.c, self.c.Contexts().Normal, opts.NewContextKey)
 		// See leavesEditedFile.
 		if opts.NewContextKey == self.c.Contexts().Normal.GetKey() || !leavesEditedFile(self.c, opts.NewContextKey) {
 			return

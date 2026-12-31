@@ -1010,6 +1010,13 @@ type ForkTranslationSet struct {
 	StatusPageFiles              string
 	StatusPageTypedText          string
 	StatusPageGuide              string
+
+	// The page of a folder of the working tree, which lists its files (see gui/controllers/fork_working_folder_page.go).
+	WorkingFolderConflict       string
+	WorkingFolderNested         string
+	WorkingFolderWorktree       string
+	WorkingFolderSubmoduleDirty string
+	WorkingFolderReadOnly       string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2041,6 +2048,12 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.ResetSoftTooltip = "The index and working tree will not be reset."
 	set.ResetMixedTooltip = "The index will be reset. The working tree will not."
 	set.ResetHardTooltip = "The index and working tree will be reset. All uncommitted changes to tracked files will be lost."
+	// Fork: the page of a folder of the working tree names what its files have.
+	set.WorkingFolderConflict = "Conflict: not shown here"
+	set.WorkingFolderNested = "Another Git repository"
+	set.WorkingFolderWorktree = "A worktree of this repository"
+	set.WorkingFolderSubmoduleDirty = "Submodule has uncommitted changes"
+	set.WorkingFolderReadOnly = "Open the file with Enter to change it"
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)

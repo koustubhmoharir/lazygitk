@@ -72,10 +72,12 @@ func (self *ContextLinesController) openCommitViewFileWhole() error {
 		return nil
 	}
 	target := review.Target()
+	// A folder's page opens its submodules as Enter does in Files.
+	folderPage := self.c.Contexts().Normal.ShowsWorkingFolder()
 	switch {
 	case target == nil:
 		return nil
-	case target.Submodule:
+	case target.Submodule && !folderPage:
 		self.c.Toast(self.c.Tr.CommitViewSubmoduleNotOpened)
 		return nil
 	}
@@ -92,7 +94,11 @@ func (self *ContextLinesController) openCommitViewFileWhole() error {
 		self.c.Toast(self.c.Tr.DiffWholeFileShown)
 	}
 	pane := self.c.Contexts().Normal
-	NewMainViewController(self.c, pane, self.c.Contexts().NormalSecondary).openCommitViewFile(review, target)
+	controller := NewMainViewController(self.c, pane, self.c.Contexts().NormalSecondary)
+	if folderPage {
+		return controller.enterFolderFile(review, target)
+	}
+	controller.openCommitViewFile(review, target)
 	return nil
 }
 
@@ -131,9 +137,18 @@ type builtinDiffShower interface {
 	ShowsBuiltinDiff() bool
 }
 
-// showsBuiltinDiff reports whether the main view shows a file in the built-in view, which is
-// what the side panel beneath it is showing.
+// showsBuiltinDiff reports whether the main view shows a file, or a folder's page of its files, in the
+// built-in view, which is what the side panel beneath it is showing.
 func (self *ContextLinesController) showsBuiltinDiff() bool {
-	shower, ok := self.c.Context().CurrentSide().(builtinDiffShower)
+	side := self.c.Context().CurrentSide()
+	if shower, ok := side.(builtinFolderPageShower); ok && shower.ShowsBuiltinFolderPage() {
+		return true
+	}
+	shower, ok := side.(builtinDiffShower)
 	return ok && shower.ShowsBuiltinDiff()
+}
+
+// builtinFolderPageShower is a side panel whose selected folder the built-in view shows as a page of its files.
+type builtinFolderPageShower interface {
+	ShowsBuiltinFolderPage() bool
 }

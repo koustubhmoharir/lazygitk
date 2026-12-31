@@ -11,8 +11,15 @@ import (
 // between. The comparison is the Files context's, kept for the session. Only a render of such a
 // comparison has tabs; any other content of the main view has none, so those keys do nothing there.
 
-// setTabsOfTask gives the view the tabs of the task it renders, and none for any other task.
+// setTabsOfTask gives the view the tabs of the task it renders, and none for any other task. A folder's page
+// names its tabs once its files are listed; until then the view keeps the tabs it has, so that they don't
+// flicker and the keys go on working.
 func setTabsOfTask(view *gocui.View, task types.UpdateTask) {
+	if page, ok := task.(*types.CommitViewTask); ok && page.Folder != nil {
+		view.HeaderPath = ""
+		view.TabIndex = page.Folder.TabIndex
+		return
+	}
 	fileDiff, ok := task.(*types.FileDiffTask)
 	if !ok {
 		view.HeaderPath = ""

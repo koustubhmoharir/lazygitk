@@ -24,8 +24,9 @@ Agreed:
   and asks first only when a file was edited since the conflict. Discard is not
   offered when only conflicted files are selected. `g h c` goes.
 
-Tasks: the folder page (its design is to be reviewed first), the removals, the
-conflict menu. Batch 4 of the messages below follows them.
+The folder page is built (Guide, "The folder page"). Tasks: the same page for folders in
+a commit's files, stashes and comparisons of two commits or branches, the
+removals, the conflict menu. Batch 4 of the messages below follows them.
 
 ## Wording of messages
 

@@ -14,6 +14,21 @@ type builtinDiffShower interface {
 	ShowsBuiltinDiff() bool
 }
 
+// builtinFolderPageShower is a context whose selected folder the built-in view shows as a page of its files.
+type builtinFolderPageShower interface {
+	ShowsBuiltinFolderPage() bool
+}
+
+// showsBuiltinPage reports whether the built-in view shows the selection of the context, as a file's diff or
+// as a folder's page.
+func showsBuiltinPage(side any) bool {
+	if shower, ok := side.(builtinFolderPageShower); ok && shower.ShowsBuiltinFolderPage() {
+		return true
+	}
+	shower, ok := side.(builtinDiffShower)
+	return ok && shower.ShowsBuiltinDiff()
+}
+
 // rerenderDiffLayoutOnWidthChange draws the diff of the main view again when the width it is laid out
 // to has changed in a way that changes its side-by-side columns. It is called on each layout pass,
 // including when the inline review caret needs new wrap geometry.
@@ -45,7 +60,7 @@ func (gui *Gui) rerenderDiffLayoutOnWidthChange() {
 			return nil
 		}
 		current := gui.c.Context().CurrentSide()
-		if shower, ok := current.(builtinDiffShower); !ok || !shower.ShowsBuiltinDiff() {
+		if !showsBuiltinPage(current) {
 			return nil
 		}
 		gui.helpers.DiffLine.PreserveDiffPositionOnRerender(view)

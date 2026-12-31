@@ -43,7 +43,7 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 	}
 	// The command is never run: it names the render in the log.
 	cmd := exec.Command("git", "show", task.Commit, task.From, task.To)
-	identity := strings.Join(append([]string{task.Commit, task.From, task.To}, task.Paths...), "\x00")
+	identity := task.Identity
 	// The pane's review is for the main view alone.
 	pane := gui.mainContextForView(view)
 	if view != gui.Views.Main {
@@ -58,6 +58,16 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 		layout.width = spec.width
 		page := &commitViewPage{task: task, layout: layout, appearance: appearance, escapes: newEscapeMemo(), offset: scroll}
 		reader, onClose := page.output(gui.syntaxWork(spec))
+		// A folder's comparisons are the view's tabs, shown once they are listed (see folderTop).
+		page.showTabs = func(tabs []string) {
+			if err := gui.g.OnUIThreadAndWaitBackground(func() {
+				if !spec.superseded() {
+					view.Tabs, view.TabIndex = tabs, task.Folder.TabIndex
+				}
+			}); err != nil {
+				gui.c.Log.Error(err)
+			}
+		}
 		var review *pageReview
 		if pane != nil {
 			split := types.SplitDiff(task.Options.Layout, spec.width, task.Options.WrapLines)
@@ -193,6 +203,11 @@ type commitViewPage struct {
 	wanted  []pageRowRef
 	found   int
 	reached atomic.Int64
+
+	// folder is what the page's files are, when the page is one of a folder (see types.CommitViewFolder).
+	folder *types.CommitViewFiles
+	// showTabs shows the comparisons of a folder's page in the view, once they are listed.
+	showTabs func(tabs []string)
 }
 
 // output returns the page's reader, and what its task calls when it reads no more. That is at the end of the
@@ -287,6 +302,9 @@ func (p *commitViewPage) addBlock(b *pageBlock, lines []string, drawn *drawnRows
 
 // top returns the lines above the first file's diff: the header and the list of files.
 func (p *commitViewPage) top() []string {
+	if p.task.Folder != nil {
+		return p.folderTop()
+	}
 	p.from, p.to = p.task.From, p.task.To
 	var lines []string
 	if p.task.Commit == "" {
@@ -314,7 +332,35 @@ func (p *commitViewPage) top() []string {
 		return append(lines, p.layout.failure(err)...)
 	}
 	p.files = files
-	// A line for each file follows the list's totals.
+	return p.listFiles(lines, files)
+}
+
+// folderTop returns the lines above the first file's diff of a folder's page: its heading, and the list of
+// the files that it lists. The comparisons of the page are shown with its list.
+func (p *commitViewPage) folderTop() []string {
+	lines := p.layout.styled(p.layout.styles.subject, p.task.Folder.Heading)
+	files, err := p.task.Folder.List()
+	if p.closed.Load() {
+		return nil
+	}
+	lines = append(lines, "")
+	if err != nil {
+		return append(lines, p.layout.failure(err)...)
+	}
+	p.folder = &files
+	p.files = files.Changed
+	if p.showTabs != nil {
+		p.showTabs(files.Tabs)
+	}
+	if len(files.Changed) == 0 {
+		return append(lines, p.layout.note(files.NoChanges))
+	}
+	return p.listFiles(lines, files.Changed)
+}
+
+// listFiles returns the lines after lines that list the files: the totals and a line for each file, each
+// name a link to the file's diff below.
+func (p *commitViewPage) listFiles(lines []string, files []git_commands.ChangedFile) []string {
 	p.links = map[int]string{}
 	for i, file := range files {
 		if statablePath(file.Path) {

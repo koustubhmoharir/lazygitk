@@ -302,6 +302,8 @@ func (gui *Gui) resetHelpersAndControllers() {
 			// conflict-aware route as Enter) instead of only focusing the read-only
 			// main view. Upstream's focus-only handler is replaced here.
 			controller = controller.WithInspect(filesController.InspectSelected)
+			// Fork: a file of a folder's page does what Enter does in Files (fork_working_folder_open.go).
+			gui.State.Contexts.Files.SetInspect(filesController.InspectSelected)
 		}
 		controllers.AttachControllers(context, controller)
 	}
