@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
@@ -72,6 +73,15 @@ func (target *historyTarget) verify() error {
 func (target *historyTarget) refuse(err error) error {
 	target.c.Refresh(types.RefreshOptions{})
 	return err
+}
+
+// historyCommitLabel names a commit in a question: its short ID and its subject.
+func historyCommitLabel(c *ControllerCommon, oid string) (string, error) {
+	subject, err := c.Git().Commit.GetCommitSubject(oid)
+	if err != nil {
+		return "", err
+	}
+	return presentation.CommitLabel(oid, subject), nil
 }
 
 // commitHashes returns the IDs of the commits, the form in which a command captures them.

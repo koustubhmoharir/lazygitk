@@ -229,7 +229,7 @@ func TestBranchSyncFastForwardOccupiedWorktreeIsListedWithoutMutation(t *testing
 	branchSyncFastForwardStart(t, f, controller, "lower")
 
 	lines := branchSyncFastForwardSingleAlert(t, f, ui)
-	if len(lines) != 1 || !strings.HasPrefix(lines[0], "lower: ") || !strings.Contains(lines[0], "reserved by another worktree") {
+	if len(lines) != 1 || !strings.HasPrefix(lines[0], "lower: ") || !strings.Contains(lines[0], "Can't fast-forward lower: it is checked out in the worktree at ") {
 		t.Fatalf("occupied branch alert %q", lines)
 	}
 	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/lower"); got != base {

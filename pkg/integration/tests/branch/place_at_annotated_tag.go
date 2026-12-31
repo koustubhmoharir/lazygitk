@@ -37,7 +37,7 @@ var PlaceAtAnnotatedTag = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("n"))
 		t.Views().Menu().Press(config.Keybinding{"b"})
 		t.ExpectPopup().Prompt().
-			Title(Contains("Local branch name at").Contains("(without checkout)")).
+			Title(Contains("Create or move a branch to").Contains("without checking it out")).
 			Type("from-tag").
 			Confirm()
 

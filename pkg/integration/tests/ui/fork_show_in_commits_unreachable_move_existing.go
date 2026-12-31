@@ -51,12 +51,12 @@ var ForkShowInCommitsUnreachableMoveExisting = NewIntegrationTest(NewIntegration
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Contains("Local branch name at").Contains("(without checkout)")).
+			Title(Contains("Create or move a branch to").Contains("without checking it out")).
 			Type("old").
 			Confirm()
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Move existing branch?")).
+			Title(Equals("Move branch")).
 			Content(Contains("old")).
 			Confirm()
 

@@ -43,7 +43,7 @@ var DeleteUpdateRefTodo = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Drop commit")).
-					Content(Contains("Are you sure you want to delete the selected update-ref todo(s)?")).
+					Content(Equals("Remove the selected update-ref lines?\n\nThe branches they name will not be moved by this rebase.")).
 					Confirm()
 			}).
 			Lines(

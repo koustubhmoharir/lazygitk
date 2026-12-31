@@ -21,12 +21,19 @@ const (
 type BranchPlacementPlan struct {
 	name, ref, targetOID, oldOID string
 	action                       BranchPlacementAction
+	// unreachable is the number of commits of the old tip that a move would
+	// leave reachable from no branch. The new tip keeps its own commits.
+	unreachable int
 }
 
 func (plan BranchPlacementPlan) Name() string                  { return plan.name }
 func (plan BranchPlacementPlan) TargetOID() string             { return plan.targetOID }
 func (plan BranchPlacementPlan) OldOID() string                { return plan.oldOID }
 func (plan BranchPlacementPlan) Action() BranchPlacementAction { return plan.action }
+
+// Unreachable is the number of commits that moving the branch would leave
+// reachable from no local or remote-tracking branch. It is 0 unless it moves.
+func (plan BranchPlacementPlan) Unreachable() int { return plan.unreachable }
 
 var ErrBranchPlacementChanged = errors.New("the branch changed; review its current state before proceeding")
 
@@ -52,7 +59,7 @@ func (self *BranchCommands) PrepareBranchPlacement(name, targetOID string) (Bran
 		return BranchPlacementPlan{}, err
 	}
 	if state.symbolic != "" {
-		return BranchPlacementPlan{}, fmt.Errorf("branch %q is a symbolic alias; choose a direct local branch", name)
+		return BranchPlacementPlan{}, symbolicRefError(name, state.symbolic)
 	}
 	plan.oldOID = state.oid
 	switch {
@@ -65,6 +72,12 @@ func (self *BranchCommands) PrepareBranchPlacement(name, targetOID string) (Bran
 	}
 	if plan.action != BranchPlacementNoop {
 		if err := self.checkPlacementOccupation(plan); err != nil {
+			return BranchPlacementPlan{}, err
+		}
+	}
+	if plan.action == BranchPlacementMove {
+		plan.unreachable, err = self.countUnreachableCommits([]string{plan.oldOID}, []string{plan.ref}, plan.targetOID)
+		if err != nil {
 			return BranchPlacementPlan{}, err
 		}
 	}
@@ -82,7 +95,10 @@ func (self *BranchCommands) ApplyBranchPlacement(plan BranchPlacementPlan) error
 	if err != nil {
 		return err
 	}
-	if fresh != plan {
+	// Fewer unreachable commits than reviewed is not a change; more is.
+	reviewed, current := plan, fresh
+	reviewed.unreachable, current.unreachable = 0, 0
+	if current != reviewed || fresh.unreachable > plan.unreachable {
 		return ErrBranchPlacementChanged
 	}
 	if plan.action == BranchPlacementNoop {
@@ -132,30 +148,59 @@ func (self *BranchCommands) checkPlacementOccupation(plan BranchPlacementPlan) e
 	if err != nil || occupation == nil {
 		return err
 	}
-	if occupation.Current {
-		return fmt.Errorf("branch %q is in use by the current worktree (%s). Use explicit Reset actions for current-branch movement, after finishing any in-progress operation", plan.name, occupation.Kind)
-	}
-	return fmt.Errorf("branch %q is reserved by another worktree (%s, Git directory %q); it cannot be moved here", plan.name, occupation.Kind, occupation.GitDir)
+	return BranchReservedError{Name: plan.name, Reservation: occupation.reservation()}
 }
 
 func (self *BranchCommands) validatePlacementBranchName(name string) error {
-	if name == "" || strings.HasPrefix(name, "-") || name == "HEAD" || strings.ContainsAny(name, "\x00\r\n") {
-		return fmt.Errorf("invalid literal local branch name %q", name)
+	if name == "" {
+		return errors.New("Enter a branch name.")
 	}
-	// The full-ref check rejects @{...} before --branch could expand @{-N}.
-	if err := self.cmd.New(NewGitCmd("check-ref-format").Arg("refs/heads/" + name).ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().Run(); err != nil {
-		return fmt.Errorf("invalid local branch name %q: %w", name, err)
+	if strings.HasPrefix(name, "-") || name == "HEAD" || strings.ContainsAny(name, "\x00\r\n") {
+		return invalidBranchNameError(name)
+	}
+	// The full-ref check rejects @{...} before --branch could expand @{-N}. Git
+	// exits with one for a name it refuses; any other failure is not about the name.
+	err := self.cmd.New(NewGitCmd("check-ref-format").Arg("refs/heads/" + name).ToArgv()).
+		SetWd(self.repoPaths.WorktreePath()).DontLog().Run()
+	if commandExitedWithOne(err) {
+		return invalidBranchNameError(name)
+	}
+	if err != nil {
+		return fmt.Errorf("check branch name %q: %w", name, err)
 	}
 	output, err := self.cmd.New(NewGitCmd("check-ref-format").Arg("--branch", name).ToArgv()).
 		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutput()
-	if err != nil {
-		return fmt.Errorf("invalid local branch name %q: %w", name, err)
+	if commandExitedWithOne(err) || err == nil && trimTerminalLineEnding(output) != name {
+		return invalidBranchNameError(name)
 	}
-	if trimTerminalLineEnding(output) != name {
-		return fmt.Errorf("branch names must be literal, not expanded revision expressions")
+	if err != nil {
+		return fmt.Errorf("check branch name %q: %w", name, err)
 	}
 	return nil
+}
+
+// invalidBranchNameError refuses a name that Git would not accept as a literal
+// local branch name. Git's own message is not shown: it says nothing the user needs.
+func invalidBranchNameError(name string) error {
+	return fmt.Errorf("%q is not a valid branch name.", name)
+}
+
+// symbolicRefError refuses a ref that is a symbolic ref to another ref, such as
+// a branch or origin/HEAD. The message names the ref to use instead, without its
+// refs/ prefix.
+func symbolicRefError(name, symbolic string) error {
+	target := ShortRefName(symbolic)
+	return fmt.Errorf("%s is a symbolic ref to %s. Use %s instead.", ShortRefName(name), target, target)
+}
+
+// ShortRefName drops the refs/heads/, refs/remotes/ or refs/tags/ prefix of a ref.
+func ShortRefName(ref string) string {
+	for _, prefix := range []string{"refs/heads/", "refs/remotes/", "refs/tags/"} {
+		if strings.HasPrefix(ref, prefix) {
+			return strings.TrimPrefix(ref, prefix)
+		}
+	}
+	return ref
 }
 
 func (self *BranchCommands) readPlacementRef(ref string) (branchPlacementRef, error) {

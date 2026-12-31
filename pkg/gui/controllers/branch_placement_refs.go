@@ -2,8 +2,10 @@ package controllers
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/commands"
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -83,7 +85,7 @@ func (target *branchPlacementRefTarget) resolve() error {
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
-	return target.c.WithWaitingStatus(target.c.Tr.PlaceBranchWorkingStatus, func(gocui.Task) error {
+	return target.c.WithWaitingStatus(fmt.Sprintf(target.c.Tr.PlaceBranchWorkingStatus, git_commands.ShortRefName(target.ref)), func(gocui.Task) error {
 		if err := target.checkRepository(); err != nil {
 			return err
 		}

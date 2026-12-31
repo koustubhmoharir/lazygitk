@@ -33,15 +33,10 @@ var UnboundActionFromPalette = NewIntegrationTest(NewIntegrationTestArgs{
 					Confirm()
 
 				t.ExpectPopup().Prompt().
-					Title(Contains("Enter new branch name")).
+					Title(Equals("New name for master:")).
 					InitialText(Equals("master")).
 					Clear().
 					Type("renamed-from-palette").
-					Confirm()
-
-				t.ExpectPopup().Confirmation().
-					Title(Equals("Rename branch")).
-					Content(Contains("renamed-from-palette")).
 					Confirm()
 			}).
 			Lines(

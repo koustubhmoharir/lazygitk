@@ -52,7 +52,7 @@ var ForkDefaultBranchPlacementCheckoutPlacement = NewIntegrationTest(NewIntegrat
 		}
 		promptName := func(name string) {
 			t.ExpectPopup().Prompt().
-				Title(Contains("Local branch name at").Contains("(without checkout)")).
+				Title(Contains("Create or move a branch to").Contains("without checking it out")).
 				Type(name).
 				Confirm()
 		}
@@ -71,7 +71,7 @@ var ForkDefaultBranchPlacementCheckoutPlacement = NewIntegrationTest(NewIntegrat
 		placeBranch(commits)
 		promptName("feature")
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Move existing branch?")).
+			Title(Equals("Move branch")).
 			Content(Contains("feature")).
 			Confirm()
 		commits.IsFocused()
@@ -100,7 +100,7 @@ var ForkDefaultBranchPlacementCheckoutPlacement = NewIntegrationTest(NewIntegrat
 		placeBranch(remoteBranches)
 		// The prompt starts with the remote branch's name without its remote.
 		t.ExpectPopup().Prompt().
-			Title(Contains("Local branch name at").Contains("(without checkout)")).
+			Title(Contains("Create or move a branch to").Contains("without checking it out")).
 			InitialText(Equals("master")).
 			Clear().
 			Type("from-remote").

@@ -14,7 +14,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/context/traits"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
-	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
@@ -910,15 +909,13 @@ func (self *LocalCommitsController) drop(selectedCommits []*models.Commit, start
 		return err
 	}
 	isMerge := target.targets.Commits[0].IsMerge()
-
-	prompt := lo.Ternary(isMerge, self.c.Tr.DropMergeCommitPrompt, self.c.Tr.DropCommitPrompt)
-	// Fork: the commits of a collapsed row can't be counted in the list.
-	if self.context().SelectionHidesCommits() {
-		prompt = fmt.Sprintf(self.c.Tr.DropCollapsedCommitsPrompt, len(selectedCommits))
+	title, prompt, err := self.dropQuestion(target, isMerge)
+	if err != nil {
+		return err
 	}
 
 	self.c.Confirm(types.ConfirmOpts{
-		Title:  self.c.Tr.DropCommitTitle,
+		Title:  title,
 		Prompt: prompt,
 		HandleConfirm: func() error {
 			if !isMerge {
@@ -938,6 +935,42 @@ func (self *LocalCommitsController) drop(selectedCommits []*models.Commit, start
 	})
 
 	return nil
+}
+
+// dropQuestion words the drop of the captured commits. Fork: what the drop rewrites, and
+// for a merge which commits leave with it, is counted from Git now, so that the question
+// states it. A collapsed row counts as several commits, since its commits are not listed.
+func (self *LocalCommitsController) dropQuestion(target *historyTarget, isMerge bool) (string, string, error) {
+	commits := target.targets.Commits
+	opts := helpers.DropOptions{Count: target.targets.Count, Merge: isMerge}
+	opts.Several = opts.Count > 1 || self.context().SelectionHidesCommits()
+	title := self.c.Tr.DropCommitTitle
+	switch {
+	case isMerge:
+		title = self.c.Tr.DropMergeCommitTitle
+	case opts.Several:
+		title = self.c.Tr.DropCommitsTitle
+	}
+	var err error
+	if !opts.Several {
+		if opts.Label, err = historyCommitLabel(self.c, commits[0].Hash()); err != nil {
+			return "", "", err
+		}
+	}
+	if opts.Rewritten, err = self.c.Git().Branch.CountRewrittenCommits(commitHashes(commits)); err != nil {
+		return "", "", err
+	}
+	if isMerge {
+		if opts.Merged, err = self.c.Git().Branch.CountMergedCommits(commits[0].Hash(), opts.Rewritten); err != nil {
+			return "", "", err
+		}
+		if opts.Merged.Tip != "" {
+			if opts.MergedTip, err = historyCommitLabel(self.c, opts.Merged.Tip); err != nil {
+				return "", "", err
+			}
+		}
+	}
+	return title, helpers.DropPrompt(self.c.Tr, opts), nil
 }
 
 // withTodoFixupsOfHeads adds the fixups of every block whose head is in the range [start, end].
@@ -1168,57 +1201,66 @@ func (self *LocalCommitsController) move(
 	})
 }
 
+// amendTo amends the staged changes into the commit. Fork: HEAD is amended as a is in Files;
+// an older commit is amended by a fixup and an autosquash rebase, and its question says what
+// the rebase rewrites. Either way the question is asked once, and only when something is staged.
 func (self *LocalCommitsController) amendTo(commit *models.Commit) error {
 	// Fork: the target is captured when the command starts; see fork_history_target.go.
 	target, err := captureHistoryTarget(self.c, commit.Hash())
 	if err != nil {
 		return err
 	}
+	// Fork: amending HEAD is Files' a, with the same refusals, menu and questions. Git says
+	// whether the commit is HEAD: after a commit made elsewhere, the list still shows the old one.
+	if target.targets.TargetsHead() {
+		return amendHeadPress(self.c)
+	}
 	// Fork: the question about nothing being staged names the commit that is amended.
-	subject, err := self.c.Git().Commit.GetCommitSubject(commit.Hash())
+	label, err := historyCommitLabel(self.c, commit.Hash())
 	if err != nil {
 		return err
 	}
-	purpose := helpers.CommitPurpose{Amend: &helpers.AmendPurpose{Commit: presentation.CommitLabel(commit.Hash(), subject)}}
-	var handleCommit func() error
-
-	if target.targets.TargetsHead() {
-		handleCommit = func() error {
-			return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(purpose, func() error {
-				if err := target.verify(); err != nil {
-					return target.refuse(err)
-				}
-				if err := self.c.Helpers().AmendHelper.AmendHead(); err != nil {
-					return err
-				}
-				self.c.Refresh(types.RefreshOptions{})
-				return nil
+	counts, err := self.c.Git().Branch.CountRewrittenCommits([]string{commit.Hash()})
+	if err != nil {
+		return err
+	}
+	purpose := helpers.CommitPurpose{Amend: &helpers.AmendPurpose{Commit: label, Note: helpers.RewrittenText(self.c.Tr, counts, false)}}
+	handleCommit := func() error {
+		return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(purpose, func() error {
+			return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
+				Message:              self.c.Tr.AmendingStatus,
+				HideWorkingTreeState: true,
+			}, func(gocui.Task) error {
+				self.c.LogAction(self.c.Tr.Actions.AmendCommit)
+				// Fork: AmendTo reviews ignored files before it creates the fixup; see fork_rebase_ignored_review.go.
+				return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
+					if err := target.verify(); err != nil {
+						return err
+					}
+					return rebase.AmendTo(target.targets.Commits, 0)
+				}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
 			})
-		}
-	} else {
-		handleCommit = func() error {
-			return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(purpose, func() error {
-				return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{
-					Message:              self.c.Tr.AmendingStatus,
-					HideWorkingTreeState: true,
-				}, func(gocui.Task) error {
-					self.c.LogAction(self.c.Tr.Actions.AmendCommit)
-					// Fork: AmendTo reviews ignored files before it creates the fixup; see fork_rebase_ignored_review.go.
-					return runWithIgnoredRebaseReview(self.c, func(rebase *git_commands.RebaseCommands) error {
-						if err := target.verify(); err != nil {
-							return err
-						}
-						return rebase.AmendTo(target.targets.Commits, 0)
-					}, self.c.Helpers().MergeAndRebase.CheckMergeOrRebase)
-				})
-			})
-		}
+		})
 	}
 
+	return self.amendQuestion(purpose, handleCommit)
+}
+
+// amendQuestion asks before amending with the staged changes, as a does in Files, and says
+// what the amend does through the note of the purpose. When nothing is staged, the question of
+// WithEnsureCommittableFiles, which names the commit, is the only one.
+func (self *LocalCommitsController) amendQuestion(purpose helpers.CommitPurpose, handleCommit func() error) error {
+	if !self.c.Helpers().WorkingTree.AnyStagedFiles() {
+		return handleCommit()
+	}
+	prompt := fmt.Sprintf(self.c.Tr.AmendHeadPrompt, purpose.Amend.Commit)
+	if purpose.Amend.Note != "" {
+		prompt += "\n\n" + purpose.Amend.Note
+	}
 	return self.c.ConfirmIf(!self.c.UserConfig().Gui.SkipAmendWarning,
 		types.ConfirmOpts{
 			Title:         self.c.Tr.AmendCommitTitle,
-			Prompt:        self.c.Tr.AmendCommitPrompt,
+			Prompt:        prompt,
 			HandleConfirm: handleCommit,
 		})
 }
@@ -1232,8 +1274,17 @@ func (self *LocalCommitsController) canAmendRange(commits []*models.Commit, star
 	return nil
 }
 
+// canAmend is the reason that a is unavailable on a commit. Fork: HEAD is refused as a is in
+// Files. An older commit can't be amended during a rebase, which would start another one, and
+// it is refused in the states that refuse HEAD.
 func (self *LocalCommitsController) canAmend(commit *models.Commit) *types.DisabledReason {
-	return self.canAmendRange([]*models.Commit{commit}, 0, 0)
+	if self.isHeadCommit(commit) {
+		return amendHeadDisabledReason(self.c)
+	}
+	if self.isRebasing() {
+		return &types.DisabledReason{Text: self.c.Tr.AmendOlderDuringRebase}
+	}
+	return amendStateDisabledReason(self.c)
 }
 
 func (self *LocalCommitsController) amendAttribute(selectedCommits []*models.Commit, _ int, _ int) error {
@@ -1703,7 +1754,7 @@ func (self *LocalCommitsController) midRebaseMoveCommandEnabled(selectedCommits 
 
 func (self *LocalCommitsController) canDropCommits(selectedCommits []*models.Commit, startIdx int, endIdx int) *types.DisabledReason {
 	if self.isCherryPickingOrReverting() {
-		return &types.DisabledReason{Text: self.c.Tr.NotAllowedMidCherryPickOrRevert}
+		return &types.DisabledReason{Text: self.c.Tr.DropNotDuringCherryPickOrRevert}
 	}
 
 	if !self.isRebasing() {

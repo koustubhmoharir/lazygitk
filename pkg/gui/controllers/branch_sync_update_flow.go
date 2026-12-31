@@ -3,6 +3,7 @@ package controllers
 import (
 	"errors"
 	"fmt"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
@@ -189,6 +190,7 @@ func (flow *branchSyncUpdateFlow) prepareOffBranchLocalUpdate() error {
 			flow.target.c.OnUIThread(func() error { return flow.reinspect() })
 			return nil
 		}
+		err = helpers.BranchReservedRefusal(flow.target.c.HelperCommon, "fast-forward", err)
 		if errors.Is(err, git_commands.ErrBranchSyncDiverged) {
 			if flow.quickUpdate {
 				comparison, inspectErr := flow.target.git.Sync.InspectUpstreamFastForward(name)
@@ -301,6 +303,7 @@ func (flow *branchSyncUpdateFlow) executeFetch(plan git_commands.BranchFetchPlan
 			flow.target.c.OnUIThread(func() error { return flow.reinspect() })
 			return nil
 		}
+		err = helpers.BranchReservedRefusal(flow.target.c.HelperCommon, "fast-forward", err)
 		if errors.Is(err, git_commands.ErrBranchSyncDiverged) {
 			if flow.quickUpdate {
 				tip, tipErr := flow.target.git.Sync.FetchedBranchTip(plan)
@@ -372,7 +375,7 @@ func (flow *branchSyncUpdateFlow) applyUpdate(plan git_commands.BranchFastForwar
 			flow.target.c.OnUIThread(func() error { return flow.reinspect() })
 			return nil
 		}
-		return err
+		return helpers.BranchReservedRefusal(flow.target.c.HelperCommon, "fast-forward", err)
 	})
 }
 

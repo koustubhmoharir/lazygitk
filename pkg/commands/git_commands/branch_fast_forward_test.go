@@ -99,7 +99,7 @@ func TestBranchFastForwardCheckRejectsWorktreeOccupiedAfterPreparationReadOnly(t
 	}
 	linked := filepath.Join(t.TempDir(), "linked")
 	gitTest(t, root, "worktree", "add", "-q", linked, "selected")
-	assertBranchFastForwardCheckReadOnly(t, root, func() error { return commands.CheckBranchFastForward(plan) }, "another worktree")
+	assertBranchFastForwardCheckReadOnly(t, root, func() error { return commands.CheckBranchFastForward(plan) }, "is reserved by checkout")
 }
 
 func TestBranchFastForwardCheckAllowsEqualityAndAlreadyAheadWhenOccupied(t *testing.T) {
@@ -247,13 +247,13 @@ func TestBranchFastForwardRejectsCurrentAndReservedRealUpdates(t *testing.T) {
 	currentOID := gitTest(t, root, "rev-parse", "refs/heads/"+current)
 	tree := gitTest(t, root, "rev-parse", "HEAD^{tree}")
 	forward := gitTest(t, root, "commit-tree", tree, "-p", currentOID, "-m", "forward")
-	if _, err := branchSyncTestCommands(t, root).PrepareBranchFastForward(current, currentOID, forward); err == nil || !strings.Contains(err.Error(), "current worktree") {
+	if _, err := branchSyncTestCommands(t, root).PrepareBranchFastForward(current, currentOID, forward); !isBranchReservedBy(err, true, "checkout") {
 		t.Fatalf("expected current branch refusal, got %v", err)
 	}
 	gitTest(t, root, "branch", "selected", old)
 	linked := filepath.Join(t.TempDir(), "linked")
 	gitTest(t, root, "worktree", "add", "-q", linked, "selected")
-	if _, err := branchSyncTestCommands(t, root).PrepareBranchFastForward("selected", old, target); err == nil || !strings.Contains(err.Error(), "another worktree") {
+	if _, err := branchSyncTestCommands(t, root).PrepareBranchFastForward("selected", old, target); !isBranchReservedBy(err, false, "checkout") {
 		t.Fatalf("expected linked worktree refusal, got %v", err)
 	}
 	gitTest(t, root, "worktree", "remove", "-f", linked)

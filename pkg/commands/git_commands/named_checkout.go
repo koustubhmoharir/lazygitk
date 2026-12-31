@@ -11,7 +11,10 @@ import (
 // plan prepared.
 type NamedCheckoutPlan struct {
 	name, targetOID, oldOID, headRef, headOID string
-	prepared                                  bool
+	// unreachable is the number of commits of the old tip that a move leaves
+	// reachable from no branch. The new tip keeps its own commits.
+	unreachable int
+	prepared    bool
 }
 
 func (plan NamedCheckoutPlan) Name() string      { return plan.name }
@@ -19,6 +22,10 @@ func (plan NamedCheckoutPlan) TargetOID() string { return plan.targetOID }
 func (plan NamedCheckoutPlan) OldOID() string    { return plan.oldOID }
 func (plan NamedCheckoutPlan) HeadRef() string   { return plan.headRef }
 func (plan NamedCheckoutPlan) HeadOID() string   { return plan.headOID }
+
+// Unreachable is the number of commits that moving the branch would leave
+// reachable from no local or remote-tracking branch.
+func (plan NamedCheckoutPlan) Unreachable() int { return plan.unreachable }
 
 func (plan NamedCheckoutPlan) DestinationExists() bool { return plan.oldOID != "" }
 func (plan NamedCheckoutPlan) MovesBranch() bool {
@@ -51,7 +58,7 @@ func (self *BranchCommands) PrepareNamedCheckout(name, targetOID string) (NamedC
 		return NamedCheckoutPlan{}, err
 	}
 	if bare {
-		return NamedCheckoutPlan{}, fmt.Errorf("cannot check out a branch in a bare repository")
+		return NamedCheckoutPlan{}, errors.New("Can't check out a branch in a bare repository.")
 	}
 	if err := self.rejectNamedCheckoutOperation(); err != nil {
 		return NamedCheckoutPlan{}, err
@@ -63,7 +70,7 @@ func (self *BranchCommands) PrepareNamedCheckout(name, targetOID string) (NamedC
 		return NamedCheckoutPlan{}, err
 	}
 	if state.symbolic != "" {
-		return NamedCheckoutPlan{}, fmt.Errorf("branch %q is a symbolic alias; choose a direct local branch", name)
+		return NamedCheckoutPlan{}, symbolicRefError(name, state.symbolic)
 	}
 	plan.oldOID = state.oid
 
@@ -76,10 +83,13 @@ func (self *BranchCommands) PrepareNamedCheckout(name, targetOID string) (NamedC
 		return NamedCheckoutPlan{}, err
 	}
 	if occupation != nil {
-		if occupation.Current {
-			return NamedCheckoutPlan{}, fmt.Errorf("branch %q has an active %s reservation in the current worktree", name, occupation.Kind)
+		return NamedCheckoutPlan{}, BranchReservedError{Name: name, Reservation: occupation.reservation()}
+	}
+	if plan.MovesBranch() {
+		plan.unreachable, err = self.countUnreachableCommits([]string{plan.oldOID}, []string{"refs/heads/" + name}, plan.targetOID)
+		if err != nil {
+			return NamedCheckoutPlan{}, err
 		}
-		return NamedCheckoutPlan{}, fmt.Errorf("branch %q is reserved by another worktree (%s, Git directory %q)", name, occupation.Kind, occupation.GitDir)
 	}
 	plan.prepared = true
 	return plan, nil
@@ -99,7 +109,10 @@ func (self *BranchCommands) ApplyNamedCheckout(plan NamedCheckoutPlan, envVars .
 	if err != nil {
 		return err
 	}
-	if fresh != plan {
+	// Fewer unreachable commits than reviewed is not a change; more is.
+	reviewed, current := plan, fresh
+	reviewed.unreachable, current.unreachable = 0, 0
+	if current != reviewed || fresh.unreachable > plan.unreachable {
 		return ErrNamedCheckoutChanged
 	}
 	args := NewGitCmd("checkout").Arg("--no-overwrite-ignore", "--no-guess", "-B", plan.name, plan.targetOID+"^{commit}").ToArgv()

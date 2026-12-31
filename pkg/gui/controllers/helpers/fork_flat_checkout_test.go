@@ -224,7 +224,7 @@ func TestRemoteCheckoutRefusesRemoteMovedAfterPrepare(t *testing.T) {
 	if err == nil {
 		t.Fatal("checkout must refuse a remote branch that moved after it was captured")
 	}
-	assert.Contains(t, err.Error(), "remote branch changed")
+	assert.Contains(t, err.Error(), "origin/topic has changed since you selected it. Check it out again.")
 	assertNoLocalBranch(t, f, "topic")
 	_, head := checkoutByNameHead(t, f)
 	assert.Equal(t, f.oid, head)

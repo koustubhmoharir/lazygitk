@@ -3,6 +3,7 @@ package controllers
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
@@ -12,6 +13,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -79,7 +81,8 @@ func TestCollapsedRowQuestionsSayHowManyCommits(t *testing.T) {
 
 	assert.NoError(t, controller.drop(commits, start, end))
 	assert.NoError(t, controller.revert(commits, start, end))
-	assert.Equal(t, "Are you sure you want to drop the 2 selected commits?", ui.confirmations[0].Prompt)
+	assert.Equal(t, "Drop 2 commits?\n\nThe commit after them will be rebased.", promptmark.Strip(ui.confirmations[0].Prompt))
+	assert.Equal(t, "Drop commits", ui.confirmations[0].Title)
 	assert.Equal(t, "Are you sure you want to revert the 2 selected commits?", ui.confirmations[1].Prompt)
 
 	assert.NoError(t, controller.amendAttribute(commits, start, end))
@@ -89,7 +92,7 @@ func TestCollapsedRowQuestionsSayHowManyCommits(t *testing.T) {
 	view.SetSelection(0)
 	commits, start, end = view.GetSelectedItems()
 	assert.NoError(t, controller.drop(commits, start, end))
-	assert.Equal(t, controller.c.Tr.DropCommitPrompt, ui.confirmations[2].Prompt)
+	assert.True(t, strings.HasPrefix(promptmark.Strip(ui.confirmations[2].Prompt), "Drop "+utils.ShortHash(commits[0].Hash())+" "), "one commit is named: %q", ui.confirmations[2].Prompt)
 	assert.NoError(t, controller.amendAttribute(commits, start, end))
 	assert.Equal(t, "Amend commit attribute", ui.menus[1].Title)
 }

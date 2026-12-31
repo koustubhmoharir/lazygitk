@@ -35,6 +35,15 @@ type checkoutByNameUI struct {
 	*checkoutStateUI
 }
 
+// CommandKeyLabel names the refresh key as the app does, so the remote-not-loaded
+// refusal can name it.
+func (ui *checkoutByNameUI) CommandKeyLabel(commandID string, view string) string {
+	if commandID == "app.refresh" {
+		return "R"
+	}
+	return ""
+}
+
 func (ui *checkoutByNameUI) Refresh(opts types.RefreshOptions) {
 	if opts.Then != nil {
 		ui.ui = append(ui.ui, opts.Then)

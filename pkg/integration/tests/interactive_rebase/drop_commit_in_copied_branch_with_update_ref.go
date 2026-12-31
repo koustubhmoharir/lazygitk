@@ -34,7 +34,7 @@ var DropCommitInCopiedBranchWithUpdateRef = NewIntegrationTest(NewIntegrationTes
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Drop commit")).
-					Content(Equals("Are you sure you want to drop the selected commit(s)?")).
+					Content(Contains("Drop ").Contains(" \"commit-02\"?")).
 					Confirm()
 			}).
 			Lines(

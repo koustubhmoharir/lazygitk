@@ -33,7 +33,7 @@ var RewordHeadSwitchToEditorAfterExternalCommit = NewIntegrationTest(NewIntegrat
 		t.ExpectPopup().CommitMessagePanel().SwitchToEditor()
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Contains("The checked-out branch changed since this started").Contains("Nothing was changed")).
+			Content(Contains("The current branch changed, so nothing was done. Start again.")).
 			Confirm()
 
 		t.Views().Commits().

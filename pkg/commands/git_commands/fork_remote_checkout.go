@@ -47,6 +47,11 @@ func (self *BranchCommands) PrepareRemoteBranchCheckout(name, remoteRef, targetO
 	return RemoteBranchCheckoutPlan{name: name, remoteRef: remoteRef, targetOID: strings.ToLower(targetOID), prepared: true}, nil
 }
 
+// RemoteFullName is the remote-tracking branch the plan checks out, such as origin/x.
+func (plan RemoteBranchCheckoutPlan) RemoteFullName() string {
+	return strings.TrimPrefix(plan.remoteRef, "refs/remotes/")
+}
+
 // ApplyRemoteBranchCheckout revalidates the plan immediately before the single
 // checkout command, which creates the branch with tracking and switches to it.
 // A refusal by Git returns Git's own error, and no branch is created.

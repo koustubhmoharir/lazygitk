@@ -31,7 +31,7 @@ var AmendCommitWithConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Amend commit")).
-					Content(Contains("Are you sure you want to amend this commit with your staged files?")).
+					Content(Contains("with the staged changes?")).
 					Confirm()
 				t.Common().AcknowledgeConflicts()
 			}).

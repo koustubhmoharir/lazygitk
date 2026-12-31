@@ -3,6 +3,7 @@ package controllers
 import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
@@ -34,7 +35,7 @@ func (flow *branchSyncUpdateFlow) collectFastForward(plan git_commands.BranchFas
 			return err
 		}
 		if err := flow.target.git.Sync.CheckBranchFastForward(plan); err != nil {
-			return err
+			return helpers.BranchReservedRefusal(flow.target.c.HelperCommon, "fast-forward", err)
 		}
 		flow.target.c.OnUIThread(func() error {
 			if err := flow.target.checkRepository(); err != nil {

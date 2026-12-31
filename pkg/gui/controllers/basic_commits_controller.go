@@ -7,6 +7,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/context/traits"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -59,7 +60,7 @@ func (self *BasicCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Verb:              "checkout",
 			Keys:              opts.GetKeys(opts.Config.Commits.CheckoutCommit),
 			Handler:           self.withItem(self.checkout),
-			GetDisabledReason: self.require(self.singleItemSelected()),
+			GetDisabledReason: self.checkoutDisabledReason,
 			Description:       self.c.Tr.Checkout,
 			Tooltip:           self.c.Tr.CheckoutCommitTooltip,
 			DisplayOnScreen:   true,
@@ -416,3 +417,25 @@ func (self *BasicCommitsController) openDiffTool(commit *models.Commit) error {
 }
 
 // Fork: t l s is in fork_select_branch_commits.go, which reads the branch from Git.
+
+// severalCommitsSelected is true when the selection is a range or the multi-select set
+// holds more than the cursor commit. Checkout and s d name one commit.
+func (self *BasicCommitsController) severalCommitsSelected() bool {
+	if set, ok := self.context.(context.CommitSetHolder); ok && set.MultiSelectActive() {
+		return true
+	}
+	return self.context.GetList().AreMultipleItemsSelected()
+}
+
+// checkoutDisabledReason is the reason s c is unavailable. Fork: checkout names
+// one commit, so several selected commits and a row without a commit each get
+// their own reason. Upstream's single-item reasons are not used here.
+func (self *BasicCommitsController) checkoutDisabledReason() *types.DisabledReason {
+	if self.severalCommitsSelected() {
+		return &types.DisabledReason{Text: self.c.Tr.NamedCheckoutSeveralCommits}
+	}
+	if commit := self.context.GetSelected(); commit == nil || !git_commands.IsFullObjectID(commit.Hash()) {
+		return &types.DisabledReason{Text: self.c.Tr.NamedCheckoutSelectCommit}
+	}
+	return nil
+}

@@ -81,6 +81,26 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   branch's remote tracking branch already has. The captured rebase menu and the
   rebase onto a selected commit both read it. `PublishedTrackingBranch`
   (`fork_amend.go`) shares its tracking lookup, so keep the two in step.
+- `git_commands/fork_rebased_commits.go` (`CountRewrittenCommits`, `CountMergedCommits`)
+  count what dropping or amending a commit rewrites, and how many of those
+  commits are pushed. `CountRewrittenCommits` takes one `rev-list` over HEAD and
+  the parents of the changed commits, so it also counts a rebase-merges todo
+  correctly. `CountMergedCommits` counts the commits a merge brings in and those
+  of them that leave with it: a merged commit that a kept parent of a rewritten
+  commit still reaches stays. It names the second parent as the tip only when
+  there are exactly two parents. `CountRewrittenCommits` returns those kept parents.
+  The Commits controller reads both in `local_commits_controller.go` (drop and
+  amend-to) and `fork_history_target.go`. Keep the text in `helpers/fork_history_rewrite_text.go`
+  (`RewrittenText`, `DropPrompt`) and in `fork_amend.go` in
+  step. `amendHeadPress` there is `a` on HEAD in both Files and Commits.
+- `git_commands/branch_action_delete_local.go` (`countUnreachableCommits`) takes
+  variadic `keep` commits, which are excluded from the count. The checkout and
+  placement plans use it through `NamedCheckoutPlan.Unreachable` and
+  `BranchPlacementPlan.Unreachable`. The plans are compared without it when a
+  fresh review is made, and a rise in the count is a changed review.
+- `helpers/fork_branch_move_text.go` (`MoveUnreachableLine`) and
+  `helpers/fork_branch_placement_text.go` (`BranchPlacementRefusal`) are shared
+  by `s c` and `n b`.
 - `helpers/captured_rebase_text.go` holds the rebase counts, the pushed line, the
   marked-base line and the merge-commit line. The rebase flow and the
   selected-commit controller build their text through it.

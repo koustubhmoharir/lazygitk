@@ -35,18 +35,14 @@ The work goes operation by operation, the most used first. For each one, every
 message on its paths is traced in the code, checked against the condition that
 shows it, and reviewed with the user as before and after. Batches:
 
-3. Branches and commits: `m`, `r`, `s c`, `s d`, `n b`, F2, Delete
-   Agreed changes of behaviour, each in its own commit before the wording:
-   - Drop and amend say how many commits will be rebased and how many of
-     them are pushed.
-4. Undo and reset: `z u`, `z r`, `s h`, `s m`, `s s`
-5. Diffs and conflicts: Enter, `d …`, `v …`, Ctrl+S, `e e`, `e m`
-6. History: `c p`, `g c`, `g i`, `<`, `>`, `b f`, `b t`
-7. Finding and filtering: `/`, `#`, `w …`, `y …`
-8. Creating and switching: `n …`, `s r`, `s n`, `s w`
-9. Three-key operations: `g l`, stash, submodules, custom patches, bisect,
+3. Undo and reset: `z u`, `z r`, `s h`, `s m`, `s s`
+4. Diffs and conflicts: Enter, `d …`, `v …`, Ctrl+S, `e e`, `e m`
+5. History: `c p`, `g c`, `g i`, `<`, `>`, `b f`, `b t`
+6. Finding and filtering: `/`, `#`, `w …`, `y …`
+7. Creating and switching: `n …`, `s r`, `s n`, `s w`
+8. Three-key operations: `g l`, stash, submodules, custom patches, bisect,
    `e d …`, `e p …`, `t …`
-10. Commands without a key, configuration and start-up errors
+9. Commands without a key, configuration and start-up errors
 
 After the messages: find the relatively common actions for which one still has to
 run a Git command, starting with those that messages send the user to Git for, and

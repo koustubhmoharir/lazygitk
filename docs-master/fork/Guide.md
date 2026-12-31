@@ -217,11 +217,15 @@ current branch tracks a remote branch that already has the commit, the question
 adds that you will have to force push. If HEAD moves while the question is
 open, nothing is amended and a message says so.
 
+Amending an older commit with staged changes asks one question. It names the
+commit and says how many of the commits after it will be rebased, and how many
+of those are already on the remote branch.
+
 When a rebase or revert has stopped at a conflict and you have resolved and
 staged it, `a` asks how to go on, with
 Continue (the same as `c c`) selected, then Amend the previous commit, then
 Cancel. Amending squashes the resolution into the previous commit, as the
-question says. For a pick of a rebase, the message and author of the
+question says. Files' `a` and Commits' `a` on HEAD show this same menu. For a pick of a rebase, the message and author of the
 conflicting commit are lost; the rebase can still be continued. When that
 commit is the first of the rebase, its previous commit is the onto commit,
 which is not one of the commits being rebased, so the branch gets a changed copy
@@ -581,7 +585,7 @@ for live conflicts. Its keys are listed below.
 | `v f` | Show all files at the commit |
 | `d m` | [Review a two-parent merge](#reviewing-a-merge) |
 | `d w`, `d p`, `d c` | Built-in comparison with the working tree, the previous commit, or a pasted commit hash |
-| `s c` | Check out the commit on a branch: a name prompt that lists the branches already at the commit first; a new name is created there, and a name that points elsewhere is moved here after a warning |
+| `s c` | Check out the commit on a branch: a name prompt that lists the branches already at the commit first; a new name is created there, and a name that points elsewhere is moved here after a warning that says how many of its commits become unreachable |
 | `s d` | Check out the commit as a detached HEAD |
 | `n b` | Create or move a branch here without checking out |
 | `s h`, `s m`, `s s` | Hard, mixed, soft reset of the checked-out branch to this commit. A hard reset's review lists the untracked or ignored files that it would overwrite or remove, and approval is needed before it runs. Submodules with changes are [asked about](#submodules) first |
@@ -602,7 +606,7 @@ Commits only:
 | Escape | Cancel a lone Shift run; otherwise remove the log filter, then clear the selection |
 | F2, `e r` | Reword; reword in the editor |
 | `g e p` | While a rebase is paused: pause again after this commit |
-| Delete | Drop |
+| Delete | Drop: the question names the commit or the number of commits, and says how many commits after them will be rebased and which of those are pushed; a merge also says which of the commits it merged leave with it |
 | `a` | Amend this commit with the staged changes |
 | `<`, `>` | While a rebase is paused: move the commit up, down (`,` and `.` do nothing) |
 | `g i` | Start an interactive rebase: a menu offers all commits of the branch, or from the selected commit |
@@ -1171,7 +1175,8 @@ the reason. These actions are outside Git. **Nothing can be undone.**
 ### Branches and checkout
 
 - `n b` creates a branch at the selection, or moves an existing one there
-  after a warning showing the old and new commits, without touching HEAD, the
+  after a warning showing the old and new commits, and how many of the branch's
+  commits would become unreachable from any branch, without touching HEAD, the
   index or files. Branches checked out in any worktree cannot be moved this
   way; use reset for the current branch. On a remote branch the name prompt
   starts with the remote branch's name without its remote (`origin/feature`

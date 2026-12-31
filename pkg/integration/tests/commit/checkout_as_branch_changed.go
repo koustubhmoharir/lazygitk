@@ -53,13 +53,13 @@ var CheckoutAsBranchChanged = NewIntegrationTest(NewIntegrationTestArgs{
 				Select(Contains("Checkout as branch")).
 				Confirm()
 			t.ExpectPopup().Prompt().
-				Title(Equals("Local branch name for checkout at " + utils.ShortHash(otherOID))).
+				Title(Equals("Check out " + utils.ShortHash(otherOID) + " as branch:")).
 				Type("topic").
 				Confirm()
 		}
 		branchMoveConfirmation := func(currentTopicOID string) *ConfirmationDriver {
 			confirmation := t.ExpectPopup().Confirmation()
-			confirmation.Title(Equals("Move branch and check out?"))
+			confirmation.Title(Equals("Move branch and check out"))
 			confirmation.Content(Contains("topic").Contains(currentTopicOID[:7]).Contains(otherOID[:7]))
 			return confirmation
 		}
@@ -74,8 +74,8 @@ var CheckoutAsBranchChanged = NewIntegrationTest(NewIntegrationTestArgs{
 		initialWarning.Confirm()
 
 		changedWarning := t.ExpectPopup().Confirmation()
-		changedWarning.Title(Equals("Checkout changed; review again"))
-		changedWarning.Content(Contains("topic").Contains(headOID[:7]).Contains(otherOID[:7]).Contains("Current checkout").Contains("master"))
+		changedWarning.Title(Equals("Move branch and check out"))
+		changedWarning.Content(Contains("topic").Contains(headOID[:7]).Contains(otherOID[:7]).Contains("or the current branch has changed since you were asked."))
 		changedWarning.Cancel()
 		assertMasterHead()
 		assertTopicOID(headOID)
@@ -87,8 +87,8 @@ var CheckoutAsBranchChanged = NewIntegrationTest(NewIntegrationTestArgs{
 		warningBeforeDelete.Confirm()
 
 		createWarning := t.ExpectPopup().Confirmation()
-		createWarning.Title(Equals("Checkout changed; review again"))
-		createWarning.Content(Contains("topic").Contains("Create and check out").Contains(otherOID[:7]).Contains("Current checkout").Contains("master"))
+		createWarning.Title(Equals("Create branch and check out"))
+		createWarning.Content(Contains("topic").Contains(otherOID[:7]).Contains("has changed since you were asked"))
 		assertTopicAbsent()
 		assertMasterHead()
 		createWarning.Confirm()

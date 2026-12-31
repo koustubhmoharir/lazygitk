@@ -51,7 +51,7 @@ var ForkActionsKeepFocus = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("s"))
 		t.Views().Menu().Press(config.Keybinding{"c"})
 		t.ExpectPopup().Prompt().
-			Title(Contains("Local branch name for checkout at")).
+			Title(Contains("as branch:")).
 			Type("keep-commits").
 			Confirm()
 
@@ -82,7 +82,7 @@ var ForkActionsKeepFocus = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("s"))
 		t.Views().Menu().Press(config.Keybinding{"c"})
 		t.ExpectPopup().Prompt().
-			Title(Contains("Local branch name for checkout at")).
+			Title(Contains("as branch:")).
 			Type("keep-tags").
 			Confirm()
 

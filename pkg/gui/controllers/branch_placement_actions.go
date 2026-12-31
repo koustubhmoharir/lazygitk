@@ -7,6 +7,9 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 )
@@ -28,7 +31,11 @@ func (self *BasicCommitsController) branchPlacementBinding(opts types.Keybinding
 
 func (self *BasicCommitsController) branchPlacementSource() (string, *types.DisabledReason) {
 	selected, start, end := self.context.GetSelectedItems()
-	if len(selected) != 1 || start != end || selected[0] == nil || !isFullSelectedCommitOID(selected[0].Hash()) {
+	// Fork: several selected commits name no single target, which says so.
+	if set, ok := self.context.(context.CommitSetHolder); ok && set.MultiSelectActive() || len(selected) > 1 || start != end {
+		return "", &types.DisabledReason{Text: self.c.Tr.PlaceBranchSeveralCommits}
+	}
+	if len(selected) != 1 || selected[0] == nil || !isFullSelectedCommitOID(selected[0].Hash()) {
 		return "", &types.DisabledReason{Text: self.c.Tr.PlaceBranchSelectCommit}
 	}
 	return selected[0].Hash(), nil
@@ -88,24 +95,58 @@ func (flow *branchPlacementFlow) prepare(name string, changed bool) error {
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
-	return flow.c.WithWaitingStatus(flow.c.Tr.PlaceBranchWorkingStatus, func(gocui.Task) error {
+	return flow.c.WithWaitingStatus(fmt.Sprintf(flow.c.Tr.PlaceBranchWorkingStatus, name), func(gocui.Task) error {
 		plan, err := flow.git.Branch.PrepareBranchPlacement(name, flow.oid)
+		if err != nil {
+			return helpers.BranchPlacementRefusal(flow.c.HelperCommon, err)
+		}
+		review, err := flow.review(plan)
 		if err != nil {
 			return err
 		}
-		flow.c.OnUIThread(func() error { return flow.present(plan, changed) })
+		flow.c.OnUIThread(func() error { return flow.present(review, changed) })
 		return nil
 	})
 }
 
-func (flow *branchPlacementFlow) present(plan git_commands.BranchPlacementPlan, changed bool) error {
+// branchPlacementReview is a plan with the commit labels its question shows.
+// The labels are read on the worker, with the plan.
+type branchPlacementReview struct {
+	plan   git_commands.BranchPlacementPlan
+	target string // the commit the branch will be at
+	old    string // the branch's tip before a move; "" when it does not exist
+}
+
+func (flow *branchPlacementFlow) review(plan git_commands.BranchPlacementPlan) (branchPlacementReview, error) {
+	review := branchPlacementReview{plan: plan}
+	var err error
+	if review.target, err = flow.commitLabel(plan.TargetOID()); err != nil {
+		return branchPlacementReview{}, err
+	}
+	if plan.OldOID() != "" {
+		if review.old, err = flow.commitLabel(plan.OldOID()); err != nil {
+			return branchPlacementReview{}, err
+		}
+	}
+	return review, nil
+}
+
+func (flow *branchPlacementFlow) commitLabel(oid string) (string, error) {
+	subject, err := flow.git.Commit.GetCommitSubject(oid)
+	if err != nil {
+		return "", err
+	}
+	return presentation.CommitLabel(oid, subject), nil
+}
+
+func (flow *branchPlacementFlow) present(review branchPlacementReview, changed bool) error {
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
+	plan := review.plan
 	if plan.Action() == git_commands.BranchPlacementNoop {
 		flow.c.Refresh(branchPlacementRefreshOptions())
-		flow.c.Alert(flow.c.Tr.PlaceBranchAlreadyHereTitle,
-			fmt.Sprintf(flow.c.Tr.PlaceBranchAlreadyHerePrompt, plan.Name(), utils.ShortHash(plan.TargetOID())))
+		flow.c.Toast(fmt.Sprintf(flow.c.Tr.PlaceBranchAlreadyHere, plan.Name(), utils.ShortHash(plan.TargetOID())))
 		return nil
 	}
 	if plan.Action() != git_commands.BranchPlacementCreate && plan.Action() != git_commands.BranchPlacementMove {
@@ -115,14 +156,20 @@ func (flow *branchPlacementFlow) present(plan git_commands.BranchPlacementPlan, 
 		return flow.apply(plan) // the name prompt explicitly requested this creation
 	}
 	title := flow.c.Tr.PlaceBranchMoveTitle
-	oldTip, newTip := placementTipLabels(plan.OldOID(), plan.TargetOID())
-	prompt := fmt.Sprintf(flow.c.Tr.PlaceBranchMovePrompt, plan.Name(), oldTip, newTip)
+	var prompt string
 	if plan.Action() == git_commands.BranchPlacementCreate {
-		prompt = fmt.Sprintf(flow.c.Tr.PlaceBranchCreateAgainPrompt, plan.Name(), utils.ShortHash(plan.TargetOID()))
+		title = flow.c.Tr.PlaceBranchCreateTitle
+		prompt = fmt.Sprintf(flow.c.Tr.PlaceBranchCreateAgainPrompt, plan.Name(), review.target)
+	} else {
+		prompt = fmt.Sprintf(flow.c.Tr.PlaceBranchMovePrompt, plan.Name(), review.target) + "\n\n" +
+			fmt.Sprintf(flow.c.Tr.PlaceBranchOldTipLine, plan.Name(), review.old)
+		if line := helpers.MoveUnreachableLine(flow.c.Tr, plan.Unreachable()); line != "" {
+			prompt += " " + line
+		}
+		prompt += "\n\n" + flow.c.Tr.PlaceBranchNoChangeLine
 	}
 	if changed {
-		title = flow.c.Tr.PlaceBranchChangedTitle
-		prompt = flow.c.Tr.PlaceBranchChangedNote + "\n\n" + prompt
+		prompt = fmt.Sprintf(flow.c.Tr.PlaceBranchChangedNote, plan.Name()) + "\n\n" + prompt
 	}
 	flow.c.Confirm(types.ConfirmOpts{
 		Title: title, Prompt: prompt,
@@ -131,30 +178,23 @@ func (flow *branchPlacementFlow) present(plan git_commands.BranchPlacementPlan, 
 	return nil
 }
 
-// Extend a shared prefix so a move warning never displays identical old/new
-// abbreviations for different tips. No Git calls belong in modal rendering.
-func placementTipLabels(oldOID, newOID string) (string, string) {
-	length := min(7, len(oldOID), len(newOID))
-	for length < len(oldOID) && length < len(newOID) && oldOID[:length] == newOID[:length] {
-		length++
-	}
-	if length == 0 {
-		return utils.ShortHash(oldOID), utils.ShortHash(newOID)
-	}
-	return oldOID[:length], newOID[:length]
-}
-
 func (flow *branchPlacementFlow) apply(plan git_commands.BranchPlacementPlan) error {
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
-	flow.c.LogAction(fmt.Sprintf("%s: %q → %s", flow.c.Tr.PlaceBranchApplyingStatus, plan.Name(), utils.ShortHash(plan.TargetOID())))
-	return flow.c.WithWaitingStatus(flow.c.Tr.PlaceBranchApplyingStatus, func(gocui.Task) error {
+	status := flow.c.Tr.PlaceBranchMovingStatus
+	if plan.Action() == git_commands.BranchPlacementCreate {
+		status = flow.c.Tr.PlaceBranchCreatingStatus
+	}
+	message := fmt.Sprintf(status, plan.Name())
+	flow.c.LogAction(message)
+	return flow.c.WithWaitingStatus(message, func(gocui.Task) error {
 		err := flow.git.Branch.ApplyBranchPlacement(plan)
 		if errors.Is(err, git_commands.ErrBranchPlacementChanged) {
 			flow.c.OnUIThread(func() error { return flow.prepare(plan.Name(), true) })
 			return nil
 		}
+		err = helpers.BranchPlacementRefusal(flow.c.HelperCommon, err)
 		// Refresh on failure too: a post-commit protocol failure reports
 		// uncertainty, so the markers must reflect Git's actual current state.
 		refresh := branchPlacementRefreshOptions()

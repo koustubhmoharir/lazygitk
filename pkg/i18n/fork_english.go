@@ -14,6 +14,16 @@ import "github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 // ForkTranslationSet holds the strings the fork adds to TranslationSet. Its
 // fields are promoted, so callers use them as if they were on TranslationSet.
 type ForkTranslationSet struct {
+	// BranchAlreadyCurrent is the refusal to check out the current branch by name. The
+	// upstream text takes no name, so overriding it would change its arguments.
+	BranchAlreadyCurrent string
+	// CommitPrefixPatternInvalid is the error for a commitPrefix that is not a regular
+	// expression, with the reason.
+	CommitPrefixPatternInvalid string
+	// GitCommandFailedWithLog names the failed action and the key that opens the log.
+	GitCommandFailedWithLog string
+	// UnstagedFilesBeforeContinue asks whether to stage the changed files before continuing.
+	UnstagedFilesBeforeContinue string
 	// The simplified commit graph (see gui/context/fork_simplified_graph.go).
 	CollapsedCommitCount         string
 	ListRowCommits               string
@@ -410,34 +420,49 @@ type ForkTranslationSet struct {
 	NamedCheckoutNamePrompt                  string
 	NamedCheckoutTooltip                     string
 	NamedCheckoutMoveTitle                   string
+	NamedCheckoutCreateTitle                 string
+	NamedCheckoutAttachTitle                 string
 	NamedCheckoutMovePrompt                  string
-	NamedCheckoutChangedTitle                string
+	NamedCheckoutCurrentMovePrompt           string
+	NamedCheckoutOldTipLine                  string
+	NamedCheckoutCurrentFilesLine            string
+	// PreviousCheckoutName names the previous checkout in the status of its checkout.
+	PreviousCheckoutName                     string
+	NamedCheckoutMoveUnreachableOne          string
+	NamedCheckoutMoveUnreachableMany         string
 	NamedCheckoutChangedNote                 string
-	NamedCheckoutCurrentStatePrompt          string
 	NamedCheckoutCreatePrompt                string
 	NamedCheckoutAttachPrompt                string
 	NamedCheckoutWorkingStatus               string
 	NamedCheckoutApplyingStatus              string
 	NamedCheckoutSelectCommit                string
+	NamedCheckoutSeveralCommits              string
 	NamedCheckoutRepositoryChanged           string
+	BranchCheckedOutOnlyOnce                 string
 	CheckoutByNameEmpty                      string
 	CheckoutByNameAmbiguous                  string
 	CheckoutByNameNoRef                      string
 	CheckoutByNameRemoteNotLoaded            string
+	CheckoutByNameRemoteNotLoadedWithKey     string
 	CheckoutRemoteBranchChanged              string
 	PlaceBranchNamePrompt                    string
 	PlaceBranchTooltip                       string
 	PlaceBranchMoveTitle                     string
+	PlaceBranchCreateTitle                   string
 	PlaceBranchMovePrompt                    string
-	PlaceBranchChangedTitle                  string
+	PlaceBranchOldTipLine                    string
+	PlaceBranchNoChangeLine                  string
 	PlaceBranchChangedNote                   string
 	PlaceBranchCreateAgainPrompt             string
-	PlaceBranchAlreadyHereTitle              string
-	PlaceBranchAlreadyHerePrompt             string
+	PlaceBranchAlreadyHere                   string
 	PlaceBranchWorkingStatus                 string
-	PlaceBranchApplyingStatus                string
+	PlaceBranchMovingStatus                  string
+	PlaceBranchCreatingStatus                string
 	PlaceBranchSelectCommit                  string
+	PlaceBranchSeveralCommits                string
 	PlaceBranchRepositoryChanged             string
+	PlaceBranchCurrentBranch                 string
+	PlaceBranchCheckedOut                    string
 	BranchSyncRepositoryChanged              string
 	BranchSyncRepositoryChangedPush          string
 	BranchSyncRepositoryChangedUpdate        string
@@ -903,7 +928,23 @@ type ForkTranslationSet struct {
 	InteractiveRebaseBranchItem        string
 	InteractiveRebaseSelectedItem      string
 	InteractiveRebaseCollapsedItem     string
-	DropCollapsedCommitsPrompt         string
+	DropCommitsTitle                   string
+	DropMergeCommitTitle               string
+	DropOnePrompt                      string
+	DropCommitsPrompt                  string
+	DropMergePrompt                    string
+	DropMergedOne                      string
+	DropMergedOneWithTip               string
+	DropMergedMany                     string
+	DropMergedManyWithTip              string
+	DropMergedSomeOne                  string
+	DropMergedSomeMany                 string
+	HistoryRewrittenOneAfterIt         string
+	HistoryRewrittenManyAfterIt        string
+	HistoryRewrittenOneAfterThem       string
+	HistoryRewrittenManyAfterThem      string
+	DropNotDuringCherryPickOrRevert    string
+	AmendOlderDuringRebase             string
 	RevertCollapsedCommitsPrompt       string
 	TitleWithCommitCount               string
 	InteractiveRebaseItemWithCount     string
@@ -958,7 +999,12 @@ type ForkTranslationSet struct {
 const ignoredOverwriteNote = "Git may overwrite the files below and can't restore them. Back up the ones you need first."
 
 func forkEnglishTranslationSet(set *TranslationSet) {
+	upstream := *set
 	set.ForkTranslationSet = ForkTranslationSet{
+		BranchAlreadyCurrent:                     "%s is already the current branch.",
+		CommitPrefixPatternInvalid:               "The commitPrefix pattern in your configuration is not a valid regular expression: %s",
+		GitCommandFailedWithLog:                  "%s. Git's output is in the command log (%s).",
+		UnstagedFilesBeforeContinue:              "Some files have unstaged changes. Stage them and continue the %s?",
 		BlameLoading:                             "Loading the blame...",
 		BlameBinaryFile:                          "Binary file: it has no lines to blame.",
 		BlameTitle:                               "Blame: %s (%s)",
@@ -1295,37 +1341,51 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RebaseIgnoredApprovalRequired:            "The rebase was not started, because it may overwrite ignored files that you haven't reviewed. Start it again.",
 		RebaseRiskAfterCommit:                    "The new commit was created, but it was left where it was made: moving it would overwrite ignored files.",
 		CheckoutAsBranch:                         "Checkout as branch",
-		NamedCheckoutNamePrompt:                  "Local branch name for checkout at %s",
+		NamedCheckoutNamePrompt:                  "Check out %s as branch:",
 		NamedCheckoutTooltip:                     "Check out the selected commit under a literal new or existing local branch name. Git carries dirty changes when safe; files are never forced and changes are never stashed. Coordinate with other Git writers while checkout runs.",
-		NamedCheckoutMoveTitle:                   "Move branch and check out?",
-		NamedCheckoutMovePrompt:                  "Move branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to " + promptmark.Hash("%s") + " and check it out?\n\nGit preserves local changes when safe; no files will be forced or changes stashed. Existing upstream settings are preserved.",
-		NamedCheckoutChangedTitle:                "Checkout changed; review again",
-		NamedCheckoutChangedNote:                 "The destination branch or current checkout changed while this dialog was open. Review the fresh state before proceeding.",
-		NamedCheckoutCurrentStatePrompt:          "Current checkout: %s.",
-		NamedCheckoutCreatePrompt:                "Create and check out branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "? No changes will be stashed and no files will be forced.",
-		NamedCheckoutAttachPrompt:                "Check out existing branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "? Its tip will not change.",
-		NamedCheckoutWorkingStatus:               "Checking checkout",
-		NamedCheckoutApplyingStatus:              "Checking out named branch",
-		NamedCheckoutSelectCommit:                "Select one actual commit to check out under a branch name.",
-		NamedCheckoutRepositoryChanged:           "The repository changed. Start the named checkout again.",
-		CheckoutByNameEmpty:                      "Enter a branch name, remote branch, tag or commit.",
-		CheckoutByNameAmbiguous:                  "%q is ambiguous: it names %s. Enter the full ref name instead.",
-		CheckoutByNameNoRef:                      "No such ref: %s. Enter a local branch, remote branch or tag ref that exists.",
-		CheckoutByNameRemoteNotLoaded:            "Remote branch %s is not loaded. Refresh the branches and try again.",
-		CheckoutRemoteBranchChanged:              "The remote branch changed after it was selected. Review it again before checking it out.",
-		PlaceBranchNamePrompt:                    "Local branch name at %s (without checkout)",
+		NamedCheckoutMoveTitle:                   "Move branch and check out",
+		NamedCheckoutCreateTitle:                 "Create branch and check out",
+		NamedCheckoutAttachTitle:                 "Check out branch",
+		NamedCheckoutMovePrompt:                  "Move " + promptmark.Branch("%s") + " to %s and check it out?",
+		NamedCheckoutCurrentMovePrompt:           "Move " + promptmark.Branch("%s") + ", the current branch, to %s?",
+		NamedCheckoutOldTipLine:                  promptmark.Branch("%s") + " is currently at %s.",
+		NamedCheckoutCurrentFilesLine:            "The working tree will be updated to match.",
+		PreviousCheckoutName:                     "the previous checkout",
+		NamedCheckoutMoveUnreachableOne:          "1 of its commits would become unreachable from any branch.",
+		NamedCheckoutMoveUnreachableMany:         promptmark.Count("%d") + " of its commits would become unreachable from any branch.",
+		NamedCheckoutChangedNote:                 promptmark.Branch("%s") + " or the current branch has changed since you were asked.",
+		NamedCheckoutCreatePrompt:                "Create " + promptmark.Branch("%s") + " at %s and check it out?",
+		NamedCheckoutAttachPrompt:                "Check out " + promptmark.Branch("%s") + ", which is at %s?",
+		NamedCheckoutWorkingStatus:               "Checking %s",
+		NamedCheckoutApplyingStatus:              "Checking out %s",
+		NamedCheckoutSelectCommit:                "Select a commit to check out.",
+		NamedCheckoutSeveralCommits:              "Several commits are selected. Only one can be checked out.",
+		NamedCheckoutRepositoryChanged:           "The repository changed, so nothing was checked out.",
+		BranchCheckedOutOnlyOnce:                 "A branch can be checked out in only one worktree at a time.",
+		CheckoutByNameEmpty:                      "Enter a branch, tag or commit.",
+		CheckoutByNameAmbiguous:                  "%s is ambiguous: it can mean %s. Enter the full name, such as %s.",
+		CheckoutByNameNoRef:                      "%s doesn't exist.",
+		CheckoutByNameRemoteNotLoaded:            "%s is not in the list yet. Refresh and try again.",
+		CheckoutByNameRemoteNotLoadedWithKey:     "%s is not in the list yet. Refresh (%s) and try again.",
+		CheckoutRemoteBranchChanged:              "%s has changed since you selected it. Check it out again.",
+		PlaceBranchNamePrompt:                    "Create or move a branch to %s without checking it out:",
 		PlaceBranchTooltip:                       "Create or move a local branch to the selected commit without changing HEAD, the index or working files.",
-		PlaceBranchMoveTitle:                     "Move existing branch?",
-		PlaceBranchMovePrompt:                    "Move branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to " + promptmark.Hash("%s") + "?\n\nThis changes only the branch tip; it does not check out the branch. Existing upstream settings are preserved.",
-		PlaceBranchChangedTitle:                  "Branch changed; review again",
-		PlaceBranchChangedNote:                   "The branch changed while this dialog was open. Review its current state before proceeding.",
-		PlaceBranchCreateAgainPrompt:             "Branch " + promptmark.Branch("%q") + " no longer exists. Create it at " + promptmark.Hash("%s") + " without checkout?",
-		PlaceBranchAlreadyHereTitle:              "Branch already at selected commit",
-		PlaceBranchAlreadyHerePrompt:             "Branch " + promptmark.Branch("%q") + " already points to " + promptmark.Hash("%s") + ". Nothing changed.",
-		PlaceBranchWorkingStatus:                 "Checking branch",
-		PlaceBranchApplyingStatus:                "Placing branch",
-		PlaceBranchSelectCommit:                  "Select exactly one commit to create or move a branch.",
-		PlaceBranchRepositoryChanged:             "The repository changed. Start the branch placement again.",
+		PlaceBranchMoveTitle:                     "Move branch",
+		PlaceBranchCreateTitle:                   "Create branch",
+		PlaceBranchMovePrompt:                    "Move " + promptmark.Branch("%s") + " to %s?",
+		PlaceBranchOldTipLine:                    promptmark.Branch("%s") + " is currently at %s.",
+		PlaceBranchNoChangeLine:                  "The current branch and working tree will not change.",
+		PlaceBranchChangedNote:                   promptmark.Branch("%s") + " has changed since you were asked.",
+		PlaceBranchCreateAgainPrompt:             promptmark.Branch("%s") + " no longer exists. Create it at %s?",
+		PlaceBranchAlreadyHere:                   "%s is already at %s.",
+		PlaceBranchWorkingStatus:                 "Checking %s",
+		PlaceBranchMovingStatus:                  "Moving %s",
+		PlaceBranchCreatingStatus:                "Creating %s",
+		PlaceBranchSelectCommit:                  "Select a commit to create or move a branch to.",
+		PlaceBranchSeveralCommits:                "Several commits are selected. Select the one to create or move a branch to.",
+		PlaceBranchRepositoryChanged:             "The repository changed, so no branch was created or moved.",
+		PlaceBranchCurrentBranch:                 "%s is the current branch. Use the s commands to move it.",
+		PlaceBranchCheckedOut:                    "%s is checked out in the worktree at %s, so it can only be moved there.",
 		BranchSyncRepositoryChanged:              "The repository changed. Start this action again.",
 		BranchSyncRepositoryChangedPush:          "%s was not pushed, because lazygitk switched to another repository.",
 		BranchSyncRepositoryChangedUpdate:        "%s was not updated, because lazygitk switched to another repository.",
@@ -1574,8 +1634,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RewordFailedRebaseStopped:                "The rebase is still stopped. Press {{.key}} to abort or continue it before you try again.",
 		RewordFailedRebaseStoppedNoKey:           "The rebase is still stopped. Abort or continue it before you try again.",
 		RewordFailedMessageKept:                  "Your message is saved. Press Up in the message box to get it back.",
-		HistoryTargetChanged:                     "The checked-out branch changed since this started. Nothing was changed. Start it again.",
-		HistoryRepositoryChanged:                 "The repository changed since this started. Nothing was changed. Start it again.",
+		HistoryTargetChanged:                     "The current branch changed, so nothing was done. Start again.",
+		HistoryRepositoryChanged:                 "The repository changed, so nothing was done. Start again.",
 		MovePatchIntoNewCommitBeforeRoot:         "Cannot move the patch into a commit before the first commit of the history.",
 		CommandPaletteFocusedSectionTitle:        "%s and global",
 		CommandPaletteAvailableIn:                "Available in %s",
@@ -1787,7 +1847,23 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		InteractiveRebaseBranchItem:              "All commits of the branch",
 		InteractiveRebaseSelectedItem:            "From the selected commit",
 		InteractiveRebaseCollapsedItem:           "From the %d selected commits",
-		DropCollapsedCommitsPrompt:               "Are you sure you want to drop the %d selected commits?",
+		DropCommitsTitle:                         "Drop commits",
+		DropMergeCommitTitle:                     "Drop merge commit",
+		DropOnePrompt:                            "Drop %s?",
+		DropCommitsPrompt:                        "Drop " + promptmark.Count("%d") + " commits?",
+		DropMergePrompt:                          "Drop the merge %s?",
+		DropMergedOne:                            "The commit it merged will also leave this branch.",
+		DropMergedOneWithTip:                     "The commit it merged, %s, will also leave this branch.",
+		DropMergedMany:                           "The " + promptmark.Count("%d") + " commits it merged will also leave this branch.",
+		DropMergedManyWithTip:                    "The " + promptmark.Count("%d") + " commits it merged, up to %s, will also leave this branch.",
+		DropMergedSomeOne:                        promptmark.Count("1") + " of the " + promptmark.Count("%d") + " commits it merged will also leave this branch.",
+		DropMergedSomeMany:                       promptmark.Count("%d") + " of the " + promptmark.Count("%d") + " commits it merged will also leave this branch.",
+		HistoryRewrittenOneAfterIt:               "The commit after it will be rebased.",
+		HistoryRewrittenManyAfterIt:              "The " + promptmark.Count("%d") + " commits after it will be rebased.",
+		HistoryRewrittenOneAfterThem:             "The commit after them will be rebased.",
+		HistoryRewrittenManyAfterThem:            "The " + promptmark.Count("%d") + " commits after them will be rebased.",
+		DropNotDuringCherryPickOrRevert:          "Can't drop commits during a cherry-pick or revert.",
+		AmendOlderDuringRebase:                   "During a rebase, only the last commit can be amended.",
 		RevertCollapsedCommitsPrompt:             "Are you sure you want to revert the %d selected commits?",
 		TitleWithCommitCount:                     "%s (%d commits)",
 		InteractiveRebaseItemWithCount:           "%s (%s)",
@@ -1895,13 +1971,10 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.NoFilesStagedTitle = "Nothing staged"
 	set.NoFilesStagedPrompt = "Nothing is staged. Stage all changes, including untracked files, and commit them?"
 	set.CommitWithoutMessageErr = "Enter a commit message."
-	set.CommitPrefixPatternError = "The commitPrefix pattern in your configuration is not a valid regular expression: %s"
-	set.GitCommandFailed = "%s. Git's output is in the command log (%s)."
 	set.StageConflictsRangeDisabled = "The selection includes files with conflicts. Resolve them one by one first ({{.goIntoKey}})."
 	set.NothingToStageForSubmodule = "Only a new commit of a submodule can be staged. Commit the changes inside {{.path}} first."
 	set.NotMergingOrRebasing = "There is no merge, rebase, cherry-pick or revert in progress."
 	set.ConflictsResolved = "All conflicts are resolved. Continue the %s?"
-	set.UnstagedFilesAfterConflictsResolved = "Some files have unstaged changes. Stage them and continue the %s?"
 	set.ErrStageDirWithInlineMergeConflicts = "The selection has unresolved conflicts. Resolve them first."
 	set.DiscardUnstagedDisabled = "There are no unstaged changes here."
 	set.MultiSelectNotSupportedForSubmodules = "The selection includes a submodule. Discard its changes separately."
@@ -1918,6 +1991,12 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.SimpleRebase = "Rebase onto {{.ref}}"
 	set.InteractiveRebase = "Interactive rebase onto {{.ref}}"
 	set.CantRebaseOntoSelf = "This is the current branch. Select the branch to rebase it onto."
+	// Fork: the checkout that the pull blocks.
+	// Fork: the rebase's update-ref lines, and the refusal of a merge drop with other commits.
+	set.DropUpdateRefPrompt = "Remove the selected update-ref lines?\n\nThe branches they name will not be moved by this rebase."
+	set.DroppingMergeRequiresSingleSelection = "Merge commits can only be dropped one at a time."
+	set.CantCheckoutBranchWhilePulling = "Can't check out another branch while the current branch is being updated."
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
+	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)
 }

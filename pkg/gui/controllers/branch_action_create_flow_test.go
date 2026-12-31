@@ -100,7 +100,7 @@ func TestBranchActionCreateFlowRejectsInvalidLiteralNameWithoutSanitizing(t *tes
 	if err := ui.prompts[0].HandleConfirm(" literal name "); err != nil {
 		t.Fatal(err)
 	}
-	if err := ui.runWorker(t); err == nil || !strings.Contains(err.Error(), "invalid local branch name") {
+	if err := ui.runWorker(t); err == nil || !strings.Contains(err.Error(), `" literal name " is not a valid branch name.`) {
 		t.Fatalf("invalid literal name error=%v", err)
 	}
 	if len(f.ui.menus) != 0 {

@@ -43,7 +43,7 @@ var PlaceAtCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		}
 		enterBranchName := func(name string) {
 			t.ExpectPopup().Prompt().
-				Title(Contains("Local branch name at")).
+				Title(Contains("Create or move a branch to")).
 				Type(name).
 				Confirm()
 		}
@@ -84,8 +84,8 @@ var PlaceAtCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		openPlacement()
 		enterBranchName("topic")
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Move existing branch?")).
-			Content(Contains("topic").Contains(oldTopicOID[:7]).Contains(targetOID[:7]).Contains("does not check out the branch")).
+			Title(Equals("Move branch")).
+			Content(Contains("topic").Contains(oldTopicOID[:7]).Contains(targetOID[:7]).Contains("The current branch and working tree will not change.")).
 			Cancel()
 		assertBranchTip("topic", oldTopicOID)
 		assertBranchReflogTip("topic", oldTopicOID)
@@ -96,8 +96,8 @@ var PlaceAtCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		openPlacement()
 		enterBranchName("topic")
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Move existing branch?")).
-			Content(Contains("topic").Contains(oldTopicOID[:7]).Contains(targetOID[:7]).Contains("does not check out the branch")).
+			Title(Equals("Move branch")).
+			Content(Contains("topic").Contains(oldTopicOID[:7]).Contains(targetOID[:7]).Contains("The current branch and working tree will not change.")).
 			Confirm()
 		commits.IsFocused()
 		assertBranchTip("topic", targetOID)
@@ -108,10 +108,7 @@ var PlaceAtCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		selectTarget()
 		openPlacement()
 		enterBranchName("topic")
-		t.ExpectPopup().Alert().
-			Title(Equals("Branch already at selected commit")).
-			Content(Contains("topic").Contains(targetOID[:7]).Contains("Nothing changed")).
-			Confirm()
+		t.ExpectToast(Equals("topic is already at " + targetOID[:8] + "."))
 		assertBranchTip("topic", targetOID)
 		assertBranchReflogTip("topic", targetOID)
 		assertWorktreeUnchanged()

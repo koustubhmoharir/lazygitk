@@ -16,7 +16,25 @@ type branchPlacementOccupation struct {
 }
 
 func (occupation *branchPlacementOccupation) reservation() BranchSyncReservation {
-	return BranchSyncReservation{GitDir: occupation.GitDir, Current: occupation.Current, Kind: occupation.Kind}
+	return BranchSyncReservation{GitDir: occupation.GitDir, Current: occupation.Current, Kind: occupation.Kind, Path: worktreePathOfGitDir(occupation.GitDir)}
+}
+
+// worktreePathOfGitDir returns the worktree of a Git directory. A linked worktree's
+// directory has a gitdir file that names the worktree's .git file; the main worktree's
+// directory is the repository's .git. It is "" when neither tells.
+func worktreePathOfGitDir(gitDir string) string {
+	content, err := os.ReadFile(filepath.Join(gitDir, "gitdir"))
+	if err == nil {
+		gitFile := strings.TrimSpace(string(content))
+		if !filepath.IsAbs(gitFile) { // written so with worktree.useRelativePaths
+			gitFile = filepath.Join(gitDir, gitFile)
+		}
+		return filepath.Dir(gitFile)
+	}
+	if filepath.Base(gitDir) == ".git" {
+		return filepath.Dir(gitDir)
+	}
+	return ""
 }
 
 // branchPlacementOccupancy checks Git's shared worktree metadata and active

@@ -8,9 +8,9 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
-	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 func (self *RefsHelper) namedCheckoutItem(oid string) *types.MenuItem {
@@ -79,46 +79,88 @@ func (flow *namedCheckoutFlow) prepare(name string) error {
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
-	return flow.c.WithWaitingStatus(flow.c.Tr.NamedCheckoutWorkingStatus, func(gocui.Task) error {
+	return flow.c.WithWaitingStatus(fmt.Sprintf(flow.c.Tr.NamedCheckoutWorkingStatus, name), func(gocui.Task) error {
 		plan, err := flow.git.Branch.PrepareNamedCheckout(name, flow.oid)
+		if err != nil {
+			return namedCheckoutRefusal(flow.c, err)
+		}
+		review, err := flow.review(plan)
 		if err != nil {
 			return err
 		}
-		flow.c.OnUIThread(func() error { return flow.present(plan, false) })
+		flow.c.OnUIThread(func() error { return flow.present(review, false) })
 		return nil
 	})
 }
 
-func (flow *namedCheckoutFlow) present(plan git_commands.NamedCheckoutPlan, changed bool) error {
+// namedCheckoutReview is a plan with the commit labels that its question shows.
+// The labels are read on the worker, with the plan.
+type namedCheckoutReview struct {
+	plan   git_commands.NamedCheckoutPlan
+	target string // the commit the branch will be at
+	old    string // the branch's tip before a move; "" when the branch does not exist
+}
+
+func (flow *namedCheckoutFlow) review(plan git_commands.NamedCheckoutPlan) (namedCheckoutReview, error) {
+	review := namedCheckoutReview{plan: plan}
+	var err error
+	if review.target, err = flow.commitLabel(plan.TargetOID()); err != nil {
+		return namedCheckoutReview{}, err
+	}
+	if plan.DestinationExists() {
+		if review.old, err = flow.commitLabel(plan.OldOID()); err != nil {
+			return namedCheckoutReview{}, err
+		}
+	}
+	return review, nil
+}
+
+func (flow *namedCheckoutFlow) commitLabel(oid string) (string, error) {
+	subject, err := flow.git.Commit.GetCommitSubject(oid)
+	if err != nil {
+		return "", err
+	}
+	return presentation.CommitLabel(oid, subject), nil
+}
+
+func (flow *namedCheckoutFlow) present(review namedCheckoutReview, changed bool) error {
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
+	plan := review.plan
 	if !plan.MovesBranch() && !changed {
 		// Accepting the literal name requested this create/attach explicitly.
 		return flow.apply(plan)
 	}
 	title := flow.c.Tr.NamedCheckoutMoveTitle
-	oldTip, newTip := namedCheckoutTipLabels(plan.OldOID(), plan.TargetOID())
-	prompt := fmt.Sprintf(flow.c.Tr.NamedCheckoutMovePrompt, plan.Name(), oldTip, newTip)
-	if !plan.DestinationExists() {
-		prompt = fmt.Sprintf(flow.c.Tr.NamedCheckoutCreatePrompt, plan.Name(), newTip)
-	} else if !plan.MovesBranch() {
-		prompt = fmt.Sprintf(flow.c.Tr.NamedCheckoutAttachPrompt, plan.Name(), newTip)
+	var question string
+	var paragraphs []string
+	switch {
+	case !plan.DestinationExists():
+		title = flow.c.Tr.NamedCheckoutCreateTitle
+		question = fmt.Sprintf(flow.c.Tr.NamedCheckoutCreatePrompt, plan.Name(), review.target)
+	case !plan.MovesBranch():
+		title = flow.c.Tr.NamedCheckoutAttachTitle
+		question = fmt.Sprintf(flow.c.Tr.NamedCheckoutAttachPrompt, plan.Name(), review.target)
+	default:
+		if plan.HeadRef() == "refs/heads/"+plan.Name() {
+			question = fmt.Sprintf(flow.c.Tr.NamedCheckoutCurrentMovePrompt, plan.Name(), review.target)
+		} else {
+			question = fmt.Sprintf(flow.c.Tr.NamedCheckoutMovePrompt, plan.Name(), review.target)
+		}
+		oldTip := fmt.Sprintf(flow.c.Tr.NamedCheckoutOldTipLine, plan.Name(), review.old)
+		if line := MoveUnreachableLine(flow.c.Tr, plan.Unreachable()); line != "" {
+			oldTip += " " + line
+		}
+		paragraphs = append(paragraphs, oldTip)
+		if plan.HeadRef() == "refs/heads/"+plan.Name() {
+			paragraphs = append(paragraphs, flow.c.Tr.NamedCheckoutCurrentFilesLine)
+		}
 	}
+	prompt := strings.Join(append([]string{question}, paragraphs...), "\n\n")
 	if changed {
-		title = flow.c.Tr.NamedCheckoutChangedTitle
-		prompt = flow.c.Tr.NamedCheckoutChangedNote + "\n\n" + prompt
+		prompt = fmt.Sprintf(flow.c.Tr.NamedCheckoutChangedNote, plan.Name()) + "\n\n" + prompt
 	}
-	head := "HEAD"
-	if plan.HeadRef() != "" {
-		head = promptmark.Branch(fmt.Sprintf("%q", strings.TrimPrefix(plan.HeadRef(), "refs/heads/")))
-	}
-	if plan.HeadOID() != "" {
-		head += " (" + promptmark.Hash(utils.ShortHash(plan.HeadOID())) + ")"
-	} else {
-		head += " (" + flow.c.Tr.NoCommitsThisBranch + ")"
-	}
-	prompt += "\n\n" + fmt.Sprintf(flow.c.Tr.NamedCheckoutCurrentStatePrompt, head)
 	flow.c.Confirm(types.ConfirmOpts{
 		Title: title, Prompt: prompt,
 		HandleConfirm: func() error { return flow.apply(plan) },
@@ -130,11 +172,11 @@ func (flow *namedCheckoutFlow) apply(plan git_commands.NamedCheckoutPlan) error 
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
-	flow.c.LogAction(fmt.Sprintf("%s: %q → %s", flow.c.Tr.NamedCheckoutApplyingStatus, plan.Name(), utils.ShortHash(plan.TargetOID())))
+	flow.c.LogAction(fmt.Sprintf(flow.c.Tr.NamedCheckoutApplyingStatus, plan.Name()))
 	generation := flow.c.State().GetRepoGeneration()
 	// Fork: unlike the upstream checkout helper, this flow never offers stash
 	// or force. Buffer subsequent input until the changed checkout is refreshed.
-	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.NamedCheckoutApplyingStatus}, func(task gocui.Task) error {
+	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: fmt.Sprintf(flow.c.Tr.NamedCheckoutApplyingStatus, plan.Name())}, func(task gocui.Task) error {
 		follow := CaptureSubmodules(flow.c, flow.git, generation)
 		err := flow.git.Branch.ApplyNamedCheckout(plan, flow.envVars...)
 		if errors.Is(err, git_commands.ErrNamedCheckoutChanged) {
@@ -144,11 +186,17 @@ func (flow *namedCheckoutFlow) apply(plan git_commands.NamedCheckoutPlan) error 
 			fresh, prepareErr := flow.git.Branch.PrepareNamedCheckout(plan.Name(), flow.oid)
 			if prepareErr != nil {
 				flow.c.RefreshFromWorker(namedCheckoutFailureRefreshOptions())
-				return prepareErr
+				return namedCheckoutRefusal(flow.c, prepareErr)
 			}
-			flow.c.OnUIThread(func() error { return flow.present(fresh, true) })
+			review, reviewErr := flow.review(fresh)
+			if reviewErr != nil {
+				flow.c.RefreshFromWorker(namedCheckoutFailureRefreshOptions())
+				return reviewErr
+			}
+			flow.c.OnUIThread(func() error { return flow.present(review, true) })
 			return nil
 		}
+		err = namedCheckoutRefusal(flow.c, err)
 		follow.Follow(task, err)
 		// Fork: on success the pane the action started in keeps focus; the
 		// checked-out branch and head commit are still selected in their panes.
@@ -162,6 +210,21 @@ func (flow *namedCheckoutFlow) apply(plan git_commands.NamedCheckoutPlan) error 
 		follow.Report()
 		return err
 	})
+}
+
+// namedCheckoutRefusal words a refusal because another worktree or an operation
+// uses the branch. A checkout in another worktree also says that a branch can
+// be checked out in only one worktree at a time. Other errors pass unchanged.
+func namedCheckoutRefusal(c *HelperCommon, err error) error {
+	var reserved git_commands.BranchReservedError
+	if !errors.As(err, &reserved) {
+		return err
+	}
+	text := BranchReservationText(c, "check out", reserved.Name, reserved.Reservation)
+	if reserved.Reservation.Kind == "checkout" && !reserved.Reservation.Current {
+		text += " " + c.Tr.BranchCheckedOutOnlyOnce
+	}
+	return errors.New(text)
 }
 
 func namedCheckoutRefreshOptions() types.RefreshOptions {
@@ -183,19 +246,4 @@ func namedCheckoutFailureRefreshOptions() types.RefreshOptions {
 	opts.CommitSelection = types.KeepCommitSelectionByHash
 	opts.SelectTopReflogCommit = false
 	return opts
-}
-
-// Keep old/new abbreviations distinguishable when commit IDs share a prefix.
-func namedCheckoutTipLabels(oldOID, newOID string) (string, string) {
-	if oldOID == newOID {
-		return utils.ShortHash(oldOID), utils.ShortHash(newOID)
-	}
-	length := min(7, len(oldOID), len(newOID))
-	for length < len(oldOID) && length < len(newOID) && oldOID[:length] == newOID[:length] {
-		length++
-	}
-	if length == 0 {
-		return utils.ShortHash(oldOID), utils.ShortHash(newOID)
-	}
-	return oldOID[:length], newOID[:length]
 }

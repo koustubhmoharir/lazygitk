@@ -43,7 +43,7 @@ var FastForwardWorktreeBranch = NewIntegrationTest(NewIntegrationTestArgs{
 		mybranchAfterIntegration := t.Git().GetCommitHash("mybranch")
 		t.Views().Branches().Lines(Contains("mybranch").Contains("✓"), Contains("newbranch (worktree linked-worktree)").Contains("↓1"))
 		t.Views().Branches().NavigateToLine(Contains("newbranch (worktree linked-worktree)")).Press(keys.Branches.FastForward)
-		t.ExpectPopup().Alert().Title(Equals("Not fast-forwarded")).Content(Contains("newbranch: ").Contains("branch \"newbranch\" is reserved by another worktree").Contains("cannot be moved here")).Confirm()
+		t.ExpectPopup().Alert().Title(Equals("Not fast-forwarded")).Content(Contains("newbranch: ").Contains("Can't fast-forward newbranch: it is checked out in the worktree at")).Confirm()
 		if got := t.Git().GetCommitHash("refs/remotes/origin/newbranch"); got != newbranchTarget {
 			t.Fail("fast-forward changed newbranch's tracking ref")
 		}

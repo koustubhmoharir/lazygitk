@@ -25,6 +25,7 @@ type placementFlowUI struct {
 	prompts       []types.PromptOpts
 	confirmations []types.ConfirmOpts
 	alerts        []string
+	toasts        []string
 	workers       []func(gocui.Task) error
 	ui            []func() error
 	refreshes     []types.RefreshOptions
@@ -41,6 +42,7 @@ func (ui *placementFlowUI) Confirm(opts types.ConfirmOpts) {
 func (ui *placementFlowUI) Alert(title, prompt string) {
 	ui.alerts = append(ui.alerts, title+"\n"+prompt)
 }
+func (ui *placementFlowUI) Toast(message string)      { ui.toasts = append(ui.toasts, message) }
 func (ui *placementFlowUI) OnUIThread(f func() error) { ui.ui = append(ui.ui, f) }
 func (ui *placementFlowUI) LogAction(string)          {}
 func (ui *placementFlowUI) Refresh(opts types.RefreshOptions) {
@@ -119,10 +121,12 @@ func placementFlowFixture(t *testing.T) (*BasicCommitsController, *placementFlow
 	placementFlowGit(t, root, "add", "tracked")
 	placementFlowWrite(t, filepath.Join(root, "tracked"), "working")
 	placementFlowWrite(t, filepath.Join(root, "loose"), "untracked")
+	// Commit subjects are read in the current directory, as the app reads them in the repository.
+	t.Chdir(root)
 	osCommand := oscommands.NewDummyOSCommand()
 	paths := git_commands.MockRepoPaths(root)
 	backend := git_commands.NewBranchCommands(git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil, nil))
-	ui := &placementFlowUI{git: &commands.GitCommand{Branch: backend, RepoPaths: paths}}
+	ui := &placementFlowUI{git: &commands.GitCommand{Branch: backend, Commit: git_commands.NewCommitCommands(git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil, nil)), RepoPaths: paths}}
 	controller := historicalTestBasicController([]*models.Commit{historicalTestCommit(commits[0])}, 0, 0)
 	controller.c.IGuiCommon = ui
 	controller.c.IGetHelpers = placementFlowHelpers{value: &helpers.Helpers{Suggestions: helpers.NewSuggestionsHelper(controller.c.HelperCommon)}}
@@ -224,8 +228,12 @@ func TestBranchPlacementFlowWarningAndFreshConfirmation(t *testing.T) {
 				t.Fatal("changed state must require a new confirmation")
 			}
 			fresh := ui.confirmations[1]
-			if fresh.Title != controller.c.Tr.PlaceBranchChangedTitle {
-				t.Fatalf("missing changed-state warning: %q", fresh.Title)
+			wantTitle := controller.c.Tr.PlaceBranchMoveTitle
+			if deleted {
+				wantTitle = controller.c.Tr.PlaceBranchCreateTitle
+			}
+			if fresh.Title != wantTitle {
+				t.Fatalf("fresh question title = %q, want %q", fresh.Title, wantTitle)
 			}
 			if deleted {
 				if !strings.Contains(fresh.Prompt, "no longer exists") {
@@ -255,8 +263,11 @@ func TestBranchPlacementFlowNoopAndRepositoryGuard(t *testing.T) {
 	placementFlowGit(t, root, "update-ref", "refs/heads/topic", commits[0], commits[1])
 	before := placementFlowGit(t, root, "reflog", "-1", "--format=%H %gs", "topic")
 	placementFlowStart(t, controller, ui, "topic")
-	if len(ui.alerts) != 1 || len(ui.workers) != 0 || len(ui.confirmations) != 0 || len(ui.refreshes) != 1 {
+	if len(ui.alerts) != 0 || len(ui.toasts) != 1 || len(ui.workers) != 0 || len(ui.confirmations) != 0 || len(ui.refreshes) != 1 {
 		t.Fatal("same-tip placement should inform/refresh without writing")
+	}
+	if want := "topic is already at " + commits[0][:8] + "."; ui.toasts[0] != want {
+		t.Fatalf("toast = %q, want %q", ui.toasts[0], want)
 	}
 	if got := placementFlowGit(t, root, "reflog", "-1", "--format=%H %gs", "topic"); got != before {
 		t.Fatal("no-op appended a reflog entry")

@@ -52,7 +52,7 @@ var PullStackedBranchesCheckedOutInOtherWorktree = NewIntegrationTest(NewIntegra
 			Select(Contains("Fetch upstream for review")).Confirm()
 		t.ConfirmFastForwardFetch("branch1", "origin", "branch1")
 		t.ExpectPopup().Alert().Title(Equals("Error")).
-			Content(Contains("branch \"branch1\" is reserved by another worktree").Contains("cannot be moved here")).Confirm()
+			Content(Contains("Can't fast-forward branch1: it is checked out in the worktree at")).Confirm()
 
 		if t.Git().GetCommitHash("refs/heads/branch1") != branch1OID ||
 			t.Git().GetCommitHash("refs/heads/branch2") != branch2OID ||

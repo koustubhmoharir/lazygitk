@@ -3,6 +3,7 @@ package controllers
 import (
 	"errors"
 	"fmt"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"slices"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
@@ -67,7 +68,7 @@ func (plan reviewedBranchUpdate) check(target *branchSyncTarget) error {
 		return errors.New("update review must contain exactly one prepared plan")
 	}
 	if plan.forward != nil {
-		return target.git.Sync.CheckBranchFastForward(*plan.forward)
+		return helpers.BranchReservedRefusal(target.c.HelperCommon, "fast-forward", target.git.Sync.CheckBranchFastForward(*plan.forward))
 	}
 	_, err := target.git.Sync.CurrentPullIntegrationCommand(*plan.current)
 	return err
@@ -300,7 +301,7 @@ func (batch *branchStackUpdateFlow) execute() error {
 				return nil
 			}
 			if err := batch.target.git.Sync.ApplyBranchFastForward(*plan.forward); err != nil {
-				return fmt.Errorf(batch.target.c.Tr.BranchSyncStackUpdateStopped, plan.name(), advanced, err)
+				return fmt.Errorf(batch.target.c.Tr.BranchSyncStackUpdateStopped, plan.name(), advanced, helpers.BranchReservedRefusal(batch.target.c.HelperCommon, "fast-forward", err))
 			}
 			if plan.forward.NeedsUpdate() {
 				advanced = append(advanced, plan.name())

@@ -83,5 +83,5 @@ func commitFailedText(tr *i18n.TranslationSet, failedAction string, key string) 
 	if key == "" {
 		return fmt.Sprintf(tr.GitCommandFailedNoKey, failedAction)
 	}
-	return fmt.Sprintf(tr.GitCommandFailed, failedAction, key)
+	return fmt.Sprintf(tr.GitCommandFailedWithLog, failedAction, key)
 }

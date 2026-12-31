@@ -21,6 +21,13 @@ func TestResolvePlaceholderString(t *testing.T) {
 			"",
 		},
 		{
+			// A text without the placeholder, as the upstream text of a fork
+			// override is in another language: the argument has nowhere to go.
+			"Stop tracking the file?",
+			map[string]string{"path": "a/b.txt"},
+			"Stop tracking the file?",
+		},
+		{
 			"hello",
 			map[string]string{},
 			"hello",

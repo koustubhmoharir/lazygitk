@@ -273,7 +273,7 @@ func (self *WorkingTreeHelper) HandleCommitPress() error {
 			branchName := self.refHelper.GetCheckedOutRef().Name
 			rgx, err := regexp.Compile(prefixPattern)
 			if err != nil {
-				return fmt.Errorf(self.c.Tr.CommitPrefixPatternError, err.Error())
+				return fmt.Errorf(self.c.Tr.CommitPrefixPatternInvalid, err.Error())
 			}
 
 			if rgx.MatchString(branchName) {

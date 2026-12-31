@@ -84,69 +84,88 @@ func amendRefusal(tr *i18n.TranslationSet, state models.WorkingTreeState, hasUnm
 
 // amendDisabledReason is the reason shown for a, from the model.
 func (self *FilesController) amendDisabledReason() *types.DisabledReason {
-	if self.c.Model().HeadCommitHash == "" {
-		return &types.DisabledReason{Text: self.c.Tr.NoCommitToAmend}
-	}
-	state := self.c.Model().WorkingTreeStateAtLastCommitRefresh
-	hasUnmerged := lo.SomeBy(self.c.Model().Files, func(file *models.File) bool { return file.HasMergeConflicts })
-	return amendRefusal(self.c.Tr, state, hasUnmerged)
+	return amendHeadDisabledReason(self.c)
 }
 
-// amendHead is the handler of a. It checks Git again, because the model can be stale.
-func (self *FilesController) amendHead() error {
-	target, err := captureAmendTarget(self.c)
+// amendHeadDisabledReason is the reason that amending HEAD is unavailable, from the model.
+// Files and Commits share it, so that a says the same in both.
+func amendHeadDisabledReason(c *ControllerCommon) *types.DisabledReason {
+	if c.Model().HeadCommitHash == "" {
+		return &types.DisabledReason{Text: c.Tr.NoCommitToAmend}
+	}
+	return amendStateDisabledReason(c)
+}
+
+// amendStateDisabledReason is the refusal of an amend in the working tree's state, from the
+// model. It is the same for any commit that is amended.
+func amendStateDisabledReason(c *ControllerCommon) *types.DisabledReason {
+	state := c.Model().WorkingTreeStateAtLastCommitRefresh
+	hasUnmerged := lo.SomeBy(c.Model().Files, func(file *models.File) bool { return file.HasMergeConflicts })
+	return amendRefusal(c.Tr, state, hasUnmerged)
+}
+
+// amendHeadPress is the amend of HEAD that Files' a and Commits' a on HEAD both start. It
+// checks Git again, because the model can be stale, and asks what a conflict needs first.
+func amendHeadPress(c *ControllerCommon) error {
+	target, err := captureAmendTarget(c)
 	if err != nil {
 		return err
 	}
-	unmerged, err := self.c.Git().Status.UnmergedPaths()
+	unmerged, err := c.Git().Status.UnmergedPaths()
 	if err != nil {
 		return err
 	}
-	if reason := amendRefusal(self.c.Tr, self.c.Git().Status.WorkingTreeState(), len(unmerged) > 0); reason != nil {
+	if reason := amendRefusal(c.Tr, c.Git().Status.WorkingTreeState(), len(unmerged) > 0); reason != nil {
 		return errors.New(reason.Text)
 	}
-	row, err := self.conflictedOperationRow()
+	row, err := conflictedOperationRow(c)
 	if err != nil {
 		return err
 	}
 	if row != nil {
-		return self.amendAtConflict(target, row)
+		return amendAtConflict(c, target, row)
 	}
-	return self.amendQuestion(target)
+	return amendHeadQuestion(c, target)
 }
 
 // amendPurpose describes the amend for the questions. The note says when HEAD is already on
 // the remote branch that the current branch tracks; it is not shown for a detached HEAD, which
 // tracks nothing.
-func (self *FilesController) amendPurpose(target *amendTarget) helpers.CommitPurpose {
-	note := ""
-	if tracking := self.c.Git().Branch.PublishedTrackingBranch(target.oid); tracking != "" {
-		note = fmt.Sprintf(self.c.Tr.AmendPushedNote, promptmark.RemoteBranch(tracking))
-	}
+func amendHeadPurpose(c *ControllerCommon, target *amendTarget) helpers.CommitPurpose {
 	return helpers.CommitPurpose{Amend: &helpers.AmendPurpose{
 		Commit: presentation.CommitLabel(target.oid, target.subject),
-		Note:   note,
+		Note:   amendHeadNote(c, target.oid),
 	}}
+}
+
+// amendHeadNote says that HEAD is already on the tracking branch, so an amend needs a
+// force push. It is "" when it is not, and for a detached HEAD, which tracks nothing.
+// Commits uses it too, for its amend of HEAD.
+func amendHeadNote(c *ControllerCommon, oid string) string {
+	if tracking := c.Git().Branch.PublishedTrackingBranch(oid); tracking != "" {
+		return fmt.Sprintf(c.Tr.AmendPushedNote, promptmark.RemoteBranch(tracking))
+	}
+	return ""
 }
 
 // amendQuestion asks before amending with the staged changes. When nothing is staged, the
 // question asked by WithEnsureCommittableFiles is the only one.
-func (self *FilesController) amendQuestion(target *amendTarget) error {
-	purpose := self.amendPurpose(target)
-	if !self.c.Helpers().WorkingTree.AnyStagedFiles() {
-		return self.amendWith(target, purpose)
+func amendHeadQuestion(c *ControllerCommon, target *amendTarget) error {
+	purpose := amendHeadPurpose(c, target)
+	if !c.Helpers().WorkingTree.AnyStagedFiles() {
+		return amendWith(c, target, purpose)
 	}
 
-	prompt := fmt.Sprintf(self.c.Tr.AmendHeadPrompt, purpose.Amend.Commit)
+	prompt := fmt.Sprintf(c.Tr.AmendHeadPrompt, purpose.Amend.Commit)
 	if purpose.Amend.Note != "" {
 		prompt += "\n\n" + purpose.Amend.Note
 	}
-	return self.c.ConfirmIf(!self.c.UserConfig().Gui.SkipAmendWarning,
+	return c.ConfirmIf(!c.UserConfig().Gui.SkipAmendWarning,
 		types.ConfirmOpts{
-			Title:  self.c.Tr.AmendLastCommitTitle,
+			Title:  c.Tr.AmendLastCommitTitle,
 			Prompt: prompt,
 			HandleConfirm: func() error {
-				return self.amendWith(target, purpose)
+				return amendWith(c, target, purpose)
 			},
 		},
 	)
@@ -154,12 +173,12 @@ func (self *FilesController) amendQuestion(target *amendTarget) error {
 
 // amendWith amends the captured HEAD with the staged changes, after making sure that there
 // are some, and that HEAD has not moved.
-func (self *FilesController) amendWith(target *amendTarget, purpose helpers.CommitPurpose) error {
-	return self.c.Helpers().WorkingTree.WithEnsureCommittableFiles(purpose, func() error {
+func amendWith(c *ControllerCommon, target *amendTarget, purpose helpers.CommitPurpose) error {
+	return c.Helpers().WorkingTree.WithEnsureCommittableFiles(purpose, func() error {
 		if err := target.verify(); err != nil {
 			return err
 		}
-		return self.c.Helpers().AmendHelper.AmendHead()
+		return c.Helpers().AmendHelper.AmendHead()
 	})
 }
 
@@ -229,8 +248,7 @@ func amendConflictPrompt(tr *i18n.TranslationSet, kind amendConflictKind, confli
 
 // amendAtConflict asks how to proceed when the operation stopped at a conflict. Continue comes
 // first, as in c c; amending is the other choice, and Cancel is added by the menu.
-func (self *FilesController) amendAtConflict(target *amendTarget, row *models.Commit) error {
-	c := self.c
+func amendAtConflict(c *ControllerCommon, target *amendTarget, row *models.Commit) error {
 	onto, err := c.Git().Rebase.RebaseOnto()
 	if err != nil {
 		return err
@@ -264,7 +282,7 @@ func (self *FilesController) amendAtConflict(target *amendTarget, row *models.Co
 				Label:     c.Tr.AmendConflictAmendPrevious,
 				CommandID: "commit.amend-head",
 				Verb:      "amend",
-				OnPress:   func() error { return self.amendWith(target, self.amendPurpose(target)) },
+				OnPress:   func() error { return amendWith(c, target, amendHeadPurpose(c, target)) },
 			},
 		},
 	})

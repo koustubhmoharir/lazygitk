@@ -42,8 +42,8 @@ func (self *RefsHelper) CheckoutSelectedRemoteBranch(remote *models.RemoteBranch
 
 	remoteRef := "refs/remotes/" + remote.FullName()
 	repository := captureActionRepository(self.c)
-	return self.c.WithWaitingStatus(self.c.Tr.NamedCheckoutWorkingStatus, func(gocui.Task) error {
-		if err := repository.checkRepository(); err != nil {
+	return self.c.WithWaitingStatus(fmt.Sprintf(self.c.Tr.NamedCheckoutWorkingStatus, remote.FullName()), func(gocui.Task) error {
+		if err := repository.checkCheckoutRepository(); err != nil {
 			return err
 		}
 		oid, err := repository.git.Branch.ResolveBranchActionCommit(remoteRef)
@@ -52,7 +52,7 @@ func (self *RefsHelper) CheckoutSelectedRemoteBranch(remote *models.RemoteBranch
 		}
 		plan, err := repository.git.Branch.PrepareRemoteBranchCheckout(localName, remoteRef, oid)
 		if err != nil {
-			return self.remoteCheckoutError(err)
+			return self.remoteCheckoutError(err, remote.FullName())
 		}
 		self.c.OnUIThread(func() error {
 			return self.applyRemoteBranchCheckout(plan, repository)
@@ -65,11 +65,11 @@ func (self *RefsHelper) CheckoutSelectedRemoteBranch(remote *models.RemoteBranch
 // revalidates the captured remote branch just before it runs. Input is buffered
 // until the refresh shows the result, as in named checkout.
 func (self *RefsHelper) applyRemoteBranchCheckout(plan git_commands.RemoteBranchCheckoutPlan, repository *capturedActionRepository) error {
-	if err := repository.checkRepository(); err != nil {
+	if err := repository.checkCheckoutRepository(); err != nil {
 		return err
 	}
-	return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: self.c.Tr.NamedCheckoutApplyingStatus}, func(task gocui.Task) error {
-		if err := repository.checkRepository(); err != nil {
+	return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: fmt.Sprintf(self.c.Tr.NamedCheckoutApplyingStatus, plan.RemoteFullName())}, func(task gocui.Task) error {
+		if err := repository.checkCheckoutRepository(); err != nil {
 			return err
 		}
 		follow := CaptureSubmodules(self.c, repository.git, repository.generation)
@@ -82,23 +82,24 @@ func (self *RefsHelper) applyRemoteBranchCheckout(plan git_commands.RemoteBranch
 		}
 		self.c.RefreshFromWorker(opts)
 		follow.Report()
-		return self.remoteCheckoutError(err)
+		return self.remoteCheckoutError(err, plan.RemoteFullName())
 	})
 }
 
-// remoteCheckoutError translates the remote-moved refusal into the fork's wording.
-// Other errors are Git's own and are shown unchanged.
-func (self *RefsHelper) remoteCheckoutError(err error) error {
+// remoteCheckoutError words the refusals of a remote branch checkout: the remote
+// branch moved, or a branch of the same name is in use. The remote branch is named
+// by remoteName, such as origin/x. Other errors are Git's own and pass unchanged.
+func (self *RefsHelper) remoteCheckoutError(err error, remoteName string) error {
 	if errors.Is(err, git_commands.ErrRemoteBranchChanged) {
-		return errors.New(self.c.Tr.CheckoutRemoteBranchChanged)
+		return fmt.Errorf(self.c.Tr.CheckoutRemoteBranchChanged, remoteName)
 	}
-	return err
+	return namedCheckoutRefusal(self.c, err)
 }
 
 // NameCheckoutAtSelectedRef is s c on a tag: the named-checkout prompt for the
 // tag's commit.
 func (self *RefsHelper) NameCheckoutAtSelectedRef(fullRef string) error {
-	return self.withCapturedRefCommit(fullRef, func(oid string, repository *capturedActionRepository) error {
+	return self.withCapturedRefCommit(git_commands.ShortRefName(fullRef), fullRef, func(oid string, repository *capturedActionRepository) error {
 		return self.namedCheckoutFlowAt(oid, repository).begin()
 	})
 }
@@ -112,7 +113,7 @@ func (self *RefsHelper) NameCheckoutAtCommit(oid string) error {
 // CheckoutSelectedRefDetached is s d on a branch, remote branch or tag: detached
 // HEAD at the commit the ref names when the action starts.
 func (self *RefsHelper) CheckoutSelectedRefDetached(fullRef string) error {
-	return self.withCapturedRefCommit(fullRef, func(oid string, repository *capturedActionRepository) error {
+	return self.withCapturedRefCommit(git_commands.ShortRefName(fullRef), fullRef, func(oid string, repository *capturedActionRepository) error {
 		return self.checkoutCapturedDetached(oid, repository)
 	})
 }
@@ -129,8 +130,8 @@ func (self *RefsHelper) CheckoutCommitDetached(oid string) error {
 // never used here, because it offers an autostash.
 func (self *RefsHelper) CheckoutPreviousFlat() error {
 	repository := captureActionRepository(self.c)
-	return self.c.WithWaitingStatus(self.c.Tr.NamedCheckoutWorkingStatus, func(gocui.Task) error {
-		if err := repository.checkRepository(); err != nil {
+	return self.c.WithWaitingStatus(fmt.Sprintf(self.c.Tr.NamedCheckoutWorkingStatus, self.c.Tr.PreviousCheckoutName), func(gocui.Task) error {
+		if err := repository.checkCheckoutRepository(); err != nil {
 			return err
 		}
 		target, err := repository.git.Branch.ClassifyPreviousCheckout()
@@ -162,17 +163,18 @@ func (self *RefsHelper) CheckoutPreviousFlat() error {
 }
 
 func (self *RefsHelper) checkoutLocalBranchNamed(name string) error {
-	return self.withCapturedRefCommit("refs/heads/"+name, func(oid string, repository *capturedActionRepository) error {
+	return self.withCapturedRefCommit(name, "refs/heads/"+name, func(oid string, repository *capturedActionRepository) error {
 		return self.namedCheckoutFlowAt(oid, repository).prepare(name)
 	})
 }
 
 // withCapturedRefCommit resolves fullRef to its commit on a worker, then runs
-// use on the UI thread. Both steps re-check the captured repository.
-func (self *RefsHelper) withCapturedRefCommit(fullRef string, use func(oid string, repository *capturedActionRepository) error) error {
+// use on the UI thread. Both steps re-check the captured repository. name is
+// what the waiting status shows, such as the branch or tag.
+func (self *RefsHelper) withCapturedRefCommit(name, fullRef string, use func(oid string, repository *capturedActionRepository) error) error {
 	repository := captureActionRepository(self.c)
-	return self.c.WithWaitingStatus(self.c.Tr.NamedCheckoutWorkingStatus, func(gocui.Task) error {
-		if err := repository.checkRepository(); err != nil {
+	return self.c.WithWaitingStatus(fmt.Sprintf(self.c.Tr.NamedCheckoutWorkingStatus, name), func(gocui.Task) error {
+		if err := repository.checkCheckoutRepository(); err != nil {
 			return err
 		}
 		oid, err := repository.git.Branch.ResolveBranchActionCommit(fullRef)
@@ -180,7 +182,7 @@ func (self *RefsHelper) withCapturedRefCommit(fullRef string, use func(oid strin
 			return err
 		}
 		self.c.OnUIThread(func() error {
-			if err := repository.checkRepository(); err != nil {
+			if err := repository.checkCheckoutRepository(); err != nil {
 				return err
 			}
 			return use(oid, repository)
@@ -196,7 +198,7 @@ func (self *RefsHelper) namedCheckoutFlowAt(oid string, repository *capturedActi
 		c:                  self.c,
 		git:                repository.git,
 		oid:                oid,
-		validateRepository: repository.checkRepository,
+		validateRepository: repository.checkCheckoutRepository,
 		nameSuggestions: func() func(string) []*types.Suggestion {
 			return NewSuggestionsHelper(self.c).GetBranchNameSuggestionsAtCommitFunc(oid)
 		},
@@ -207,11 +209,11 @@ func (self *RefsHelper) namedCheckoutFlowAt(oid string, repository *capturedActi
 // checkout as the detached item of the upstream menus. envVars are set on the
 // Git command only (undo and redo use them for the reflog action).
 func (self *RefsHelper) checkoutCapturedDetached(oid string, repository *capturedActionRepository, envVars ...string) error {
-	if err := repository.checkRepository(); err != nil {
+	if err := repository.checkCheckoutRepository(); err != nil {
 		return err
 	}
 	return self.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: self.c.Tr.CheckingOutStatus}, func(task gocui.Task) error {
-		if err := repository.checkRepository(); err != nil {
+		if err := repository.checkCheckoutRepository(); err != nil {
 			return err
 		}
 		follow := CaptureSubmodules(self.c, repository.git, repository.generation)

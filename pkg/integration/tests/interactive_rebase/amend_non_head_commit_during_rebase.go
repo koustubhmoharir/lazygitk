@@ -38,7 +38,7 @@ var AmendNonHeadCommitDuringRebase = NewIntegrationTest(NewIntegrationTestArgs{
 				NavigateToLine(Contains(commit)).
 				Press(keys.Commits.AmendToCommit)
 
-			t.ExpectToast(Contains("Can't perform this action during a rebase"))
+			t.ExpectToast(Contains("During a rebase, only the last commit can be amended."))
 		}
 	},
 })

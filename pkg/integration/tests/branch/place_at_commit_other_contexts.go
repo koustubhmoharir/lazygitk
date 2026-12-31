@@ -32,7 +32,7 @@ var PlaceAtCommitOtherContexts = NewIntegrationTest(NewIntegrationTestArgs{
 				Filter("Create/move branch here").
 				Confirm()
 			t.ExpectPopup().Prompt().
-				Title(Contains("Local branch name at")).
+				Title(Contains("Create or move a branch to")).
 				Type(name).
 				Confirm()
 		}

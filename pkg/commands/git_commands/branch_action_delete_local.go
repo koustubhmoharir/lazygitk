@@ -84,7 +84,7 @@ func (self *BranchCommands) PrepareBranchActionLocalDelete(targets []BranchActio
 		}
 		info.Reservation = BranchSyncReservation{}
 		if occupancy != nil {
-			info.Reservation = BranchSyncReservation{GitDir: occupancy.GitDir, Current: occupancy.Current, Kind: occupancy.Kind}
+			info.Reservation = occupancy.reservation()
 		}
 		plan.sources = append(plan.sources, BranchActionLocalDeleteSource{Target: target, Info: info})
 	}
@@ -120,9 +120,10 @@ func (plan BranchActionLocalDeletePlan) countInputs() (starts []string, deleted 
 // branch that remains: every local and remote-tracking branch except the
 // deleted refs. The starts are commit IDs. Symbolic refs such as origin/HEAD
 // are skipped: they only name other refs. Tags, stashes and a detached HEAD
-// are not branches. The refs are fed to rev-list on stdin, so many branches do
-// not overflow the command line.
-func (self *BranchCommands) countUnreachableCommits(starts []string, deletedRefs []string) (int, error) {
+// are not branches. The keep commits are commit IDs that stay reachable whatever
+// the deleted refs point to, such as the new tip of a branch that is moved. The
+// refs are fed to rev-list on stdin, so many branches do not overflow the command line.
+func (self *BranchCommands) countUnreachableCommits(starts []string, deletedRefs []string, keep ...string) (int, error) {
 	deleted := map[string]bool{}
 	for _, ref := range deletedRefs {
 		deleted[ref] = true
@@ -135,6 +136,9 @@ func (self *BranchCommands) countUnreachableCommits(starts []string, deletedRefs
 	var input strings.Builder
 	for _, oid := range starts {
 		input.WriteString(oid + "\n")
+	}
+	for _, oid := range keep {
+		input.WriteString("^" + oid + "\n")
 	}
 	for _, record := range strings.Split(trimTerminalLineEnding(output), "\n") {
 		if record == "" {

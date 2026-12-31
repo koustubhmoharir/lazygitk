@@ -32,8 +32,8 @@ var ForkSimplifiedGraphDrop = NewIntegrationTest(NewIntegrationTestArgs{
 
 		commits.Press(config.Keybinding{"<delete>"})
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Drop commit")).
-			Content(Contains("drop the 3 selected commits")).
+			Title(Equals("Drop commits")).
+			Content(Contains("Drop 3 commits?")).
 			Confirm()
 
 		commits.Lines(Contains("head"), Contains("below"), Contains("root"))

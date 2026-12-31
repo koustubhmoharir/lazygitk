@@ -28,7 +28,7 @@ var UndoRebaseCleanTreeAndRedo = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Drop commit")).
-					Content(Equals("Are you sure you want to drop the selected commit(s)?")).
+					Content(Contains("Drop ").Contains(" \"three\"?")).
 					Confirm()
 			}).
 			Lines(

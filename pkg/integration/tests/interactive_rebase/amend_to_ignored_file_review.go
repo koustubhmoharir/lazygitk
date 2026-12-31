@@ -28,7 +28,7 @@ var AmendToIgnoredFileReview = NewIntegrationTest(NewIntegrationTestArgs{
 			commits.Focus().NavigateToLine(Contains("middle")).Press(keys.Commits.AmendToCommit)
 			t.ExpectPopup().Confirmation().
 				Title(Equals("Amend commit")).
-				Content(Contains("Are you sure you want to amend this commit with your staged files?")).
+				Content(Contains("with the staged changes?")).
 				Confirm()
 		}
 

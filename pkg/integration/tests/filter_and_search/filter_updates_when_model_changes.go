@@ -35,7 +35,7 @@ var FilterUpdatesWhenModelChanges = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().
 					Menu().
-					Title(Equals("Delete branch 'branch-to-delete'?")).
+					Title(Equals("Delete branch-to-delete?")).
 					Select(MatchesRegexp(`^[[:space:]]*c → Delete local branch`)).
 					Confirm()
 			}).

@@ -161,14 +161,14 @@ func (run *fastForwardRun) moveOffBranch(state git_commands.UpstreamFastForward)
 	}
 	plan, err := target.git.Sync.PrepareBranchFastForward(name, state.Info.OID, state.UpstreamOID)
 	if err != nil {
-		run.skip(name, err.Error())
+		run.skip(name, helpers.BranchReservedRefusal(target.c.HelperCommon, "fast-forward", err).Error())
 		return nil
 	}
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
 	if err := target.git.Sync.ApplyBranchFastForward(plan); err != nil {
-		run.skip(name, err.Error())
+		run.skip(name, helpers.BranchReservedRefusal(target.c.HelperCommon, "fast-forward", err).Error())
 	}
 	return nil
 }

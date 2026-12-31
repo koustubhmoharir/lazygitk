@@ -17,10 +17,10 @@ var UndoDrop = NewIntegrationTest(NewIntegrationTestArgs{
 		shell.EmptyCommit("four")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		confirmCommitDrop := func() {
+		confirmCommitDrop := func(subject string) {
 			t.ExpectPopup().Confirmation().
 				Title(Equals("Drop commit")).
-				Content(Equals("Are you sure you want to drop the selected commit(s)?")).
+				Content(Contains("Drop ").Contains(" \"" + subject + "\"?")).
 				Confirm()
 		}
 
@@ -46,14 +46,14 @@ var UndoDrop = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("one"),
 			).
 			Press(keys.Universal.Remove).
-			Tap(confirmCommitDrop).
+			Tap(func() { confirmCommitDrop("four") }).
 			Lines(
 				Contains("three").IsSelected(),
 				Contains("two"),
 				Contains("one"),
 			).
 			Press(keys.Universal.Remove).
-			Tap(confirmCommitDrop).
+			Tap(func() { confirmCommitDrop("three") }).
 			Lines(
 				Contains("two").IsSelected(),
 				Contains("one"),

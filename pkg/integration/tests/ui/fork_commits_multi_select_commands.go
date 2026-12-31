@@ -92,8 +92,8 @@ var ForkCommitsMultiSelectCommands = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.ExplicitSelection(Contains("charlie"), Contains("bravo"))
 		commits.Press(drop)
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Drop commit")).
-			Content(Contains("Are you sure you want to drop the selected commit(s)?")).
+			Title(Equals("Drop commits")).
+			Content(Contains("Drop 2 commits?")).
 			Confirm()
 		commits.Lines(
 			Contains("foxtrot"),

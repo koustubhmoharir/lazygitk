@@ -12,6 +12,8 @@ type BranchSyncReservation struct {
 	GitDir  string
 	Current bool
 	Kind    string
+	// Path is the worktree that holds the reservation, or "" when the Git directory doesn't tell.
+	Path string
 }
 
 // BranchReservedError refuses a change to a branch that a worktree or a Git
@@ -135,7 +137,7 @@ func (self *SyncCommands) InspectBranchSync(name string) (BranchSyncInfo, error)
 		return BranchSyncInfo{}, err
 	}
 	if occupation != nil {
-		info.Reservation = BranchSyncReservation{GitDir: occupation.GitDir, Current: occupation.Current, Kind: occupation.Kind}
+		info.Reservation = occupation.reservation()
 	}
 	return info, nil
 }

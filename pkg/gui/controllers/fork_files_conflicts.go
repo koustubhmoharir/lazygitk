@@ -9,8 +9,8 @@ import "github.com/jesseduffield/lazygit/pkg/commands/models"
 
 // conflictedOperationRow returns the todo row of the operation in progress that stopped at a
 // conflict, or nil when there is none.
-func (self *FilesController) conflictedOperationRow() (*models.Commit, error) {
-	rows, err := self.c.Helpers().MergeAndRebase.OperationTodoRows()
+func conflictedOperationRow(c *ControllerCommon) (*models.Commit, error) {
+	rows, err := c.Helpers().MergeAndRebase.OperationTodoRows()
 	if err != nil {
 		return nil, err
 	}

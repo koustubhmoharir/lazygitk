@@ -1326,7 +1326,7 @@ func (self *FilesController) refresh() error {
 
 // Fork: a is in fork_amend.go, which asks about the amend and refuses what Git would refuse.
 func (self *FilesController) handleAmendCommitPress() error {
-	return self.amendHead()
+	return amendHeadPress(self.c)
 }
 
 func (self *FilesController) handleStatusFilterPressed() error {

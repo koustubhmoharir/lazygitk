@@ -24,19 +24,19 @@ var PlaceAtCommitChanged = NewIntegrationTest(NewIntegrationTestArgs{
 			t.Views().Commits().Focus().NavigateToLine(Contains("oldest"))
 			t.Views().Commits().Press(keys.Universal.OptionMenu)
 			t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Create/move branch here").Confirm()
-			t.ExpectPopup().Prompt().Title(Contains("Local branch name")).Type("topic").Confirm()
+			t.ExpectPopup().Prompt().Title(Contains("Create or move a branch to")).Type("topic").Confirm()
 		}
 
 		openPlacement()
 		initialMoveWarning := t.ExpectPopup().Confirmation().
-			Title(Equals("Move existing branch?")).
+			Title(Equals("Move branch")).
 			Content(Contains("topic").Contains(middle[:7]).Contains(oldest[:7]))
 		// The branch changes after the warning was rendered. Accepting its stale
 		// plan must produce a fresh review using the current ref value.
 		t.Shell().RunCommand([]string{"git", "branch", "-f", "topic", "HEAD"})
 		initialMoveWarning.Confirm()
 		updatedMoveWarning := t.ExpectPopup().Confirmation().
-			Title(Equals("Branch changed; review again")).
+			Title(Equals("Move branch")).
 			Content(Contains("topic").Contains(head[:7]).Contains(oldest[:7]))
 		updatedMoveWarning.Cancel()
 		t.Git().CurrentBranchName("master")
@@ -46,12 +46,12 @@ var PlaceAtCommitChanged = NewIntegrationTest(NewIntegrationTestArgs{
 
 		openPlacement()
 		moveWarning := t.ExpectPopup().Confirmation().
-			Title(Equals("Move existing branch?")).
+			Title(Equals("Move branch")).
 			Content(Contains("topic").Contains(head[:7]).Contains(oldest[:7]))
 		t.Shell().RunCommand([]string{"git", "branch", "-D", "topic"})
 		moveWarning.Confirm()
 		recreationWarning := t.ExpectPopup().Confirmation().
-			Title(Equals("Branch changed; review again")).
+			Title(Equals("Create branch")).
 			Content(Contains("no longer exists").Contains(oldest[:7]))
 		t.Shell().RunCommandExpectError([]string{"git", "show-ref", "--verify", "--quiet", "refs/heads/topic"})
 		if t.Git().GetCommitHash("HEAD") != head {

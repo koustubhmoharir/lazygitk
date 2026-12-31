@@ -62,30 +62,3 @@ func TestBranchPlacementBindingMetadata(t *testing.T) {
 		t.Error("binding description should be populated")
 	}
 }
-
-func TestPlacementTipLabels(t *testing.T) {
-	for _, tc := range []struct {
-		name, oldOID, newOID, wantOld, wantNew string
-	}{
-		{
-			name:    "overlapping prefix extends until tips differ",
-			oldOID:  "abcdef0123456789abcdef0123456789abcdef01",
-			newOID:  "abcdef0999999999abcdef0123456789abcdef01",
-			wantOld: "abcdef01", wantNew: "abcdef09",
-		},
-		{
-			name:    "ordinary labels use seven characters",
-			oldOID:  "0123456789abcdef0123456789abcdef01234567",
-			newOID:  "fedcba9876543210fedcba9876543210fedcba98",
-			wantOld: "0123456", wantNew: "fedcba9",
-		},
-		{name: "empty inputs are safe", oldOID: "", newOID: "", wantOld: "", wantNew: ""},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			oldLabel, newLabel := placementTipLabels(tc.oldOID, tc.newOID)
-			if oldLabel != tc.wantOld || newLabel != tc.wantNew {
-				t.Errorf("labels = %q/%q, want %q/%q", oldLabel, newLabel, tc.wantOld, tc.wantNew)
-			}
-		})
-	}
-}

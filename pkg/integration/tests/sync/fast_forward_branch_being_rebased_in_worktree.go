@@ -28,7 +28,7 @@ var FastForwardBranchBeingRebasedInWorktree = NewIntegrationTest(NewIntegrationT
 		other := t.Git().GetCommitHash("other")
 		t.Shell().RunShellCommand("cp .git/index .git/fast-forward-rebase-main-index && cp \"$(git -C ../linked-worktree rev-parse --path-format=absolute --git-path index)\" .git/fast-forward-rebase-linked-index && cp file .git/fast-forward-rebase-main-file && cp ../linked-worktree/file .git/fast-forward-rebase-linked-file")
 		t.Views().Branches().Focus().NavigateToLine(Contains("master")).Press(keys.Branches.FastForward)
-		t.ExpectPopup().Alert().Title(Equals("Not fast-forwarded")).Content(Contains("master: ").Contains("branch \"master\" is reserved by another worktree").Contains("cannot be moved here")).Confirm()
+		t.ExpectPopup().Alert().Title(Equals("Not fast-forwarded")).Content(Contains("master: ").Contains("Can't fast-forward master: a rebase in the worktree at")).Confirm()
 		if got := t.Git().GetCommitHash("refs/remotes/origin/master"); got != target {
 			t.Fail("fast-forward changed master's tracking ref")
 		}

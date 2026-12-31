@@ -54,7 +54,7 @@ var CheckoutAsBranch = NewIntegrationTest(NewIntegrationTestArgs{
 		}
 		openNamedCheckout := func(name, sourceOID string) {
 			t.ExpectPopup().Prompt().
-				Title(Equals("Local branch name for checkout at " + sourceOID[:8])).
+				Title(Equals("Check out " + sourceOID[:8] + " as branch:")).
 				Type(name).
 				Confirm()
 		}
@@ -101,7 +101,7 @@ var CheckoutAsBranch = NewIntegrationTest(NewIntegrationTestArgs{
 		openNamedCheckout("topic", latestOID)
 		confirmation := t.ExpectPopup().Confirmation()
 		confirmation.
-			Title(Equals("Move branch and check out?")).
+			Title(Equals("Move branch and check out")).
 			Content(Contains("topic").Contains(middleOID[:7]).Contains(latestOID[:7]))
 		confirmation.Cancel()
 		reflog.IsFocused()
@@ -117,7 +117,7 @@ var CheckoutAsBranch = NewIntegrationTest(NewIntegrationTestArgs{
 		openNamedCheckout("topic", latestOID)
 		confirmation = t.ExpectPopup().Confirmation()
 		confirmation.
-			Title(Equals("Move branch and check out?")).
+			Title(Equals("Move branch and check out")).
 			Content(Contains("topic").Contains(middleOID[:7]).Contains(latestOID[:7]))
 		confirmation.Confirm()
 		reflog.IsFocused()
@@ -138,7 +138,7 @@ var CheckoutAsBranch = NewIntegrationTest(NewIntegrationTestArgs{
 		openNamedCheckout("topic", oldestOID)
 		confirmation = t.ExpectPopup().Confirmation()
 		confirmation.
-			Title(Equals("Move branch and check out?")).
+			Title(Equals("Move branch and check out")).
 			Content(Contains("topic").Contains(latestOID[:7]).Contains(oldestOID[:7]))
 		confirmation.Confirm()
 		commits.IsFocused()

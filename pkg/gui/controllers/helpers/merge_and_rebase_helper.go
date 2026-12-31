@@ -399,7 +399,7 @@ func (self *MergeAndRebaseHelper) PromptToContinueRebase() {
 					if len(unstagedFiles) > 0 {
 						self.c.Confirm(types.ConfirmOpts{
 							Title:  self.c.Tr.Continue,
-							Prompt: fmt.Sprintf(self.c.Tr.UnstagedFilesAfterConflictsResolved, self.c.Git().Status.WorkingTreeState().CommandName()),
+							Prompt: fmt.Sprintf(self.c.Tr.UnstagedFilesBeforeContinue, self.c.Git().Status.WorkingTreeState().CommandName()),
 							HandleConfirm: func() error {
 								self.c.LogAction(self.c.Tr.Actions.StageAllFiles)
 								if err := self.c.Git().WorkingTree.StageFiles(unstagedFiles, []string{}); err != nil {

@@ -40,7 +40,7 @@ var FastForwardBranchesInWorktreesWithOneFailing = NewIntegrationTest(NewIntegra
 			Contains("branch-a (worktree worktree-a) ↓1"),
 			Contains("branch-b ↓1"),
 		).SelectNextItem().Press(keys.Universal.ToggleRangeSelect).SelectNextItem().Press(keys.Branches.FastForward)
-		t.ExpectPopup().Alert().Title(Equals("Not fast-forwarded")).Content(Contains("branch-a: ").Contains("branch \"branch-a\" is reserved by another worktree").Contains("cannot be moved here").DoesNotContain("branch-b")).Confirm()
+		t.ExpectPopup().Alert().Title(Equals("Not fast-forwarded")).Content(Contains("branch-a: ").Contains("Can't fast-forward branch-a: it is checked out in the worktree at").DoesNotContain("branch-b")).Confirm()
 
 		if got := t.Git().GetCommitHash("refs/heads/branch-b"); got != targetB {
 			t.Fail("unoccupied branch-b was not fast-forwarded to its upstream: " + got)

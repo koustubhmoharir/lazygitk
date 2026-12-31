@@ -41,7 +41,7 @@ func (self *RefsHelper) CaptureCheckoutByName(selected *models.Branch) *Checkout
 
 // CheckRepository reports whether the repository changed since the prompt opened.
 func (flow *CheckoutByNameFlow) CheckRepository() error {
-	return flow.repository.checkRepository()
+	return flow.repository.checkCheckoutRepository()
 }
 
 // Confirm handles the entered name. It classifies the trimmed name on a worker
@@ -56,7 +56,7 @@ func (flow *CheckoutByNameFlow) Confirm(response string) error {
 	if input == "" {
 		return errors.New(c.Tr.CheckoutByNameEmpty)
 	}
-	return c.WithWaitingStatus(c.Tr.NamedCheckoutWorkingStatus, func(gocui.Task) error {
+	return c.WithWaitingStatus(fmt.Sprintf(c.Tr.NamedCheckoutWorkingStatus, input), func(gocui.Task) error {
 		if err := flow.CheckRepository(); err != nil {
 			return err
 		}
@@ -89,13 +89,16 @@ func (flow *CheckoutByNameFlow) dispatch(input string, target git_commands.Check
 				return flow.refs.CheckoutSelectedRemoteBranch(remote)
 			}
 		}
+		if key := c.CommandKeyLabel("app.refresh", ""); key != "" {
+			return fmt.Errorf(c.Tr.CheckoutByNameRemoteNotLoadedWithKey, fullName, key)
+		}
 		return fmt.Errorf(c.Tr.CheckoutByNameRemoteNotLoaded, fullName)
 	case git_commands.CheckoutByNameTag:
 		return flow.refs.CheckoutSelectedRefDetached(target.FullRef)
 	case git_commands.CheckoutByNameCommit:
 		return flow.refs.CheckoutCommitDetached(target.OID)
 	case git_commands.CheckoutByNameAmbiguous:
-		return fmt.Errorf(c.Tr.CheckoutByNameAmbiguous, input, strings.Join(target.Refs, ", "))
+		return fmt.Errorf(c.Tr.CheckoutByNameAmbiguous, input, joinAlternatives(target.Refs), target.Refs[0])
 	}
 	// Not found. A full ref is never offered as a new branch name.
 	if strings.HasPrefix(input, "refs/") {
@@ -122,4 +125,12 @@ func (flow *CheckoutByNameFlow) confirmCreate(name string) error {
 		},
 	})
 	return nil
+}
+
+// joinAlternatives lists the alternatives as "a", "a or b" or "a, b or c".
+func joinAlternatives(items []string) string {
+	if len(items) <= 1 {
+		return strings.Join(items, "")
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " or " + items[len(items)-1]
 }

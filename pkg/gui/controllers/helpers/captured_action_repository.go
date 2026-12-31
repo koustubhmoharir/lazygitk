@@ -41,3 +41,8 @@ func (target *capturedActionRepository) checkRepositoryAs(text string) error {
 	}
 	return nil
 }
+
+// checkCheckoutRepository names a changed repository as the checkout flows do.
+func (target *capturedActionRepository) checkCheckoutRepository() error {
+	return target.checkRepositoryAs(target.c.Tr.NamedCheckoutRepositoryChanged)
+}

@@ -42,8 +42,8 @@ var AmendMerge = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Commits.AmendToCommit)
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Amend commit")).
-			Content(Contains("Are you sure you want to amend this commit with your staged files?")).
+			Title(Equals("Amend last commit")).
+			Content(Contains("with the staged changes?")).
 			Confirm()
 
 		// assuring we haven't added a brand new commit

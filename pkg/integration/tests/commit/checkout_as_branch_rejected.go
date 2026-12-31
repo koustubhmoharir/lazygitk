@@ -51,7 +51,7 @@ var CheckoutAsBranchRejected = NewIntegrationTest(NewIntegrationTestArgs{
 		}
 		enterName := func(name string) {
 			t.ExpectPopup().Prompt().
-				Title(Contains("Local branch name for checkout")).
+				Title(Contains("as branch:")).
 				Type(name).
 				Confirm()
 		}
@@ -97,7 +97,7 @@ var CheckoutAsBranchRejected = NewIntegrationTest(NewIntegrationTestArgs{
 		openNamedCheckout()
 		enterName("topic")
 		moveConfirmation := t.ExpectPopup().Confirmation()
-		moveConfirmation.Title(Equals("Move branch and check out?")).
+		moveConfirmation.Title(Equals("Move branch and check out")).
 			Content(Contains("topic").Contains(topicOID[:7]).Contains(targetOID[:7])).
 			Confirm()
 		alert = t.ExpectPopup().Alert()

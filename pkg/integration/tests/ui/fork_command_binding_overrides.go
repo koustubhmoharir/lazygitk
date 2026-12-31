@@ -91,7 +91,7 @@ var ForkCommandBindingOverrides = NewIntegrationTest(NewIntegrationTestArgs{
 		// 3. Explicit legacy CreateMoveBranch is f7 and places a ref without checkout.
 		commits.NavigateToLine(Contains("one")).Press(config.Keybinding{"<f7>"})
 		t.ExpectPopup().Prompt().
-			Title(Contains("Local branch name at").Contains("(without checkout)")).
+			Title(Contains("Create or move a branch to").Contains("without checking it out")).
 			Type("via-legacy").
 			Confirm()
 		commits.IsFocused()

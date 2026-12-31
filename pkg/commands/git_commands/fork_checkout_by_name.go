@@ -175,7 +175,7 @@ func checkoutByNameFullRefKind(ref string) (CheckoutByNameKind, bool) {
 // target is a different ref, and the checkout flows need a direct ref.
 func checkoutByNameDirectRef(ref string, state branchPlacementRef) error {
 	if state.symbolic != "" {
-		return fmt.Errorf("ref %q is symbolic; choose its direct target", ref)
+		return symbolicRefError(ref, state.symbolic)
 	}
 	return nil
 }

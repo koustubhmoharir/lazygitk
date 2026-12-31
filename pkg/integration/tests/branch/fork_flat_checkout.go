@@ -63,7 +63,7 @@ var ForkFlatCheckout = NewIntegrationTest(NewIntegrationTestArgs{
 			view.NavigateToLine(lineMatcher)
 			chordS(view, "c")
 			return t.ExpectPopup().Prompt().
-				Title(Equals("Local branch name for checkout at " + oid[:8]))
+				Title(Equals("Check out " + oid[:8] + " as branch:"))
 		}
 
 		// 1. s c on a local branch switches to it with no menu.
@@ -132,7 +132,7 @@ var ForkFlatCheckout = NewIntegrationTest(NewIntegrationTestArgs{
 			Type("feature").
 			Confirm()
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Move branch and check out?")).
+			Title(Equals("Move branch and check out")).
 			Content(Contains("feature")).
 			Confirm()
 		commits.IsFocused()

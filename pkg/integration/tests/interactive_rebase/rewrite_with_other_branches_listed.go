@@ -68,7 +68,7 @@ var RewriteWithOtherBranchesListed = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Commits.AmendToCommit)
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Amend commit")).
-			Content(Contains("Are you sure you want to amend this commit with your staged files?")).
+			Content(Contains("with the staged changes?")).
 			Confirm()
 		t.Views().Commits().
 			Lines(
@@ -126,7 +126,7 @@ var RewriteWithOtherBranchesListed = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Remove)
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Drop commit")).
-			Content(Contains("Are you sure you want to drop the selected commit(s)?")).
+			Content(Contains("Drop ").Contains(" \"f1 reworded\"?")).
 			Confirm()
 		t.Views().Commits().
 			Lines(

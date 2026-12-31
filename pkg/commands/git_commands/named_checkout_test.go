@@ -248,7 +248,7 @@ func TestNamedCheckoutAllowsCurrentBranchButFindsDuplicateReservation(t *testing
 	assert.Error(t, err, "allowing this worktree must not mask another worktree reservation")
 	applyErr := commands.ApplyNamedCheckout(plan)
 	assert.Error(t, applyErr)
-	assert.Contains(t, applyErr.Error(), "reserved by another worktree")
+	assert.True(t, isBranchReservedBy(applyErr, false, "checkout"), "got %v", applyErr)
 }
 
 func TestNamedCheckoutRejectsChangedSnapshotAndOperation(t *testing.T) {
@@ -387,7 +387,7 @@ func TestNamedCheckoutRejectsSymbolicDestination(t *testing.T) {
 	gitTest(t, root, "symbolic-ref", "refs/heads/alias", currentRef)
 	_, err := transactionCommands(t, root).PrepareNamedCheckout("alias", first)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "symbolic alias")
+	assert.Contains(t, err.Error(), "alias is a symbolic ref to master. Use master instead.")
 }
 
 func TestNamedCheckoutInLinkedWorktreeOfBareCommonRepository(t *testing.T) {

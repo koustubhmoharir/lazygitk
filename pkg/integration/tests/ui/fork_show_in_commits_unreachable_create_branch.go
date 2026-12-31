@@ -48,7 +48,7 @@ var ForkShowInCommitsUnreachableCreateBranch = NewIntegrationTest(NewIntegration
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Contains("Local branch name at").Contains("(without checkout)")).
+			Title(Contains("Create or move a branch to").Contains("without checking it out")).
 			Type("rescue").
 			Confirm()
 

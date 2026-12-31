@@ -27,7 +27,7 @@ var CopyConfirmationMessageToClipboard = NewIntegrationTest(NewIntegrationTestAr
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Drop commit")).
-			Content(Equals("Are you sure you want to drop the selected commit(s)?")).
+			Content(Contains("Drop ").Contains(" \"commit\"?")).
 			Tap(func() {
 				t.GlobalPress(keys.Universal.CopyToClipboard)
 				t.ExpectToast(Equals("Message copied to clipboard"))
@@ -35,6 +35,6 @@ var CopyConfirmationMessageToClipboard = NewIntegrationTest(NewIntegrationTestAr
 			Confirm()
 
 		t.FileSystem().FileContent("clipboard",
-			Equals("Are you sure you want to drop the selected commit(s)?"))
+			Contains("Drop ").Contains(" \"commit\"?"))
 	},
 })

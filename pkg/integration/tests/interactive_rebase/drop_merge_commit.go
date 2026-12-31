@@ -1,9 +1,13 @@
 package interactive_rebase
 
 import (
+	"fmt"
+
 	"github.com/jesseduffield/lazygit/pkg/config"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 var DropMergeCommit = NewIntegrationTest(NewIntegrationTestArgs{
@@ -15,6 +19,8 @@ var DropMergeCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		shared.CreateMergeCommit(shell)
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
+		mergeLabel := promptmark.Strip(presentation.CommitLabel(t.Git().GetCommitHash("HEAD"), "Merge branch 'second-change-branch' into first-change-branch"))
+		tipLabel := promptmark.Strip(presentation.CommitLabel(t.Git().GetCommitHash("HEAD^2"), "second-change-branch unrelated change"))
 		t.Views().Commits().
 			Focus().
 			Lines(
@@ -30,8 +36,10 @@ var DropMergeCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
-					Title(Equals("Drop commit")).
-					Content(Equals("Are you sure you want to drop the selected merge commit? Note that it will also drop all the commits that were merged in by it.")).
+					Title(Equals("Drop merge commit")).
+					Content(Equals(fmt.Sprintf(
+						"Drop the merge %s?\n\nThe 2 commits it merged, up to %s, will also leave this branch.",
+						mergeLabel, tipLabel))).
 					Confirm()
 			}).
 			Lines(

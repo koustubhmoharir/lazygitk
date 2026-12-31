@@ -22,7 +22,7 @@ import (
 // marked as an undo or redo.
 func (self *RefsHelper) CheckoutReflogTarget(target string, envVars []string) error {
 	repository := captureActionRepository(self.c)
-	return self.c.WithWaitingStatus(self.c.Tr.NamedCheckoutWorkingStatus, func(gocui.Task) error {
+	return self.c.WithWaitingStatus(fmt.Sprintf(self.c.Tr.NamedCheckoutWorkingStatus, target), func(gocui.Task) error {
 		if err := repository.checkRepository(); err != nil {
 			return err
 		}

@@ -136,7 +136,7 @@ func TestBranchPlacementRejectsAliasesAndCurrentMovement(t *testing.T) {
 	gitTest(t, root, "branch", "topic", first)
 	gitTest(t, root, "symbolic-ref", "refs/heads/alias", "refs/heads/topic")
 	commands := branchPlacementTestCommands(t, root)
-	if _, err := commands.PrepareBranchPlacement("alias", second); err == nil || !strings.Contains(err.Error(), "symbolic alias") {
+	if _, err := commands.PrepareBranchPlacement("alias", second); err == nil || !strings.Contains(err.Error(), "alias is a symbolic ref to topic. Use topic instead.") {
 		t.Fatalf("expected direct symbolic alias rejection, got %v", err)
 	}
 	gitTest(t, root, "symbolic-ref", "refs/heads/broken", "refs/heads/missing")
@@ -145,8 +145,8 @@ func TestBranchPlacementRejectsAliasesAndCurrentMovement(t *testing.T) {
 	}
 
 	current := gitTest(t, root, "branch", "--show-current")
-	if _, err := commands.PrepareBranchPlacement(current, first); err == nil || !strings.Contains(err.Error(), "Reset") {
-		t.Fatalf("expected current branch movement reason mentioning Reset, got %v", err)
+	if _, err := commands.PrepareBranchPlacement(current, first); !isBranchReservedBy(err, true, "checkout") {
+		t.Fatalf("expected current branch movement to be refused as the current branch, got %v", err)
 	}
 }
 
@@ -157,7 +157,7 @@ func TestBranchPlacementUnbornCurrentAndDetachedHead(t *testing.T) {
 	commit := gitTest(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit-tree", tree, "-m", "empty")
 	commands := branchPlacementTestCommands(t, root)
 	currentName := strings.TrimPrefix(unborn, "refs/heads/")
-	if _, err := commands.PrepareBranchPlacement(currentName, commit); err == nil || !strings.Contains(err.Error(), "current worktree") {
+	if _, err := commands.PrepareBranchPlacement(currentName, commit); !isBranchReservedBy(err, true, "checkout") {
 		t.Fatalf("expected creation of the unborn current branch to be refused, got %v", err)
 	}
 	assert.Equal(t, unborn, gitTest(t, root, "symbolic-ref", "-q", "HEAD"))
@@ -187,7 +187,7 @@ func TestBranchPlacementLinkedWorktreeAndUserState(t *testing.T) {
 	linked := filepath.Join(t.TempDir(), "linked")
 	gitTest(t, root, "worktree", "add", "-q", linked, "topic")
 	commands := branchPlacementTestCommands(t, root)
-	if _, err := commands.PrepareBranchPlacement("topic", target); err == nil || !strings.Contains(err.Error(), "another worktree") {
+	if _, err := commands.PrepareBranchPlacement("topic", target); !isBranchReservedBy(err, false, "checkout") {
 		t.Fatalf("expected linked worktree reservation rejection, got %v", err)
 	}
 	gitTest(t, root, "worktree", "remove", "-f", linked)
@@ -325,10 +325,17 @@ func TestBranchPlacementRaceWindows(t *testing.T) {
 		linked := filepath.Join(t.TempDir(), "raced-worktree")
 		commands, builder := branchPlacementCommandsWithRace(t, root, func() { gitTest(t, root, "worktree", "add", "-q", linked, "topic") })
 		err := commands.ApplyBranchPlacement(plan)
-		if err == nil || !strings.Contains(err.Error(), "another worktree") {
+		if !isBranchReservedBy(err, false, "checkout") {
 			t.Fatalf("expected new worktree reservation to block the move, got %v", err)
 		}
 		assert.Equal(t, 1, builder.calls)
 		assert.Equal(t, first, gitTest(t, root, "rev-parse", "refs/heads/topic"))
 	})
+}
+
+// isBranchReservedBy reports whether err refuses a branch that a worktree or an
+// operation reserves, with the given current-worktree flag and reservation kind.
+func isBranchReservedBy(err error, current bool, kind string) bool {
+	var reserved BranchReservedError
+	return errors.As(err, &reserved) && reserved.Reservation.Current == current && reserved.Reservation.Kind == kind
 }

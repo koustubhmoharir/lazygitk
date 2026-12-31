@@ -104,7 +104,6 @@ var upstreamPromptMarks = []upstreamPromptMark{
 	{func(s *TranslationSet) *string { return &s.ForcePushPrompt }, "{{.confirmKey}}", promptmark.Key, "", false},
 	{func(s *TranslationSet) *string { return &s.ForcePushPrompt }, "force push", promptmark.Warn, "", false},
 
-	{func(s *TranslationSet) *string { return &s.DropUpdateRefPrompt }, "This is irreversible", promptmark.Warn, "", false},
 	{func(s *TranslationSet) *string { return &s.DropMergeCommitPrompt }, "it will also drop all the commits that were merged in by it", promptmark.Warn, "", false},
 
 	{func(s *TranslationSet) *string { return &s.ConfirmRevertCommit }, "{{.selectedCommit}}", promptmark.Hash, "", false},

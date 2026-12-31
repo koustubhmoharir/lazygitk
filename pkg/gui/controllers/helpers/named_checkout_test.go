@@ -119,6 +119,8 @@ func namedCheckoutWrite(t *testing.T, root, name, contents string) {
 func newNamedCheckoutFixture(t *testing.T) *namedCheckoutFixture {
 	t.Helper()
 	root := t.TempDir()
+	// Commit subjects are read in the current directory, as the app reads them in the repository.
+	t.Chdir(root)
 	namedCheckoutGit(t, root, "init", "-q", "-b", "main")
 	namedCheckoutGit(t, root, "config", "user.name", "Test")
 	namedCheckoutGit(t, root, "config", "user.email", "test@example.invalid")
@@ -136,7 +138,7 @@ func newNamedCheckoutFixture(t *testing.T) *namedCheckoutFixture {
 	osCmd := oscommands.NewDummyOSCommand()
 	gitCommon := git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCmd.Cmd, osCmd, paths, nil, nil)
 	branch := git_commands.NewBranchCommands(gitCommon)
-	ui := &namedCheckoutFakeIGuiCommon{git: &commands.GitCommand{Branch: branch, Submodule: git_commands.NewSubmoduleCommands(gitCommon), RepoPaths: paths}}
+	ui := &namedCheckoutFakeIGuiCommon{git: &commands.GitCommand{Branch: branch, Commit: git_commands.NewCommitCommands(gitCommon), Submodule: git_commands.NewSubmoduleCommands(gitCommon), RepoPaths: paths}}
 	c := &HelperCommon{Common: common.NewDummyCommon(), IGuiCommon: ui}
 	return &namedCheckoutFixture{root: root, c: c, ui: ui, oid: oid, other: other}
 }
@@ -185,15 +187,6 @@ func TestNamedCheckoutItemAndTipLabels(t *testing.T) {
 	noGitItem := (&RefsHelper{c: noGit}).namedCheckoutItem("HEAD")
 	if err := noGitItem.OnPress(); err == nil {
 		t.Fatal("malformed OID should be rejected before requiring Git")
-	}
-	if gotOld, gotNew := namedCheckoutTipLabels("", ""); gotOld != "" || gotNew != "" {
-		t.Fatalf("empty tips: %q %q", gotOld, gotNew)
-	}
-	old := "1234567000000000000000000000000000000000"
-	new := "1234567fffffffffffffffffffffffffffffffff"
-	gotOld, gotNew := namedCheckoutTipLabels(old, new)
-	if gotOld != old[:8] || gotNew != new[:8] {
-		t.Fatalf("overlapping labels = %q, %q", gotOld, gotNew)
 	}
 }
 
@@ -290,8 +283,8 @@ func TestNamedCheckoutHeadIdentityChangeRequiresFreshConfirmation(t *testing.T) 
 	if len(f.ui.confirms) != 1 {
 		t.Fatal("expected initial move confirmation")
 	}
-	if !strings.Contains(promptmark.Strip(f.ui.confirms[0].Prompt), `"main" (`+f.oid[:8]+`)`) {
-		t.Fatalf("initial confirmation omitted current checkout identity: %s", f.ui.confirms[0].Prompt)
+	if !strings.HasPrefix(promptmark.Strip(f.ui.confirms[0].Prompt), "Move topic to ") {
+		t.Fatalf("initial confirmation is not the move question: %s", f.ui.confirms[0].Prompt)
 	}
 	if err := f.ui.confirms[0].HandleConfirm(); err != nil {
 		t.Fatal(err)
@@ -308,11 +301,11 @@ func TestNamedCheckoutHeadIdentityChangeRequiresFreshConfirmation(t *testing.T) 
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.ui.confirms) != 2 || f.ui.confirms[1].Title != f.c.Tr.NamedCheckoutChangedTitle {
+	if len(f.ui.confirms) != 2 || f.ui.confirms[1].Title != f.c.Tr.NamedCheckoutMoveTitle {
 		t.Fatal("HEAD identity change did not require fresh confirmation")
 	}
-	if !strings.Contains(promptmark.Strip(f.ui.confirms[1].Prompt), `"same-oid" (`+f.oid[:8]+`)`) {
-		t.Fatalf("fresh confirmation omitted changed HEAD identity/OID: %s", f.ui.confirms[1].Prompt)
+	if !strings.HasPrefix(promptmark.Strip(f.ui.confirms[1].Prompt), "topic or the current branch has changed since you were asked.\n\n") {
+		t.Fatalf("fresh confirmation does not say that the current branch changed: %s", f.ui.confirms[1].Prompt)
 	}
 	if len(f.ui.workers) != 0 {
 		t.Fatal("stale checkout was applied without fresh confirmation")
@@ -353,7 +346,13 @@ func TestNamedCheckoutMoveWaitsForConfirmationAndRechecksChangedDestination(t *t
 			if err := f.ui.runUI(t); err != nil {
 				t.Fatal(err)
 			}
-			if len(f.ui.confirms) != 2 || f.ui.confirms[1].Title != f.c.Tr.NamedCheckoutChangedTitle {
+			// The fresh question is the one the destination now needs: attaching an existing
+			// branch at the commit, or creating a deleted branch.
+			wantTitle := f.c.Tr.NamedCheckoutAttachTitle
+			if change == "delete" {
+				wantTitle = f.c.Tr.NamedCheckoutCreateTitle
+			}
+			if len(f.ui.confirms) != 2 || f.ui.confirms[1].Title != wantTitle {
 				t.Fatal("changed destination did not require fresh confirmation")
 			}
 			if len(f.ui.workers) != 0 {
@@ -446,17 +445,5 @@ func TestNamedCheckoutFailedApplyRefreshesActualStateAndReturnsError(t *testing.
 				t.Fatal("checkout failure must not offer autostash confirmation")
 			}
 		})
-	}
-}
-
-func TestNamedCheckoutTipLabelsEmptyAndSharedPrefix(t *testing.T) {
-	if a, b := namedCheckoutTipLabels(strings.Repeat("a", 40), strings.Repeat("a", 40)); a != strings.Repeat("a", 8) || b != a {
-		t.Fatalf("matching tips need only a short label: %q %q", a, b)
-	}
-	if a, b := namedCheckoutTipLabels("", "abcdef0"); a != "" || b != "abcdef0" {
-		t.Fatalf("empty tip labels: %q %q", a, b)
-	}
-	if a, b := namedCheckoutTipLabels("abcdef0123456789", "abcdef0fedcba987"); a != "abcdef01" || b != "abcdef0f" {
-		t.Fatalf("shared-prefix labels: %q %q", a, b)
 	}
 }

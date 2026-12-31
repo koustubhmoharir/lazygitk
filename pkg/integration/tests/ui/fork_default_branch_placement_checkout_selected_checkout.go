@@ -60,7 +60,7 @@ var ForkDefaultBranchPlacementCheckoutSelectedCheckout = NewIntegrationTest(NewI
 		t.ExpectPopup().Menu().Title(Equals("s"))
 		t.Views().Menu().Press(config.Keybinding{"c"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Local branch name for checkout at " + oneOID[:8])).
+			Title(Equals("Check out " + oneOID[:8] + " as branch:")).
 			Type("co-new").
 			Confirm()
 		// Selected commit s c keeps focus in Commits, where the action started.

@@ -215,3 +215,23 @@ func TestBranchPlacementOccupancyDoesNotMutateRepository(t *testing.T) {
 	assert.Equal(t, beforeIndex, gitTest(t, root, "write-tree"))
 	assert.Equal(t, beforeStatus, gitTest(t, root, "status", "--porcelain=v1", "-z"))
 }
+
+func TestWorktreePathOfGitDir(t *testing.T) {
+	root := t.TempDir()
+	main := filepath.Join(root, "main", ".git")
+	linked := filepath.Join(main, "worktrees", "wt")
+	branchPlacementMustNoError(t, os.MkdirAll(linked, 0o755), "create the Git directories")
+	want := filepath.Join(root, "wt")
+	for _, content := range []string{filepath.Join(want, ".git") + "\n", "../../../../wt/.git\n"} {
+		branchPlacementMustNoError(t, os.WriteFile(filepath.Join(linked, "gitdir"), []byte(content), 0o644), "write gitdir")
+		if got := worktreePathOfGitDir(linked); got != want {
+			t.Errorf("gitdir %q: path = %q, want %q", content, got, want)
+		}
+	}
+	if got := worktreePathOfGitDir(main); got != filepath.Join(root, "main") {
+		t.Errorf("main worktree path = %q", got)
+	}
+	if got := worktreePathOfGitDir(filepath.Join(main, "modules", "sub")); got != "" {
+		t.Errorf("submodule path = %q, want none", got)
+	}
+}

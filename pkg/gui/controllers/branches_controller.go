@@ -301,7 +301,7 @@ func (self *BranchesController) context() *context.BranchesContext {
 
 func (self *BranchesController) press(selectedBranch *models.Branch) error {
 	if selectedBranch == self.c.Helpers().Refs.GetCheckedOutRef() {
-		return errors.New(self.c.Tr.AlreadyCheckedOutBranch)
+		return fmt.Errorf(self.c.Tr.BranchAlreadyCurrent, selectedBranch.Name)
 	}
 
 	worktreeForRef, ok := self.worktreeForBranch(selectedBranch)

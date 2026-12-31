@@ -19,8 +19,18 @@ func checkoutDetachedBinding(c *ControllerCommon, disabled func() *types.Disable
 	}
 }
 
+// detachedDisabledReason is the reason s d is unavailable on a commit pane. Several
+// selected commits get the checkout wording, which says that one can be checked out;
+// otherwise the single-item reasons of upstream apply.
+func (self *BasicCommitsController) detachedDisabledReason() *types.DisabledReason {
+	if self.severalCommitsSelected() {
+		return &types.DisabledReason{Text: self.c.Tr.NamedCheckoutSeveralCommits}
+	}
+	return self.require(self.singleItemSelected())()
+}
+
 func (self *BasicCommitsController) addSelectedCheckoutBindings(bindings []*types.Binding) []*types.Binding {
-	detached := checkoutDetachedBinding(self.c, self.require(self.singleItemSelected()), self.withItem(func(commit *models.Commit) error {
+	detached := checkoutDetachedBinding(self.c, self.detachedDisabledReason, self.withItem(func(commit *models.Commit) error {
 		return self.c.Helpers().Refs.CheckoutCommitDetached(commit.Hash())
 	}))
 	return append([]*types.Binding{detached}, bindings...)
