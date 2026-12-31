@@ -327,6 +327,10 @@ rarely touch them:
   native Git plans for those flows.
 - `pkg/commandusage/`: the palette usage store. Its counts file is updated
   under a lock from `pkg/utils/filelock/`.
+- `pkg/commands/oscommands/` (`running_commands.go`, `command_output.go`,
+  `process_tree*.go`, `read_only_commands.go`): the registry of running
+  commands and their stop, the output copying that lets a run give up on
+  output, and the classification of read-only git commands.
 - `pkg/utils/filelock/` (new): the exclusive OS file lock that serializes
   updates to lazygitk's own files. It is a lock on a `<file>.lock` file, which is
   never deleted. The OS releases the lock when the holding process exits.
@@ -2272,6 +2276,45 @@ The commit view (the built-in view's page of a whole commit):
   marked substring. Update or drop the entry then.
 - When merging, check that any new upstream path that displays a popup or
   menu prompt goes through one of these points.
+
+### Running commands
+
+- `oscommands/cmd_obj_runner.go` (replacement): the four run paths
+  (`RunWithOutputAux`, `RunWithOutputsAux`, `RunAndProcessLines`,
+  `runAndStreamAux`, with and without a pty) no longer use `cmd.CombinedOutput`,
+  `cmd.Run`, `cmd.StdoutPipe` or exec's own output copying. Each starts its
+  command through `startOutputRun`, `startStreamRun` or `startPtyRun`, which
+  register it in `RunningCommands` once it has started, and each defers
+  `run.end()`. The output is copied on goroutines of the run, which stops
+  waiting for it after a grace period (see `running_commands.go`). A run's
+  `cmdHandler` no longer has `wait`; `runAndStreamAux` calls `run.finish`.
+  Keep: the credential prompt (`processOutput`), `SuppressOutputUnlessError`,
+  `IgnoreEmptyError`, and the `Buffer` stdin of a non-pty stream. Any upstream
+  change to these paths must be re-applied in the new shape.
+- `oscommands/os.go`: `NewOSCommand` creates the `RunningCommands` and gives it
+  to the runner. `OSCommand.RunningCommands()` is how the UI reaches it. Out of
+  scope and not registered: `PipeCommands`, the terminal handoff
+  (`gui.runSubprocess`) and the main view's tasks (`pkg/tasks`).
+- `oscommands/running_commands.go` (new): `RunningCommands` (`List`, `Stop`) and
+  the stop itself: SIGTERM to the command and its descendants, SIGKILL after
+  five seconds, and `ErrCommandStopped` with the text "Stopped `…`.". The
+  periods are fields so that tests can shorten them.
+- `oscommands/process_tree_unix.go` finds the descendants with one
+  `ps -Ao pid=,ppid=,lstart=`. A process that is no longer a child of the
+  command (its parent has exited) is signalled only if the same pid with the
+  same `lstart` was found at the stop. `process_tree_windows.go` terminates
+  the tree at once, from a Toolhelp snapshot, and compares creation times.
+  Windows has no SIGTERM. What the snapshot misses of a pty's processes ends with
+  the pty's job object, when the pty is closed.
+- `git_cmd_obj_runner.go`: `retryOnLockError` does not retry a stopped
+  command, even when its output mentions `index.lock`.
+- `controllers/fork_auth_retry.go` needs no guard for a stopped fetch: the
+  check requires Git's `Authentication failed` line at the end of the error,
+  which the stop text never has.
+- `oscommands/read_only_commands.go` (new): `ReadsOnly` and
+  `StopsWithoutAsking` classify git commands by subcommand. Add a subcommand
+  there only after checking that it never writes. Global options are skipped
+  by `gitSubcommand`; an unknown one makes the command not read-only.
 
 ### Other
 

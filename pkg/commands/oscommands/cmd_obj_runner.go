@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"io"
-	"os/exec"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -25,6 +25,8 @@ type ICmdObjRunner interface {
 type cmdObjRunner struct {
 	log   *logrus.Entry
 	guiIO *guiIO
+	// Fork: the commands that are running, see running_commands.go
+	running *RunningCommands
 }
 
 var _ ICmdObjRunner = &cmdObjRunner{}
@@ -97,6 +99,8 @@ func (self *cmdObjRunner) RunWithOutputs(cmdObj *CmdObj) (string, string, error)
 	return self.RunWithOutputsAux(cmdObj)
 }
 
+// Fork: this replaces cmd.CombinedOutput, so that the command can be listed and
+// stopped; see startOutputRun.
 func (self *cmdObjRunner) RunWithOutputAux(cmdObj *CmdObj) (string, error) {
 	self.log.WithField("command", cmdObj.ToString()).Debug("RunCommand")
 
@@ -105,12 +109,20 @@ func (self *cmdObjRunner) RunWithOutputAux(cmdObj *CmdObj) (string, error) {
 	}
 
 	t := time.Now()
-	cmd := cmdObj.GetCmd()
-	output, err := sanitisedCommandOutput(cmd.CombinedOutput())
+	var out capture
+	run, err := self.startOutputRun(cmdObj, &out, nil)
+	if err != nil {
+		return "", utils.WrapError(err)
+	}
+	defer run.end()
+	run.watch()
+	exitErr := run.finish()
+	output, err := sanitisedCommandOutput([]byte(out.String()), exitErr)
 	if err != nil {
 		self.log.WithField("command", cmdObj.ToString()).Error(output)
 	}
 
+	cmd := cmdObj.GetCmd()
 	wall := time.Since(t)
 	if ps := cmd.ProcessState; ps != nil {
 		self.log.Infof("%s (wall %s, cpu %s)", cmdObj.ToString(), wall, ps.UserTime()+ps.SystemTime())
@@ -118,9 +130,10 @@ func (self *cmdObjRunner) RunWithOutputAux(cmdObj *CmdObj) (string, error) {
 		self.log.Infof("%s (wall %s)", cmdObj.ToString(), wall)
 	}
 
-	return output, err
+	return output, run.result(err)
 }
 
+// Fork: this replaces cmd.Run with buffers for stdout and stderr; see startOutputRun.
 func (self *cmdObjRunner) RunWithOutputsAux(cmdObj *CmdObj) (string, string, error) {
 	self.log.WithField("command", cmdObj.ToString()).Debug("RunCommand")
 
@@ -129,23 +142,27 @@ func (self *cmdObjRunner) RunWithOutputsAux(cmdObj *CmdObj) (string, string, err
 	}
 
 	t := time.Now()
-	var outBuffer, errBuffer bytes.Buffer
-	cmd := cmdObj.GetCmd()
-	cmd.Stdout = &outBuffer
-	cmd.Stderr = &errBuffer
-	err := cmd.Run()
+	var stdout, stderr capture
+	run, err := self.startOutputRun(cmdObj, &stdout, &stderr)
+	if err != nil {
+		return "", "", utils.WrapError(err)
+	}
+	defer run.end()
+	run.watch()
+	exitErr := run.finish()
 
 	self.log.Infof("%s (%s)", cmdObj.ToString(), time.Since(t))
 
-	stdout := outBuffer.String()
-	stderr, err := sanitisedCommandOutput(errBuffer.Bytes(), err)
+	stderrStr, err := sanitisedCommandOutput([]byte(stderr.String()), exitErr)
 	if err != nil {
-		self.log.WithField("command", cmdObj.ToString()).Error(stderr)
+		self.log.WithField("command", cmdObj.ToString()).Error(stderrStr)
 	}
 
-	return stdout, stderr, err
+	return stdout.String(), stderrStr, run.result(err)
 }
 
+// Fork: this replaces cmd.StdoutPipe, which waits for every process that holds
+// the output open, even after a stop; see startOutputRun.
 func (self *cmdObjRunner) RunAndProcessLines(cmdObj *CmdObj, onLine func(line string) (bool, error)) error {
 	if cmdObj.Mutex() != nil {
 		cmdObj.Mutex().Lock()
@@ -161,41 +178,41 @@ func (self *cmdObjRunner) RunAndProcessLines(cmdObj *CmdObj, onLine func(line st
 	}
 	t := time.Now()
 
-	cmd := cmdObj.GetCmd()
-	stdoutPipe, err := cmd.StdoutPipe()
+	lines, linesWriter := io.Pipe()
+	// The command's stderr is discarded, as it was when stdout was read through StdoutPipe.
+	run, err := self.startOutputRun(cmdObj, linesWriter, io.Discard)
 	if err != nil {
 		return err
 	}
+	defer run.end()
+	run.watch()
 
-	scanner := bufio.NewScanner(stdoutPipe)
+	scanner := bufio.NewScanner(lines)
 	scanner.Split(utils.ScanLinesAndTruncateWhenLongerThanBuffer(bufio.MaxScanTokenSize))
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-
 	for scanner.Scan() {
 		line := scanner.Text()
 		stop, err := onLine(line)
 		if err != nil {
-			stdoutPipe.Close()
+			lines.Close()
 			return err
 		}
 		if stop {
-			stdoutPipe.Close() // close the pipe so that the called process terminates
+			// Closing the reader stops the copy, which closes the command's pipe, so the command gets a broken pipe.
+			lines.Close()
 			break
 		}
 	}
 
 	if scanner.Err() != nil {
-		stdoutPipe.Close()
+		lines.Close()
 		return scanner.Err()
 	}
 
-	_ = cmd.Wait()
+	exitErr := run.finish()
 
 	self.log.Infof("%s (%s)", cmdObj.ToString(), time.Since(t))
 
-	return nil
+	return run.stopError(exitErr)
 }
 
 func (self *cmdObjRunner) logCmdObj(cmdObj *CmdObj) {
@@ -219,10 +236,6 @@ type cmdHandler struct {
 	stdoutPipe io.Reader
 	stdinPipe  io.Writer
 	close      func() error
-	// wait blocks until the child process exits. Needed as a separate
-	// field because the pty path on Windows spawns via CreateProcess and
-	// never runs *exec.Cmd.Start — so cmd.Wait wouldn't work there.
-	wait func() error
 }
 
 func (self *cmdObjRunner) runAndStream(cmdObj *CmdObj) error {
@@ -231,12 +244,14 @@ func (self *cmdObjRunner) runAndStream(cmdObj *CmdObj) error {
 	})
 }
 
+// Fork: the streamed output and the pty are run through a registered run, so that
+// the command can be listed and stopped; see startStreamRun and startPtyRun.
 func (self *cmdObjRunner) runAndStreamAux(
 	cmdObj *CmdObj,
 	onRun func(*cmdHandler, io.Writer),
 ) error {
 	var cmdWriter io.Writer
-	var combinedOutput bytes.Buffer
+	var combinedOutput capture
 	if cmdObj.ShouldSuppressOutputUnlessError() {
 		cmdWriter = &combinedOutput
 	} else {
@@ -251,61 +266,46 @@ func (self *cmdObjRunner) runAndStreamAux(
 		self.logCmdObj(cmdObj)
 	}
 	self.log.WithField("command", cmdObj.ToString()).Debug("RunCommand")
-	cmd := cmdObj.GetCmd()
 
-	var stderr bytes.Buffer
-	cmd.Stderr = io.MultiWriter(cmdWriter, &stderr)
-
+	var stdout, stderr capture
 	var handler *cmdHandler
+	var run *activeRun
 	var err error
 	if cmdObj.ShouldUsePty() {
-		handler, err = self.getCmdHandlerPty(cmd)
+		handler, run, err = self.startPtyRun(cmdObj, cmdWriter, &stderr)
 	} else {
-		handler, err = self.getCmdHandlerNonPty(cmd)
+		handler, run, err = self.startStreamRun(cmdObj, cmdWriter, &stderr)
 	}
 	if err != nil {
 		return err
 	}
-
-	var stdout bytes.Buffer
-	handler.stdoutPipe = io.TeeReader(handler.stdoutPipe, &stdout)
-
+	defer run.end()
 	defer func() {
 		if closeErr := handler.close(); closeErr != nil {
 			self.log.Error(closeErr)
 		}
 	}()
 
+	handler.stdoutPipe = io.TeeReader(handler.stdoutPipe, &stdout)
+
 	t := time.Now()
 
-	// Stream the command's output on a goroutine while it runs, but keep a
-	// handle on it: the buffers it fills (stdout, and combinedOutput when
-	// output is suppressed) must not be read below until it has finished.
-	streamingDone := make(chan struct{})
-	go utils.Safe(func() {
-		defer close(streamingDone)
+	// onRun is part of the command's output, so the run waits for it to return.
+	run.goroutine(func() {
 		onRun(handler, cmdWriter)
 	})
-
-	err = handler.wait()
-
-	// The command has exited; wait for the streaming goroutine to drain the
-	// last of its output before reading those buffers. A pty reader reaches
-	// EOF on its own now the process is gone, but the non-pty pipe never does,
-	// so close it to unblock the reader — the pipe is synchronous, so all
-	// output has already been read by now and nothing is lost.
-	if !cmdObj.ShouldUsePty() {
-		if closeErr := handler.close(); closeErr != nil {
-			self.log.Error(closeErr)
-		}
-	}
-	<-streamingDone
+	run.watch()
+	exitErr := run.finish()
 
 	self.log.Infof("%s (%s)", cmdObj.ToString(), time.Since(t))
 
-	if err != nil {
+	if exitErr != nil {
 		if cmdObj.suppressOutputUnlessError {
-			_, _ = self.guiIO.newCmdWriterFn().Write(combinedOutput.Bytes())
+			_, _ = self.guiIO.newCmdWriterFn().Write([]byte(combinedOutput.String()))
+		}
+
+		if stopErr := run.stopError(exitErr); stopErr != nil {
+			return stopErr
 		}
 
 		errStr := stderr.String()
@@ -500,39 +500,55 @@ func (b *Buffer) Write(p []byte) (n int, err error) {
 	return b.b.Write(p)
 }
 
-func (self *cmdObjRunner) getCmdHandlerNonPty(cmd *exec.Cmd) (*cmdHandler, error) {
+// startStreamRun starts a command that does not use a pty. Its stdout is read
+// through the handler, and its stderr goes to cmdWriter and to stderr.
+func (self *cmdObjRunner) startStreamRun(cmdObj *CmdObj, cmdWriter io.Writer, stderr io.Writer) (*cmdHandler, *activeRun, error) {
+	stdinBuf := &Buffer{}
+	cmdObj.GetCmd().Stdin = stdinBuf
+
 	stdoutReader, stdoutWriter := io.Pipe()
-	cmd.Stdout = stdoutWriter
-
-	buf := &Buffer{}
-	cmd.Stdin = buf
-
-	if err := cmd.Start(); err != nil {
-		return nil, err
+	run, err := self.startOutputRun(cmdObj, stdoutWriter, io.MultiWriter(cmdWriter, stderr))
+	if err != nil {
+		return nil, nil, err
 	}
 
 	return &cmdHandler{
 		stdoutPipe: stdoutReader,
-		stdinPipe:  buf,
-		// Closing the read end makes a blocked read on it return, which is how
-		// runAndStreamAux unblocks and joins the streaming goroutine once the
-		// command has finished (the pipe delivers no EOF of its own).
+		stdinPipe:  stdinBuf,
+		// Closing the read end makes a blocked write on the pipe fail, so
+		// that the copy into it stops.
 		close: func() error { return stdoutReader.Close() },
-		wait:  cmd.Wait,
-	}, nil
+	}, run, nil
 }
 
-func (self *cmdObjRunner) getCmdHandlerPty(cmd *exec.Cmd) (*cmdHandler, error) {
+// startPtyRun starts a command on a pty. The pty is given up on, which closes
+// it, if its output is still held open after a stop. Its stderr goes to cmdWriter
+// and to stderr, and not to the pty, so that Git shows no progress there. ConPTY
+// has no stderr of its own, so on Windows the pty has it all.
+func (self *cmdObjRunner) startPtyRun(cmdObj *CmdObj, cmdWriter io.Writer, stderr io.Writer) (*cmdHandler, *activeRun, error) {
+	stderrRead, stderrWrite, err := os.Pipe()
+	if err != nil {
+		return nil, nil, err
+	}
+	cmdObj.GetCmd().Stderr = stderrWrite
 	// Size will be adjusted by the caller if it cares; this just avoids a
 	// zero-size pty.
-	sp, err := StartPty(cmd, 80, 24)
+	sp, err := StartPty(cmdObj.GetCmd(), 80, 24)
+	closeFiles(stderrWrite)
 	if err != nil {
-		return nil, err
+		closeFiles(stderrRead)
+		return nil, nil, err
 	}
+	// On Windows the command was not started by os/exec, so sp.Wait is
+	// what waits for it.
+	run := self.running.begin(cmdObj, sp.Process, sp.Wait)
+	run.copyOutput(stderrRead, io.MultiWriter(cmdWriter, stderr))
+	pty := &onceCloser{closer: sp.Pty}
+	run.giveUpOn(pty)
+
 	return &cmdHandler{
 		stdoutPipe: sp.Pty,
 		stdinPipe:  sp.Pty,
-		close:      sp.Pty.Close,
-		wait:       sp.Wait,
-	}, nil
+		close:      pty.Close,
+	}, run, nil
 }

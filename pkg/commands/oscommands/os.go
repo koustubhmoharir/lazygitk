@@ -32,6 +32,9 @@ type OSCommand struct {
 
 	Cmd *CmdObjBuilder
 
+	// Fork: the commands that are running, see running_commands.go
+	runningCommands *RunningCommands
+
 	tempDir string
 }
 
@@ -58,10 +61,17 @@ func NewOSCommand(common *common.Common, config config.AppConfigurer, platform *
 		tempDir:      config.GetTempDir(),
 	}
 
-	runner := &cmdObjRunner{log: common.Log, guiIO: guiIO}
+	// Fork: the registry is shared by the runner and the UI, see running_commands.go
+	c.runningCommands = NewRunningCommands(common.Log)
+	runner := &cmdObjRunner{log: common.Log, guiIO: guiIO, running: c.runningCommands}
 	c.Cmd = &CmdObjBuilder{runner: runner, platform: platform}
 
 	return c
+}
+
+// RunningCommands returns the commands that are running, and stops them.
+func (c *OSCommand) RunningCommands() *RunningCommands {
+	return c.runningCommands
 }
 
 func (c *OSCommand) LogCommand(cmdStr string, commandLine bool) {

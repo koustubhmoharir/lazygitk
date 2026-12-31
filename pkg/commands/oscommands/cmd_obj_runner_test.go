@@ -11,8 +11,9 @@ import (
 func getRunner() *cmdObjRunner {
 	log := utils.NewDummyLog()
 	return &cmdObjRunner{
-		log:   log,
-		guiIO: NewNullGuiIO(log),
+		log:     log,
+		guiIO:   NewNullGuiIO(log),
+		running: NewRunningCommands(log),
 	}
 }
 

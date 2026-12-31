@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"errors"
 	"strings"
 	"time"
 
@@ -87,7 +88,8 @@ func (self *gitCmdObjRunner) retryOnLockError(run func() (string, error)) (strin
 	for attempt := range maxRetries {
 		output, err = run()
 
-		if err == nil || !isRetryableError(output, err) {
+		// Fork: a command that was stopped is not retried, even when its output mentions a lock.
+		if err == nil || errors.Is(err, oscommands.ErrCommandStopped) || !isRetryableError(output, err) {
 			break
 		}
 

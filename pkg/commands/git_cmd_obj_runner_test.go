@@ -2,6 +2,7 @@ package commands
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
@@ -217,5 +218,18 @@ func TestRunWithOutputUsesLockRetryOptOut(t *testing.T) {
 	err := newTestRunner(inner).Run(cmd)
 
 	assert.Same(t, wantErr, err)
+	assert.Equal(t, 1, inner.calls)
+}
+
+func TestRunWithOutputDoesNotRetryStoppedCommandEvenWithLockError(t *testing.T) {
+	stopped := fmt.Errorf("stopped: %w", oscommands.ErrCommandStopped)
+	inner := &scriptedRunner{results: []runnerResult{
+		{output: "fatal: Unable to create '/repo/.git/index.lock': File exists.", err: stopped},
+		{output: "done", err: nil},
+	}}
+
+	_, err := newTestRunner(inner).RunWithOutput(dummyCmdObj())
+
+	assert.ErrorIs(t, err, oscommands.ErrCommandStopped)
 	assert.Equal(t, 1, inner.calls)
 }
