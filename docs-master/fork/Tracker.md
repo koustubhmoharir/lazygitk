@@ -1,5 +1,32 @@
 # Current work
 
+## The built-in views replace the older ones
+
+The built-in views and editors are the only way to see and change a diff. Files
+with a Git filter (LFS) still show Git's diff; that can wait. A performance
+problem is fixed at its cause, not avoided with a limit or a fallback.
+
+Agreed:
+
+- Delta, custom diff renderers, `git.diffRenderers`, `t d n` and `t d p` go.
+- Staging, unstaging and discarding lines in Git's diff, `e h`, `x` on the lines
+  of a commit, and the marker picker (`git.useLegacyConflictResolver`, `g h p`,
+  `g h b`) go. Lines leave a commit through the custom patch.
+- Folders get a page of all their files, like the commit view. Submodules,
+  symlinks and changes of only the mode or name are described in words.
+- The external tools (`e d …`, `e m`) stay, since they are opened explicitly.
+- A conflict is resolved case by case in the merge editor, so nothing resolves
+  all conflicts of a file from one side or both. `x` on conflicted files in Files
+  takes the whole file as one side has it: `j` the version of the current side,
+  `k` that of the incoming side, as `x j` and `x k` do in the merge editor. The
+  labels name the branch or commit, and say so when that side deleted the file.
+  It works on several files and on conflicts without markers, stages the files,
+  and asks first only when a file was edited since the conflict. Discard is not
+  offered when only conflicted files are selected. `g h c` goes.
+
+Tasks: the folder page (its design is to be reviewed first), the removals, the
+conflict menu. Batch 4 of the messages below follows them.
+
 ## Wording of messages
 
 Prompts, warnings, errors and the other text of an operation say what is
