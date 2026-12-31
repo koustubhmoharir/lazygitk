@@ -66,13 +66,9 @@ on the UI thread (`capturedRebaseReview.runTerminal`), which freezes the UI. The
 
 ## Retry after an expired OAuth token
 
-Agreed, before the syntax language. Found: it works on Linux with a plain setup. It is
-skipped without a word when the output has anything besides Git's message, as the
-Windows pseudo-terminal adds escape sequences and wraps at 80 columns; when the
-URL has a user name (`https://me@host/...`); and when `provider = generic` is not
-set. The user saw it fail on Windows, with `provider = generic`. Fix: accept Git's
-message in the terminal's form, a user name in the URL and an unset provider, and
-say in the command log why a retry is skipped. Batch fetches never retry.
+Fixed (Guide, credential retry), but not yet seen on Windows, where it failed.
+To check there when a token has expired: the command log shows the retry, or says
+why there was none. If it shows neither, the text of Git's error is needed.
 
 ## Wording of messages
 

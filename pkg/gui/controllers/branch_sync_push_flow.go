@@ -464,7 +464,7 @@ func (flow *branchSyncPushFlow) execute(plan git_commands.BranchPushPlan) error 
 			})
 			return nil
 		}
-		err = flow.target.retryOAuth(task, plan.Options().Remote, true, cmd.Run(), func(task gocui.Task) error {
+		err = flow.target.retryOAuth(task, plan.Options().Remote, true, cmd.Run(), "", func(task gocui.Task) error {
 			// Revalidate the original plan, including the exact reviewed lease.
 			retry, err := flow.target.git.Sync.BranchPushCommand(plan, task)
 			if err != nil {

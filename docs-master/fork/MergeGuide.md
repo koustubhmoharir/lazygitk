@@ -1166,7 +1166,11 @@ re-apply it if upstream changes that code.
   the worker and rebuild commands from the original plans. Keep integration,
   background fetch and batch execution outside it. The check in
   `git_commands/fork_auth_retry.go` relies on Git's English HTTP discovery
-  diagnostic and on the command runner preserving stderr or PTY output.
+  diagnostic and on the command runner preserving stderr or PTY output. It
+  matches the diagnostic at the end of the output once escape sequences, white
+  space and control characters are removed (`terminalText`), since a terminal
+  redraws and wraps it. Its skipped-retry reasons are `ForkAuthRetry*` in
+  `fork_english.go`, and `retryOAuth` logs them.
 - `controllers/sync_controller.go` (replacement): push and pull act on the
   captured focused branch through the branch-sync flows. In Commits that is
   the branch at the selected commit, with a menu when several are there

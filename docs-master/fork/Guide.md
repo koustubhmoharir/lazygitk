@@ -1801,14 +1801,24 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   fetch step of Update and advanced Pull, and a reviewed branch push.
   The command log shows the first failure and the retry. A second failure
   is shown normally. A force push keeps the exact lease you reviewed.
-- Git must see GCM as the sole active helper and `provider = generic` with
-  an OAuth client ID, authorization endpoint and token endpoint for the URL.
-  When using Windows GCM from WSL, copy the matching credential section
-  into WSL Git's configuration too. Keep `useHttpPath = true` for a provider
-  scoped to a path. A forwarding helper or a chain of helpers skips the retry.
-- Automatic and batch fetches, ordinary fetches that write local branches,
-  multiple push destinations, tag operations and deletions never retry.
-  Network errors and failures during transfer also stop immediately.
+- Git must see GCM as the credential helper, and the URL needs an OAuth
+  client ID, an authorization endpoint and a token endpoint. `provider` may
+  be unset, `auto` or `generic`; another provider skips the retry. Every
+  active helper must be GCM, though the chain may name it more than once. A
+  user name in the URL is fine; a password in the URL skips the retry. When
+  using Windows GCM from WSL, copy the matching credential section into WSL
+  Git's configuration too. Keep `useHttpPath = true` for a provider scoped
+  to a path.
+- When the server's message is recognised but the retry is skipped, the
+  command log says why, for example `Not retried with fresh credentials:
+  credential.oauthClientId is not set for https://host/path`. Settings and
+  variables that forbid prompts (`GCM_INTERACTIVE`, `GIT_TERMINAL_PROMPT`,
+  `credential.interactive`) skip the retry too.
+- A fetch that can write local branches, because the remote's configured
+  refspecs do, is not retried, and the log says so. Automatic and batch
+  fetches, multiple push destinations, tag operations and deletions never
+  retry, and they log nothing about it. Network errors and failures during
+  transfer also stop immediately.
 - **Push** pushes the selected local branch (or the checked-out one outside
   Branches) directly from the push menu, which shows the commit, remote,
   destination, and its options as checkboxes. A separate review appears only for replacing

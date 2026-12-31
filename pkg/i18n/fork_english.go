@@ -668,6 +668,24 @@ type ForkTranslationSet struct {
 	BranchSyncOffBranchOnly                  string
 	BranchSyncUpdateDiverged                 string
 	ForkAuthRetry                            string
+	ForkAuthRetrySkipped                     string
+	ForkAuthRetryOneURL                      string
+	ForkAuthRetryNotHTTPS                    string
+	ForkAuthRetryPassword                    string
+	ForkAuthRetryQuery                       string
+	ForkAuthRetryGCMInteractive              string
+	ForkAuthRetryTerminalPrompt              string
+	ForkAuthRetryGCMProvider                 string
+	ForkAuthRetrySettingsUnreadable          string
+	ForkAuthRetryCredentialInteractive       string
+	ForkAuthRetryProvider                    string
+	ForkAuthRetryClientID                    string
+	ForkAuthRetryAuthorizeEndpoint           string
+	ForkAuthRetryTokenEndpoint               string
+	ForkAuthRetryNoHelper                    string
+	ForkAuthRetryHelperNotGCM                string
+	ForkAuthRetryHelperNotOnly               string
+	ForkAuthRetryLocalBranches               string
 	BranchSyncFetchStatus                    string
 	BranchSyncUpdateStatus                   string
 	ContinueOperation                        string
@@ -1611,6 +1629,24 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncOffBranchOnly:                  "Branch %q is checked out here; use the current-branch fetch and integration review instead.",
 		BranchSyncUpdateDiverged:                 "The upstream was inspected but local branch " + promptmark.Branch("%q") + " has diverged. No local branch was moved. Integration needs an explicit checkout; this action will not reset, merge, rebase, stash or create a worktree.",
 		ForkAuthRetry:                            "Authentication failed. Retrying with fresh credentials…",
+		ForkAuthRetrySkipped:                     "Not retried with fresh credentials: {{.reason}}",
+		ForkAuthRetryOneURL:                      "remote {{.remote}} has more than one URL",
+		ForkAuthRetryNotHTTPS:                    "the remote URL {{.url}} is not https://",
+		ForkAuthRetryPassword:                    "the remote URL contains a password",
+		ForkAuthRetryQuery:                       "the remote URL {{.url}} has a query or fragment",
+		ForkAuthRetryGCMInteractive:              "GCM_INTERACTIVE forbids prompts",
+		ForkAuthRetryTerminalPrompt:              "GIT_TERMINAL_PROMPT forbids prompts",
+		ForkAuthRetryGCMProvider:                 "GCM_PROVIDER is {{.provider}}, not generic or auto",
+		ForkAuthRetrySettingsUnreadable:          "Git could not read the credential settings for {{.url}}",
+		ForkAuthRetryCredentialInteractive:       "credential.interactive forbids prompts for {{.url}}",
+		ForkAuthRetryProvider:                    "credential.provider is {{.provider}} for {{.url}}",
+		ForkAuthRetryClientID:                    "credential.oauthClientId is not set for {{.url}}",
+		ForkAuthRetryAuthorizeEndpoint:           "credential.oauthAuthorizeEndpoint is not set for {{.url}}",
+		ForkAuthRetryTokenEndpoint:               "credential.oauthTokenEndpoint is not set for {{.url}}",
+		ForkAuthRetryNoHelper:                    "no credential helper is set for {{.url}}",
+		ForkAuthRetryHelperNotGCM:                "credential.helper does not name Git Credential Manager for {{.url}}",
+		ForkAuthRetryHelperNotOnly:               "Git Credential Manager is not the only credential helper",
+		ForkAuthRetryLocalBranches:               "the fetch refspecs of {{.remote}} may write to local branches",
 		BranchSyncFetchStatus:                    "Fetching %s from %s",
 		BranchSyncUpdateStatus:                   "Fast-forwarding %s",
 		ContinueOperation:                        "Continue the operation in progress",

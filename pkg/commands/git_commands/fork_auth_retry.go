@@ -5,57 +5,182 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"regexp"
 	"strings"
+	"unicode"
+
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // CanRetryGenericOAuth is deliberately a post-failure probe. Git's HTTP
 // transport reports this diagnostic during ref discovery, before it sends a
 // pack. Do not replay a push on a generic HTTP error or a lost connection.
-func (self *SyncCommands) CanRetryGenericOAuth(remote string, push bool, failure error) bool {
+//
+// It returns true when the failure is Git's message for this remote and GCM
+// can refresh the credentials. When the message is recognised but the retry is
+// skipped, the reason names the setting or variable that prevents it. For any
+// other failure the reason is empty.
+func (self *SyncCommands) CanRetryGenericOAuth(remote string, push bool, failure error) (bool, string) {
 	if failure == nil {
-		return false
-	}
-	// Git may print the server's explanation before its own fatal line.
-	message := strings.TrimRight(failure.Error(), "\r\n")
-	for strings.HasPrefix(message, "remote: ") {
-		_, message, _ = strings.Cut(message, "\n")
-	}
-	raw, ok := strings.CutPrefix(message, "fatal: Authentication failed for '")
-	if !ok {
-		return false
-	}
-	raw, ok = strings.CutSuffix(raw, "'")
-	if !ok || strings.ContainsAny(raw, "'?#") {
-		return false
-	}
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
-		return false
+		return false, ""
 	}
 	urls, err := self.branchSyncEffectiveURLs(remote, push)
-	if err != nil || len(urls) != 1 || (urls[0] != raw && urls[0]+"/" != raw) {
-		return false
+	if err != nil {
+		return false, ""
 	}
-	if provider := os.Getenv("GCM_PROVIDER"); provider != "" && !strings.EqualFold(provider, "generic") {
-		return false
+	var raw, base string
+	for _, candidate := range urls {
+		candidateBase := withoutUserInfo(candidate)
+		if namesAuthFailure(failure.Error(), candidateBase) {
+			raw, base = candidate, candidateBase
+			break
+		}
 	}
-	if disallowsInteraction(os.Getenv("GCM_INTERACTIVE")) || disallowsInteraction(os.Getenv("GIT_TERMINAL_PROMPT")) {
-		return false
+	if raw == "" {
+		return false, ""
 	}
-	settings := self.credentialSettings(urls[0], "")
-	if settings == nil || disallowsInteraction(settings["credential.interactive"]) {
-		return false
+	// The failure is Git's message for this remote from here on, so each
+	// skipped retry gives its reason.
+	if len(urls) != 1 {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryOneURL, map[string]string{"remote": remote})
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryNotHTTPS, map[string]string{"url": base})
+	}
+	// Git uses a password from the URL and never asks GCM for one.
+	if _, hasPassword := u.User.Password(); hasPassword {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryPassword, nil)
+	}
+	if strings.ContainsAny(raw, "?#") {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryQuery, map[string]string{"url": base})
+	}
+	if disallowsInteraction(os.Getenv("GCM_INTERACTIVE")) {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryGCMInteractive, nil)
+	}
+	if disallowsInteraction(os.Getenv("GIT_TERMINAL_PROMPT")) {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryTerminalPrompt, nil)
+	}
+	// GCM's variable wins over the setting in Git's configuration.
+	providerFromEnv := os.Getenv("GCM_PROVIDER")
+	if !genericProvider(providerFromEnv) {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryGCMProvider, map[string]string{"provider": providerFromEnv})
+	}
+	// The user name stays in the URL, as it does in the helper's input, so
+	// that settings scoped to that user are found.
+	settings := self.credentialSettings(raw, "")
+	if settings == nil {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetrySettingsUnreadable, map[string]string{"url": base})
+	}
+	if disallowsInteraction(settings["credential.interactive"]) {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryCredentialInteractive, map[string]string{"url": base})
 	}
 	// Unless Git forwards the path, GCM only sees the server. A provider
 	// configured solely for a project on that server is insufficient.
+	shown := base
 	switch strings.ToLower(settings["credential.usehttppath"]) {
 	case "true", "yes", "on", "1":
 	default:
-		settings = self.credentialSettings("https://"+u.Host, "")
+		hostURL := "https://" + u.Host
+		if u.User != nil {
+			hostURL = "https://" + u.User.String() + "@" + u.Host
+		}
+		settings = self.credentialSettings(hostURL, "")
+		if settings == nil {
+			return self.skipOAuthRetry(self.Tr.ForkAuthRetrySettingsUnreadable, map[string]string{"url": "https://" + u.Host})
+		}
+		shown = "https://" + u.Host
 	}
-	return strings.EqualFold(settings["credential.provider"], "generic") &&
-		settings["credential.oauthclientid"] != "" && settings["credential.oauthauthorizeendpoint"] != "" &&
-		settings["credential.oauthtokenendpoint"] != "" && self.onlyGCMHelper(urls[0])
+	if providerFromEnv == "" && !genericProvider(settings["credential.provider"]) {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryProvider, map[string]string{"provider": settings["credential.provider"], "url": shown})
+	}
+	if settings["credential.oauthclientid"] == "" {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryClientID, map[string]string{"url": shown})
+	}
+	if settings["credential.oauthauthorizeendpoint"] == "" {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryAuthorizeEndpoint, map[string]string{"url": shown})
+	}
+	if settings["credential.oauthtokenendpoint"] == "" {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryTokenEndpoint, map[string]string{"url": shown})
+	}
+	chain, ok := self.activeCredentialHelpers(raw)
+	if !ok {
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetrySettingsUnreadable, map[string]string{"url": shown})
+	}
+	gcm := 0
+	for _, helper := range chain {
+		if isGCMHelper(helper) {
+			gcm++
+		}
+	}
+	switch {
+	case len(chain) == 0:
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryNoHelper, map[string]string{"url": shown})
+	case gcm == 0:
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryHelperNotGCM, map[string]string{"url": shown})
+	case gcm < len(chain):
+		return self.skipOAuthRetry(self.Tr.ForkAuthRetryHelperNotOnly, nil)
+	}
+	return true, ""
+}
+
+// skipOAuthRetry gives the reason for a retry that is not made.
+func (self *SyncCommands) skipOAuthRetry(reason string, values map[string]string) (bool, string) {
+	return false, utils.ResolvePlaceholderString(reason, values)
+}
+
+// Git writes the URL without its user name or password, with or without a
+// trailing slash. Terminal output can break the line or put escape sequences
+// into it, so both sides are compared with those removed.
+func namesAuthFailure(output, base string) bool {
+	output = terminalText(output)
+	for _, name := range []string{base, base + "/"} {
+		if strings.HasSuffix(output, terminalText("fatal: Authentication failed for '"+name+"'")) {
+			return true
+		}
+	}
+	return false
+}
+
+// terminalEscape matches the escape sequences that a terminal writes: CSI,
+// OSC ended by BEL or ST, and two-character sequences.
+var terminalEscape = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[ -/]*[0-~]`)
+
+// terminalText removes escape sequences, white space and control characters.
+func terminalText(s string) string {
+	s = terminalEscape.ReplaceAllString(s, "")
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+// withoutUserInfo drops the user name and password from a URL, as Git's
+// messages do.
+func withoutUserInfo(raw string) string {
+	scheme, rest, ok := strings.Cut(raw, "://")
+	if !ok {
+		return raw
+	}
+	authority, remainder, hasPath := strings.Cut(rest, "/")
+	if i := strings.LastIndex(authority, "@"); i >= 0 {
+		authority = authority[i+1:]
+	}
+	if hasPath {
+		return scheme + "://" + authority + "/" + remainder
+	}
+	return scheme + "://" + authority
+}
+
+// An unset provider and auto both leave GCM to use the generic OAuth settings.
+func genericProvider(provider string) bool {
+	switch strings.ToLower(provider) {
+	case "", "auto", "generic":
+		return true
+	}
+	return false
 }
 
 func disallowsInteraction(setting string) bool {
@@ -87,10 +212,11 @@ func (self *SyncCommands) credentialSettings(raw, config string) map[string]stri
 // a distinct key so Git still matches URL scopes, then apply the matching
 // entries in config order, including empty values that reset the chain.
 // The synthetic config contains only scopes and indices, never helper values.
-func (self *SyncCommands) onlyGCMHelper(raw string) bool {
+// The bool is false when the configuration cannot be read.
+func (self *SyncCommands) activeCredentialHelpers(raw string) ([]string, bool) {
 	entries, err := self.branchSyncConfigEntries()
 	if err != nil {
-		return false
+		return nil, false
 	}
 	var config strings.Builder
 	var helpers []string
@@ -103,7 +229,7 @@ func (self *SyncCommands) onlyGCMHelper(raw string) bool {
 			config.WriteString("[credential]\n")
 		} else if scope, ok := strings.CutSuffix(key, ".helper"); ok {
 			if strings.ContainsAny(scope, "\r\n") {
-				return false
+				return nil, false
 			}
 			fmt.Fprintf(&config, "[credential %q]\n", scope)
 		} else {
@@ -113,9 +239,12 @@ func (self *SyncCommands) onlyGCMHelper(raw string) bool {
 		helpers = append(helpers, entry.value)
 	}
 	if len(helpers) == 0 {
-		return false
+		return nil, true
 	}
 	active := self.credentialSettings(raw, config.String())
+	if active == nil {
+		return nil, false
+	}
 	var chain []string
 	for i, helper := range helpers {
 		if active[fmt.Sprintf("credential.h%d", i)] != "true" {
@@ -127,7 +256,7 @@ func (self *SyncCommands) onlyGCMHelper(raw string) bool {
 			chain = append(chain, helper)
 		}
 	}
-	return len(chain) == 1 && isGCMHelper(chain[0])
+	return chain, true
 }
 
 func isGCMHelper(helper string) bool {
