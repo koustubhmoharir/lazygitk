@@ -57,8 +57,24 @@ The checks before a rebase, merge, pull or hard reset no longer list what is in
 ignored folders, and the full ones no longer run on the UI thread. An operation that
 never ends, which the user saw on Windows, was not reproduced.
 
-Agreed, to be designed: show the running Git command and how long it has run, with
-a way to stop it.
+A command also never ends for lazygitk while a process that it started keeps its
+output open. A command that only reads no longer waits for that.
+
+Agreed, in two steps, the commands first and then the UI:
+
+- After 3 seconds the status line also shows how long the operation has run and
+  the running command: `Rebasing 12s · git fetch origin`. This includes the
+  operations whose status is shown on an item of a list.
+- Esc then stops the command. Fetches, pushes and commands that only read stop at
+  once. Others ask first: "Stop `git rebase`? It may stop halfway, and you may have
+  to abort or continue the rebase." It also asks when several operations run,
+  since the command may be another one's.
+- When input is not blocked, Esc keeps its meaning, and stops the command only
+  where there is nothing left to leave.
+- Stopping a push says that the push may already have reached the remote.
+- When Git has the terminal, Ctrl+C stops it, as now.
+- If a stopped command leaves an `index.lock` of its own, lazygitk says so and
+  offers to delete it, unless another Git process is running.
 
 ## Retry after an expired OAuth token
 
