@@ -57,6 +57,8 @@ type FileDiffLoad struct {
 	// Fallback says that the render drew git's diff, so the sides were not read.
 	Fallback bool
 	Old, New FileLoad
+	// Differ matched the sides' lines. The render is done with it when the rows are painted.
+	Differ *filediff.Differ
 }
 
 // FileLoad is one side of a FileDiffLoad.
@@ -155,8 +157,6 @@ type FileDiffOptions struct {
 	// NoFinalNewlineNote and CarriageReturnNote are the notes shown at the end of a row.
 	NoFinalNewlineNote string
 	CarriageReturnNote string
-	// LargeSubtitle is the view's subtitle when the file is too large for the built-in view.
-	LargeSubtitle string
 	// Subtitle is the view's subtitle as the user has set it, which a note about the diff keeps.
 	Subtitle string
 	// HiddenStagedNote is the subtitle's note when Staged has changes that the comparison hides.

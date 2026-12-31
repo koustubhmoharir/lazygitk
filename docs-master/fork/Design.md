@@ -293,6 +293,11 @@ recorded here or in the user guide.
   focused frame's colour. The titles and tabs of every other pane have the
   default colour. Popups and menus keep the frame's colour: they are not panes
   to find your way between.
+- **A large file is shown and edited like any other.** The built-in views have no
+  size limit. Rows are shown without waiting for syntax colours, which follow for
+  the visible lines first and never move the view or the selection. Work that grows
+  with the file is done on a worker, or only for the part that changed or is on the
+  screen, and ends when the file is left.
 - In the commit lists, the highlight means the current row and a block on the
   hash means selected. The block takes no space, so no column shifts when a
   selection starts or ends. It has the hash's colour behind black or white

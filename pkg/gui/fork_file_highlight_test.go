@@ -1,9 +1,6 @@
 package gui
 
 import (
-	"bytes"
-	"errors"
-	"io"
 	"regexp"
 	"strings"
 	"testing"
@@ -18,6 +15,16 @@ func stripAnsi(s string) string {
 }
 
 var darkTrueColor = fileHighlightAppearance{lightBackground: false, trueColor: true}
+
+// highlightFileContent returns the file's content as the view shows it once its colours are there, with the
+// line break at its end that the content has.
+func highlightFileContent(path string, content []byte, appearance fileHighlightAppearance) string {
+	text := finalText(newFileContentRows(path, content, appearance, testWork))
+	if strings.HasSuffix(string(content), "\n") {
+		text += "\n"
+	}
+	return text
+}
 
 func TestHighlightFileContentColoursGoAndNumbersLines(t *testing.T) {
 	out := highlightFileContent("main.go", []byte("package main\n\nfunc main() {}\n"), darkTrueColor)
@@ -97,42 +104,19 @@ func TestHighlightFileContentOfEmptyAndBlankFiles(t *testing.T) {
 	assert.Equal(t, "1 \n", stripAnsi(highlightFileContent("main.go", []byte("\n"), darkTrueColor)))
 }
 
-func TestReadForHighlightFitsTheLimit(t *testing.T) {
-	content := bytes.Repeat([]byte("a"), maxHighlightedFileSize)
-
-	data, tooLarge, err := readForHighlight(bytes.NewReader(content))
-
-	assert.NoError(t, err)
-	assert.False(t, tooLarge)
-	assert.Equal(t, content, data)
+// A comment that spans many lines has its colour on each of them, also more than a megabyte into the file.
+func TestFileContentHighlightsALargeFile(t *testing.T) {
+	const line = "some words of a comment"
+	code := strings.Join(sourceLines(2*mediumFileLines), "\n") + "\n"
+	assert.Greater(t, len(code), 1<<20)
+	comment := "/*\n" + strings.Repeat(line+"\n", 1000) + "*/\n"
+	rows := newFileContentRows("a.go", []byte(code+comment), darkTrueColor, testWork)
+	rows.wait(rows.count, nil)
+	want := strings.Split(highlightFileContent("a.go", []byte("/*\n"+line+"\n*/\n"), darkTrueColor), "\n")[1]
+	want = want[strings.Index(want, "\x1b[0m"):]
+	for _, i := range []int{1, 500, 1000} {
+		got := rows.line(2*mediumFileLines + i)
+		assert.Contains(t, got, line)
+		assert.Equal(t, want, got[strings.Index(got, "\x1b[0m"):])
+	}
 }
-
-func TestReadForHighlightOneByteOverTheLimitIsTooLarge(t *testing.T) {
-	content := append(bytes.Repeat([]byte("a"), maxHighlightedFileSize), 'b', 'c')
-	rest := bytes.NewReader(content)
-
-	data, tooLarge, err := readForHighlight(rest)
-
-	assert.NoError(t, err)
-	assert.True(t, tooLarge)
-	assert.Len(t, data, maxHighlightedFileSize+1)
-	// What is not read is still there, so that the stream can carry on with it.
-	remaining, err := io.ReadAll(rest)
-	assert.NoError(t, err)
-	assert.Equal(t, "c", string(remaining))
-	streamed, err := io.ReadAll(io.MultiReader(bytes.NewReader(data), rest))
-	assert.NoError(t, err)
-	assert.Equal(t, content[:maxHighlightedFileSize+1], streamed[:maxHighlightedFileSize+1])
-}
-
-func TestReadForHighlightReportsAReadError(t *testing.T) {
-	failure := errors.New("read failed")
-	_, tooLarge, err := readForHighlight(io.MultiReader(strings.NewReader("abc"), errReader{failure}))
-
-	assert.False(t, tooLarge)
-	assert.ErrorIs(t, err, failure)
-}
-
-type errReader struct{ err error }
-
-func (r errReader) Read([]byte) (int, error) { return 0, r.err }

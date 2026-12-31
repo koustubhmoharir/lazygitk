@@ -57,6 +57,10 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 	run := func(spec renderSpec) (startRender, onCloseRender) {
 		layout.width = spec.width
 		page := &commitViewPage{task: task, layout: layout, appearance: appearance, escapes: newEscapeMemo(), offset: scroll}
+		page.work = syntaxWork{
+			stopped: func() bool { return page.closed.Load() || spec.superseded() },
+			arrived: func() { gui.redrawWithSyntax(view) },
+		}
 		var review *pageReview
 		if pane != nil {
 			split := types.SplitDiff(task.Options.Layout, spec.width, task.Options.WrapLines)
@@ -73,15 +77,16 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 		start := func() (tasks.Cmd, io.Reader) {
 			// The view wraps to this width, as a plain render does (see plainRender).
 			spec.view.SetContentWidth(spec.width)
-			if review != nil {
-				err := gui.g.OnUIThreadAndWaitBackground(func() {
-					if spec.isSuperseded == nil || !spec.isSuperseded() {
+			err := gui.g.OnUIThreadAndWaitBackground(func() {
+				if !spec.superseded() {
+					gui.showFreshLines(view, task.Key, page.diffs.fresh)
+					if review != nil {
 						gui.getManager(view).AddPaintHookForNextTask(task.Key, func() { gui.installPageReview(view, review) }, func() {})
 					}
-				})
-				if err != nil {
-					gui.c.Log.Error(err)
 				}
+			})
+			if err != nil {
+				gui.c.Log.Error(err)
 			}
 			return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, &chunkReader{next: page.next, closed: &page.closed}
 		}
@@ -173,6 +178,9 @@ type commitViewPage struct {
 
 	// escapes are shared by the drawing of the page's files, all on the render's goroutine.
 	escapes *escapeMemo
+	// diffs are the lines of the files' diffs so far, and work the tokenising of the files.
+	diffs lazyParts
+	work  syntaxWork
 
 	// add, unless nil, gives the page's review the blocks of a part before the part is shown.
 	add func(*pageBlock)
@@ -189,10 +197,16 @@ type commitViewPage struct {
 	reached atomic.Int64
 }
 
-// next returns the next part of the page, which ends in a newline, and false after the last.
-func (p *commitViewPage) next() (string, bool) {
+// pagePart is a part of a page: lines of text, and then a file's diff, if it has one.
+type pagePart struct {
+	lines []string
+	diff  *lazyRows
+}
+
+// next returns the next part of the page, and false after the last.
+func (p *commitViewPage) next() (pagePart, bool) {
 	if p.closed.Load() {
-		return "", false
+		return pagePart{}, false
 	}
 	if !p.started {
 		p.started = true
@@ -204,42 +218,44 @@ func (p *commitViewPage) next() (string, bool) {
 			}
 		}
 		p.addBlock(&pageBlock{links: p.links, submodules: submodules}, lines, nil)
-		return joinLines(lines), true
+		return pagePart{lines: lines}, true
 	}
 	if p.drawn >= len(p.files) {
-		return "", false
+		return pagePart{}, false
 	}
 
 	if !p.asked {
 		p.asked = true
 		p.askAboutFiles()
 		if p.closed.Load() {
-			return "", false
+			return pagePart{}, false
 		}
 	}
 	file := p.files[p.drawn]
 	p.drawn++
-	lines := []string{"", p.layout.heading(file)}
+	heading := []string{"", p.layout.heading(file)}
 	body, drawn := p.fileLines(file)
 	key := pageKey{path: file.Path}
-	if drawn == nil {
-		lines = append(lines, body...)
-		p.addBlock(&pageBlock{key: key, file: &file}, lines, nil)
-	} else {
-		p.addBlock(&pageBlock{key: key, file: &file}, lines, nil)
+	part := pagePart{lines: slices.Concat(heading, body)}
+	p.addBlock(&pageBlock{key: key, file: &file}, part.lines, nil)
+	if drawn != nil {
+		part.diff = drawn.lines
+		p.diffs.add(p.lines, drawn.lines)
 		key.diff = true
-		p.addBlock(&pageBlock{key: key, file: &file}, body, drawn)
-		lines = append(lines, body...)
+		p.addBlock(&pageBlock{key: key, file: &file}, nil, drawn)
 	}
-	return joinLines(lines), !p.closed.Load()
+	return part, !p.closed.Load()
 }
 
 // addBlock gives the next lines of the page, which are text unless drawn is given, to the page's
 // review.
 func (p *commitViewPage) addBlock(b *pageBlock, lines []string, drawn *drawnRows) {
-	first := p.lines
-	p.lines += len(lines)
-	if p.add == nil || len(lines) == 0 || p.closed.Load() {
+	first, count := p.lines, len(lines)
+	if drawn != nil {
+		count = drawn.lines.count
+	}
+	p.lines += count
+	if p.add == nil || count == 0 || p.closed.Load() {
 		return
 	}
 	// The review's state is the page's, which add gives the block.
@@ -302,16 +318,15 @@ func (p *commitViewPage) top() []string {
 	return append(lines, p.layout.fileList(files)...)
 }
 
-func joinLines(lines []string) string {
-	return strings.Join(lines, "\n") + "\n"
-}
-
 // chunkReader reads the parts that next returns, asking for one only once the one before it has
-// been read.
+// been read, and drawing the lines of a diff as they are read.
 type chunkReader struct {
-	next    func() (string, bool)
+	next    func() (pagePart, bool)
 	closed  *atomic.Bool
 	pending string
+	// diff is the diff being read, and line the next line of it.
+	diff *lazyRows
+	line int
 
 	// The number of lines up to the end of each part returned so far (see EndsPart).
 	mutex sync.Mutex
@@ -331,12 +346,20 @@ func (r *chunkReader) Read(p []byte) (int, error) {
 		if r.closed.Load() {
 			return 0, io.EOF
 		}
-		chunk, ok := r.next()
+		if r.diff != nil && r.line < r.diff.count {
+			r.pending = r.diff.line(r.line) + "\n"
+			r.line++
+			break
+		}
+		part, ok := r.next()
 		if !ok {
 			return 0, io.EOF
 		}
-		r.pending = chunk
-		r.addPart(chunk)
+		r.diff, r.line = part.diff, 0
+		r.addPart(part)
+		if len(part.lines) > 0 {
+			r.pending = strings.Join(part.lines, "\n") + "\n"
+		}
 	}
 	n := copy(p, r.pending)
 	r.pending = r.pending[n:]
@@ -344,10 +367,13 @@ func (r *chunkReader) Read(p []byte) (int, error) {
 }
 
 // addPart records where the part ends, before any of it is handed out.
-func (r *chunkReader) addPart(chunk string) {
+func (r *chunkReader) addPart(part pagePart) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
-	lines := strings.Count(chunk, "\n")
+	lines := len(part.lines)
+	if part.diff != nil {
+		lines += part.diff.count
+	}
 	if len(r.ends) > 0 {
 		lines += r.ends[len(r.ends)-1]
 	}

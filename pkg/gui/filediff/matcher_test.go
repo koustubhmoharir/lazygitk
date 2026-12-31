@@ -99,8 +99,8 @@ func TestLineMatcher(t *testing.T) {
 	}
 }
 
-// numberedLines returns n lines whose text is the prefix and the line's number.
-func numberedLines(prefix string, n int) []Line {
+// countedLines returns n lines whose text is the prefix and the line's number.
+func countedLines(prefix string, n int) []Line {
 	lines := make([]Line, n)
 	for i := range lines {
 		lines[i] = Line{Text: fmt.Sprintf("%s %d", prefix, i), Ending: "\n"}
@@ -111,12 +111,12 @@ func numberedLines(prefix string, n int) []Line {
 func TestLineMatcherLargeFiles(t *testing.T) {
 	const n = 20000
 	t.Run("unrelated files are one block", func(t *testing.T) {
-		old := numberedLines("old", n)
-		newLines := numberedLines("new", n)
+		old := countedLines("old", n)
+		newLines := countedLines("new", n)
 		assert.Equal(t, []Block{{0, n, 0, n}}, LineMatcher{}.Match(old, newLines))
 	})
 	t.Run("a few changes in a large file are found exactly", func(t *testing.T) {
-		old := numberedLines("line", n)
+		old := countedLines("line", n)
 		newLines := slices.Clone(old)
 		newLines[5000] = Line{Text: "changed", Ending: "\n"}
 		newLines[15000] = Line{Text: "changed", Ending: "\n"}

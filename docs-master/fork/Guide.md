@@ -325,9 +325,9 @@ the active comparison and its tab number when there is room.
   unstage or edit a hunk are crossed out with the reason: this view changes a
   side with `x` in Row and saves it with Ctrl+S. `t d n` switches to a renderer where
   they work. Space in Files stages the whole file as always.
-- Git's own diff of the same comparison is shown for a binary file, a file over
-  1 MiB, a symlink, a file with a Git filter such as Git LFS, and a file of which
-  only the name or mode changed. It can't be edited.
+- Git's own diff of the same comparison is shown for a binary file, a symlink, a
+  file with a Git filter such as Git LFS, and a file of which only the name or
+  mode changed. It can't be edited.
 - Folders, submodules and conflicted files keep the other renderers.
 
 #### Typing in the diff editor
@@ -762,8 +762,8 @@ asks first.
 - File contents are syntax highlighted, with line numbers, by a built-in
   highlighter in the theme's Catppuccin colours (Mocha on a dark terminal,
   Latte on a light one). The language comes from the file name; an unknown
-  type is shown as plain text with line numbers. Files over 1 MiB are not
-  highlighted, and the title says so. `t d n` and `t d p` switch between the
+  type is shown as plain text with line numbers. A large file is shown at once,
+  and some of its colours may follow a few seconds later. `t d n` and `t d p` switch between the
   file renderers (built-in highlighting, plain text) while a file's contents
   are shown, and between the diff renderers otherwise; on a folder listing or
   a submodule they are crossed out. `git.fileRenderers`
@@ -776,9 +776,9 @@ asks first.
   It is the first renderer in the default list, where a file's diff starts,
   and it shows one file: both sides' line numbers, the changed words, and a row for
   each run of unchanged lines that is folded away. Both versions of the file are
-  read, so a binary file, or one over 1 MiB, is shown as Git's diff instead, and
-  so is a symlink, a file with a Git filter such as Git LFS, and a file of which
-  only the name or mode changed; the subtitle says so for a large file. `t d +` and `t d -` set the context around
+  read, so a binary file is shown as Git's diff instead, and so is a symlink, a
+  file with a Git filter such as Git LFS, and a file of which only the name or
+  mode changed. `t d +` and `t d -` set the context around
   each change, `t d a` shows the whole file, and `t d w` ignores whitespace
   (line endings included, as in Git's `--ignore-all-space`), all for the
   session. `t d a` is crossed out unless the built-in view shows the file, and
@@ -853,7 +853,7 @@ and a range of commits show a page of their own instead of a patch, titled
 - A merge is compared with its first parent. A path filter limits the files.
 - Instead of a diff, one line says why: a file with more than 1000 changed lines,
   a lock file, a file marked `linguist-generated` (these three with their
-  counts), a binary file, a file over 1 MiB, a symlink, a file with a Git filter,
+  counts), a binary file, a symlink, a file with a Git filter,
   a file of which only the name or mode changed. A submodule shows its old and
   new commit. A path with control characters is listed, without a link or diff.
 - The focused page is reviewed as [a built-in diff](#reviewing-a-built-in-diff)
@@ -1022,8 +1022,7 @@ It needs no repository and also works in the empty workspace.
   that they have the same content.
 - Escape in the diff asks about unsaved sides, or else to confirm, and returns to
   Status. Quitting asks about unsaved sides too.
-- Binary files and files over the size limit show Git's `diff --no-index` and
-  cannot be edited.
+- Binary files show Git's `diff --no-index` and cannot be edited.
 - Commands that act on the repository or go to a side pane are unavailable until
   you leave, and so are custom commands, difftool, blame and opening in an
   external editor. The command palette, quit, suspend, screen modes, the command

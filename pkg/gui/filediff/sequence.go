@@ -5,11 +5,11 @@ import "slices"
 // This file holds the sequence diff that LineMatcher and ChangedSpans share. It works on
 // ints, so that comparing two items is one integer comparison.
 
-// maxEditCost is how many edits a search may make in each direction before it gives up on
-// a region. A search that gives up costs about maxEditCost squared steps, so this keeps two
-// unrelated 20,000-line files quick. The region is then reported as one block: that is
-// correct, but not minimal.
-const maxEditCost = 4000
+// maxEditCost is how many edits a search may make in each direction before it gives up on finding the
+// fewest edits of a region. A search that gives up costs about maxEditCost squared steps. The region is then
+// cut into smaller ones, which are searched on their own (see split): the diff is correct, but there may be
+// one with fewer edits.
+const maxEditCost = 1000
 
 // internPair gives each distinct item of a and b one int, so that the diff compares ints.
 // Equal items get equal ints across both slices.
@@ -35,15 +35,31 @@ func internPair[T comparable](a, b []T) (aIDs, bIDs []int) {
 // diffSequences returns the blocks that turn a into b, with the blocks normalised so that
 // each pure insertion or deletion is as far down as it can go.
 func diffSequences(a, b []int) []Block {
+	return normaliseBlocks(rawBlocks(a, b), a, b)
+}
+
+func rawBlocks(a, b []int) []Block {
 	d := &sequenceDiffer{a: a, b: b}
 	d.diff(0, len(a), 0, len(b))
-	return normaliseBlocks(d.blocks, a, b)
+	return d.blocks
 }
 
 // sequenceDiffer collects the blocks of a diff as it recurses over the two sequences.
 type sequenceDiffer struct {
 	a, b   []int
 	blocks []Block
+	// seen is what split found of each item of its region.
+	seen map[int]occurrence
+	// fwd and bwd are kept from one search to the next (see searchArrays).
+	fwd, bwd []int
+}
+
+// searchArrays returns two arrays of n ints for a search, which hold what the last search left there.
+func (d *sequenceDiffer) searchArrays(n int) (fwd, bwd []int) {
+	if len(d.fwd) < n {
+		d.fwd, d.bwd = make([]int, n), make([]int, n)
+	}
+	return d.fwd, d.bwd
 }
 
 // diff adds the blocks that turn a[aLo:aHi] into b[bLo:bHi].
@@ -51,14 +67,10 @@ func (d *sequenceDiffer) diff(aLo, aHi, bLo, bHi int) {
 	// Equal items at either end are never part of a change. Trimming them also makes a
 	// region with items on both sides start and end with a difference, which the
 	// middle-snake search relies on.
-	for aLo < aHi && bLo < bHi && d.a[aLo] == d.b[bLo] {
-		aLo++
-		bLo++
-	}
-	for aLo < aHi && bLo < bHi && d.a[aHi-1] == d.b[bHi-1] {
-		aHi--
-		bHi--
-	}
+	start := equalFromStart(d.a[aLo:aHi], d.b[bLo:bHi])
+	aLo, bLo = aLo+start, bLo+start
+	end := equalToEnd(d.a[aLo:aHi], d.b[bLo:bHi])
+	aHi, bHi = aHi-end, bHi-end
 	if aLo == aHi && bLo == bHi {
 		return
 	}
@@ -66,10 +78,8 @@ func (d *sequenceDiffer) diff(aLo, aHi, bLo, bHi int) {
 		d.add(aLo, aHi, bLo, bHi)
 		return
 	}
-	sn, ok := middleSnake(d.a[aLo:aHi], d.b[bLo:bHi])
-	if !ok {
-		// Too many edits to be worth searching further: report the whole region.
-		d.add(aLo, aHi, bLo, bHi)
+	sn, ok := d.middleSnake(d.a[aLo:aHi], d.b[bLo:bHi])
+	if !ok && d.split(aLo, aHi, bLo, bHi) {
 		return
 	}
 	// Each half has fewer edits than the whole, so the recursion ends.
@@ -91,10 +101,11 @@ type snake struct {
 // middleSnake runs Myers' search from both ends of a and b at once, and returns the snake
 // where the two searches meet. Splitting there gives two halves with about half the edits
 // each, so that the search takes linear space. ok is false when either direction would
-// need more than maxEditCost edits.
+// need more than maxEditCost edits. The snake is then an empty one, where the search that
+// came furthest stopped, which is a place to split at too.
 //
 // Both a and b are non-empty, and their first and last items differ.
-func middleSnake(a, b []int) (sn snake, ok bool) {
+func (d *sequenceDiffer) middleSnake(a, b []int) (sn snake, ok bool) {
 	n, m := len(a), len(b)
 	delta := n - m
 	odd := delta%2 != 0
@@ -102,16 +113,18 @@ func middleSnake(a, b []int) (sn snake, ok bool) {
 	// Diagonal k is x - y. The arrays hold the furthest x reached on each diagonal, indexed
 	// by k+off. Backward searches measure from the end of a and b, on reversed sequences.
 	off := maxD + 1
-	fwd := make([]int, 2*maxD+3)
-	bwd := make([]int, 2*maxD+3)
+	fwd, bwd := d.searchArrays(2*maxD + 3)
+	// The first step begins at the start of the sequences. The rest is written before it is read.
+	fwd[off+1], bwd[off+1] = 0, 0
 	for d := 0; d <= maxD; d++ {
 		for k := -d; k <= d; k += 2 {
 			x := startX(fwd, off, k, d)
 			y := x - k
 			sx, sy := x, y
-			for x < n && y < m && a[x] == b[y] {
-				x++
-				y++
+			if x < n && y < m && a[x] == b[y] {
+				run := equalFromStart(a[x:], b[y:])
+				x += run
+				y += run
 			}
 			fwd[off+k] = x
 			// With an odd delta the forward search reaches the diagonals that the backward
@@ -125,9 +138,10 @@ func middleSnake(a, b []int) (sn snake, ok bool) {
 			x := startX(bwd, off, k, d)
 			y := x - k
 			sx, sy := x, y
-			for x < n && y < m && a[n-1-x] == b[m-1-y] {
-				x++
-				y++
+			if x < n && y < m && a[n-1-x] == b[m-1-y] {
+				run := equalToEnd(a[:n-x], b[:m-y])
+				x += run
+				y += run
 			}
 			bwd[off+k] = x
 			// With an even delta the forward search of this round has finished, so the
@@ -138,7 +152,55 @@ func middleSnake(a, b []int) (sn snake, ok bool) {
 			}
 		}
 	}
-	return snake{}, false
+	forward, backward := furthest(fwd, off, n, m), furthest(bwd, off, n, m)
+	if forward.x0+forward.y0 >= backward.x0+backward.y0 {
+		return forward, false
+	}
+	x, y := n-backward.x0, m-backward.y0
+	return snake{x, y, x, y}, false
+}
+
+// equalChunk is how many items are compared at once. Comparing arrays is several times as fast as comparing
+// their items, and most of a diff is runs of equal lines.
+const equalChunk = 32
+
+// equalFromStart returns the number of items that a and b have in common at their start.
+func equalFromStart(a, b []int) int {
+	n := min(len(a), len(b))
+	i := 0
+	for i+equalChunk <= n && *(*[equalChunk]int)(a[i : i+equalChunk]) == *(*[equalChunk]int)(b[i : i+equalChunk]) {
+		i += equalChunk
+	}
+	for i < n && a[i] == b[i] {
+		i++
+	}
+	return i
+}
+
+// equalToEnd returns the number of items that a and b have in common at their end.
+func equalToEnd(a, b []int) int {
+	n := min(len(a), len(b))
+	a, b = a[len(a)-n:], b[len(b)-n:]
+	i := n
+	for i >= equalChunk && *(*[equalChunk]int)(a[i-equalChunk : i]) == *(*[equalChunk]int)(b[i-equalChunk : i]) {
+		i -= equalChunk
+	}
+	for i > 0 && a[i-1] == b[i-1] {
+		i--
+	}
+	return n - i
+}
+
+// furthest returns the point that a search with maxEditCost edits reached with the most items behind it.
+func furthest(v []int, off, n, m int) snake {
+	best := snake{}
+	for k := -maxEditCost; k <= maxEditCost; k += 2 {
+		x := v[off+k]
+		if y := x - k; x <= n && y >= 0 && y <= m && x+y > best.x0+best.y0 {
+			best = snake{x, y, x, y}
+		}
+	}
+	return best
 }
 
 // startX returns the x where a search step on diagonal k begins. The step comes either

@@ -26,7 +26,7 @@ func TestReviewNumberRanges(t *testing.T) {
 		opts := testDiffOptions(filediff.WholeFile)
 		opts.Layout = tc.layout
 		opts.WrapLines = true
-		_, r := renderReview("file.txt", tc.old, tc.new, opts, indexedAppearance, 80, 0)
+		_, r := renderReview("file.txt", newFilePair(tc.old, tc.new), opts, indexedAppearance, 80, 0, testWork)
 		if len(r.rows) != len(tc.want) {
 			t.Fatalf("layout %v: got %d rows want %d", tc.layout, len(r.rows), len(tc.want))
 		}
@@ -45,7 +45,7 @@ func TestReviewWalkTabsWideAndSplitWrap(t *testing.T) {
 	opts.Layout = config.DiffLayoutSideBySide
 	opts.WrapLines = true
 	opts.TabWidth = 4
-	_, r := renderReview("file.txt", "a\t界b\n", "a\t界b\n", opts, indexedAppearance, 15, 0)
+	_, r := renderReview("file.txt", newFilePair("a\t界b\n", "a\t界b\n"), opts, indexedAppearance, 15, 0, testWork)
 	var got [][2]int
 	r.walk(filediff.SideNew, 0, gocui.LineWrapping{}, func(segment, x int, c editCell) bool {
 		if len(got) < 6 {
@@ -77,8 +77,8 @@ func TestReviewClickTextPosition(t *testing.T) {
 	opts.Layout = config.DiffLayoutSideBySide
 	opts.WrapLines = true
 	opts.TabWidth = 4
-	rendered, r := renderReview("file.txt", "a\t界b\n", "a\t界b\n", opts, indexedAppearance, 80, 0)
-	r.view = renderedView(t, rendered)
+	rendered, r := renderReview("file.txt", newFilePair("a\t界b\n", "a\t界b\n"), opts, indexedAppearance, 80, 0, testWork)
+	r.view = renderedView(t, finalText(rendered))
 	r.click(46, 0, false, false)
 	if r.Side != filediff.SideNew || r.editor().Caret().Cursor != (filediff.Position{Line: 0, Offset: 2}) {
 		t.Errorf("click on wide character: side %v position %+v", r.Side, r.editor().Caret().Cursor)
@@ -88,7 +88,7 @@ func TestReviewClickTextPosition(t *testing.T) {
 func TestReviewSwitchSidePairing(t *testing.T) {
 	opts := testDiffOptions(filediff.WholeFile)
 	opts.Layout = config.DiffLayoutInline
-	_, r := renderReview("file.txt", "before\na\nb\nc\nafter\n", "before\nx\ny\nafter\n", opts, indexedAppearance, 80, 0)
+	_, r := renderReview("file.txt", newFilePair("before\na\nb\nc\nafter\n", "before\nx\ny\nafter\n"), opts, indexedAppearance, 80, 0, testWork)
 	r.Side = filediff.SideOld
 	for _, tc := range []struct{ row, want int }{{1, 4}, {2, 5}, {3, 3}, {0, 0}} {
 		if got := r.pairedRow(tc.row, filediff.SideNew); got != tc.want {
@@ -104,8 +104,8 @@ func TestReviewSwitchSidePairing(t *testing.T) {
 func TestReviewSwitchSideSplit(t *testing.T) {
 	opts := testDiffOptions(filediff.WholeFile)
 	opts.Layout = config.DiffLayoutSideBySide
-	rendered, r := renderReview("file.txt", "old\n", "new\n", opts, indexedAppearance, 80, 0)
-	r.view = renderedView(t, rendered)
+	rendered, r := renderReview("file.txt", newFilePair("old\n", "new\n"), opts, indexedAppearance, 80, 0, testWork)
+	r.view = renderedView(t, finalText(rendered))
 	r.Text = true
 	r.Column = 3
 	r.pending = &filediff.Caret{}

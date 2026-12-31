@@ -25,6 +25,13 @@ type Model struct {
 	Docs      [4]filediff.Document
 	Rows      []Row
 	Conflicts []Conflict
+
+	// regions are the parts that the conflicts divide the file into, which each have rows of their own.
+	regions []region
+	// against is the merge that Final was last compared with, until Final changes (see compareWith).
+	against *comparison
+	// lineAtEnd says for which versions the empty line after the last line break is shown.
+	lineAtEnd [4]bool
 }
 
 type marker struct {
@@ -172,30 +179,37 @@ func NewModel(docs [4]filediff.Document, live bool, markerSize int) (*Model, err
 // Align separately between conflict boundaries. Typing in one resolution
 // cannot pull matching lines across a neighbouring conflict.
 func (m *Model) rebuild() {
-	m.Rows = nil
+	if n := 2*len(m.Conflicts) + 1; len(m.regions) != n {
+		m.regions = make([]region, n)
+	}
+	m.Rows = make([]Row, 0, max(len(m.Rows), len(m.Docs[0].Lines))+64)
+	m.against = m.against.forEdited()
 	var prev, end [4]int
 	for s, d := range m.Docs {
 		end[s] = len(d.Lines)
 	}
+	next := 0
 	emit := func(to [4]int, id int, hidden bool) {
-		var docs [4]filediff.Document
+		var docs [4][]filediff.Line
 		for s, d := range m.Docs {
 			if !hidden || s != 3 {
-				docs[s].Lines = d.Lines[prev[s]:to[s]]
+				docs[s] = d.Lines[prev[s]:to[s]]
 			}
 		}
-		rows := align(docs)
-		if len(rows) == 0 && id >= 0 {
-			rows = []Row{{Line: [4]int{-1, -1, -1, -1}, Changed: true}}
+		first := len(m.Rows)
+		m.Rows = m.regions[next].align(m.Rows, docs)
+		next++
+		if len(m.Rows) == first && id >= 0 {
+			m.Rows = append(m.Rows, Row{Line: [4]int{-1, -1, -1, -1}, Changed: true})
 		}
-		for _, r := range rows {
-			for s, l := range r.Line {
-				if l >= 0 {
+		for i := first; i < len(m.Rows); i++ {
+			r := &m.Rows[i]
+			for s := range r.Line {
+				if r.Line[s] >= 0 {
 					r.Line[s] += prev[s]
 				}
 			}
 			r.Conflict = id
-			m.Rows = append(m.Rows, r)
 		}
 		prev = to
 	}
@@ -208,8 +222,60 @@ func (m *Model) rebuild() {
 	}
 	emit(end, -1, false)
 	if len(m.Rows) == 0 {
-		m.Rows = []Row{{Line: [4]int{-1, -1, -1, -1}, Conflict: -1}}
+		m.Rows = append(m.Rows, Row{Line: [4]int{-1, -1, -1, -1}, Conflict: -1})
 	}
+	// Render adds a row for a caret at the end of the file.
+	m.Rows = slices.Grow(m.Rows, 1)
+}
+
+// comparison is Final's rows against another merge of the same versions, in the place of Base.
+type comparison struct {
+	other  *filediff.Document
+	differ filediff.Differ
+	// model is nil when Final has changed since.
+	model *Model
+}
+
+func (c *comparison) forEdited() *comparison {
+	if c != nil {
+		c.model = nil
+	}
+	return c
+}
+
+// compareWith returns the model with the lines of the other merge in the place of Base's, on the rows of
+// Final's lines that they match.
+func (m *Model) compareWith(other *filediff.Document) *Model {
+	if m.against == nil || m.against.other != other {
+		m.against = &comparison{other: other}
+	}
+	c := m.against
+	if c.model != nil {
+		return c.model
+	}
+	blocks := c.differ.Match(filediff.LineMatcher{}, other.Lines, m.Docs[3].Lines)
+	c.model = &Model{Docs: m.Docs, Rows: slices.Clone(m.Rows), Conflicts: m.Conflicts}
+	c.model.Docs[0] = *other
+	delta := 0
+	for i := range c.model.Rows {
+		r := &c.model.Rows[i]
+		r.Line[0] = -1
+		line := r.Line[3]
+		if line < 0 {
+			continue
+		}
+		for len(blocks) > 0 && blocks[0].NewEnd <= line {
+			delta = blocks[0].OldEnd - blocks[0].NewEnd
+			blocks = blocks[1:]
+		}
+		switch {
+		case len(blocks) == 0 || line < blocks[0].NewStart:
+			r.Line[0] = line + delta
+		case line-blocks[0].NewStart < paired(blocks[0]):
+			r.Line[0] = blocks[0].OldStart + line - blocks[0].NewStart
+		}
+	}
+	return c.model
 }
 
 // FinalLine maps a display boundary to Work, including hidden marker text.

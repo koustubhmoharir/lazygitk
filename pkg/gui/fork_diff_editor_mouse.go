@@ -57,7 +57,7 @@ func (gui *Gui) pressDiffEditor(line int, column int, extend bool, word bool) er
 	gui.diffEditor.hasChangeRow, gui.diffEditor.blockSelected = false, false
 	if !extend && !word && line >= 0 && line < layout.height() {
 		row := layout.rowAt(line)
-		if layout.rows[row].Kind == filediff.RowChange && lineOfSide(layout.rows[row], side) < 0 {
+		if shown := layout.row(row); shown.Kind == filediff.RowChange && lineOfSide(shown, side) < 0 {
 			gui.diffEditor.changeRow, gui.diffEditor.hasChangeRow = row, true
 			gui.diffEditor.changeContent, gui.diffEditor.changeSide = session.Content(), session.Active()
 			for _, block := range layout.blocks {

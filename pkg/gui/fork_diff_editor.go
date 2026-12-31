@@ -2,13 +2,12 @@ package gui
 
 import (
 	"strings"
-	"time"
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
-	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 )
 
 // Fork: the diff editor's view, which types into a working file's comparison (see context/fork_diff_editor_context.go).
@@ -46,6 +45,7 @@ type diffEditorState struct {
 	// started is set once it has been.
 	highlights   [2]*editHighlight
 	highlightKey highlightKey
+	counts       [2]lineCounts
 	passContent  uint64
 	started      bool
 	hooks        highlightPassHooks
@@ -93,6 +93,7 @@ func (d *diffEditorState) reset() {
 	d.pass = newHighlightPass(d.hooks)
 	d.highlights = [2]*editHighlight{}
 	d.highlightKey = highlightKey{}
+	d.counts = [2]lineCounts{}
 	d.layout = nil
 	d.started = false
 	d.hasWantX = false
@@ -132,11 +133,12 @@ func (d *diffEditorState) layoutFor(session *filediff.EditSession, screen diffEd
 			lines:     doc.Lines,
 			virtual:   session.Editable(side) && filediff.LineCount(doc.Lines) > len(doc.Lines),
 			highlight: highlights[side],
+			counts:    &d.counts[side],
 		}
 	}
 	d.layout = newEditLayout(editLayoutInput{
 		sides:      sides,
-		matcher:    filediff.LineMatcher{IgnoreWhitespace: screen.opts.ignoreWhitespace},
+		blocks:     session.Match(filediff.LineMatcher{IgnoreWhitespace: screen.opts.ignoreWhitespace}),
 		layout:     screen.opts.layout,
 		width:      screen.width,
 		tabWidth:   screen.opts.tabWidth,
@@ -156,9 +158,11 @@ func (d *diffEditorState) syncHighlights(session *filediff.EditSession, appearan
 	if d.highlightKey != key {
 		d.highlights = [2]*editHighlight{}
 		d.highlightKey = key
+		d.pass.close()
+		d.pass, d.started = newHighlightPass(d.hooks), false
 	}
 	content := session.Content()
-	var lines [2][]filediff.Line
+	lines := make([][]filediff.Line, 2)
 	for _, side := range []filediff.Side{filediff.SideOld, filediff.SideNew} {
 		lines[side] = session.Document(side).Lines
 		h := d.highlights[side]
@@ -176,22 +180,29 @@ func (d *diffEditorState) syncHighlights(session *filediff.EditSession, appearan
 			delay = 0
 		}
 		d.started, d.passContent = true, content
-		d.pass.changed(highlightSnapshot{content: content, path: session.Path(), lines: lines}, delay)
+		d.pass.changed(highlightSnapshot{path: session.Path(), lines: lines}, delay)
 	}
 	return d.highlights
 }
 
-// adoptHighlights takes the results of a pass into the colouring of the sides, and draws the editor again when one
-// was taken, so that the colours show. A result for text that has changed since is dropped by the sides themselves.
-func (gui *Gui) adoptHighlights(results [2]highlightResult) {
-	adopted := false
-	for side := range results {
-		if h := gui.diffEditor.highlights[side]; h != nil && h.adopt(results[side]) {
-			adopted = true
-		}
+// adoptHighlight takes the tokens of a pass into the colouring of a side, and draws the editor again when it shows
+// a line that they are for.
+func (gui *Gui) adoptHighlight(side int, b highlight.Batch) {
+	d := &gui.diffEditor
+	h := d.highlights[side]
+	if h == nil {
+		return
 	}
-	if adopted && gui.State.ContextMgr.Current().GetKey() == context.DIFF_EDITOR_CONTEXT_KEY {
-		gui.drawDiffEditor()
+	h.adopt(b)
+	if d.layout == nil || gui.State.ContextMgr.Current().GetKey() != context.DIFF_EDITOR_CONTEXT_KEY {
+		return
+	}
+	first, last := d.layout.rowAt(d.top), d.layout.rowAt(d.top+d.height)
+	for r := first; r <= min(last, d.layout.rowCount()-1); r++ {
+		if i := lineOfSide(d.layout.row(r), filediff.Side(side)); i >= b.First && i < b.First+len(b.Lines) {
+			gui.drawDiffEditor()
+			return
+		}
 	}
 }
 
@@ -219,14 +230,7 @@ func (gui *Gui) connectDiffEditor() {
 		}
 		return gui.finishDiffEditorPaste()
 	}
-	gui.diffEditor.hooks = highlightPassHooks{
-		after: func(d time.Duration, f func()) {
-			time.AfterFunc(d, utils.SafeFunc(func() { gui.c.OnUIThread(func() error { f(); return nil }) }))
-		},
-		background: func(f func()) { go utils.Safe(f) },
-		onUI:       func(f func()) { gui.c.OnUIThread(func() error { f(); return nil }) },
-		adopt:      gui.adoptHighlights,
-	}
+	gui.diffEditor.hooks = gui.passHooks(gui.adoptHighlight)
 	gui.diffEditor.pass = newHighlightPass(gui.diffEditor.hooks)
 }
 
@@ -447,7 +451,7 @@ func (gui *Gui) drawDiffEditor() {
 	layout := d.layoutFor(session, screen)
 	caret := session.ActiveEditor().Caret()
 	line, x, placed := layout.caretAt(caret.Cursor)
-	if d.hasChangeRow && d.changeRow >= 0 && d.changeRow < len(layout.rows) && lineOfSide(layout.rows[d.changeRow], session.Active()) < 0 {
+	if d.hasChangeRow && d.changeRow >= 0 && d.changeRow < layout.rowCount() && lineOfSide(layout.row(d.changeRow), session.Active()) < 0 {
 		line = layout.starts[d.changeRow]
 		x = layout.geometry[session.Active()].x + layout.geometry[session.Active()].prefix
 		placed = true
@@ -486,7 +490,7 @@ func (gui *Gui) drawDiffEditor() {
 	view.TabIndex = header.TabIndex
 
 	view.SetOrigin(view.OriginX(), top)
-	view.OverwriteLinesAndClearEverythingElse(layout.height(), top, strings.Join(lines, "\n"))
+	view.OverwriteOnlyLines(layout.height(), top, strings.Join(lines, "\n"))
 	session.ShowEdited()
 	// A cursor outside the view is hidden by gocui, which is what a caret scrolled out of view needs.
 	if placed && line >= top && line < top+height {

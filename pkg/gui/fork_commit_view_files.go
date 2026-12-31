@@ -166,7 +166,7 @@ func (p *commitViewPage) noteWithoutReading(file git_commands.ChangedFile) strin
 	return ""
 }
 
-// fileLines returns the lines under a file's heading, and the drawn rows when they are its diff.
+// fileLines returns the lines under a file's heading, or the drawn rows when they are its diff.
 func (p *commitViewPage) fileLines(file git_commands.ChangedFile) ([]string, *drawnRows) {
 	note := func(text string) ([]string, *drawnRows) { return []string{p.layout.note(text)}, nil }
 	if reason := p.noteWithoutReading(file); reason != "" {
@@ -197,8 +197,6 @@ func (p *commitViewPage) fileLines(file git_commands.ChangedFile) ([]string, *dr
 	case noFallback:
 	case fallbackNotRegular:
 		return note(tr.CommitViewNotAFile)
-	case fallbackTooLarge:
-		return note(tr.CommitViewTooLarge)
 	case fallbackFiltered:
 		return note(tr.CommitViewFiltered)
 	case fallbackBinary:
@@ -206,6 +204,6 @@ func (p *commitViewPage) fileLines(file git_commands.ChangedFile) ([]string, *dr
 	case fallbackNoRows:
 		return note(p.unchangedNote(file))
 	}
-	drawn := drawFileRows(file.Path, sides.old, sides.new, p.task.Options, p.appearance, p.layout.width, p.offset, p.escapes)
-	return drawn.lines, &drawn
+	drawn := drawFileRows(file.Path, sides.pair, p.task.Options, p.appearance, p.layout.width, p.offset, p.escapes, p.work)
+	return nil, &drawn
 }

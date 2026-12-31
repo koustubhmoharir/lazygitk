@@ -36,7 +36,7 @@ func newTestEditLayoutIn(appearance fileHighlightAppearance, path string, old, n
 	}
 	return newEditLayout(editLayoutInput{
 		sides:      sides,
-		matcher:    filediff.LineMatcher{},
+		blocks:     filediff.LineMatcher{}.Match(old.Lines, new.Lines),
 		layout:     layout,
 		width:      width,
 		tabWidth:   tabWidth,

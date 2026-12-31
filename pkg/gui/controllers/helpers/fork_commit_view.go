@@ -30,7 +30,6 @@ func (self *DiffHelper) BuiltinDiffOptions() types.FileDiffOptions {
 		FoldFormat:         tr.DiffFoldedLines,
 		NoFinalNewlineNote: tr.DiffNoFinalNewlineNote,
 		CarriageReturnNote: tr.DiffCarriageReturnNote,
-		LargeSubtitle:      tr.DiffNotBuiltinLargeSubtitle,
 		Subtitle:           self.IgnoringWhitespaceSubTitle(),
 		Layout:             self.c.State().GetDiffRendererConfigManager().Layout(),
 		TabWidth:           self.c.UserConfig().Gui.TabWidth,

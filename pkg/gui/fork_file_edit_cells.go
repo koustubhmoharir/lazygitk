@@ -2,6 +2,7 @@ package gui
 
 import (
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/rivo/uniseg"
@@ -38,7 +39,7 @@ type editCell struct {
 	// offset is the byte offset in the line's text that the cell starts at. The cursor is at this
 	// offset when it is on the cell. The note and the break are at the end of the text.
 	offset int
-	// shown is the byte offset in the line's shown text (see fileText) that the cell's text starts at,
+	// shown is the byte offset in the line's shown text (see showControlCharacters) that the cell's text starts at,
 	// which is where its token is. It is -1 for a cell with no text of its own, such as the break.
 	shown int
 }
@@ -55,10 +56,26 @@ type lineSource struct {
 const ellipsisCell = "…"
 
 // walkCells calls fn with each cell of the line in order: the text, then the note, then the break.
-// It stops, and returns false, when fn returns false.
-func (src lineSource) walkCells(fn func(editCell) bool) bool {
-	shown, col := 0, 0
-	for off := 0; off < len(src.text); {
+// It stops when fn returns false.
+func (src lineSource) walkCells(fn func(editCell) bool) {
+	src.walkCellsFrom(cellPlace{}, fn)
+}
+
+// cellPlace is a place in a line's text where a character starts: its byte offset, and the shown bytes and
+// the columns before it. k is the screen line that it is the start of.
+type cellPlace struct{ k, off, shown, col int }
+
+// walkCellsFrom is walkCells for the part of the line from the place on.
+func (src lineSource) walkCellsFrom(from cellPlace, fn func(editCell) bool) bool {
+	shown, col := from.shown, from.col
+	for off := from.off; off < len(src.text); {
+		if src.isPlainAt(off) {
+			if !fn(editCell{kind: cellText, text: src.text[off : off+1], width: 1, offset: off, shown: shown}) {
+				return false
+			}
+			off, shown, col = off+1, shown+1, col+1
+			continue
+		}
 		end := filediff.ClusterEnd(src.text, off)
 		cluster := src.text[off:end]
 		if cluster == "\t" {
@@ -92,6 +109,51 @@ func (src lineSource) walkCells(fn func(editCell) bool) bool {
 	return fn(editCell{kind: cellBreak, text: " ", width: 1, offset: end, shown: -1})
 }
 
+// isPlainAt reports whether the byte at the offset is a character by itself, drawn as it is in one column.
+func (src lineSource) isPlainAt(off int) bool {
+	c := src.text[off]
+	return c >= ' ' && c <= '~' && (off+1 == len(src.text) || src.text[off+1] < utf8.RuneSelf)
+}
+
+// screenLineBefore returns the last place where a screen line starts, in a column width columns wide, that is
+// not past what is looked for. It lets a walk of a line that takes many screen lines begin near what it is
+// for. A screen line that starts inside a tab is passed over.
+func (src lineSource) screenLineBefore(width int, past func(cellPlace) bool) cellPlace {
+	best, at := cellPlace{}, cellPlace{}
+	x := 0
+	for at.off < len(src.text) {
+		plain := src.isPlainAt(at.off)
+		end, w, shown := at.off+1, 1, 1
+		isTab := !plain && src.text[at.off] == '\t'
+		if !plain && !isTab {
+			end = filediff.ClusterEnd(src.text, at.off)
+			drawn := shownCluster(src.text[at.off:end])
+			w, shown = max(uniseg.StringWidth(drawn), 1), len(drawn)
+		}
+		fitted := w
+		if w > width {
+			fitted = 1
+		}
+		if x+fitted > width {
+			at.k, x = at.k+1, 0
+			if past(at) {
+				return best
+			}
+			best = at
+		}
+		if isTab {
+			// Each column of a tab is a cell, and may be on the next screen line.
+			w = src.tabWidth - at.col%src.tabWidth
+			x += w
+			at.k, x = at.k+(x-1)/width, (x-1)%width+1
+		} else {
+			x += fitted
+		}
+		at.off, at.shown, at.col = end, at.shown+shown, at.col+w
+	}
+	return best
+}
+
 // walkNoteCells calls fn with a cell for each character of the note text, all at the offset of the
 // end of the line's text.
 func walkNoteCells(note string, offset int, fn func(editCell) bool) bool {
@@ -111,10 +173,15 @@ func walkNoteCells(note string, offset int, fn func(editCell) bool) bool {
 // columns wide. k is the screen line, counted from 0, and x is the column the cell starts at on it.
 // Cells are wrapped greedily: a cell that does not fit on a screen line starts the next one, so a
 // line is never split inside a cell. A cell wider than the column is shown as an ellipsis. The walk
-// stops, and returns false, when fn returns false.
-func (src lineSource) eachScreenCell(width int, fn func(k, x int, c editCell) bool) bool {
-	k, x := 0, 0
-	return src.walkCells(func(c editCell) bool {
+// stops when fn returns false.
+func (src lineSource) eachScreenCell(width int, fn func(k, x int, c editCell) bool) {
+	src.eachScreenCellFrom(cellPlace{}, width, fn)
+}
+
+// eachScreenCellFrom is eachScreenCell for the screen lines from the one that starts at the place on.
+func (src lineSource) eachScreenCellFrom(from cellPlace, width int, fn func(k, x int, c editCell) bool) bool {
+	k, x := from.k, 0
+	return src.walkCellsFrom(from, func(c editCell) bool {
 		if c.width > width {
 			c.text, c.width = ellipsisCell, 1
 		}

@@ -403,6 +403,7 @@ var tests = []*components.IntegrationTest{
 	diff.BuiltinDiffTypeEscapeReturn,
 	diff.BuiltinDiffTypeHeader,
 	diff.BuiltinDiffTypeKeys,
+	diff.BuiltinDiffTypeLargeFile,
 	diff.BuiltinDiffTypeLeaveCancel,
 	diff.BuiltinDiffTypeLeaveDiscard,
 	diff.BuiltinDiffTypeLeaveSave,

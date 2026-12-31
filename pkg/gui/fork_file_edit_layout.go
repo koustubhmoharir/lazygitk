@@ -26,12 +26,16 @@ type editSide struct {
 	// which the read views do not show: it is the place a last line break leaves the cursor.
 	virtual   bool
 	highlight *editHighlight
+	// counts are the screen lines of the side's lines. They are brought up to the layout by it, and may be
+	// kept for the next one. nil counts them all.
+	counts *lineCounts
 }
 
 // editLayoutInput is what a layout is made from: the two sides, how they are matched, and the screen.
 type editLayoutInput struct {
-	sides      [2]editSide
-	matcher    filediff.Matcher
+	sides [2]editSide
+	// blocks are where the sides differ.
+	blocks     []filediff.Block
 	layout     config.DiffLayout
 	width      int
 	tabWidth   int
@@ -61,21 +65,18 @@ type editLayout struct {
 	selectedBg            string
 	blockFirst, blockLast int
 	showBlock             bool
-	rows                  []filediff.Row
+	notes                 diffNotes
 	blocks                []filediff.Block
-	// starts[r] is the first screen line of row r, and starts[len(rows)] is the number of screen lines.
+	// rows are the rows of the sides' lines. The row of the virtual lines, when there is one, comes after them.
+	rows    filediff.WholeRows
+	virtual []filediff.Row
+	// starts[r] is the first screen line of row r, and starts[rowCount()] is the number of screen lines.
 	starts []int
-	// The arrays below are per side, and per line of the side including its virtual line. notes is the
-	// note shown after each line's text, pairs the line each line is paired with (or -1), counts the
-	// screen lines each line takes, and rowOf the row that shows each line (or -1).
-	notes  [2][]string
-	pairs  [2][]int
-	counts [2][]int
-	rowOf  [2][]int
+	counts [2]*lineCounts
 }
 
-// newEditLayout lays out the rows of the two sides. The blocks that differ are found by the matcher, from
-// the lines of the sides, so that the rows are the read views' rows for the same text.
+// newEditLayout lays out the rows of the two sides, which are the read views' rows for the same blocks. It runs
+// for every key that changes the text, so what it has for each line of the file is no more than a number.
 func newEditLayout(in editLayoutInput) *editLayout {
 	width := max(in.width, 1)
 	l := &editLayout{
@@ -88,26 +89,42 @@ func newEditLayout(in editLayoutInput) *editLayout {
 	for s := range l.sides {
 		l.styles[s] = fileSide{style: l.sides[s].highlight.style}
 	}
-	oldLines, newLines := in.sides[filediff.SideOld].lines, in.sides[filediff.SideNew].lines
-	blocks := in.matcher.Match(oldLines, newLines)
-	l.blocks = blocks
-	l.rows = filediff.BuildRows(blocks, len(oldLines), len(newLines), filediff.RowOptions{
-		SideBySide: l.sideBySide,
-		Context:    filediff.WholeFile,
-	})
+	l.notes, l.blocks = in.notes, in.blocks
+	l.rows = filediff.NewWholeRows(in.blocks, len(in.sides[filediff.SideOld].lines), l.sideBySide)
 	if l.sides[filediff.SideOld].virtual || l.sides[filediff.SideNew].virtual {
-		l.rows = append(l.rows, l.virtualRow())
+		l.virtual = []filediff.Row{l.virtualRow()}
 	}
-	l.indexLines(blocks, in.notes)
 	l.setGeometry()
 	l.drawer = newEditDrawer(in.appearance, l.geometry, l.columnWidth())
 	l.selectedBg = selectionBackground(in.appearance)
 	l.countLines()
-	l.starts = make([]int, len(l.rows)+1)
-	for r := range l.rows {
-		l.starts[r+1] = l.starts[r] + l.rowHeight(r)
-	}
+	l.setStarts()
 	return l
+}
+
+// rowCount returns the number of rows.
+func (l *editLayout) rowCount() int {
+	return l.rows.Count() + len(l.virtual)
+}
+
+// row returns row r.
+func (l *editLayout) row(r int) filediff.Row {
+	if n := l.rows.Count(); r >= n {
+		return l.virtual[r-n]
+	}
+	return l.rows.Row(r)
+}
+
+// rowOf returns the row that shows line i of a side, or -1 when there is no such line. The side's virtual line
+// is the one after its last.
+func (l *editLayout) rowOf(s filediff.Side, i int) int {
+	switch n := len(l.sides[s].lines); {
+	case i < 0 || i > n || i == n && !l.sides[s].virtual:
+		return -1
+	case i == n:
+		return l.rows.Count()
+	}
+	return l.rows.RowOf(s, i)
 }
 
 // virtualRow returns the row of the empty lines after the last line breaks of the editable sides. The
@@ -122,36 +139,6 @@ func (l *editLayout) virtualRow() filediff.Row {
 		row.New = len(l.sides[filediff.SideNew].lines)
 	}
 	return row
-}
-
-// indexLines fills in the per-line arrays from the blocks and the rows: which line is paired with which,
-// the row each line is on, and the notes that the diff shows at the end of a line.
-func (l *editLayout) indexLines(blocks []filediff.Block, notes diffNotes) {
-	for s := range l.sides {
-		n := len(l.sides[s].lines)
-		l.notes[s] = make([]string, n)
-		l.pairs[s] = filledInts(n, -1)
-		l.rowOf[s] = filledInts(n+1, -1)
-		if n > 0 && l.sides[s].lines[n-1].Ending == "" {
-			l.notes[s][n-1] = notes.noFinalNewline
-		}
-	}
-	for r, row := range l.rows {
-		if row.Old >= 0 {
-			l.rowOf[filediff.SideOld][row.Old] = r
-		}
-		if row.New >= 0 {
-			l.rowOf[filediff.SideNew][row.New] = r
-		}
-	}
-	oldLines, newLines := l.sides[filediff.SideOld].lines, l.sides[filediff.SideNew].lines
-	forEachPair(blocks, func(o, n int) {
-		l.pairs[filediff.SideOld][o], l.pairs[filediff.SideNew][n] = n, o
-		if oldLines[o].Text == newLines[n].Text && oldLines[o].Ending != newLines[n].Ending {
-			l.notes[filediff.SideOld][o] = endingNote(oldLines[o].Ending, l.notes[filediff.SideOld][o], notes)
-			l.notes[filediff.SideNew][n] = endingNote(newLines[n].Ending, l.notes[filediff.SideNew][n], notes)
-		}
-	})
 }
 
 // filledInts returns n ints, all set to v.
@@ -207,12 +194,77 @@ func numberWidth(largest int) int {
 // countLines counts the screen lines of every line of both sides, for the columns they are drawn in.
 func (l *editLayout) countLines() {
 	for s := range l.sides {
-		n := len(l.sides[s].lines)
-		l.counts[s] = make([]int, n+1)
-		for i := range n + 1 {
-			l.counts[s][i] = l.sourceOf(filediff.Side(s), i).screenLineCount(l.geometry[s].textWidth)
+		counts := l.sides[s].counts
+		if counts == nil {
+			counts = &lineCounts{}
+		}
+		counts.update(l.sides[s].lines, l.geometry[s].textWidth, l.tabWidth)
+		l.counts[s] = counts
+	}
+	// A note makes its line longer. The last line has one, and a CRLF line whose pair has another ending.
+	for s, side := range l.sides {
+		if n := len(side.lines); n > 0 {
+			l.countWithNote(filediff.Side(s), n-1)
 		}
 	}
+	for _, blk := range l.blocks {
+		for k := range min(blk.OldEnd-blk.OldStart, blk.NewEnd-blk.NewStart) {
+			o, n := blk.OldStart+k, blk.NewStart+k
+			if l.sides[filediff.SideOld].lines[o].Ending != l.sides[filediff.SideNew].lines[n].Ending {
+				l.countWithNote(filediff.SideOld, o)
+				l.countWithNote(filediff.SideNew, n)
+			}
+		}
+	}
+}
+
+// countWithNote counts the screen lines of a line again if it has a note.
+func (l *editLayout) countWithNote(s filediff.Side, i int) {
+	if src := l.sourceOf(s, i); src.note != "" {
+		l.counts[s].noted(i, src.screenLineCount(l.geometry[s].textWidth))
+	}
+}
+
+// setStarts adds up the heights of the rows.
+func (l *editLayout) setStarts() {
+	l.starts = make([]int, 1, l.rowCount()+1)
+	total := 0
+	add := func(height int) {
+		total += height
+		l.starts = append(l.starts, total)
+	}
+	oldCounts, newCounts := l.counts[filediff.SideOld].counts, l.counts[filediff.SideNew].counts
+	// A row that has the same line on both sides is as high as the higher of the two side by side, where the
+	// columns may have different widths. Inline it shows the new side's.
+	context := func(oldLine, newLine, n int) {
+		for k := range n {
+			height := newCounts[newLine+k]
+			if l.sideBySide {
+				height = max(height, oldCounts[oldLine+k])
+			}
+			add(int(height))
+		}
+	}
+	oldPos, newPos := 0, 0
+	for _, blk := range l.blocks {
+		context(oldPos, newPos, blk.OldStart-oldPos)
+		for r, end := len(l.starts)-1, l.rows.RowOf(filediff.SideOld, blk.OldEnd); r < end; r++ {
+			add(l.rowHeight(l.rows.Row(r)))
+		}
+		oldPos, newPos = blk.OldEnd, blk.NewEnd
+	}
+	context(oldPos, newPos, len(oldCounts)-oldPos)
+	for range l.virtual {
+		add(1)
+	}
+}
+
+// count returns the number of screen lines of line i of a side. The virtual line takes one.
+func (l *editLayout) count(s filediff.Side, i int) int {
+	if i >= len(l.counts[s].counts) {
+		return 1
+	}
+	return int(l.counts[s].counts[i])
 }
 
 // sourceOf returns the line at index i of a side as the editor draws it. The virtual line, at the index
@@ -222,23 +274,23 @@ func (l *editLayout) sourceOf(s filediff.Side, i int) lineSource {
 	if i >= len(lines) {
 		return lineSource{tabWidth: l.tabWidth}
 	}
-	return lineSource{text: lines[i].Text, note: l.notes[s][i], tabWidth: l.tabWidth}
+	note := lineNote(l.blocks, l.sides[filediff.SideOld].lines, l.sides[filediff.SideNew].lines, s, i, l.notes)
+	return lineSource{text: lines[i].Text, note: note, tabWidth: l.tabWidth}
 }
 
 // rowHeight returns the number of screen lines of a row: the taller of its two columns side by side, or
 // the line of the row inline.
-func (l *editLayout) rowHeight(r int) int {
-	row := l.rows[r]
+func (l *editLayout) rowHeight(row filediff.Row) int {
 	if !l.sideBySide {
 		s, i := inlineSide(row)
-		return l.counts[s][i]
+		return l.count(s, i)
 	}
 	height := 1
 	if row.Old >= 0 {
-		height = max(height, l.counts[filediff.SideOld][row.Old])
+		height = max(height, l.count(filediff.SideOld, row.Old))
 	}
 	if row.New >= 0 {
-		height = max(height, l.counts[filediff.SideNew][row.New])
+		height = max(height, l.count(filediff.SideNew, row.New))
 	}
 	return height
 }
@@ -266,9 +318,9 @@ func (l *editLayout) height() int {
 	return l.starts[len(l.starts)-1]
 }
 
-// rowAt returns the row that holds a screen line. It is len(rows) for a line past the end.
+// rowAt returns the row that holds a screen line. It is rowCount() for a line past the end.
 func (l *editLayout) rowAt(line int) int {
-	return sort.Search(len(l.rows), func(r int) bool {
+	return sort.Search(l.rowCount(), func(r int) bool {
 		return l.starts[r+1] > line
 	})
 }
@@ -279,13 +331,13 @@ func (l *editLayout) rowAt(line int) int {
 // the row below, so that a click on a removed line finds the nearest line of the side being edited.
 func (l *editLayout) nearestRowWith(r int, s filediff.Side) int {
 	has := func(i int) bool {
-		return i >= 0 && i < len(l.rows) && lineOfSide(l.rows[i], s) >= 0
+		return i >= 0 && i < l.rowCount() && lineOfSide(l.row(i), s) >= 0
 	}
 	if has(r) {
 		return r
 	}
 	if l.sideBySide {
-		for i := r + 1; i < len(l.rows); i++ {
+		for i := r + 1; i < l.rowCount(); i++ {
 			if has(i) {
 				return i
 			}
@@ -297,7 +349,7 @@ func (l *editLayout) nearestRowWith(r int, s filediff.Side) int {
 		}
 		return -1
 	}
-	for d := 1; r-d >= 0 || r+d < len(l.rows); d++ {
+	for d := 1; r-d >= 0 || r+d < l.rowCount(); d++ {
 		if has(r + d) {
 			return r + d
 		}
@@ -312,7 +364,8 @@ func (l *editLayout) nearestRowWith(r int, s filediff.Side) int {
 // side is drawn. ok is false when the position is not a line of the layout.
 func (l *editLayout) caretAt(p filediff.Position) (line int, x int, ok bool) {
 	s := l.active
-	if p.Line < 0 || p.Line >= len(l.rowOf[s]) || l.rowOf[s][p.Line] < 0 {
+	r := l.rowOf(s, p.Line)
+	if r < 0 {
 		return 0, 0, false
 	}
 	k, cx, found := l.cellOf(s, p.Line, p.Offset)
@@ -320,14 +373,16 @@ func (l *editLayout) caretAt(p filediff.Position) (line int, x int, ok bool) {
 		return 0, 0, false
 	}
 	g := l.geometry[s]
-	return l.starts[l.rowOf[s][p.Line]] + k, g.x + g.prefix + cx, true
+	return l.starts[r] + k, g.x + g.prefix + cx, true
 }
 
 // cellOf returns the screen line of a line where the cell that starts at the offset is drawn, counted from
 // the line's first screen line, and its column in the text. The first cell at the offset is taken, so a
 // position at a tab is at its first space, and a position at the end of the text is before its note.
 func (l *editLayout) cellOf(s filediff.Side, i int, offset int) (k, x int, found bool) {
-	walkedAll := l.sourceOf(s, i).eachScreenCell(l.geometry[s].textWidth, func(kk, xx int, c editCell) bool {
+	src, width := l.sourceOf(s, i), l.geometry[s].textWidth
+	first := src.screenLineBefore(width, func(p cellPlace) bool { return p.off > offset })
+	walkedAll := src.eachScreenCellFrom(first, width, func(kk, xx int, c editCell) bool {
 		if c.offset != offset {
 			return true
 		}
@@ -365,8 +420,8 @@ func (l *editLayout) positionAt(line int, x int) (filediff.Side, filediff.Positi
 	if nearest == r {
 		k = line - l.starts[r]
 	}
-	i := lineOfSide(l.rows[nearest], s)
-	k = min(k, l.counts[s][i]-1)
+	i := lineOfSide(l.row(nearest), s)
+	k = min(k, l.count(s, i)-1)
 	g := l.geometry[s]
 	offset := l.offsetAt(s, i, k, max(x-g.x-g.prefix, 0))
 	return s, filediff.Position{Line: i, Offset: offset}, true
@@ -377,7 +432,9 @@ func (l *editLayout) positionAt(line int, x int) (filediff.Side, filediff.Positi
 // end of the line on its last screen line.
 func (l *editLayout) offsetAt(s filediff.Side, i int, k int, rel int) int {
 	offset, lastOffset := 0, 0
-	l.sourceOf(s, i).eachScreenCell(l.geometry[s].textWidth, func(kk, x int, c editCell) bool {
+	src, width := l.sourceOf(s, i), l.geometry[s].textWidth
+	first := src.screenLineBefore(width, func(p cellPlace) bool { return p.k > k })
+	src.eachScreenCellFrom(first, width, func(kk, x int, c editCell) bool {
 		switch {
 		case kk < k:
 			return true
@@ -422,7 +479,7 @@ func (l *editLayout) moveScreen(p filediff.Position, wantX int, count int) (file
 	}
 	s := l.active
 	r := l.rowAt(target)
-	i := lineOfSide(l.rows[r], s)
+	i := lineOfSide(l.row(r), s)
 	g := l.geometry[s]
 	offset := l.offsetAt(s, i, target-l.starts[r], max(wantX-g.x-g.prefix, 0))
 	return filediff.Position{Line: i, Offset: offset}, true
@@ -434,8 +491,8 @@ func (l *editLayout) nextShowingLine(line int, step int) (int, bool) {
 	s := l.active
 	for t := line + step; t >= 0 && t < l.height(); t += step {
 		r := l.rowAt(t)
-		i := lineOfSide(l.rows[r], s)
-		if i >= 0 && t-l.starts[r] < l.counts[s][i] {
+		i := lineOfSide(l.row(r), s)
+		if i >= 0 && t-l.starts[r] < l.count(s, i) {
 			return t, true
 		}
 	}

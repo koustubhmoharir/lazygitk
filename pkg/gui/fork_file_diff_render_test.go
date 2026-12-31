@@ -356,12 +356,12 @@ func TestRenderInlineFileDiffWithoutIgnoringWhitespaceShowsTheIndentationChange(
 // Use the production renderer so geometry and output are always tested together.
 func renderInlineFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance) string {
 	opts.Layout = config.DiffLayoutInline
-	text, _ := renderReview(path, oldContent, newContent, opts, appearance, 80, 0)
-	return text
+	rows, _ := renderReview(path, newFilePair(oldContent, newContent), opts, appearance, 80, 0, testWork)
+	return finalText(rows)
 }
 
 func renderSideBySideFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance, colWidth int) string {
 	opts.Layout = config.DiffLayoutSideBySide
-	text, _ := renderReview(path, oldContent, newContent, opts, appearance, colWidth*2+1, 0)
-	return text
+	rows, _ := renderReview(path, newFilePair(oldContent, newContent), opts, appearance, colWidth*2+1, 0, testWork)
+	return finalText(rows)
 }

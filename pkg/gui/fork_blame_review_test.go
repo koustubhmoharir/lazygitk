@@ -12,8 +12,8 @@ import (
 func TestBlameReviewSourceColumns(t *testing.T) {
 	result := blameTestResult()
 	result.Lines[0].Text = "\t界e\u0301\x1b!"
-	text, r := renderBlame(result, "f.txt", 80, indexedAppearance, blameTestFormats, blameTestNow, "not committed")
-	row := blameVisible(strings.Split(text, "\n")[0])
+	rows, r := renderBlame(result, "f.txt", 80, indexedAppearance, blameTestFormats, blameTestNow, "not committed", func() {})
+	row := blameVisible(strings.Split(finalText(rows), "\n")[0])
 	assert.True(t, strings.HasSuffix(row, "  界e\u0301^[!"), row)
 	assert.Equal(t, blameBarIndex(row)+3, r.numbers.End)
 	// The tab, wide glyph, combining sequence and control notation each
@@ -48,7 +48,7 @@ func TestBlameReviewSourceColumns(t *testing.T) {
 func TestBlameReviewScrollAndRestore(t *testing.T) {
 	result := blameTestResult()
 	result.Lines[0].Text = strings.Repeat("a", 80)
-	_, r := renderBlame(result, "f.txt", 40, indexedAppearance, blameTestFormats, blameTestNow, "not committed")
+	_, r := renderBlame(result, "f.txt", 40, indexedAppearance, blameTestFormats, blameTestNow, "not committed", func() {})
 	r.view = gocui.NewView("blame", 0, 0, 41, 12, gocui.OutputNormal)
 	r.wantX = 60
 	r.FollowLine()

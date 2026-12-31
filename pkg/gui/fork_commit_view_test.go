@@ -10,11 +10,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/gookit/color"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/i18n"
@@ -107,7 +109,7 @@ func newTestCommitViewPage(source types.CommitViewSource, width int) *commitView
 			return lo.Ternary(name == "Carl", style.FgGreen, style.FgMagenta)
 		},
 	}
-	return &commitViewPage{task: task, layout: layout, escapes: newEscapeMemo()}
+	return &commitViewPage{task: task, layout: layout, escapes: newEscapeMemo(), work: testWork}
 }
 
 func readPage(t *testing.T, page *commitViewPage) string {
@@ -439,6 +441,41 @@ func TestCommitViewPageIsLazy(t *testing.T) {
 	assert.Equal(t, []string{"a"}, source.read)
 }
 
+// largeFileSource is a commit that changes one file of more than a megabyte.
+type largeFileSource struct {
+	fakeCommitViewSource
+	old, updated string
+}
+
+func newLargeFileSource(lines int) *largeFileSource {
+	old, updated := sourcePair(lines)
+	files := []git_commands.ChangedFile{modified("large.go", changedLines, changedLines)}
+	return &largeFileSource{fakeCommitViewSource{header: testHeader(), files: files}, old, updated}
+}
+
+func (s *largeFileSource) ObjectSizes(objects []string) (map[string]int64, error) {
+	return map[string]int64{"1large.go": int64(len(s.old)), "2large.go": int64(len(s.updated))}, nil
+}
+
+func (s *largeFileSource) ObjectContents([]string) (map[string]string, error) {
+	return map[string]string{"1large.go": s.old, "2large.go": s.updated}, nil
+}
+
+func TestCommitViewShowsALargeFile(t *testing.T) {
+	source := newLargeFileSource(2 * mediumFileLines)
+	assert.Greater(t, len(source.old), 1<<20)
+	page := newTestCommitViewPage(source, 200)
+	content := readPage(t, page)
+	assert.Equal(t, changedLines, strings.Count(plainPage(content), "// changed"))
+
+	page.diffs.rows[0].wait(page.diffs.rows[0].count, nil)
+	last := page.lines - 5
+	fresh, ok := page.diffs.fresh(last)
+	if ok {
+		assert.Equal(t, plainPage(strings.Split(content, "\n")[last]), plainPage(fresh))
+	}
+}
+
 func TestCommitViewStoppedReaderAsksNothing(t *testing.T) {
 	closed := &atomic.Bool{}
 	closed.Store(true)
@@ -502,12 +539,13 @@ func TestCommitViewDrawingIsByteIdentical(t *testing.T) {
 			for _, layout := range []config.DiffLayout{config.DiffLayoutInline, config.DiffLayoutSideBySide} {
 				for _, c := range cases {
 					opts := types.FileDiffOptions{Context: 3, FoldFormat: "%d lines", Layout: layout, TabWidth: 4, WrapLines: true}
-					drawn := drawFileRows(c.path, c.old, c.new, opts, appearance, 120, 0, memo)
+					drawn := drawFileRows(c.path, newFilePair(c.old, c.new), opts, appearance, 120, 0, memo, testWork)
+					lines := strings.Split(finalText(drawn.lines), "\n")
 
 					direct := func() []string {
-						d, blocks := newFileDiff(c.path, c.old, c.new, opts, appearance)
-						d.old.highlight(lexers.Match(c.path), len(d.old.lines))
-						d.new.highlight(lexers.Match(c.path), len(d.new.lines))
+						d, blocks := newFileDiff(c.path, newFilePair(c.old, c.new), opts, appearance)
+						tokeniseWith(lexers.Match(c.path), &d.old)
+						tokeniseWith(lexers.Match(c.path), &d.new)
 						split := types.SplitDiff(layout, 120, true)
 						d.columnWidth = types.ColumnWidthOf(120)
 						var want []string
@@ -525,24 +563,36 @@ func TestCommitViewDrawingIsByteIdentical(t *testing.T) {
 					// on each call, so a line may take some draws to come out as the memo's did.
 					matched := make([]bool, len(want))
 					for range 1000 {
-						for i := range min(len(want), len(drawn.lines)) {
-							matched[i] = matched[i] || want[i] == drawn.lines[i]
+						for i := range min(len(want), len(lines)) {
+							matched[i] = matched[i] || want[i] == lines[i]
 						}
 						if trueColor || !slices.Contains(matched, false) {
 							break
 						}
 						want = direct()
 					}
-					for i := range min(len(want), len(drawn.lines)) {
+					for i := range min(len(want), len(lines)) {
 						if matched[i] {
-							want[i] = drawn.lines[i]
+							want[i] = lines[i]
 						}
 					}
-					assert.Equal(t, want, drawn.lines, "%s true colour %t light %t layout %v", c.path, trueColor, light, layout)
+					assert.Equal(t, want, lines, "%s true colour %t light %t layout %v", c.path, trueColor, light, layout)
 				}
 			}
 		}
 	}
+}
+
+// tokeniseWith gives a side the tokens that chroma itself finds for its text as a whole.
+func tokeniseWith(lexer chroma.Lexer, side *fileSide) {
+	side.syntax.tokens = make([][]highlight.Token, 0, len(side.lines))
+	if lexer != nil {
+		highlight.ForLexer(lexer).Tokenise(shownRunes(side.lines, false), len(side.lines), func() bool { return false }, func(b highlight.Batch) bool {
+			side.syntax.tokens = append(side.syntax.tokens, b.Lines...)
+			return true
+		})
+	}
+	side.syntax.reached = len(side.syntax.tokens)
 }
 
 func TestCommitViewRootAndRange(t *testing.T) {
@@ -562,10 +612,16 @@ func TestCommitViewRootAndRange(t *testing.T) {
 }
 
 func TestChunkReaderEndsPartAtTheLastLineOfEachChunk(t *testing.T) {
-	chunks := []string{"header\nlist\n", "file\n"}
-	r := &chunkReader{closed: &atomic.Bool{}, next: func() (string, bool) {
+	diff := newLazyRows(rowSource{
+		count: 1,
+		draw:  func(int, bool) string { return "row" },
+		final: func(int) bool { return true },
+		wait:  func(int, <-chan struct{}) {},
+	})
+	chunks := []pagePart{{lines: []string{"header", "list"}}, {diff: diff}}
+	r := &chunkReader{closed: &atomic.Bool{}, next: func() (pagePart, bool) {
 		if len(chunks) == 0 {
-			return "", false
+			return pagePart{}, false
 		}
 		chunk := chunks[0]
 		chunks = chunks[1:]

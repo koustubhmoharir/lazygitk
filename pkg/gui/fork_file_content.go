@@ -32,17 +32,19 @@ func (gui *Gui) newFileContentTask(view *gocui.View, task *types.FileContentTask
 		lightBackground: gui.terminalHasLightBackground(),
 		trueColor:       gui.g.TrueColor(),
 	}
+	// The key of the render is the one that newCmdTaskWithRender gives it.
+	key := strings.Join(task.Cmd.Args, " ")
 	run := func(spec renderSpec) (startRender, onCloseRender) {
-		return gui.fileContentRender(spec, task, appearance)
+		return gui.fileContentRender(spec, key, task, appearance)
 	}
-	return gui.newCmdTaskWithRender(view, task.Cmd, nil, run)
+	return gui.newCmdTaskWithRenderKeyed(view, task.Cmd, nil, key, run)
 }
 
 // fileContentRender runs the command as a plain render does, and decides between streaming
 // its output and showing the binary note once it has the first bytes. A text file goes to
 // the built-in renderer when the renderer is that one, and to a stdin filter's command when
 // the renderer is one (see fork_file_render_cmd.go); any other renderer shows it as it is.
-func (gui *Gui) fileContentRender(spec renderSpec, task *types.FileContentTask, appearance fileHighlightAppearance) (startRender, onCloseRender) {
+func (gui *Gui) fileContentRender(spec renderSpec, key string, task *types.FileContentTask, appearance fileHighlightAppearance) (startRender, onCloseRender) {
 	if task.Renderer == config.FileRendererType_StdinFilter {
 		return gui.commandFileRender(spec, task.Command, gui.c.Tr.BinaryFileNote)
 	}
@@ -54,29 +56,29 @@ func (gui *Gui) fileContentRender(spec renderSpec, task *types.FileContentTask, 
 		if !isText || task.Renderer != config.FileRendererType_Builtin {
 			return cmd, output
 		}
-		return gui.highlightFileStream(spec, cmd, task.Path, output, appearance)
+		return gui.highlightFileStream(spec, key, cmd, task.Path, output, appearance)
 	}
 	return start, plainClose
 }
 
-// highlightFileStream returns the built-in renderer's output for a text file whose output
-// is output. A file over maxHighlightedFileSize, or one that can't be read whole, is
-// streamed as plain text; a large one says so in the view's subtitle.
-func (gui *Gui) highlightFileStream(spec renderSpec, cmd tasks.Cmd, path string, output io.Reader, appearance fileHighlightAppearance) (tasks.Cmd, io.Reader) {
-	data, tooLarge, err := readForHighlight(output)
-	if tooLarge {
-		gui.showFileNotHighlighted(spec)
-	}
-	if tooLarge || err != nil {
+// highlightFileStream returns the built-in renderer's output for a text file whose output is output. The file
+// is read whole, for its line numbers and its colours. One that can't be is shown as plain text.
+func (gui *Gui) highlightFileStream(spec renderSpec, key string, cmd tasks.Cmd, path string, output io.Reader, appearance fileHighlightAppearance) (tasks.Cmd, io.Reader) {
+	data, err := io.ReadAll(output)
+	if err != nil {
 		// A read error is left to repeat in the stream, as it is for plain text.
 		return cmd, io.MultiReader(bytes.NewReader(data), output)
 	}
-	return cmd, strings.NewReader(highlightFileContent(path, data, appearance))
-}
-
-// showFileNotHighlighted says in the view's subtitle that the file isn't highlighted.
-func (gui *Gui) showFileNotHighlighted(spec renderSpec) {
-	gui.setSubtitleIfCurrent(spec, gui.c.Tr.FileContentNotHighlightedLarge)
+	rows := newFileContentRows(path, data, appearance, gui.syntaxWork(spec))
+	err = gui.g.OnUIThreadAndWaitBackground(func() {
+		if !spec.superseded() {
+			gui.showFreshLines(spec.view, key, rows.fresh)
+		}
+	})
+	if err != nil {
+		gui.c.Log.Error(err)
+	}
+	return cmd, rows.reader()
 }
 
 // setSubtitleIfCurrent sets the view's subtitle to text. The subtitle is set on the UI thread,
@@ -84,7 +86,7 @@ func (gui *Gui) showFileNotHighlighted(spec renderSpec) {
 // for its own content.
 func (gui *Gui) setSubtitleIfCurrent(spec renderSpec, text string) {
 	err := gui.g.OnUIThreadAndWaitBackground(func() {
-		if spec.isSuperseded != nil && spec.isSuperseded() {
+		if spec.superseded() {
 			return
 		}
 		spec.view.Subtitle = text

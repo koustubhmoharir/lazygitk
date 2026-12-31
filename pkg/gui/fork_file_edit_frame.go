@@ -8,9 +8,10 @@ import (
 )
 
 // escapeMemo formats tokens from the escapes that a style writes for each token type, for one goroutine's
-// drawing. A frame, or the rows of a diff, format the same few types again and again, and chroma looks up every colour in its palette on each call, which is most
-// of the cost of drawing a frame. The escapes are taken from a probe token, so the text is the formatter's own,
-// and a token whose type has none is written as it is.
+// drawing. A frame, or the rows of a diff, format the same few types again and again, and chroma looks up
+// every colour in its palette on each call, which is most of the cost of drawing a frame. The escapes are
+// taken from a probe token, so the text is the formatter's own, and a token whose type has none is written as
+// it is.
 type escapeMemo struct {
 	escapes map[escapeKey]escapePair
 }
@@ -66,7 +67,7 @@ func probeEscapes(formatter chroma.Formatter, style *chroma.Style, typ chroma.To
 func (l *editLayout) frame(top, n int, caret filediff.Caret) []string {
 	var lines []string
 	top = max(top, 0)
-	for r := l.rowAt(top); r < len(l.rows) && len(lines) < n; r++ {
+	for r := l.rowAt(top); r < l.rowCount() && len(lines) < n; r++ {
 		from := max(top-l.starts[r], 0)
 		to := min(l.starts[r+1]-l.starts[r], from+n-len(lines))
 		lines = append(lines, l.drawRow(r, from, to, caret)...)
@@ -76,7 +77,7 @@ func (l *editLayout) frame(top, n int, caret filediff.Caret) []string {
 
 // drawRow returns the screen lines from..to of a row, counted from the row's first screen line.
 func (l *editLayout) drawRow(r, from, to int, caret filediff.Caret) []string {
-	row := l.rows[r]
+	row := l.row(r)
 	if l.sideBySide {
 		return l.drawSideBySideRow(row, from, to, caret)
 	}
@@ -194,18 +195,20 @@ func (l *editLayout) screenRuns(s filediff.Side, idx int, from, to int, caret fi
 	shown := showControlCharacters(src.text)
 	tokens := l.sides[s].highlight.tokensOf(idx, shown, l.endingOf(s, idx))
 	emphasis := l.emphasisOf(s, idx, shown)
-	cursor := tokenCursor{tokens: tokens}
+	cursor := newTokenCursor(tokens)
 	start, end, selected := caret.Range()
 	selected = selected && s == l.active
-	if l.showBlock && s != l.active && idx < len(l.rowOf[s]) {
-		r := l.rowOf[s][idx]
-		if r >= l.blockFirst && r <= l.blockLast && lineOfSide(l.rows[r], l.active) < 0 {
+	if l.showBlock && s != l.active {
+		r := l.rowOf(s, idx)
+		if r >= l.blockFirst && r <= l.blockLast && lineOfSide(l.row(r), l.active) < 0 {
 			start = filediff.Position{Line: idx}
 			end = filediff.Position{Line: idx + 1}
 			selected = true
 		}
 	}
-	src.eachScreenCell(l.geometry[s].textWidth, func(k, _ int, c editCell) bool {
+	width := l.geometry[s].textWidth
+	first := src.screenLineBefore(width, func(p cellPlace) bool { return p.k > from })
+	src.eachScreenCellFrom(first, width, func(k, _ int, c editCell) bool {
 		if k >= to {
 			return false
 		}
@@ -260,15 +263,12 @@ func (l *editLayout) endingOf(s filediff.Side, idx int) string {
 // emphasisOf returns a flag for each byte of a line's shown text that lies in a changed word, which is the
 // word-level change of the line paired with the other side's line. A line with no pair has none.
 func (l *editLayout) emphasisOf(s filediff.Side, idx int, shown string) []bool {
-	if idx >= len(l.pairs[s]) || l.pairs[s][idx] < 0 {
+	paired := pairedLine(l.blocks, s, idx)
+	if paired < 0 {
 		return nil
 	}
-	other := filediff.SideNew
-	if s == filediff.SideNew {
-		other = filediff.SideOld
-	}
 	ownShown := shown
-	otherShown := showControlCharacters(l.sourceOf(other, l.pairs[s][idx]).text)
+	otherShown := showControlCharacters(l.sides[1-s].lines[paired].Text)
 	var spans []filediff.Span
 	if s == filediff.SideOld {
 		spans, _ = filediff.ChangedSpans(ownShown, otherShown)
@@ -276,28 +276,6 @@ func (l *editLayout) emphasisOf(s filediff.Side, idx int, shown string) []bool {
 		_, spans = filediff.ChangedSpans(otherShown, ownShown)
 	}
 	return emphasised(spans, len(shown))
-}
-
-// tokenCursor reads the token type at the shown offsets of a line in ascending order, so that each token is
-// passed once.
-type tokenCursor struct {
-	tokens []chroma.Token
-	index  int
-	// start is the shown offset of the token at index.
-	start int
-}
-
-// typeAt returns the type of the token that holds the shown offset. Offsets are asked for in ascending order.
-// An offset past the tokens is plain text.
-func (c *tokenCursor) typeAt(offset int) chroma.TokenType {
-	for c.index < len(c.tokens) && offset >= c.start+len(c.tokens[c.index].Value) {
-		c.start += len(c.tokens[c.index].Value)
-		c.index++
-	}
-	if c.index < len(c.tokens) {
-		return c.tokens[c.index].Type
-	}
-	return chroma.Text
 }
 
 // lessPosition reports whether a comes before b in the document.

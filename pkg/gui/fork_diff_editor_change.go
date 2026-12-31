@@ -16,12 +16,11 @@ func editorChangeRows(layout *editLayout, block filediff.Block) (int, int) {
 		if part.start >= part.end {
 			continue
 		}
-		rows := layout.rowOf[part.side]
 		for _, line := range []int{part.start, part.end - 1} {
-			if line >= len(rows) || rows[line] < 0 {
+			r := layout.rowOf(part.side, line)
+			if r < 0 {
 				continue
 			}
-			r := rows[line]
 			if first < 0 || r < first {
 				first = r
 			}
@@ -47,14 +46,10 @@ func editorBlockStart(session *filediff.EditSession, block filediff.Block) filed
 }
 
 func (d *diffEditorState) editorRow(layout *editLayout, editor *filediff.TextEditor) int {
-	if d.hasChangeRow && d.changeRow >= 0 && d.changeRow < len(layout.rows) {
+	if d.hasChangeRow && d.changeRow >= 0 && d.changeRow < layout.rowCount() {
 		return d.changeRow
 	}
-	line := editor.Caret().Cursor.Line
-	if line < len(layout.rowOf[layout.active]) {
-		return layout.rowOf[layout.active][line]
-	}
-	return -1
+	return layout.rowOf(layout.active, editor.Caret().Cursor.Line)
 }
 
 func (gui *Gui) runDiffEditorChange(session *filediff.EditSession, op editOp, screen diffEditorScreen) {
@@ -84,7 +79,7 @@ func (gui *Gui) runDiffEditorChange(session *filediff.EditSession, op editOp, sc
 		if chosen >= 0 {
 			d.changeRow, d.hasChangeRow, d.blockSelected = chosen, true, false
 			d.changeContent, d.changeSide = session.Content(), session.Active()
-			line := lineOfSide(layout.rows[chosen], session.Active())
+			line := lineOfSide(layout.row(chosen), session.Active())
 			if line >= 0 {
 				editor.MoveTo(filediff.Position{Line: line}, false)
 			} else {
@@ -129,8 +124,8 @@ func (gui *Gui) runDiffEditorChange(session *filediff.EditSession, op editOp, sc
 	}
 	old, newLines := map[int]bool{}, map[int]bool{}
 	add := func(r int) {
-		if r >= 0 && r < len(layout.rows) {
-			line := layout.rows[r]
+		if r >= 0 && r < layout.rowCount() {
+			line := layout.row(r)
 			if line.Old >= 0 {
 				old[line.Old] = true
 			}
@@ -160,8 +155,8 @@ func (gui *Gui) runDiffEditorChange(session *filediff.EditSession, op editOp, sc
 		if end.Offset == 0 {
 			last--
 		}
-		for i := start.Line; i <= last && i < len(layout.rowOf[session.Active()]); i++ {
-			add(layout.rowOf[session.Active()][i])
+		for i := start.Line; i <= last; i++ {
+			add(layout.rowOf(session.Active(), i))
 		}
 	} else {
 		add(row)

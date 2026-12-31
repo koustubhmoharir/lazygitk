@@ -8,11 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// textRuns returns a line of plain text as runs, with one style.
-func textRuns(text string) []run {
-	return []run{{token: chroma.Token{Type: chroma.Text, Value: text}}}
-}
-
 // linesText returns the text of each screen line of wrapped runs.
 func linesText(lines [][]run) []string {
 	texts := make([]string, len(lines))

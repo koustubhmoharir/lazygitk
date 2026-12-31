@@ -52,10 +52,15 @@ type BlameReview interface {
 	Selected() bool
 	Clear()
 	FollowLine()
+	// Close ends the work for a blame that is not shown any more.
+	Close()
 }
 
 // ClearReview releases the source buffer and hooks on leave, loading or error.
 func (self *BlameContext) ClearReview() {
+	if self.Review != nil {
+		self.Review.Close()
+	}
 	self.Review = nil
 	view := self.GetView()
 	view.ReviewLine, view.ReviewKey, view.ReviewCaret = nil, nil, nil

@@ -141,9 +141,29 @@ func keeps(target, side Side, selected bool) bool {
 
 // applyReplacements returns the lines with the replacements made in order.
 func applyReplacements(lines []Line, replacements []Replacement) []Line {
-	result := slices.Clone(lines)
+	grown, inOrder := 0, true
+	end := 0
 	for _, r := range replacements {
-		result = slices.Replace(result, r.Start, r.Start+len(r.Removed), r.Added...)
+		grown += len(r.Added) - len(r.Removed)
+		inOrder = inOrder && r.Start >= end
+		end = r.Start + len(r.Added)
 	}
-	return result
+	if !inOrder {
+		result := slices.Clone(lines)
+		for _, r := range replacements {
+			result = slices.Replace(result, r.Start, r.Start+len(r.Removed), r.Added...)
+		}
+		return result
+	}
+	// Replacements that follow each other are made in one pass, since each one alone moves the rest
+	// of the file.
+	result := make([]Line, 0, len(lines)+grown)
+	pos := 0
+	for _, r := range replacements {
+		kept := r.Start - len(result)
+		result = append(result, lines[pos:pos+kept]...)
+		result = append(result, r.Added...)
+		pos += kept + len(r.Removed)
+	}
+	return append(result, lines[pos:]...)
 }

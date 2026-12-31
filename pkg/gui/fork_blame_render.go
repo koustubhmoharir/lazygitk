@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/alecthomas/chroma/v2"
@@ -11,6 +12,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation/authors"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/theme"
@@ -96,10 +98,11 @@ func (c blameColumns) width() int {
 
 // renderBlame returns the blame of the file at path, as text with one line for each line of the file.
 // width is the view's width in columns, and now is the time that the dates are shown relative to.
-// notCommitted is the text that a run of lines not committed yet shows in place of a commit.
-func renderBlame(blame git_commands.BlameResult, path string, width int, appearance fileHighlightAppearance, formats blameFormats, now time.Time, notCommitted string) (string, *blameReview) {
+// notCommitted is the text that a run of lines not committed yet shows in place of a commit. arrived is called
+// from a goroutine as the colours of the text come.
+func renderBlame(blame git_commands.BlameResult, path string, width int, appearance fileHighlightAppearance, formats blameFormats, now time.Time, notCommitted string, arrived func()) (*lazyRows, *blameReview) {
 	if len(blame.Lines) == 0 {
-		return "", nil
+		return newLazyRows(rowSource{}), nil
 	}
 
 	numberWidth := len(strconv.Itoa(len(blame.Lines)))
@@ -117,12 +120,15 @@ func renderBlame(blame git_commands.BlameResult, path string, width int, appeara
 	}
 	drawer.formats.tabWidth = filediff.DisplayTabWidth(formats.tabWidth, lines)
 	review := &blameReview{
+		closed:  &atomic.Bool{},
 		lines:   lines,
 		tab:     drawer.formats.tabWidth,
 		numbers: gocui.ColumnRange{Start: columns.width() + 1, End: columns.width() + numberWidth + 2},
 		editor:  filediff.NewTextEditor(filediff.NewBuffer(filediff.Document{Lines: lines, Exists: true}), drawer.formats.tabWidth),
 	}
-	rows := make([]string, len(blame.Lines))
+	// The text of a line is drawn when it is read, and what is before it here, as it takes the colours of
+	// the authors and the ages, which only one goroutine may use.
+	margins := make([]string, len(blame.Lines))
 	run := -1
 	for i, line := range blame.Lines {
 		startsRun := i == 0 || blame.Lines[i-1].CommitHash != line.CommitHash
@@ -134,10 +140,16 @@ func renderBlame(blame git_commands.BlameResult, path string, width int, appeara
 		if run%2 == 1 {
 			background = drawer.runBackground
 		}
-		area := drawer.area(line, startsRun)
-		rows[i] = drawer.row(i, background, area)
+		margins[i] = drawer.margin(i, background, drawer.area(line, startsRun))
 	}
-	return strings.Join(rows, "\n"), review
+
+	draw := func() func(i int, alone bool) string {
+		escapes := newEscapeMemo()
+		return func(i int, alone bool) string { return margins[i] + drawer.text(i, alone, escapes) }
+	}
+	syntax := drawer.side.syntax
+	syntax.start(len(lines), review.closed.Load, arrived)
+	return newLazyRows(rowSource{count: len(lines), draw: draw(), drawOnUI: draw(), final: syntax.has, wait: syntax.wait}), review
 }
 
 // blameDateWidth returns the width of the widest date among the commits, which is the width of the
@@ -190,29 +202,13 @@ func newBlameDrawer(path string, blame git_commands.BlameResult, columns blameCo
 }
 
 // blameTextSide returns the text of the lines, with control characters shown and each line's
-// syntax highlighted, as the diff view does. A file over maxHighlightedFileSize is left plain.
+// syntax highlighted, as the diff view does.
 func blameTextSide(path string, lines []git_commands.BlameLine, appearance fileHighlightAppearance) fileSide {
-	size := 0
 	filediffLines := make([]filediff.Line, len(lines))
 	for i, line := range lines {
 		filediffLines[i] = filediff.Line{Text: line.Text, Ending: "\n"}
-		size += len(line.Text) + 1
 	}
-	if size <= maxHighlightedFileSize {
-		return newFileSide(path, filediffLines, diffNotes{}, appearance)
-	}
-
-	side := fileSide{
-		lines:  filediffLines,
-		shown:  make([]string, len(lines)),
-		tokens: make([][]chroma.Token, len(lines)),
-		style:  plainStyle,
-	}
-	for i, line := range filediffLines {
-		side.shown[i] = showControlCharacters(line.Text)
-		side.tokens[i] = []chroma.Token{{Type: chroma.Text, Value: side.shown[i]}}
-	}
-	return side
+	return newFileSide(highlight.ForPath(path), filediffLines, appearance)
 }
 
 // area returns the blame columns of a line, exactly as wide as the columns. A line that starts a run
@@ -243,10 +239,9 @@ func (d *blameDrawer) area(line git_commands.BlameLine, startsRun bool) string {
 	return strings.Join(cells, " ")
 }
 
-// row returns the screen line of the file line at index i: its blame columns, painted with the run's
-// background, then the bar, the line number and the highlighted text. The text is formatted line by
-// line and every line ends its colours, so that none carries over to the next.
-func (d *blameDrawer) row(i int, background string, area string) string {
+// margin returns what the screen line of the file line at index i has before the text: its blame columns,
+// painted with the run's background, then the bar and the line number.
+func (d *blameDrawer) margin(i int, background string, area string) string {
 	var b strings.Builder
 	paint(&b, background, area)
 	b.WriteString(resetStyle)
@@ -261,18 +256,26 @@ func (d *blameDrawer) row(i int, background string, area string) string {
 	fmt.Fprintf(&b, "%*d", d.numberWidth, i+1)
 	b.WriteString(resetStyle)
 	b.WriteString(" ")
-	tokens := d.side.tokens[i]
-	if strings.Contains(d.side.shown[i], "\t") {
+	return b.String()
+}
+
+// text returns the highlighted text of the file line at index i. The text is formatted line by line and
+// every line ends its colours, so that none carries over to the next.
+func (d *blameDrawer) text(i int, alone bool, escapes *escapeMemo) string {
+	var b strings.Builder
+	shown := showControlCharacters(d.side.lines[i].Text)
+	tokens := d.side.syntax.tokensOf(i, shown, alone)
+	if strings.Contains(shown, "\t") {
 		runs := make([]run, len(tokens))
 		for j, token := range tokens {
 			runs[j].token = token
 		}
 		for _, piece := range expandTabs(runs, d.formats.tabWidth) {
-			b.WriteString(formatToken(d.formatter, d.side.style, piece.token))
+			b.WriteString(escapes.format(d.formatter, d.side.style, piece.token))
 		}
 	} else {
 		for _, token := range tokens {
-			b.WriteString(formatToken(d.formatter, d.side.style, token))
+			b.WriteString(escapes.format(d.formatter, d.side.style, token))
 		}
 	}
 	b.WriteString(resetStyle)

@@ -173,7 +173,7 @@ func (gui *Gui) refreshMainViews(opts types.RefreshMainOpts) {
 	if gui.comparingFiles() && !showsFileComparison(opts) {
 		return
 	}
-	gui.merge = nil
+	gui.setMerge(nil)
 	panes := mainPanesFor(opts)
 
 	// Before the render is triggered, so that the pane the focus moves into can be

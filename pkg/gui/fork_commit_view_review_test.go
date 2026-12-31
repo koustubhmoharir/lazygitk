@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"io"
 	"strings"
 	"testing"
 
@@ -42,8 +43,16 @@ func newPageUnderReview(t *testing.T, layout config.DiffLayout, width int) *page
 // showPart shows the next part of the page.
 func (p *pageUnderReview) showPart(t *testing.T) bool {
 	t.Helper()
-	part, ok := p.page.next()
-	_, err := p.view.Write([]byte(part))
+	shown, ok := 0, true
+	reader := &chunkReader{closed: &p.page.closed, next: func() (pagePart, bool) {
+		if shown++; shown > 1 {
+			return pagePart{}, false
+		}
+		var part pagePart
+		part, ok = p.page.next()
+		return part, ok
+	}}
+	_, err := io.Copy(p.view, reader)
 	assert.NoError(t, err)
 	return ok
 }

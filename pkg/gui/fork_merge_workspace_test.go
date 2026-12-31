@@ -113,7 +113,7 @@ func TestMergeUsesDiffPaletteAndKeepsBlankEOFEditable(t *testing.T) {
 	m.path = m.file.Path
 	m.opt.Layout = 'H'
 	m.opt.Viewport = &m.viewport
-	m.setColors(darkTrueColor)
+	m.setColors(darkTrueColor, (&fakeClock{}).hooks())
 	rendered := m.drawFile(100, 22)
 	removed := forkDiffBackgrounds(darkTrueColor).removed
 	if !strings.Contains(rendered, strings.TrimPrefix(removed, "\x1b[")) {

@@ -131,7 +131,7 @@ func TestTheLayoutIsKeptWhileTheContentDoesNotChange(t *testing.T) {
 	wider.width = 60
 	assert.NotSame(t, first, d.layoutFor(s, wider), "a new width lays the text out again")
 	assert.Same(t, colouring, d.highlights[filediff.SideNew], "and keeps the colouring of the same content")
-	assert.Len(t, clock.background, 1, "the first drawing starts the pass at once, and the same content does not start another")
+	assert.Len(t, clock.background, 2, "the first drawing starts the pass of the two sides at once, and the same content does not start another")
 }
 
 func TestEditorTakeBlockWithGapAndUndoRestoresCaret(t *testing.T) {

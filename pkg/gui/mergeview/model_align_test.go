@@ -1,10 +1,13 @@
 package mergeview
 
 import (
+	"math/rand/v2"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestAlign(t *testing.T) {
@@ -19,11 +22,11 @@ func TestAlign(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var docs [4]filediff.Document
+			var docs [4][]filediff.Line
 			for i, s := range tt.text {
-				docs[i] = filediff.NewDocument(s)
+				docs[i] = filediff.SplitLines(s)
 			}
-			rows := align(docs)
+			rows := new(region).align(nil, docs)
 			got := make([][4]int, 0, len(rows))
 			for _, row := range rows {
 				got = append(got, row.Line)
@@ -35,5 +38,37 @@ func TestAlign(t *testing.T) {
 				t.Fatalf("got %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// The matching that is kept from one edit to the next gives the rows of a new model of the same text.
+func TestEditedModelHasTheRowsOfANewOne(t *testing.T) {
+	random := rand.New(rand.NewPCG(1, 2))
+	line := func() filediff.Line {
+		return filediff.Line{Text: string(rune('a' + random.IntN(5))), Ending: "\n"}
+	}
+	for range 50 {
+		var docs [4]filediff.Document
+		for i := range docs {
+			docs[i].Exists = true
+			for range 5 + random.IntN(15) {
+				docs[i].Lines = append(docs[i].Lines, line())
+			}
+		}
+		merge := docs[1]
+		edited, err := NewModel(docs, false, 0)
+		assert.NoError(t, err)
+		for range 20 {
+			lines := slices.Clone(edited.Docs[3].Lines)
+			at := random.IntN(len(lines) + 1)
+			lines = slices.Replace(lines, at, min(len(lines), at+random.IntN(3)), line(), line())
+			assert.NoError(t, edited.Update(filediff.Document{Exists: true, Lines: lines}))
+
+			docs[3] = edited.Docs[3]
+			fresh, err := NewModel(docs, false, 0)
+			assert.NoError(t, err)
+			assert.Equal(t, fresh.Rows, edited.Rows)
+			assert.Equal(t, fresh.compareWith(&merge).Rows, edited.compareWith(&merge).Rows)
+		}
 	}
 }

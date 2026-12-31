@@ -299,7 +299,7 @@ func editedSides(session *filediff.EditSession) [2]*filediff.Document {
 // readingOfLoad maps what a render read of the two sides onto the session's index and working
 // states. The index is the side that is the index's version, and the working file the other.
 func readingOfLoad(session *filediff.EditSession, load types.FileDiffLoad) filediff.Reading {
-	reading := filediff.Reading{Old: load.Old.Doc, New: load.New.Doc}
+	reading := filediff.Reading{Old: load.Old.Doc, New: load.New.Doc, Differ: load.Differ}
 	for _, side := range []filediff.Side{filediff.SideOld, filediff.SideNew} {
 		file := load.Old
 		if side == filediff.SideNew {

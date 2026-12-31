@@ -168,25 +168,14 @@ func TestLoadFileDiffSidesShowsGitsDiffForABinaryFile(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.True(t, sides.fallback)
-	assert.NotEqual(t, fallbackTooLarge, sides.reason)
 }
 
-func TestLoadFileDiffSidesShowsGitsDiffForAFileThatIsTooLargeWithoutReadingIt(t *testing.T) {
+// largeFileSize is that of a file which would take long if it was handled carelessly.
+const largeFileSize = 5 << 20
+
+func TestLoadFileDiffSidesShowsALargeFile(t *testing.T) {
 	r := newFakeFileReader()
-	r.stats[committedSide.Key()] = types.FileStat{Exists: true, Mode: "100644", Size: maxHighlightedFileSize + 1}
-	r.fileAt(workingSide, "x", "100644")
-
-	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
-
-	assert.NoError(t, err)
-	assert.True(t, sides.fallback)
-	assert.Equal(t, fallbackTooLarge, sides.reason)
-	assert.Empty(t, r.reads, "a large file is decided by its size, before any of it is read")
-}
-
-func TestLoadFileDiffSidesShowsAFileOfExactlyTheLimit(t *testing.T) {
-	r := newFakeFileReader()
-	r.fileAt(committedSide, strings.Repeat("a", maxHighlightedFileSize), "100644")
+	r.fileAt(committedSide, strings.Repeat("a", largeFileSize), "100644")
 	r.fileAt(workingSide, "x\n", "100644")
 
 	sides, err := loadFileDiffSides(taskOf(r, committedSide, workingSide))
@@ -280,14 +269,28 @@ func TestLoadFileDiffSidesFindsHiddenStagedChanges(t *testing.T) {
 	}
 }
 
+func TestLoadFileDiffSidesFindsHiddenStagedChangesOfALargeFile(t *testing.T) {
+	text := strings.Repeat("some text\n", largeFileSize/10)
+	for staged, hidden := range map[string]bool{text: false, "staged\n" + text: true, text + "one\n": false} {
+		r := newFakeFileReader()
+		r.fileAt(committedSide, text, "100644")
+		r.fileAt(workingSide, text+"one\ntwo\n", "100644")
+		r.fileAt(indexSide, staged, "100644")
+		task := taskOf(r, committedSide, workingSide)
+		task.Staged = ptr(indexSide)
+
+		sides, err := loadFileDiffSides(task)
+
+		assert.NoError(t, err)
+		assert.Equal(t, hidden, sides.hiddenStaged)
+	}
+}
+
 func TestLoadFileDiffSidesSaysThatAStagedVersionItCannotCompareIsHidden(t *testing.T) {
 	stagedSide := indexSide
 	stage := map[string]func(r *fakeFileReader){
 		"a symlink":     func(r *fakeFileReader) { r.symlinkAt(stagedSide, "target") },
 		"a binary file": func(r *fakeFileReader) { r.fileAt(stagedSide, "PNG\x00", "100644") },
-		"a large file": func(r *fakeFileReader) {
-			r.fileAt(stagedSide, strings.Repeat("a", maxHighlightedFileSize+1), "100644")
-		},
 	}
 	for name, stageVersion := range stage {
 		t.Run(name, func(t *testing.T) {
@@ -357,7 +360,7 @@ func TestLoadFileDiffSidesShowsRowsForAnyTypedText(t *testing.T) {
 	typedSide := types.FileRevision{Source: types.FileUntitled}
 	r.fileAt(typedSide, "", "100644")
 	task := taskOf(r, typedSide, typedSide)
-	text := "\x00" + strings.Repeat("a", maxHighlightedFileSize)
+	text := "\x00" + strings.Repeat("a", largeFileSize)
 	task.Edits[filediff.SideNew] = ptr(filediff.NewDocument(text))
 
 	sides, err := loadFileDiffSides(task)

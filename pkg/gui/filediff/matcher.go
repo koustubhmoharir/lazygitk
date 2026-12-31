@@ -42,7 +42,7 @@ type LineMatcher struct {
 }
 
 // Match returns the blocks of oldLines and newLines that differ. The result is not always
-// minimal: a region that would take too many edits to compare is reported as one block.
+// minimal: a region that would take too many edits to compare is cut into smaller ones first.
 func (m LineMatcher) Match(oldLines, newLines []Line) []Block {
 	if m.IgnoreWhitespace {
 		oldLines, newLines = withoutWhitespace(oldLines), withoutWhitespace(newLines)

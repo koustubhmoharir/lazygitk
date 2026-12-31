@@ -18,6 +18,8 @@ type Reading struct {
 	Files [2]git_commands.SideContent
 	// Modes are the modes the sides' files have, "" for a side with no file.
 	Modes [2]string
+	// Differ, when set, is what matched the two versions, and is the session's from now on.
+	Differ *Differ
 }
 
 // EditSession is the editing of one comparison in the built-in view: of a working file, or of two
@@ -40,6 +42,7 @@ type EditSession struct {
 	disk  [2]git_commands.SideContent
 	// matcher is the one the rows are laid out with, as the last reading was made.
 	matcher LineMatcher
+	differ  *Differ
 	// loaded is set by the first reading, and available by a reading that could draw rows: git's
 	// diff is shown instead of rows for a file that can't be compared line by line.
 	loaded    bool
@@ -333,7 +336,15 @@ func (s *EditSession) WorkingState() git_commands.SideContent {
 
 // Blocks returns the blocks between the two versions shown, which the rows are laid out from.
 func (s *EditSession) Blocks() []Block {
-	return s.matcher.Match(s.Document(SideOld).Lines, s.Document(SideNew).Lines)
+	return s.Match(s.matcher)
+}
+
+// Match returns the blocks that a matcher finds between the two versions shown.
+func (s *EditSession) Match(matcher Matcher) []Block {
+	if s.differ == nil {
+		s.differ = &Differ{}
+	}
+	return s.differ.Match(matcher, s.Document(SideOld).Lines, s.Document(SideNew).Lines)
 }
 
 // Refresh takes a reading of the sides, as a render makes it, and the matcher its rows are laid
@@ -343,6 +354,9 @@ func (s *EditSession) Blocks() []Block {
 func (s *EditSession) Refresh(reading Reading, matcher LineMatcher) {
 	s.matcher = matcher
 	s.modes = reading.Modes
+	if reading.Differ != nil {
+		s.differ = reading.Differ
+	}
 	s.loaded, s.available = true, true
 	for _, side := range []Side{SideOld, SideNew} {
 		doc := reading.document(side)

@@ -16,7 +16,10 @@ type Line struct {
 // SplitLines splits content into lines, keeping each line's own ending, so that JoinLines
 // gives back the same content. Empty content has no lines.
 func SplitLines(content string) []Line {
-	var lines []Line
+	if content == "" {
+		return nil
+	}
+	lines := make([]Line, 0, strings.Count(content, "\n")+1)
 	for content != "" {
 		newline := strings.IndexByte(content, '\n')
 		if newline < 0 {

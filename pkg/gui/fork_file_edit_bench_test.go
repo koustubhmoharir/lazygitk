@@ -18,18 +18,20 @@ type keystrokeFixture struct {
 	mid      int
 	oldHigh  *editHighlight
 	newHigh  *editHighlight
+	differ   filediff.Differ
+	counts   [2]lineCounts
 }
 
 // newKeystrokeFixture returns a file of lines lines, where every (lines/changed)th line of the new side differs
 // from the old side.
-func newKeystrokeFixture(path string, lines []string, changed int) keystrokeFixture {
+func newKeystrokeFixture(path string, lines []string, changed int) *keystrokeFixture {
 	oldLines := filediff.NewDocument(strings.Join(lines, "\n") + "\n").Lines
 	newLines := slices.Clone(oldLines)
 	stride := max(len(lines)/changed, 1)
 	for i := 0; i < len(newLines) && i/stride < changed; i += stride {
 		newLines[i].Text = "changed " + newLines[i].Text
 	}
-	return keystrokeFixture{
+	return &keystrokeFixture{
 		path:    path,
 		old:     oldLines,
 		new:     newLines,
@@ -54,10 +56,10 @@ func (f *keystrokeFixture) keystroke(i int) (*editLayout, filediff.Caret, filedi
 	caret := filediff.Caret{Cursor: filediff.Position{Line: f.mid, Offset: min(4, len(line.Text))}}
 	layout := newEditLayout(editLayoutInput{
 		sides: [2]editSide{
-			{lines: f.old, highlight: f.oldHigh},
-			{lines: edited, virtual: true, highlight: f.newHigh},
+			{lines: f.old, highlight: f.oldHigh, counts: &f.counts[0]},
+			{lines: edited, virtual: true, highlight: f.newHigh, counts: &f.counts[1]},
 		},
-		matcher:    filediff.LineMatcher{},
+		blocks:     f.differ.Match(filediff.LineMatcher{}, f.old, edited),
 		layout:     config.DiffLayoutSideBySide,
 		width:      160,
 		tabWidth:   4,
@@ -98,33 +100,13 @@ func BenchmarkEditKeystrokeOrdinaryFile(b *testing.B) {
 	benchmarkKeystroke(b, "file.go", numberedLines(2000), 60)
 }
 
-// BenchmarkEditKeystrokeLargeFile is a keystroke in a file of 30,000 lines, of which 300 are changed. It is over
-// the highlighting limit, so it is plain text.
+// BenchmarkEditKeystrokeLargeFile is a keystroke in a file of 30,000 lines, of which 300 are changed.
 func BenchmarkEditKeystrokeLargeFile(b *testing.B) {
 	benchmarkKeystroke(b, "file.go", numberedLines(30000), 300)
-}
-
-// BenchmarkEditKeystrokeLargeHighlightedFile is a keystroke in a file just under the highlighting limit.
-func BenchmarkEditKeystrokeLargeHighlightedFile(b *testing.B) {
-	benchmarkKeystroke(b, "file.go", numberedLines(20000), 300)
 }
 
 // BenchmarkEditKeystrokeOneLineFile is a keystroke in a file of one line of 1 MiB, which is the whole file. The
 // line is plain text, as a file with no lexer is.
 func BenchmarkEditKeystrokeOneLineFile(b *testing.B) {
 	benchmarkKeystroke(b, "file.txt", []string{strings.Repeat("x y ", (1<<20)/4)}, 1)
-}
-
-// BenchmarkEditHighlightWholeLargeFile is the whole-file tokenisation of a file just under the limit, which runs on a goroutine
-// and is not on the keystroke's path.
-func BenchmarkEditHighlightWholeLargeFile(b *testing.B) {
-	lines := filediff.NewDocument(strings.Join(numberedLines(20000), "\n") + "\n").Lines
-	if highlightWhole("file.go", lines, 0).plain {
-		b.Fatal("the file is over the limit, so nothing is highlighted")
-	}
-	b.ReportAllocs()
-	b.ResetTimer()
-	for i := range b.N {
-		highlightWhole("file.go", lines, uint64(i))
-	}
 }

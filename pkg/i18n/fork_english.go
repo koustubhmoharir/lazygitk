@@ -52,7 +52,6 @@ type ForkTranslationSet struct {
 	CommitViewSubmoduleRemoved  string
 	CommitViewSymlink           string
 	CommitViewBinaryFile        string
-	CommitViewTooLarge          string
 	CommitViewFiltered          string
 	CommitViewNotAFile          string
 	CommitViewControlCharacters string
@@ -110,7 +109,6 @@ type ForkTranslationSet struct {
 	FileContentTitle                       string
 	FileContentDeletedTitle                string
 	BinaryFileNote                         string
-	FileContentNotHighlightedLarge         string
 	BuiltinFileRendererName                string
 	PlainFileRendererName                  string
 	SelectedFileRenderers                  string
@@ -901,7 +899,6 @@ type ForkTranslationSet struct {
 	DiffFoldedLines                    string
 	DiffNoFinalNewlineNote             string
 	DiffCarriageReturnNote             string
-	DiffNotBuiltinLargeSubtitle        string
 	ToggleWholeFileInDiffView          string
 	ToggleWholeFileInDiffViewTooltip   string
 	DiffWholeFileShown                 string
@@ -1059,7 +1056,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		FileContentTitle:                         "File content",
 		FileContentDeletedTitle:                  "File content before this commit (deleted)",
 		BinaryFileNote:                           "Binary file, not shown",
-		FileContentNotHighlightedLarge:           "Not highlighted: larger than 1 MiB",
 		BuiltinFileRendererName:                  "Built-in highlighting",
 		PlainFileRendererName:                    "Plain text",
 		SelectedFileRenderers:                    "File renderer: {{.name}} ({{.current}} of {{.total}})",
@@ -1846,7 +1842,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DiffFoldedLines:                          "⋯ %d unchanged lines",
 		DiffNoFinalNewlineNote:                   "[no final newline]",
 		DiffCarriageReturnNote:                   "␍",
-		DiffNotBuiltinLargeSubtitle:              "Too large for the built-in view, so git's diff is shown",
 		ToggleWholeFileInDiffView:                "Show the whole file",
 		ToggleWholeFileInDiffViewTooltip:         "Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session.",
 		DiffWholeFileShown:                       "Showing the whole file",
@@ -1944,7 +1939,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CommitViewSubmoduleRemoved:               "Submodule removed, was at %s",
 		CommitViewSymlink:                        "Symbolic link, not shown",
 		CommitViewBinaryFile:                     "Binary file",
-		CommitViewTooLarge:                       "Too large to show",
 		CommitViewFiltered:                       "A Git filter applies to the file, so it is not shown",
 		CommitViewNotAFile:                       "Not a regular file",
 		CommitViewControlCharacters:              "Not shown: the path has control characters",

@@ -18,11 +18,11 @@ func wrappedInlineReview(t *testing.T, text string, width int) *diffReview {
 	opts.Layout = config.DiffLayoutInline
 	opts.WrapLines = true
 	opts.TabWidth = 4
-	rendered, r := renderReview("file.txt", "", text+"\n", opts, indexedAppearance, width, 0)
+	rendered, r := renderReview("file.txt", newFilePair("", text+"\n"), opts, indexedAppearance, width, 0, testWork)
 	view := gocui.NewView("main", 0, 0, width+1, 40, gocui.OutputNormal)
 	view.Wrap, view.Highlight = true, true
 	view.SetContentWidth(width)
-	_, err := view.Write([]byte(rendered))
+	_, err := view.Write([]byte(finalText(rendered)))
 	assert.NoError(t, err)
 	r.view, r.gui, r.Text = view, &Gui{helpers: &helpers.Helpers{}}, true
 	return r
@@ -95,10 +95,10 @@ func TestReviewSidewaysKeyFromAnEmptyHalfRevealsTheCaret(t *testing.T) {
 		{gocui.KeyEnd, 30, true},
 		{gocui.KeyArrowDown, 30, false},
 	} {
-		rendered, r := renderReview("file.txt", "removed\n", "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz\n", opts, indexedAppearance, 20, 0)
+		rendered, r := renderReview("file.txt", newFilePair("removed\n", "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz\n"), opts, indexedAppearance, 20, 0, testWork)
 		view := gocui.NewView("main", 0, 0, 21, 10, gocui.OutputNormal)
 		view.Highlight = true
-		_, err := view.Write([]byte(rendered))
+		_, err := view.Write([]byte(finalText(rendered)))
 		assert.NoError(t, err)
 		r.view, r.gui, r.Text = view, &Gui{helpers: &helpers.Helpers{}}, true
 		r.Column = tc.column

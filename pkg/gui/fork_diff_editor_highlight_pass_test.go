@@ -1,13 +1,21 @@
 package gui
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/stretchr/testify/assert"
 )
+
+// adoptedBatch is a batch that a pass handed over, and the version of the file that it is for.
+type adoptedBatch struct {
+	version int
+	batch   highlight.Batch
+}
 
 // fakeClock runs what the pass schedules when the test says so: timers, background work and the UI
 // thread's calls, which are queued in order.
@@ -16,7 +24,7 @@ type fakeClock struct {
 	delays     []time.Duration
 	background []func()
 	ui         []func()
-	adopted    [][2]highlightResult
+	adopted    []adoptedBatch
 }
 
 func (c *fakeClock) hooks() highlightPassHooks {
@@ -27,7 +35,9 @@ func (c *fakeClock) hooks() highlightPassHooks {
 		},
 		background: func(f func()) { c.background = append(c.background, f) },
 		onUI:       func(f func()) { c.ui = append(c.ui, f) },
-		adopt:      func(results [2]highlightResult) { c.adopted = append(c.adopted, results) },
+		adopt: func(version int, b highlight.Batch) {
+			c.adopted = append(c.adopted, adoptedBatch{version, b})
+		},
 	}
 }
 
@@ -47,8 +57,8 @@ func (c *fakeClock) drain() {
 	}
 }
 
-func snapshotOf(content uint64, text string) highlightSnapshot {
-	return highlightSnapshot{content: content, path: "main.go", lines: [2][]filediff.Line{nil, filediff.SplitLines(text)}}
+func snapshotOf(text string) highlightSnapshot {
+	return highlightSnapshot{path: "main.go", lines: [][]filediff.Line{nil, filediff.SplitLines(text)}}
 }
 
 // TestHighlightPassStartsAfterTheDelayAndAdoptsItsResult: a change starts the pass 300 ms after it, not
@@ -56,57 +66,81 @@ func snapshotOf(content uint64, text string) highlightSnapshot {
 func TestHighlightPassStartsAfterTheDelayAndAdoptsItsResult(t *testing.T) {
 	clock := &fakeClock{}
 	pass := newHighlightPass(clock.hooks())
-	pass.changed(snapshotOf(1, "package main\n"), highlightDelay)
+	pass.changed(snapshotOf("package main\n"), highlightDelay)
 	assert.Equal(t, []time.Duration{300 * time.Millisecond}, clock.delays)
 	assert.Empty(t, clock.background, "nothing is tokenised before the delay")
 
 	clock.timers[0]()
 	clock.drain()
 	assert.Len(t, clock.adopted, 1)
-	assert.Equal(t, uint64(1), clock.adopted[0][filediff.SideNew].version)
+	assert.Equal(t, 1, clock.adopted[0].version)
+	assert.Len(t, clock.adopted[0].batch.Lines, 1)
 }
 
-// TestHighlightPassRunsOneAtATime: a change that comes while a pass runs waits for it, and starts its own
-// pass once the first has finished, so that two passes never run together.
-func TestHighlightPassRunsOneAtATime(t *testing.T) {
+// TestHighlightPassStopsForANewText: a change stops the pass for the text before it, wherever that is, and only
+// the tokens of the new text are adopted.
+func TestHighlightPassStopsForANewText(t *testing.T) {
 	clock := &fakeClock{}
 	pass := newHighlightPass(clock.hooks())
-	pass.changed(snapshotOf(1, "a\n"), highlightDelay)
-	clock.timers[0]()
-	assert.Len(t, clock.background, 1)
-
-	pass.changed(snapshotOf(2, "ab\n"), highlightDelay)
-	clock.timers[1]()
-	assert.Len(t, clock.background, 1, "the second pass waits for the first")
-
-	clock.drain()
-	assert.Len(t, clock.adopted, 1, "the first result is stale by now and is dropped")
-	assert.Equal(t, uint64(2), clock.adopted[0][filediff.SideNew].version, "the second pass made the result")
-}
-
-// TestHighlightPassDropsAStaleResult: a result made for a text that has changed since is not adopted, and
-// the pass for the text the editor shows now is run.
-func TestHighlightPassDropsAStaleResult(t *testing.T) {
-	clock := &fakeClock{}
-	pass := newHighlightPass(clock.hooks())
-	pass.changed(snapshotOf(1, "a\n"), 0)
+	pass.changed(snapshotOf("a\n"), 0)
 	assert.Len(t, clock.background, 1, "a pass with no delay starts at once")
+	// The first text is tokenised, and its tokens are on their way to the UI thread.
+	clock.background[0]()
+	clock.background = nil
+	assert.NotEmpty(t, clock.ui)
 
-	pass.changed(snapshotOf(2, "ab\n"), highlightDelay)
+	pass.changed(snapshotOf("a\nb\n"), highlightDelay)
 	clock.drain()
-	assert.Empty(t, clock.adopted, "the result for version 1 is not the text now")
+	assert.Empty(t, clock.adopted, "the tokens are not those of the text now")
 
+	pass.changed(snapshotOf("a\nb\nc\n"), highlightDelay)
 	clock.timers[0]()
+	assert.Empty(t, clock.background, "the text changed again before the delay was over")
+
+	clock.timers[1]()
 	clock.drain()
 	assert.Len(t, clock.adopted, 1)
-	assert.Equal(t, uint64(2), clock.adopted[0][filediff.SideNew].version)
+	assert.Len(t, clock.adopted[0].batch.Lines, 3)
+}
+
+// TestHighlightPassTokenisesOnlyTheVersionsThatChanged: an edit of one side leaves the tokens of the other.
+func TestHighlightPassTokenisesOnlyTheVersionsThatChanged(t *testing.T) {
+	clock := &fakeClock{}
+	pass := newHighlightPass(clock.hooks())
+	snap := highlightSnapshot{path: "main.go", lines: [][]filediff.Line{filediff.SplitLines("a\n"), filediff.SplitLines("b\n")}}
+	pass.changed(snap, 0)
+	clock.drain()
+	assert.Len(t, clock.adopted, 2)
+
+	clock.adopted = nil
+	snap.lines = [][]filediff.Line{snap.lines[0], filediff.SplitLines("bc\n")}
+	pass.changed(snap, 0)
+	clock.drain()
+	assert.Len(t, clock.adopted, 1)
+	assert.Equal(t, 1, clock.adopted[0].version)
+}
+
+// TestHighlightPassStopsInTheMiddleOfAFile: closing the editor ends the tokenising that runs.
+func TestHighlightPassStopsInTheMiddleOfAFile(t *testing.T) {
+	clock := &fakeClock{}
+	hooks := clock.hooks()
+	pass := newHighlightPass(hooks)
+	pass.hooks.onUI = func(func()) { pass.close() }
+	pass.changed(snapshotOf(strings.Repeat("var x = 1 + 2 // some code\n", 100_000)), 0)
+	started := time.Now()
+	clock.background[0]()
+	stopped := time.Since(started)
+
+	started = time.Now()
+	highlight.ForPath("main.go").Tokenise([]rune(strings.Repeat("var x = 1 + 2 // some code\n", 100_000)), 100_000, func() bool { return false }, func(highlight.Batch) bool { return true })
+	assert.Less(t, stopped, time.Since(started)/2)
 }
 
 // TestHighlightPassStopsWhenTheEditorCloses: after close, a timer or a result does nothing.
 func TestHighlightPassStopsWhenTheEditorCloses(t *testing.T) {
 	clock := &fakeClock{}
 	pass := newHighlightPass(clock.hooks())
-	pass.changed(snapshotOf(1, "a\n"), highlightDelay)
+	pass.changed(snapshotOf("a\n"), highlightDelay)
 	pass.close()
 	clock.timers[0]()
 	clock.drain()
@@ -124,11 +158,11 @@ func TestHighlightingOfAMultiLineCommentIsWholeFileAfterThePass(t *testing.T) {
 	h.version = 1
 
 	alone := h.tokensOf(1, lines[1].Text, lines[1].Ending)
-	assert.NotEqual(t, chroma.CommentMultiline, alone[0].Type, "alone, the line is not seen in its comment")
+	assert.NotEqual(t, chroma.CommentMultiline, alone[0].Type(), "alone, the line is not seen in its comment")
 
-	h.adopt(highlightWhole("main.c", lines, 1))
+	adoptWhole(h)
 	whole := h.tokensOf(1, lines[1].Text, lines[1].Ending)
-	assert.Equal(t, chroma.CommentMultiline, whole[0].Type, "the pass shows the comment's colour")
+	assert.Equal(t, chroma.CommentMultiline, whole[0].Type(), "the pass shows the comment's colour")
 }
 
 // TestHighlightKeepsTheTokensOfUnchangedLinesWhileTyping: after an edit on another line, the lines it did not
@@ -138,14 +172,14 @@ func TestHighlightKeepsTheTokensOfUnchangedLinesWhileTyping(t *testing.T) {
 	lines := filediff.SplitLines(text)
 	h := newEditHighlight("main.c", lines, testAppearance())
 	h.version = 1
-	h.adopt(highlightWhole("main.c", lines, 1))
+	adoptWhole(h)
 	before := h.tokensOf(1, lines[1].Text, lines[1].Ending)
 
 	edited := filediff.SplitLines("/* start\ninside */\nint xy;\n")
 	h.carry(edited, 2)
 	after := h.tokensOf(1, edited[1].Text, edited[1].Ending)
 	assert.Equal(t, before, after, "the unchanged line keeps the tokens it had")
-	assert.Equal(t, chroma.CommentMultiline, after[0].Type)
+	assert.Equal(t, chroma.CommentMultiline, after[0].Type())
 }
 
 // testAppearance is the appearance the highlighting tests use.

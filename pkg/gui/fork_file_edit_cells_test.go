@@ -145,3 +145,39 @@ func widthsOf(cells []editCell) []int {
 	}
 	return widths
 }
+
+// A walk from a screen line on gives the cells that a walk of the whole line gives from there.
+func TestScreenLineBeforeIsAPlaceInTheWalk(t *testing.T) {
+	type placed struct {
+		k, x int
+		cell editCell
+	}
+	random := rand.New(rand.NewPCG(1, 2))
+	pieces := []string{"a", "bc", "def ghi", "\t", "中", "e\u0301", "\x1b", "👩‍💻", "\xff", "é"}
+	for range 3000 {
+		src := lineSource{tabWidth: 1 + random.IntN(8)}
+		for range random.IntN(20) {
+			src.text += pieces[random.IntN(len(pieces))]
+		}
+		if random.IntN(2) == 0 {
+			src.note = "note"
+		}
+		width := 1 + random.IntN(12)
+		var all []placed
+		src.eachScreenCell(width, func(k, x int, c editCell) bool {
+			all = append(all, placed{k, x, c})
+			return true
+		})
+		wanted := random.IntN(all[len(all)-1].k + 1)
+		first := src.screenLineBefore(width, func(p cellPlace) bool { return p.k > wanted })
+		assert.LessOrEqual(t, first.k, wanted)
+		var tail []placed
+		src.eachScreenCellFrom(first, width, func(k, x int, c editCell) bool {
+			tail = append(tail, placed{k, x, c})
+			return true
+		})
+		assert.Equal(t, all[len(all)-len(tail):], tail)
+		assert.Equal(t, 0, tail[0].x)
+		assert.Equal(t, all[len(all)-1].k+1, src.screenLineCount(width))
+	}
+}

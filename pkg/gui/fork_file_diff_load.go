@@ -10,17 +10,16 @@ import (
 // Fork: the two versions of a file that the built-in view shows (see types.FileDiffTask), read
 // on the render's goroutine. A side that has no file is empty. The view shows git's own diff
 // instead of rows when a side is not a regular file (a symlink or a submodule), when a side is
-// over maxHighlightedFileSize, which is decided from the sizes before any content is read, when
-// a side is binary, or when a path has a filter, whose content git reads for the sides. Equal
-// contents whose mode or name changed have no rows, so git's diff, which says what changed, is
-// shown too. Typed text has no file that git could show, so a comparison with such a side has rows
-// whatever its size, and the text is never taken for binary. A git failure is an error, which the
-// render shows, not an empty side.
+// binary, or when a path has a filter, whose content git reads for the sides. Equal contents whose
+// mode or name changed have no rows, so git's diff, which says what changed, is shown too. Typed text
+// has no file that git could show, so it is never taken for binary. A git failure is an error, which
+// the render shows, not an empty side.
 
 // fileDiffSides is what the built-in view draws its rows from, or the reason it draws git's diff
 // instead.
 type fileDiffSides struct {
 	old, new string
+	pair     filePair
 	// oldStat and newStat are the sides' stats, as the render found them.
 	oldStat, newStat types.FileStat
 	// fallback says that the view can't show the file, so git's own diff is shown.
@@ -39,8 +38,6 @@ const (
 	noFallback fallbackReason = iota
 	// fallbackNotRegular: a side is a symlink, a submodule or another thing that is not a file.
 	fallbackNotRegular
-	// fallbackTooLarge: a side is over maxHighlightedFileSize.
-	fallbackTooLarge
 	// fallbackFiltered: the path has a filter.
 	fallbackFiltered
 	// fallbackBinary: a side is binary.
@@ -67,10 +64,6 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 
 	if !oldStat.IsRegularFile() || !newStat.IsRegularFile() {
 		return fallBack(fallbackNotRegular), nil
-	}
-	typed := task.Old.Source == types.FileUntitled || task.New.Source == types.FileUntitled
-	if !typed && (oldStat.Size > maxHighlightedFileSize || newStat.Size > maxHighlightedFileSize) {
-		return fallBack(fallbackTooLarge), nil
 	}
 
 	filtered, err := hasFilter(task)
@@ -103,9 +96,9 @@ func loadFileDiffSides(task *types.FileDiffTask) (fileDiffSides, error) {
 		return fallBack(fallbackNoRows), nil
 	}
 
-	sides := fileDiffSides{old: oldContent, new: newContent, oldStat: oldStat, newStat: newStat}
+	sides := fileDiffSides{old: oldContent, new: newContent, pair: newFilePair(oldContent, newContent), oldStat: oldStat, newStat: newStat}
 	if task.Staged != nil {
-		sides.hiddenStaged, err = hiddenStagedChanges(task, oldContent, newContent)
+		sides.hiddenStaged, err = hiddenStagedChanges(task, sides)
 		if err != nil {
 			return fileDiffSides{}, err
 		}
@@ -149,15 +142,16 @@ func readFileDiffSide(task *types.FileDiffTask, side types.FileRevision, stat ty
 func (s fileDiffSides) load() types.FileDiffLoad {
 	return types.FileDiffLoad{
 		Fallback: s.fallback,
-		Old:      fileLoad(s.old, s.oldStat),
-		New:      fileLoad(s.new, s.newStat),
+		Old:      fileLoad(s.old, s.pair.old, s.oldStat),
+		New:      fileLoad(s.new, s.pair.new, s.newStat),
+		Differ:   s.pair.differ,
 	}
 }
 
-func fileLoad(text string, stat types.FileStat) types.FileLoad {
+func fileLoad(text string, lines []filediff.Line, stat types.FileStat) types.FileLoad {
 	load := types.FileLoad{Stat: stat, Text: text}
 	if stat.Exists {
-		load.Doc = filediff.NewDocument(text)
+		load.Doc = filediff.Document{Exists: true, Lines: lines}
 	}
 	return load
 }
@@ -195,14 +189,14 @@ func readSide(reader types.FileReader, side types.FileRevision, stat types.FileS
 // hiddenStagedChanges reports whether the comparison of the task hides some staged changes: the
 // index's version of the file differs from the committed one in lines that the working file has
 // as they were committed. The committed side is old and the working file new. An index version
-// that can't be compared line by line (a symlink, a binary or a large file) differs from both of
-// those, which can, so it is a staged change that the comparison doesn't show.
-func hiddenStagedChanges(task *types.FileDiffTask, oldContent string, newContent string) (bool, error) {
+// that can't be compared line by line (a symlink or a binary file) differs from both of those,
+// which can, so it is a staged change that the comparison doesn't show.
+func hiddenStagedChanges(task *types.FileDiffTask, sides fileDiffSides) (bool, error) {
 	stat, err := task.Reader.Stat(*task.Staged)
 	if err != nil {
 		return false, err
 	}
-	if !stat.IsRegularFile() || stat.Size > maxHighlightedFileSize {
+	if !stat.IsRegularFile() {
 		return true, nil
 	}
 	stagedContent, err := readSide(task.Reader, *task.Staged, stat)
@@ -213,10 +207,13 @@ func hiddenStagedChanges(task *types.FileDiffTask, oldContent string, newContent
 		return true, nil
 	}
 
+	if stagedContent == sides.old || stagedContent == sides.new {
+		return false, nil
+	}
+
 	matcher := filediff.LineMatcher{IgnoreWhitespace: task.Options.IgnoreWhitespace}
-	committed := filediff.SplitLines(oldContent)
-	staged := matcher.Match(committed, filediff.SplitLines(stagedContent))
-	working := matcher.Match(committed, filediff.SplitLines(newContent))
+	staged := sides.pair.differ.Match(matcher, sides.pair.old, filediff.SplitLines(stagedContent))
+	working := sides.pair.differ.Match(matcher, sides.pair.old, sides.pair.new)
 	return len(filediff.HiddenBlocks(staged, working)) > 0, nil
 }
 

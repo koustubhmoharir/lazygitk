@@ -2,6 +2,7 @@ package gui
 
 import (
 	"slices"
+	"sync/atomic"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
@@ -17,6 +18,8 @@ type blameReview struct {
 	numbers    gocui.ColumnRange
 	tab, wantX int
 	caretX     int // Source column, independent of gocui’s search origin.
+	// closed ends the tokenising of the blame's lines.
+	closed *atomic.Bool
 }
 
 func (gui *Gui) installBlameReview(view *gocui.View, r *blameReview) {
@@ -25,6 +28,9 @@ func (gui *Gui) installBlameReview(view *gocui.View, r *blameReview) {
 	if r == nil || pane.Result() == nil {
 		pane.ClearReview()
 		return
+	}
+	if old != nil {
+		old.Close()
 	}
 	r.gui, r.view = gui, view
 	view.FixedColumns = r.numbers.End
@@ -41,6 +47,8 @@ func (gui *Gui) installBlameReview(view *gocui.View, r *blameReview) {
 		r.FollowLine()
 	}
 }
+
+func (r *blameReview) Close() { r.closed.Store(true) }
 
 func (r *blameReview) Selected() bool { return r.editor.Selected() }
 

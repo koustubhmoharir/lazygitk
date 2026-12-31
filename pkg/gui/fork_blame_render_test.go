@@ -61,8 +61,8 @@ func blameVisible(row string) string {
 
 // renderBlameTest renders the test blame at a width, with the test's formats and the given appearance.
 func renderBlameTest(blame git_commands.BlameResult, path string, width int, appearance fileHighlightAppearance) []string {
-	text, _ := renderBlame(blame, path, width, appearance, blameTestFormats, blameTestNow, "not committed")
-	return strings.Split(text, "\n")
+	rows, _ := renderBlame(blame, path, width, appearance, blameTestFormats, blameTestNow, "not committed", func() {})
+	return strings.Split(finalText(rows), "\n")
 }
 
 // blameBarIndex returns the screen column of the bar that separates the blame columns from the number.
@@ -241,8 +241,8 @@ func TestRenderBlameShowsControlCharactersInCaretNotation(t *testing.T) {
 	assert.True(t, strings.HasSuffix(blameVisible(rows[0]), " a^[b"), "the escape is shown as text: %q", blameVisible(rows[0]))
 }
 
-func TestRenderBlameLeavesAFileOverTheLimitPlain(t *testing.T) {
-	big := strings.Repeat("x", maxHighlightedFileSize+1)
+func TestRenderBlameHighlightsALargeFile(t *testing.T) {
+	big := strings.Repeat("x", 1<<20)
 	blame := git_commands.BlameResult{
 		Lines:   []git_commands.BlameLine{{Uncommitted: true, Path: "x.go", Number: 1, Text: "package main"}, {Uncommitted: true, Path: "x.go", Number: 2, Text: big}},
 		Commits: map[string]git_commands.BlameCommit{},
@@ -252,11 +252,11 @@ func TestRenderBlameLeavesAFileOverTheLimitPlain(t *testing.T) {
 
 	assert.Len(t, rows, 2)
 	assert.True(t, strings.HasSuffix(blameVisible(rows[0]), " package main"), "the text is still drawn")
-	assert.False(t, anyColoured(textColours(rows[0])), "the text is not highlighted")
+	assert.True(t, anyColoured(textColours(rows[0])))
 	assert.True(t, strings.HasSuffix(blameVisible(rows[1]), big))
 }
 
 func TestRenderBlameOfNoLinesIsEmpty(t *testing.T) {
-	text, _ := renderBlame(git_commands.BlameResult{}, "f.txt", 120, indexedAppearance, blameTestFormats, blameTestNow, "not committed")
-	assert.Empty(t, text)
+	rows, _ := renderBlame(git_commands.BlameResult{}, "f.txt", 120, indexedAppearance, blameTestFormats, blameTestNow, "not committed", func() {})
+	assert.Empty(t, rows.text())
 }

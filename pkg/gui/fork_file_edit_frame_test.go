@@ -125,8 +125,8 @@ func TestEditDrawsWhatTheReadViewsDraw(t *testing.T) {
 	tabWidth := filediff.DisplayTabWidth(opts.TabWidth, filediff.NewDocument(oldContent).Lines, filediff.NewDocument(newContent).Lines)
 	l := newTestEditLayoutIn(appearance, "main.go", testDoc(oldContent), testDoc(newContent), [2]bool{false, false}, config.DiffLayoutSideBySide, width, tabWidth, filediff.SideNew)
 	// The read views tokenise each file whole, so the editor's tokens are the whole file's too.
-	for s, content := range []string{oldContent, newContent} {
-		l.sides[s].highlight.adopt(highlightWhole("main.go", filediff.NewDocument(content).Lines, 0))
+	for s := range l.sides {
+		adoptWhole(l.sides[s].highlight)
 	}
 	editorRows := l.frame(0, l.height(), filediff.Caret{})
 	assert.Len(t, editorRows, len(readRows))
@@ -160,8 +160,8 @@ func TestEditDrawsInlineWhatTheReadViewDraws(t *testing.T) {
 
 	readRows := strings.Split(renderInlineFileDiff("main.go", oldContent, newContent, opts, appearance), "\n")
 	l := newTestEditLayoutIn(appearance, "main.go", testDoc(oldContent), testDoc(newContent), [2]bool{false, false}, config.DiffLayoutInline, 80, 4, filediff.SideNew)
-	for s, content := range []string{oldContent, newContent} {
-		l.sides[s].highlight.adopt(highlightWhole("main.go", filediff.NewDocument(content).Lines, 0))
+	for s := range l.sides {
+		adoptWhole(l.sides[s].highlight)
 	}
 	editorRows := l.frame(0, l.height(), filediff.Caret{})
 	assert.Len(t, editorRows, len(readRows))

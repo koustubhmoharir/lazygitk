@@ -30,6 +30,7 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 	// result. Once painted, the next layout compares the actual render width.
 	gui.PrevLayout.BlameWidth = -1
 	width := view.InnerWidth()
+	content := view.NewScratch()
 	appearance := fileHighlightAppearance{
 		lightBackground: gui.terminalHasLightBackground(),
 		trueColor:       gui.g.TrueColor(),
@@ -43,17 +44,26 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 
 	f := func(opts tasks.TaskOpts) error {
 		result, err := task.Load()
-		text, review := gui.drawBlame(task, result, err, width, appearance, formats)
+		rows, text, review := gui.drawBlame(view, task, result, err, width, appearance, formats)
+		// The text of a large file takes a while to put in a view, so it is done here, in a view that isn't
+		// shown.
+		content.WriteString(gui.cleanString(text))
 		return gui.g.OnUIThreadAndWaitBackground(func() {
 			// A newer refresh can arrive while this paint waits in the UI queue.
 			select {
 			case <-opts.Stop:
+				if review != nil {
+					review.Close()
+				}
 				return
 			default:
 			}
 			// The position is read before the text replaces the view's, which resets it.
 			previous := types.BlamePosition{Cursor: view.SelectedLineIdx(), Origin: view.OriginY()}
-			gui.c.SetViewContent(view, text)
+			view.CopyContent(content)
+			if rows != nil {
+				view.SetFreshLine(rows.fresh)
+			}
 			gui.PrevLayout.BlameWidth = width
 			task.Shown(result, err, previous)
 			gui.installBlameReview(view, review)
@@ -64,13 +74,14 @@ func (gui *Gui) newBlameTask(view *gocui.View, task *types.BlameTask) error {
 	return manager.NewTask(f, task.Key)
 }
 
-// drawBlame returns the text of a blame: the blame drawn, or git's error in its place.
-func (gui *Gui) drawBlame(task *types.BlameTask, result git_commands.BlameResult, err error, width int, appearance fileHighlightAppearance, formats blameFormats) (string, *blameReview) {
+// drawBlame returns the text of a blame: the blame drawn, with its rows, or git's error in its place.
+func (gui *Gui) drawBlame(view *gocui.View, task *types.BlameTask, result git_commands.BlameResult, err error, width int, appearance fileHighlightAppearance, formats blameFormats) (*lazyRows, string, *blameReview) {
 	if errors.Is(err, types.ErrBlameBinary) {
-		return task.Binary, nil
+		return nil, task.Binary, nil
 	}
 	if err != nil {
-		return err.Error(), nil
+		return nil, err.Error(), nil
 	}
-	return renderBlame(result, task.Path, width, appearance, formats, time.Now(), task.NotCommitted)
+	rows, review := renderBlame(result, task.Path, width, appearance, formats, time.Now(), task.NotCommitted, func() { gui.redrawWithSyntax(view) })
+	return rows, rows.text(), review
 }

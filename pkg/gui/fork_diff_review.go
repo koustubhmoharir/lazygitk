@@ -1,8 +1,6 @@
 package gui
 
 import (
-	"strings"
-
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
@@ -45,12 +43,12 @@ type diffReview struct {
 	offset, limit      int
 }
 
-// drawnRows is one file's diff drawn as lines of text, with what each line shows, so that a review
+// drawnRows is one file's diff laid out as lines of text, with what each line shows, so that a review
 // can be attached to it: the single-file view attaches one to the whole buffer, and a commit's page
 // draws a file's rows among others.
 type drawnRows struct {
-	// lines are the screen lines, each starting with its records.
-	lines []string
+	// lines are the screen lines, each starting with its records. They are drawn as they are read.
+	lines *lazyRows
 	// rows is what each of lines shows.
 	rows []reviewRow
 	// buffers is the first of lines that shows each source line of each side, -1 if folded.
@@ -61,10 +59,17 @@ type drawnRows struct {
 	offset, limit int
 }
 
-// drawFileRows draws the rows of the diff of two contents, laid out to width. The escapes are the
-// caller's, so that the files of one page share them, and belong to the goroutine drawing.
-func drawFileRows(path, old, newText string, opts types.FileDiffOptions, appearance fileHighlightAppearance, width, offset int, escapes *escapeMemo) drawnRows {
-	d, blocks := newFileDiff(path, old, newText, opts, appearance)
+// syntaxWork is how the tokenising of a render's files belongs to the render: it goes on until stopped, and
+// arrived is called each time that it has more tokens. Both are called on its own goroutines.
+type syntaxWork struct {
+	stopped func() bool
+	arrived func()
+}
+
+// drawFileRows lays out the rows of the diff of two files to width. The escapes are the
+// caller's, so that the files of one page share them, and belong to the goroutine that reads the lines.
+func drawFileRows(path string, pair filePair, opts types.FileDiffOptions, appearance fileHighlightAppearance, width, offset int, escapes *escapeMemo, work syntaxWork) drawnRows {
+	d, blocks := newFileDiff(path, pair, opts, appearance)
 	d.escapes = escapes
 	drawn := drawnRows{diff: d, split: types.SplitDiff(opts.Layout, width, opts.WrapLines)}
 	for i, lines := range [2][]filediff.Line{d.old.lines, d.new.lines} {
@@ -78,36 +83,63 @@ func drawFileRows(path, old, newText string, opts types.FileDiffOptions, appeara
 		}
 	}
 	rows := filediff.BuildRows(blocks, len(d.old.lines), len(d.new.lines), filediff.RowOptions{SideBySide: drawn.split, Context: opts.Context})
-	d.highlightShown(rows, drawn.split)
-	drawn.lines = make([]string, 0, len(rows))
+	drawn.rows = make([]reviewRow, 0, len(rows))
 	for _, row := range rows {
 		if row.Old >= 0 {
-			drawn.buffers[0][row.Old] = len(drawn.lines)
+			drawn.buffers[0][row.Old] = len(drawn.rows)
 		}
 		if row.New >= 0 {
-			drawn.buffers[1][row.New] = len(drawn.lines)
+			drawn.buffers[1][row.New] = len(drawn.rows)
 		}
+		height := 1
 		if drawn.split {
-			for i, s := range d.drawSideBySideRow(row) {
-				drawn.lines = append(drawn.lines, s)
-				drawn.rows = append(drawn.rows, reviewRow{row, i})
-			}
-		} else {
-			drawn.lines = append(drawn.lines, d.drawRow(row))
-			drawn.rows = append(drawn.rows, reviewRow{row, 0})
+			var overflow int
+			height, overflow = d.measureRow(row)
+			drawn.limit = max(drawn.limit, overflow)
+		}
+		for i := range height {
+			drawn.rows = append(drawn.rows, reviewRow{row, i})
 		}
 	}
-	drawn.limit = d.maxScroll
+
+	onUI := *d
+	onUI.escapes = newEscapeMemo()
+	drawn.lines = newLazyRows(rowSource{
+		count:    len(drawn.rows),
+		draw:     drawn.drawer(d),
+		drawOnUI: drawn.drawer(&onUI),
+		final:    func(i int) bool { return d.hasSyntax(drawn.rows[i].Row, drawn.split) },
+		wait:     d.startSyntax(drawn.rows, drawn.split, work.stopped, work.arrived),
+	})
 	return drawn
 }
 
-func renderReview(path, old, newText string, opts types.FileDiffOptions, appearance fileHighlightAppearance, width, offset int) (string, *diffReview) {
-	drawn := drawFileRows(path, old, newText, opts, appearance, width, offset, newEscapeMemo())
+// drawer returns the drawing of the lines with d. The lines of a row are drawn at once, and read one after the
+// other, so the last row drawn is kept until its colours change.
+func (drawn drawnRows) drawer(d *inlineDiff) func(i int, alone bool) string {
+	first, last, lastFinal := -1, []string(nil), false
+	return func(i int, alone bool) string {
+		d.alone = alone
+		row := drawn.rows[i]
+		if !drawn.split {
+			return d.drawRow(row.Row)
+		}
+		final := d.hasSyntax(row.Row, true)
+		if first != i-row.segment || row.segment == 0 || final != lastFinal {
+			first, last, lastFinal = i-row.segment, d.drawSideBySideRow(row.Row), final
+		}
+		return last[row.segment]
+	}
+}
+
+// renderReview returns the lines of a file's diff, for the view to read, and the review of them.
+func renderReview(path string, pair filePair, opts types.FileDiffOptions, appearance fileHighlightAppearance, width, offset int, work syntaxWork) (*lazyRows, *diffReview) {
+	drawn := drawFileRows(path, pair, opts, appearance, width, offset, newEscapeMemo(), work)
 	state := &context.DiffReview{Split: drawn.split, Path: path, Side: filediff.SideNew}
 	if opts.ActiveSide != nil {
 		state.Side = *opts.ActiveSide
 	}
-	return strings.Join(drawn.lines, "\n"), newDiffReview(state, drawn, opts, width)
+	return drawn.lines, newDiffReview(state, drawn, opts, width)
 }
 
 // newDiffReview returns the review of the drawn rows.

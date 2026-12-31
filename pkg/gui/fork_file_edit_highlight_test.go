@@ -1,26 +1,37 @@
 package gui
 
 import (
+	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/stretchr/testify/assert"
 )
 
-// tokensText returns the text that tokens spell out.
-func tokensText(tokens []chroma.Token) string {
-	var b strings.Builder
-	for _, token := range tokens {
-		b.WriteString(token.Value)
+// tokensText returns the piece of the text that each token stands for.
+func tokensText(tokens []highlight.Token, text string) []string {
+	var pieces []string
+	for _, token := range chromaTokens(tokens, text) {
+		pieces = append(pieces, token.Value)
 	}
-	return b.String()
+	return pieces
+}
+
+// adoptWhole gives the highlighting the tokens of its whole text, as a pass does.
+func adoptWhole(h *editHighlight) {
+	h.lexer.Tokenise(shownRunes(h.lines, false), len(h.lines), func() bool { return false }, func(b highlight.Batch) bool {
+		h.adopt(b)
+		return true
+	})
 }
 
 // tokenisedLines returns the tokens of every line of the highlighting, as the editor draws them.
-func tokenisedLines(h *editHighlight, lines []filediff.Line) [][]chroma.Token {
-	tokens := make([][]chroma.Token, len(lines))
+func tokenisedLines(h *editHighlight, lines []filediff.Line) [][]highlight.Token {
+	tokens := make([][]highlight.Token, len(lines))
 	for i, line := range lines {
 		tokens[i] = h.tokensOf(i, showControlCharacters(line.Text), line.Ending)
 	}
@@ -36,9 +47,9 @@ func TestEditHighlightTokenisesALineAloneAndSpellsItOut(t *testing.T) {
 	lines := goLines("package main\n\nfunc main() {}\n")
 	h := newEditHighlight("main.go", lines, darkTrueColor)
 	tokens := tokenisedLines(h, lines)
-	assert.Equal(t, "package main", tokensText(tokens[0]))
-	assert.Equal(t, "func main() {}", tokensText(tokens[2]))
-	assert.Equal(t, chroma.Keyword, tokens[0][0].Type.Category(), "a Go keyword is coloured")
+	assert.Equal(t, []string{"package", " ", "main"}, tokensText(tokens[0], lines[0].Text))
+	assert.Equal(t, "func", tokensText(tokens[2], lines[2].Text)[0])
+	assert.Equal(t, chroma.Keyword, tokens[0][0].Type().Category(), "a Go keyword is coloured")
 }
 
 func TestEditHighlightKeepsTheTokensOfLinesAnEditDidNotChange(t *testing.T) {
@@ -52,7 +63,7 @@ func TestEditHighlightKeepsTheTokensOfLinesAnEditDidNotChange(t *testing.T) {
 	assert.Nil(t, h.tokens[2], "the changed line has no tokens until it is drawn")
 	assert.Equal(t, &tokensBefore[0][0], &h.tokens[0][0], "the first line keeps its tokens")
 	assert.Equal(t, &tokensBefore[3][0], &h.tokens[3][0], "the last line keeps its tokens, moved with it")
-	assert.Equal(t, "func main() { x() }", tokensText(h.tokensOf(2, showControlCharacters(after[2].Text), after[2].Ending)))
+	assert.Contains(t, tokensText(h.tokensOf(2, after[2].Text, after[2].Ending), after[2].Text), "x")
 }
 
 func TestEditHighlightMovesTokensWhenLinesAreInsertedOrDeleted(t *testing.T) {
@@ -79,44 +90,67 @@ func TestEditHighlightJoinedLinesAreTokenisedAgain(t *testing.T) {
 	h.carry(joined, 1)
 	assert.Nil(t, h.tokens[1], "the joined line has no tokens of its own")
 	assert.Equal(t, &tokensBefore[0][0], &h.tokens[0][0], "the line before the join keeps its tokens")
-	assert.Equal(t, "b := 2c := 3", tokensText(h.tokensOf(1, showControlCharacters(joined[1].Text), joined[1].Ending)))
+	assert.NotEmpty(t, h.tokensOf(1, joined[1].Text, joined[1].Ending))
 }
 
-func TestEditHighlightAdoptsOnlyTheResultForTheCurrentText(t *testing.T) {
-	first := goLines("package main\n")
-	h := newEditHighlight("main.go", first, darkTrueColor)
-	stale := highlightWhole("main.go", first, 0)
-
-	second := goLines("package main\n\nfunc f() {}\n")
-	h.carry(second, 1)
-	assert.False(t, h.adopt(stale), "a result for an older text is dropped")
-	assert.Nil(t, h.tokens[2])
-
-	current := highlightWhole("main.go", second, 1)
-	assert.True(t, h.adopt(current))
-	assert.Equal(t, "func f() {}", tokensText(h.tokens[2]))
+func TestEditHighlightIsPlainWithoutALexer(t *testing.T) {
+	h := newEditHighlight("notes.unknownext", goLines("hello world\n"), darkTrueColor)
+	assert.Nil(t, h.tokensOf(0, "hello world", "\n"))
 }
 
-func TestEditHighlightIsPlainWithoutALexerOrOverTheLimit(t *testing.T) {
-	lines := goLines("hello world\n")
-	h := newEditHighlight("notes.unknownext", lines, darkTrueColor)
-	assert.True(t, h.plain)
-	assert.Equal(t, []chroma.Token{{Type: chroma.Text, Value: "hello world"}}, h.tokensOf(0, "hello world", "\n"))
-	assert.True(t, highlightWhole("notes.unknownext", lines, 0).plain)
+func TestEditHighlightAdoptsSomeOfTheLines(t *testing.T) {
+	lines := goLines("/* a\nb\nc */\nvar x = 1\n")
+	h := newEditHighlight("main.go", lines, darkTrueColor)
+	alone := tokenisedLines(h, lines)
+	whole := newEditHighlight("main.go", lines, darkTrueColor)
+	adoptWhole(whole)
 
-	big := []filediff.Line{{Text: strings.Repeat("x", maxHighlightedFileSize), Ending: "\n"}, {Text: "y"}}
-	result := highlightWhole("main.go", big, 0)
-	assert.True(t, result.plain, "a file over the limit is not highlighted")
-	assert.Nil(t, result.tokens)
+	h.adopt(highlight.Batch{First: 1, Lines: whole.tokens[1:3]})
+	assert.Equal(t, alone[0], h.tokens[0], "the lines outside the batch keep what they had")
+	assert.Equal(t, chroma.CommentMultiline, h.tokens[1][0].Type())
+	assert.Equal(t, alone[3], h.tokens[3])
 }
 
-func TestEditHighlightWholeFileTokensMatchTheLines(t *testing.T) {
-	lines := goLines("package main\n\nvar s = `a\nb`\n")
-	result := highlightWhole("main.go", lines, 7)
-	assert.False(t, result.plain)
-	assert.Equal(t, uint64(7), result.version)
-	assert.Len(t, result.tokens, len(lines))
-	for i, line := range lines {
-		assert.Equal(t, showControlCharacters(line.Text), tokensText(result.tokens[i]))
+// Whatever is edited while the tokens of the file arrive, they end up as those of the whole text.
+func TestEditHighlightEndsAsTheWholeFileTokenised(t *testing.T) {
+	random := rand.New(rand.NewPCG(5, 6))
+	pieces := []string{"/*", "*/", "`", "x := 1", "\"a\"", "// c", "func f() {", "}", ""}
+	lines := goLines(strings.Repeat("a := 1\n", 20))
+	h := newEditHighlight("main.go", lines, darkTrueColor)
+	clock := &fakeClock{}
+	hooks := clock.hooks()
+	hooks.adopt = func(_ int, b highlight.Batch) { h.adopt(b) }
+	pass := newHighlightPass(hooks)
+	for version := range 200 {
+		edited := slices.Clone(lines)
+		at := random.IntN(len(edited))
+		switch random.IntN(3) {
+		case 0:
+			edited = slices.Insert(edited, at, filediff.Line{Text: pieces[random.IntN(len(pieces))], Ending: "\n"})
+		case 1:
+			edited[at].Text = pieces[random.IntN(len(pieces))]
+		case 2:
+			edited = slices.Delete(edited, at, min(at+2, len(edited)))
+		}
+		if len(edited) == 0 {
+			continue
+		}
+		lines = edited
+		h.carry(lines, uint64(version+1))
+		pass.changed(highlightSnapshot{path: "main.go", lines: [][]filediff.Line{lines}}, 0)
+		tokenisedLines(h, lines)
+		// Some of the work for this text is done before the next edit, and some of it is still queued.
+		if random.IntN(2) == 0 && len(clock.background) > 0 {
+			job := clock.background[0]
+			clock.background = clock.background[1:]
+			job()
+		}
+		if random.IntN(3) > 0 {
+			continue
+		}
+		clock.drain()
+		want := newEditHighlight("main.go", lines, darkTrueColor)
+		adoptWhole(want)
+		assert.Equal(t, want.tokens, h.tokens)
 	}
 }

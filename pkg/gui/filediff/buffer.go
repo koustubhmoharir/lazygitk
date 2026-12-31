@@ -38,15 +38,26 @@ func (e Edit) apply(doc Document) Document {
 	return Document{Exists: e.ExistsAfter, Lines: applyReplacements(doc.Lines, e.Replacements)}
 }
 
-// revert returns the document as it was before the edit. The replacements are undone in
-// reverse order, so that each one's Start is the position it was made at.
+// revert returns the document as it was before the edit.
 func (e Edit) revert(doc Document) Document {
-	lines := slices.Clone(doc.Lines)
-	for i := len(e.Replacements) - 1; i >= 0; i-- {
-		r := e.Replacements[i]
-		lines = slices.Replace(lines, r.Start, r.Start+len(r.Added), r.Removed...)
+	inverse := make([]Replacement, len(e.Replacements))
+	inOrder := true
+	for i, r := range e.Replacements {
+		inOrder = inOrder && (i == 0 || r.Start >= e.Replacements[i-1].Start+len(e.Replacements[i-1].Added))
+		inverse[i] = Replacement{Start: r.Start, Removed: r.Added, Added: r.Removed}
 	}
-	return Document{Exists: e.ExistsBefore, Lines: lines}
+	if inOrder {
+		// Each one is still where it was made, but once those before it are undone it is not.
+		moved := 0
+		for i := range inverse {
+			inverse[i].Start += moved
+			moved += len(inverse[i].Added) - len(inverse[i].Removed)
+		}
+	} else {
+		// Undone in reverse order, each one's Start is the position it was made at.
+		slices.Reverse(inverse)
+	}
+	return Document{Exists: e.ExistsBefore, Lines: applyReplacements(doc.Lines, inverse)}
 }
 
 // Buffer is a Document being edited, with its undo and redo history. Every change is one step,

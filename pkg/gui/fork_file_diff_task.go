@@ -43,13 +43,20 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 		// The view wraps to this width, as a plain render does (see plainRender).
 		spec.view.SetContentWidth(spec.width)
 		var review *diffReview
+		var rows *lazyRows
 		var reading *types.FileDiffLoad
 		defer func() {
-			if spec.view != gui.Views.Main {
+			if spec.view != gui.Views.Main && rows == nil {
 				return
 			}
 			err := gui.g.OnUIThreadAndWaitBackground(func() {
-				if spec.isSuperseded == nil || !spec.isSuperseded() {
+				if !spec.superseded() {
+					if rows != nil {
+						gui.showFreshLines(spec.view, task.Key, rows.fresh)
+					}
+					if spec.view != gui.Views.Main {
+						return
+					}
 					if review != nil {
 						review.Comparison = comparison
 					}
@@ -85,9 +92,6 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 			task.Loaded(sides.load())
 		}
 		if sides.fallback {
-			if sides.reason == fallbackTooLarge {
-				gui.setSubtitleIfCurrent(spec, task.Options.LargeSubtitle)
-			}
 			// git's diff of two equal files that it shows no rows of is empty, so the view says it.
 			if task.Old.Source == types.FileOnDisk && sides.reason != fallbackNotRegular && sameFileContent(task.Old.Path, task.New.Path) {
 				return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(task.Options.NoChangesNote)
@@ -100,11 +104,12 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 
 		// Identical sides would be drawn as one row of folded lines, which says nothing changed in
 		// a less useful way than the note does, so the note is shown instead when there is one.
-		text := task.Options.NoChangesNote
-		if sides.old != sides.new || text == "" {
-			text, review = renderReview(task.Path, sides.old, sides.new, task.Options, appearance, spec.width, offset)
+		note := task.Options.NoChangesNote
+		if sides.old == sides.new && note != "" {
+			return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(note)
 		}
-		return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(text)
+		rows, review = renderReview(task.Path, sides.pair, task.Options, appearance, spec.width, offset, gui.syntaxWork(spec))
+		return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, rows.reader()
 	}
 	return start, fallbackClose
 }

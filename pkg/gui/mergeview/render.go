@@ -2,9 +2,10 @@ package mergeview
 
 import (
 	"fmt"
-	"slices"
+	"sort"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 
@@ -68,46 +69,138 @@ type glyph struct {
 }
 type fragment []glyph
 
-func wrap(text string, width, tab int, style, emphasis string, spans []filediff.Span) []fragment {
-	out := []fragment{nil}
-	x := 0
-	g := uniseg.NewGraphemes(text)
-	for g.Next() {
-		a, b := g.Positions()
+// eachGlyph calls fn with the glyphs of a text from the byte offset at on, which is drawn at
+// column x, until fn returns false. Each comes with the number of times that the text was
+// wrapped to width up to it, and the column that the glyph before it ended at.
+func eachGlyph(text string, at, x, width, tab int, fn func(line, x int, g glyph) bool) {
+	line := 0
+	for a := at; a < len(text); {
+		b, n := filediff.ClusterEnd(text, a), 1
 		s := text[a:b]
-		ch := g.Runes()[0]
-		if ch == '\t' {
-			s = strings.Repeat(" ", max(1, tab)-x%max(1, tab))
-		} else if unicode.IsControl(ch) {
-			s = "?"
-			if ch < 32 {
-				s = "^" + string(ch+64)
+		if b-a > 1 || s[0] < ' ' || s[0] > '~' {
+			ch, _ := utf8.DecodeRuneInString(s)
+			if ch == '\t' {
+				s = strings.Repeat(" ", max(1, tab)-x%max(1, tab))
+			} else if unicode.IsControl(ch) {
+				s = "?"
+				if ch < 32 {
+					s = "^" + string(ch+64)
+				}
 			}
+			n = uniseg.StringWidth(s)
 		}
-		n := uniseg.StringWidth(s)
 		if n == 0 {
+			a = b
 			continue
 		}
 		if n > width {
 			s = "…"
 			n = 1
 		}
+		before := x
 		if x+n > width {
-			out = append(out, nil)
+			line++
 			x = 0
 		}
-		ink := style
-		for _, span := range spans {
-			if a < span.End && b > span.Start {
-				ink = emphasis
-				break
-			}
+		if !fn(line, before, glyph{text: s, col: a, width: n}) {
+			return
 		}
-		i := len(out) - 1
-		out[i] = append(out[i], glyph{s, ink, a, n})
 		x += n
+		a = b
 	}
+}
+
+// wrapped is a text cut into fragments. Only the places where they start are found for all of
+// them, as most fragments of a very long line are not on the screen.
+type wrapped struct {
+	text       string
+	width, tab int
+	starts     []fragmentStart
+	// ink completes a glyph with its style.
+	ink func(g *glyph)
+}
+
+// fragmentStart is the byte offset where a fragment starts, and the column where the one before it
+// ended, which the width of a tab at the start depends on.
+type fragmentStart struct{ offset, x int }
+
+func wrapText(text string, width, tab int, ink func(g *glyph)) wrapped {
+	w := wrapped{text: text, width: width, tab: tab, starts: []fragmentStart{{}}, ink: ink}
+	eachGlyph(text, 0, 0, width, tab, func(line, x int, g glyph) bool {
+		if line == len(w.starts) {
+			w.starts = append(w.starts, fragmentStart{g.col, x})
+		}
+		return true
+	})
+	return w
+}
+
+func (w wrapped) fragment(i int) fragment {
+	var out fragment
+	// The first glyph of every fragment but the first is the one that wraps.
+	wanted := min(i, 1)
+	eachGlyph(w.text, w.starts[i].offset, w.starts[i].x, w.width, w.tab, func(line, _ int, g glyph) bool {
+		if line != wanted {
+			return false
+		}
+		w.ink(&g)
+		out = append(out, g)
+		return true
+	})
 	return out
+}
+
+// fragments are the parts of a row in one pane: the removed text, if it is shown, and the pane's
+// own, which extra follows when the caret needs a fragment of its own at the end.
+type fragments struct {
+	texts []wrapped
+	extra fragment
+}
+
+func (f fragments) count() int {
+	n := 0
+	for _, w := range f.texts {
+		n += len(w.starts)
+	}
+	if f.extra != nil {
+		n++
+	}
+	return n
+}
+
+// at returns a fragment, which is nil past the last one.
+func (f fragments) at(i int) fragment {
+	for _, w := range f.texts {
+		if i < len(w.starts) {
+			return w.fragment(i)
+		}
+		i -= len(w.starts)
+	}
+	if i == 0 {
+		return f.extra
+	}
+	return nil
+}
+
+// caretAt returns the fragment that shows a byte offset of the pane's own text, or -1.
+func (f fragments) caretAt(offset int) int {
+	if f.extra != nil && offset >= f.extra[0].col {
+		return f.count() - 1
+	}
+	last := f.texts[len(f.texts)-1]
+	i := sort.Search(len(last.starts), func(i int) bool { return last.starts[i].offset > offset }) - 1
+	if g := last.fragment(max(i, 0)); len(g) == 0 || g[0].col < 0 || g[0].col > offset {
+		return -1
+	}
+	for _, w := range f.texts[:len(f.texts)-1] {
+		i += len(w.starts)
+	}
+	return i
+}
+
+// plainText is a message in one style in place of a line.
+func plainText(text string, width int, o RenderOptions, style string) fragments {
+	return fragments{texts: []wrapped{wrapText(text, width, o.TabWidth, func(g *glyph) { g.style = style })}}
 }
 
 func (m *Model) line(r Row, s int) (filediff.Line, bool) {
@@ -116,19 +209,19 @@ func (m *Model) line(r Row, s int) (filediff.Line, bool) {
 	}
 	i := r.Line[s]
 	if i < 0 || i >= len(m.Docs[s].Lines) {
-		return filediff.Line{}, false
+		return filediff.Line{}, i >= 0 && m.lineAtEnd[s]
 	}
 	return m.Docs[s].Lines[i], true
 }
 
-func (m *Model) fragments(o RenderOptions, r rect, row, width int) []fragment {
+func (m *Model) fragments(o RenderOptions, r rect, row, width int) fragments {
 	rr := m.Rows[row]
 	if r.p == 3 && rr.Conflict >= 0 && m.Conflicts[rr.Conflict].Unresolved {
 		msg := "┊"
 		if row == m.Conflicts[rr.Conflict].Start {
 			msg = fmt.Sprintf("◆ Unresolved %d   x Take", rr.Conflict+1)
 		}
-		return wrap(msg, width, o.TabWidth, semantic(o, "unresolved", "1;33"), "", nil)
+		return plainText(msg, width, o, semantic(o, "unresolved", "1;33"))
 	}
 	l, ok := m.line(rr, r.p)
 	ref := 0
@@ -161,7 +254,7 @@ func (m *Model) fragments(o RenderOptions, r rect, row, width int) []fragment {
 	} else if rr.Changed {
 		ink = semantic(o, "changed", "33")
 	}
-	var out []fragment
+	var out fragments
 	if (o.Layout == 'H' || o.Layout == 'V') && (r.p == 1 || r.p == 2) && has && changed {
 		// The gutter already marks the deletion. Keep an empty deleted
 		// line distinguishable from an alignment gap.
@@ -169,45 +262,45 @@ func (m *Model) fragments(o RenderOptions, r rect, row, width int) []fragment {
 		if text == "" {
 			text = " "
 		}
-		removed := wrap(text, width, o.TabWidth, semantic(o, "inline-removed", "31;9"), "", nil)
-		for _, part := range removed {
-			for i := range part {
-				part[i].col = -2
-			}
-		}
-		out = removed
+		style := semantic(o, "inline-removed", "31;9")
+		out.texts = append(out.texts, wrapText(text, width, o.TabWidth, func(g *glyph) { g.style, g.col = style, -2 }))
 	}
 	if !ok {
-		if len(out) > 0 {
+		if len(out.texts) > 0 {
 			return out
 		}
-		return wrap("·", width, o.TabWidth, semantic(o, "missing", "2"), "", nil)
+		return plainText("·", width, o, semantic(o, "missing", "2"))
 	}
-	parts := wrap(l.Text, width, o.TabWidth, ink, emphasis, spans)
-	if o.Syntax != nil {
-		for _, part := range parts {
-			for j := range part {
-				g := &part[j]
-				if syntax := o.Syntax(r.p, rr.Line[r.p], g.col); syntax != "" {
-					if g.style == "" {
-						g.style = syntax
-					} else {
-						g.style += ";" + syntax
-					}
-				}
+	own := wrapText(l.Text, width, o.TabWidth, func(g *glyph) {
+		g.style = ink
+		for _, span := range spans {
+			if g.col < span.End && g.col+1 > span.Start {
+				g.style = emphasis
+				break
 			}
 		}
-	}
+		if o.Syntax == nil {
+			return
+		}
+		if syntax := o.Syntax(r.p, rr.Line[r.p], g.col); syntax != "" {
+			if g.style == "" {
+				g.style = syntax
+			} else {
+				g.style += ";" + syntax
+			}
+		}
+	})
+	out.texts = append(out.texts, own)
 	if o.Caret != nil && o.Focus == r.p && o.Caret.Cursor.Line == rr.Line[r.p] && o.Caret.Cursor.Offset == len(l.Text) {
 		n := 0
-		for _, g := range parts[len(parts)-1] {
+		for _, g := range own.fragment(len(own.starts) - 1) {
 			n += g.width
 		}
 		if n == width {
-			parts = append(parts, fragment{{" ", "", len(l.Text), 1}})
+			out.extra = fragment{{" ", "", len(l.Text), 1}}
 		}
 	}
-	return append(out, parts...)
+	return out
 }
 
 // Render lays out only visible rows. Adjacent panes in a band share wrapping
@@ -219,33 +312,18 @@ func Render(m *Model, o RenderOptions) Frame {
 	}
 	if o.Reference == 4 && o.Merge != nil && o.Layout >= 'A' {
 		// Reuse Final's row positions to compare against the original merge.
-		clone := *m
-		clone.Rows = append([]Row(nil), m.Rows...)
-		clone.Docs[0] = *o.Merge
-		other := align([4]filediff.Document{*o.Merge, *o.Merge, *o.Merge, m.Docs[3]})
-		index := map[int]int{}
-		for _, x := range other {
-			if x.Line[3] >= 0 {
-				index[x.Line[3]] = x.Line[0]
-			}
-		}
-		for i := range clone.Rows {
-			clone.Rows[i].Line[0] = -1
-			if n, ok := index[clone.Rows[i].Line[3]]; ok {
-				clone.Rows[i].Line[0] = n
-			}
-		}
+		o.mergeReference = m.compareWith(o.Merge)
 		o.Reference = 0
-		o.mergeReference = &clone
 	}
 	frame := Frame{}
 	if o.Caret != nil && o.Caret.Cursor.Line == len(m.Docs[o.Focus].Lines) {
 		// A caret after a trailing newline has a real editable position at EOF.
 		clone := *m
-		clone.Docs[o.Focus].Lines = append(slices.Clone(m.Docs[o.Focus].Lines), filediff.Line{})
+		clone.lineAtEnd[o.Focus] = true
 		row := Row{Line: [4]int{-1, -1, -1, -1}, Conflict: -1}
 		row.Line[o.Focus] = o.Caret.Cursor.Line
-		clone.Rows = append(slices.Clone(m.Rows), row)
+		// rebuild left room for the row, so that the others are not copied.
+		clone.Rows = append(m.Rows, row)
 		m = &clone
 		o.ActiveRow = len(m.Rows) - 1
 		o.mergeReference = nil
@@ -277,6 +355,22 @@ func Render(m *Model, o RenderOptions) Frame {
 		}
 	}
 	rects := rectangles(o)
+	// The panes of a band ask for each other's fragments, for the height of a row.
+	type part struct{ pane, row int }
+	cache := map[part]fragments{}
+	parts := func(r rect, i int) fragments {
+		key := part{r.p, i}
+		if f, ok := cache[key]; ok {
+			return f
+		}
+		doc := m
+		if r.p == 3 && o.mergeReference != nil {
+			doc = o.mergeReference
+		}
+		f := doc.fragments(o, r, i, max(1, r.w-min(7, max(2, r.w/3))))
+		cache[key] = f
+		return f
+	}
 	bandOrigins := map[band]origin{}
 	viewport := o.Viewport
 	if viewport == nil {
@@ -293,7 +387,8 @@ func Render(m *Model, o RenderOptions) Frame {
 		}
 		pos := 0
 		rule := semantic(o, "separator", "2")
-		for _, g := range wrap("─ "+title+" ", r.w, 1, style, "", nil)[0] {
+		heading := wrapText("─ "+title+" ", r.w, 1, func(g *glyph) { g.style = style })
+		for _, g := range heading.fragment(0) {
 			if pos == 0 {
 				g.style = rule
 			}
@@ -307,33 +402,14 @@ func Render(m *Model, o RenderOptions) Frame {
 			continue
 		}
 		gutter := min(7, max(2, r.w/3))
-		cache := map[int][]fragment{}
-		parts := func(i int) []fragment {
-			if v, ok := cache[i]; ok {
-				return v
-			}
-			var own []fragment
+		height := func(i int) int {
 			height := 1
 			for _, other := range rects {
-				if other.y != r.y || other.h != r.h {
-					continue
+				if other.y == r.y && other.h == r.h {
+					height = max(height, parts(other, i).count())
 				}
-
-				doc := m
-				if other.p == 3 && o.mergeReference != nil {
-					doc = o.mergeReference
-				}
-				f := doc.fragments(o, other, i, max(1, other.w-min(7, max(2, other.w/3))))
-				if other.p == r.p {
-					own = f
-				}
-				height = max(height, len(f))
 			}
-			for len(own) < height {
-				own = append(own, nil)
-			}
-			cache[i] = own
-			return own
+			return height
 		}
 		b := band{r.y, r.h - 1}
 		top, found := bandOrigins[b]
@@ -344,15 +420,10 @@ func Render(m *Model, o RenderOptions) Frame {
 					if focused.p != o.Focus || focused.y != r.y || focused.h != r.h {
 						continue
 					}
-					width := max(1, focused.w-min(7, max(2, focused.w/3)))
-					for j, frag := range m.fragments(o, focused, o.ActiveRow, width) {
-						if len(frag) > 0 && frag[0].col >= 0 && frag[0].col <= o.Caret.Cursor.Offset {
-							caretOffset = j
-						}
-					}
+					caretOffset = parts(focused, o.ActiveRow).caretAt(o.Caret.Cursor.Offset)
 				}
 			}
-			top = viewport.position(o, b, len(m.Rows)-1, caretOffset, parts)
+			top = viewport.position(o, b, len(m.Rows)-1, caretOffset, height)
 			bandOrigins[b] = top
 		}
 		first := top.row
@@ -361,7 +432,8 @@ func Render(m *Model, o RenderOptions) Frame {
 			row := m.Rows[i]
 			line := row.Line[r.p]
 			number := true
-			for _, frag := range parts(i) {
+			own := parts(r, i)
+			for k := range height(i) {
 				if yy >= r.y+r.h {
 					break
 				}
@@ -369,6 +441,7 @@ func Render(m *Model, o RenderOptions) Frame {
 					yy++
 					continue
 				}
+				frag := own.at(k)
 				removed := len(frag) > 0 && frag[0].col == -2
 				label := ""
 				if removed {

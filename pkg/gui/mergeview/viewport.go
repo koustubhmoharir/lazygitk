@@ -35,8 +35,7 @@ func (p origin) shift(delta, last int, height func(int) int) origin {
 	return p
 }
 
-func (v *Viewport) position(o RenderOptions, b band, last, caretOffset int, parts func(int) []fragment) origin {
-	height := func(row int) int { return len(parts(row)) }
+func (v *Viewport) position(o RenderOptions, b band, last, caretOffset int, height func(row int) int) origin {
 	active := min(last, max(0, o.ActiveRow))
 	target := origin{active, max(0, caretOffset)}
 	p, ok := v.origins[b]

@@ -42,7 +42,8 @@ type mergeWorkspace struct {
 	text, edit, refresh  bool
 	menu, msg            string
 
-	paste pasteBuffer
+	paste  pasteBuffer
+	colors *mergeColors
 }
 
 // A nil review set uses unmerged index stages and the working file.
@@ -95,7 +96,7 @@ func (gui *Gui) PreviewMerge(set *mergegit.ReviewSet, path string) {
 	gui.moveMainContextToTop(gui.State.Contexts.MergeWorkspace)
 	gui.setMainPanes(types.MainPaneOnly)
 	m := &mergeWorkspace{set: set, path: path, loading: path != "", filter: filter}
-	gui.merge = m
+	gui.setMerge(m)
 	if path == "" {
 		m.msg = "Select a file"
 		return
@@ -120,22 +121,43 @@ func (gui *Gui) PreviewMerge(set *mergegit.ReviewSet, path string) {
 }
 
 func (gui *Gui) FocusMerge(set *mergegit.ReviewSet, path string) error {
-	return gui.openMergeFile(set, path, true)
+	gui.openMergeFile(set, path, true, func(err error) error { return err })
+	return nil
 }
 
-func (gui *Gui) openMergeFile(set *mergegit.ReviewSet, path string, full bool) error {
-	m := gui.merge
-	if m == nil || m.path != path || m.set != set || m.session == nil {
-		m = &mergeWorkspace{set: set, path: path}
-		f, model, err := m.load()
-		if err != nil {
-			return err
-		}
-		gui.startMergeFile(m, f, model)
-		gui.merge = m
+// openMergeFile focuses a file of the merge, once it is loaded. Loading reads and matches four whole files, so
+// it is done on a worker. Keys typed meanwhile are held back, as they are meant for the file. It is not opened
+// when the view was given something else to show by then.
+func (gui *Gui) openMergeFile(set *mergegit.ReviewSet, path string, full bool, failed func(error) error) {
+	before := gui.merge
+	if before.shows(set, path) && before.session != nil {
+		gui.focusMerge(full)
+		return
 	}
-	gui.focusMerge(full)
-	return nil
+	from := gui.State.ContextMgr.Current()
+	m := &mergeWorkspace{set: set, path: path}
+	gui.g.BeginBlockingEvents()
+	gui.c.OnWorker(func(gocui.Task) error {
+		f, model, err := m.load()
+		gui.c.OnUIThread(func() error {
+			defer gui.g.EndBlockingEvents()
+			if gui.State.ContextMgr.Current() != from || gui.merge != nil && gui.merge != before && !gui.merge.shows(set, path) {
+				return nil
+			}
+			if err != nil {
+				return failed(err)
+			}
+			gui.startMergeFile(m, f, model)
+			gui.setMerge(m)
+			gui.focusMerge(full)
+			return nil
+		})
+		return nil
+	})
+}
+
+func (m *mergeWorkspace) shows(set *mergegit.ReviewSet, path string) bool {
+	return m != nil && m.path == path && m.set == set
 }
 
 func (gui *Gui) FocusMergePreview() bool {
@@ -143,9 +165,10 @@ func (gui *Gui) FocusMergePreview() bool {
 		return false
 	}
 	if gui.merge.path != "" {
-		if err := gui.openMergeFile(gui.merge.set, gui.merge.path, false); err != nil {
+		gui.openMergeFile(gui.merge.set, gui.merge.path, false, func(err error) error {
 			gui.c.ErrorToast(err.Error())
-		}
+			return nil
+		})
 	}
 	return true
 }
@@ -158,6 +181,14 @@ func (gui *Gui) focusMerge(full bool) {
 	if full {
 		gui.State.SetScreenModeInArea(types.SCREEN_FULL, types.SCREEN_AREA_MAIN)
 	}
+}
+
+// setMerge makes m the merge that is shown, and ends the work for the one before it.
+func (gui *Gui) setMerge(m *mergeWorkspace) {
+	if old := gui.merge; old != nil && old != m && old.colors != nil {
+		old.colors.pass.close()
+	}
+	gui.merge = m
 }
 
 func (gui *Gui) startMergeFile(m *mergeWorkspace, f *mergegit.File, model *mergeview.Model) {
@@ -182,7 +213,7 @@ func (gui *Gui) startMergeFile(m *mergeWorkspace, f *mergegit.File, model *merge
 			model = m.session.Model
 		}
 	}
-	m.setColors(fileHighlightAppearance{lightBackground: gui.terminalHasLightBackground(), trueColor: gui.g.TrueColor()})
+	m.setColors(fileHighlightAppearance{lightBackground: gui.terminalHasLightBackground(), trueColor: gui.g.TrueColor()}, gui.passHooks(m.adoptColors))
 	m.selectRow(0, false)
 	if len(model.Conflicts) > 0 {
 		m.selectConflict(0)
@@ -207,7 +238,7 @@ func (gui *Gui) exitMerge() {
 			controllers.RefreshMergeListing(controllers.NewControllerCommon(gui.c, gui), m.set, m.path)
 		}
 	}
-	gui.merge = nil
+	gui.setMerge(nil)
 	gui.g.Cursor = false
 	gui.State.SetScreenModeInArea(m.mode, m.area)
 	gui.State.ContextMgr.Pop()
@@ -222,6 +253,9 @@ func mergeVersion(v mergegit.Version) string {
 
 func (m *mergeWorkspace) drawFile(w, h int) string {
 	o := &m.opt
+	if m.colors != nil {
+		m.colors.sync(m.session.Model)
+	}
 	o.Width, o.Height = w, h
 	o.ActiveRow = m.row
 	o.SelectionStart, o.SelectionEnd = m.bounds()

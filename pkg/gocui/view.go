@@ -46,6 +46,9 @@ type viewBuffer struct {
 	// set pendingNewline to true. If more text is written, we write the newline
 	// then. This avoids an extra blank line at the end of the view.
 	pendingNewline bool
+
+	// Fork: see SetFreshLine.
+	freshLine FreshLine
 }
 
 // A View is a window. It maintains its own internal buffer and cursor
@@ -57,6 +60,7 @@ type View struct {
 	ReviewLine  func(bufferLine, segment int, wrapping LineWrapping) ReviewLine
 	reviewLine  ReviewLine
 	ReviewCaret func() (int, bool)
+	onlyLines   onlyLines
 
 	name           string
 	x0, y0, x1, y1 int // left top right bottom
@@ -1628,6 +1632,7 @@ func (v *View) Read(p []byte) (n int, err error) {
 func (v *View) clear() {
 	v.rewind()
 	v.buf.lines = nil
+	v.buf.freshLine = nil
 	v.clearViewLines()
 	// Abandon any in-progress off-screen render: a synchronous SetContent/Clear
 	// is taking over the displayed buffer, so writes must go there, not into a
@@ -1702,6 +1707,7 @@ func (v *View) Reset() {
 
 	v.rewind()
 	v.buf.lines = nil
+	v.buf.freshLine = nil
 	// As in clear(): abandon any in-progress off-screen render so writes after a
 	// reset go to the displayed buffer.
 	v.offscreen = nil
@@ -1950,6 +1956,8 @@ func (v *View) draw(isWindowFocused bool) {
 	if start > len(v.viewLines)-1 {
 		start = len(v.viewLines) - 1
 	}
+
+	v.freshenLines(start, maxY)
 
 	emptyCell := cell{chr: " ", width: 1, fgColor: ColorDefault, bgColor: ColorDefault}
 

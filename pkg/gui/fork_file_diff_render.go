@@ -2,23 +2,23 @@ package gui
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"unicode"
 
 	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // Fork: renders the inline diff of one file as text for the diff view. The rows are laid out
 // by filediff; this file colours and draws them, one line of text per row. Every row starts
 // with an OSC 1717 record that states its line, in the form parseDiffLineMetadata reads, so
-// that the view can tell which line of the file a row shows.
+// that the view can tell which line of the file a row shows. What a row needs is found when the row is
+// drawn, as most rows of a large file never are.
 
 // resetStyle ends every colour and style the text has set.
 const resetStyle = "\x1b[0m"
@@ -40,20 +40,32 @@ type diffNotes struct {
 	carriageReturn string
 }
 
-// newFileDiff prepares the diff of two file contents for either layout: their lines, the blocks
-// that differ between them, and what the rows are drawn from.
-func newFileDiff(path, oldContent, newContent string, opts types.FileDiffOptions, appearance fileHighlightAppearance) (*inlineDiff, []filediff.Block) {
-	var matcher filediff.Matcher = filediff.LineMatcher{IgnoreWhitespace: opts.IgnoreWhitespace}
-	oldLines := filediff.SplitLines(oldContent)
-	newLines := filediff.SplitLines(newContent)
-	blocks := matcher.Match(oldLines, newLines)
-	return newInlineDiff(path, oldLines, newLines, blocks, opts, appearance), blocks
+// filePair is the lines of the two sides of a diff, and what matches them. The matching of a large file is
+// kept for the editor, which matches the same lines (see types.FileDiffLoad).
+type filePair struct {
+	old, new []filediff.Line
+	differ   *filediff.Differ
 }
 
-// inlineDiff holds what the rows of one file's diff are drawn from.
+func newFilePair(oldContent, newContent string) filePair {
+	return filePair{old: filediff.SplitLines(oldContent), new: filediff.SplitLines(newContent), differ: &filediff.Differ{}}
+}
+
+// newFileDiff prepares the diff of two files for either layout: the blocks that differ between them,
+// and what the rows are drawn from.
+func newFileDiff(path string, pair filePair, opts types.FileDiffOptions, appearance fileHighlightAppearance) (*inlineDiff, []filediff.Block) {
+	var matcher filediff.Matcher = filediff.LineMatcher{IgnoreWhitespace: opts.IgnoreWhitespace}
+	blocks := pair.differ.Match(matcher, pair.old, pair.new)
+	return newInlineDiff(path, pair.old, pair.new, blocks, opts, appearance), blocks
+}
+
+// inlineDiff holds what the rows of one file's diff are drawn from. Its methods don't change it, but for
+// escapes, so a copy with other escapes can draw at the same time.
 type inlineDiff struct {
 	path      string
 	old, new  fileSide
+	blocks    []filediff.Block
+	notes     diffNotes
 	formatter chroma.Formatter
 	// subduedStyle colours the text that is not the file's: line numbers, folds and notes.
 	subduedStyle *chroma.Style
@@ -64,31 +76,34 @@ type inlineDiff struct {
 	// oldWidth and newWidth are the widths of the line-number columns: the digits of the
 	// largest number on each side.
 	oldWidth, newWidth int
-	// deletedAt is, for each old line, the new-file line that a record states for its
-	// deletion (see deletionNewLine).
-	deletedAt []int
 	// escapes formats the tokens of the drawing from the escapes of their styles (see formatText).
 	// It belongs to one goroutine. With none, each token is formatted directly.
 	escapes *escapeMemo
 	// columnWidth is the width of each column of a side-by-side row, and tabWidth the width a tab
 	// stops at. wrapLines says whether a line too long for its column wraps, rather than being cut.
-	scroll, maxScroll int
-	columnWidth       int
-	tabWidth          int
-	wrapLines         bool
+	scroll      int
+	columnWidth int
+	tabWidth    int
+	wrapLines   bool
 	// activeSide is the side the editing keys act on, when a side is shown as active (see
 	// types.FileDiffOptions.ActiveSide).
 	activeSide *filediff.Side
+	// alone colours the lines whose tokens haven't come yet by themselves (see fileSyntax.tokensOf).
+	alone bool
 }
 
 // newInlineDiff prepares the diff of the two sides, which are split into lines, and of the
 // blocks that differ between them.
 func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []filediff.Block, opts types.FileDiffOptions, appearance fileHighlightAppearance) *inlineDiff {
 	notes := diffNotes{noFinalNewline: opts.NoFinalNewlineNote, carriageReturn: opts.CarriageReturnNote}
-	d := &inlineDiff{
+	// Finding the lexer of a name takes milliseconds, so it is done once for the two sides.
+	lexer := highlight.ForPath(path)
+	return &inlineDiff{
 		path:         path,
-		old:          newPlainFileSide(oldLines, notes, appearance),
-		new:          newPlainFileSide(newLines, notes, appearance),
+		old:          newFileSide(lexer, oldLines, appearance),
+		new:          newFileSide(lexer, newLines, appearance),
+		blocks:       blocks,
+		notes:        notes,
 		formatter:    forkFileHighlightFormatter(appearance.trueColor),
 		subduedStyle: forkLineNumberStyle(appearance.lightBackground),
 		faintStyle:   forkFaintStyle(appearance.lightBackground),
@@ -96,18 +111,52 @@ func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []fil
 		foldFormat:   opts.FoldFormat,
 		oldWidth:     len(strconv.Itoa(len(oldLines))),
 		newWidth:     len(strconv.Itoa(len(newLines))),
-		deletedAt:    make([]int, len(oldLines)),
 		tabWidth:     filediff.DisplayTabWidth(opts.TabWidth, oldLines, newLines),
 		wrapLines:    opts.WrapLines,
 		activeSide:   opts.ActiveSide,
 	}
-	for _, blk := range blocks {
-		for i := blk.OldStart; i < blk.OldEnd; i++ {
-			d.deletedAt[i] = deletionNewLine(blk, len(newLines))
-		}
+}
+
+// blockOf returns the block that line i of a side is in.
+func (d *inlineDiff) blockOf(s filediff.Side, i int) (filediff.Block, bool) {
+	return blockWithLine(d.blocks, s, i)
+}
+
+// blockWithLine returns the one of the blocks, which are in order, that line i of a side is in.
+func blockWithLine(blocks []filediff.Block, s filediff.Side, i int) (filediff.Block, bool) {
+	k := sort.Search(len(blocks), func(k int) bool {
+		_, end := blockLines(blocks[k], s)
+		return end > i
+	})
+	if k == len(blocks) {
+		return filediff.Block{}, false
 	}
-	markPairedLines(blocks, &d.old, &d.new, notes)
-	return d
+	start, _ := blockLines(blocks[k], s)
+	return blocks[k], start <= i
+}
+
+// blockLines returns the range of a side's lines that the block covers.
+func blockLines(blk filediff.Block, s filediff.Side) (start, end int) {
+	if s == filediff.SideOld {
+		return blk.OldStart, blk.OldEnd
+	}
+	return blk.NewStart, blk.NewEnd
+}
+
+// pairedLine returns the line of the other side that line i of a side is paired with, or -1: the k-th old
+// line of a block is paired with its k-th new line, as a side-by-side diff pairs them. Both the read views
+// and the editor mark their paired lines with it.
+func pairedLine(blocks []filediff.Block, s filediff.Side, i int) int {
+	blk, ok := blockWithLine(blocks, s, i)
+	if !ok {
+		return -1
+	}
+	start, _ := blockLines(blk, s)
+	otherStart, otherEnd := blockLines(blk, 1-s)
+	if other := otherStart + i - start; other < otherEnd {
+		return other
+	}
+	return -1
 }
 
 // deletionNewLine returns the new-file line that a deletion in blk is stated at: the line that
@@ -145,7 +194,8 @@ func (d *inlineDiff) rowRecords(row filediff.Row) string {
 	}
 	records := ""
 	if row.Old >= 0 {
-		records += d.record("d", d.deletedAt[row.Old], row.Old+1)
+		blk, _ := d.blockOf(filediff.SideOld, row.Old)
+		records += d.record("d", deletionNewLine(blk, len(d.new.lines)), row.Old+1)
 	}
 	if row.New >= 0 {
 		records += d.record("a", row.New+1, 0)
@@ -179,14 +229,14 @@ func (d *inlineDiff) drawLine(record string, oldNumber, newNumber int, shown lin
 	b.WriteString(record)
 	paint(&b, shown.lineBg, d.subdued(d.numbers(oldNumber, newNumber))+" "+shown.marker+" ")
 
-	side := shown.side
-	mark := side.marks[shown.index]
-	for _, r := range expandTabs(splitRuns(side.tokens[shown.index], emphasised(mark.spans, len(side.shown[shown.index]))), d.tabWidth) {
+	text := showControlCharacters(shown.side.lines[shown.index].Text)
+	mark := d.marksOf(shown.side, shown.index, text)
+	for _, r := range expandTabs(splitRuns(d.tokensOf(shown.side, shown.index, text), emphasised(mark.spans, len(text))), d.tabWidth) {
 		bg := shown.lineBg
 		if r.emph {
 			bg = shown.wordBg
 		}
-		paint(&b, bg, d.formatText(side.style, r.token))
+		paint(&b, bg, d.formatText(shown.side.style, r.token))
 	}
 	if mark.note != "" {
 		paint(&b, shown.lineBg, " "+d.subdued(mark.note))
@@ -223,17 +273,11 @@ func (d *inlineDiff) record(kind string, newLine int, oldLine int) string {
 	return fmt.Sprintf("\x1b]1717;1;%s;%d;%s;%s\x07", kind, newLine, oldField, d.path)
 }
 
-// fileSide is one version of the file, ready to be drawn.
+// fileSide is one version of the file.
 type fileSide struct {
-	lines []filediff.Line
-	// shown is each line's text with its control characters made visible.
-	shown []string
-	// tokens is each line's syntax tokens, which spell out the shown text, or plain text when
-	// the file has no syntax that chroma can highlight.
-	tokens [][]chroma.Token
+	lines  []filediff.Line
+	syntax *fileSyntax
 	style  *chroma.Style
-	// marks is what the diff shows about each line beyond its text.
-	marks []lineMarks
 }
 
 // lineMarks is what the diff shows about one line beyond its text.
@@ -245,137 +289,99 @@ type lineMarks struct {
 	note string
 }
 
-// newFileSide prepares one version of the file, all of it highlighted.
-func newFileSide(path string, lines []filediff.Line, notes diffNotes, appearance fileHighlightAppearance) fileSide {
-	side := newPlainFileSide(lines, notes, appearance)
-	side.highlight(lexers.Match(path), len(lines))
-	return side
-}
-
-// newPlainFileSide prepares one version of the file, to be highlighted once it is known how much
-// of it is shown.
-func newPlainFileSide(lines []filediff.Line, notes diffNotes, appearance fileHighlightAppearance) fileSide {
-	side := fileSide{
-		lines: lines,
-		shown: make([]string, len(lines)),
-		marks: make([]lineMarks, len(lines)),
-		style: forkFileHighlightStyle(appearance.lightBackground),
-	}
-	for i, line := range lines {
-		side.shown[i] = showControlCharacters(line.Text)
-		if line.Ending == "" {
-			side.marks[i].note = notes.noFinalNewline
-		}
-	}
-	return side
-}
-
-// highlight gives the first upTo lines their tokens. The file is highlighted from its start, so
-// that a token which spans lines, such as a comment, is coloured correctly on every line of it.
-// A file that can't be highlighted is shown as plain text. A side of which no line is shown is
-// not highlighted. The lexer is the one for the file's path, or nil for none.
-func (side *fileSide) highlight(lexer chroma.Lexer, upTo int) {
-	side.tokens = make([][]chroma.Token, len(side.lines))
-	if upTo == 0 {
-		return
-	}
-	var text strings.Builder
-	for i, line := range side.lines {
-		text.WriteString(side.shown[i])
-		// The carriage return of a CRLF ending is not part of the text, and the last line
-		// may have no ending at all.
-		if line.Ending != "" {
-			text.WriteString("\n")
-		}
-	}
-
-	var tokens [][]chroma.Token
-	var err error
+// newFileSide prepares one version of the file. The lexer is the one for the file's path, or nil for none,
+// and then the text has no colours at all.
+func newFileSide(lexer *highlight.Lexer, lines []filediff.Line, appearance fileHighlightAppearance) fileSide {
+	side := fileSide{lines: lines, syntax: newFileSyntax(lexer, lines), style: plainStyle}
 	if lexer != nil {
-		tokens, err = tokeniseFirstLines(lexer, text.String(), len(side.lines), upTo)
+		side.style = forkFileHighlightStyle(appearance.lightBackground)
 	}
-	if lexer == nil || err != nil {
-		side.style = plainStyle
-		for i, shown := range side.shown {
-			side.tokens[i] = []chroma.Token{{Type: chroma.Text, Value: shown}}
-		}
-		return
-	}
-	side.tokens = tokens
+	return side
 }
 
-// highlightShown highlights each side as far as the rows show it. Side by side, a row shows the
-// line of each side; inline, a context row shows the new side's line alone.
-func (d *inlineDiff) highlightShown(rows []filediff.Row, split bool) {
-	oldUpTo, newUpTo := 0, 0
-	for _, row := range rows {
-		switch {
-		case row.Kind == filediff.RowFold:
-			continue
-		case split:
-			oldUpTo, newUpTo = max(oldUpTo, row.Old+1), max(newUpTo, row.New+1)
-		case row.Kind == filediff.RowContext || row.New >= 0:
-			newUpTo = max(newUpTo, row.New+1)
-		default:
-			oldUpTo = max(oldUpTo, row.Old+1)
+// tokensOf returns the syntax tokens of a line, which spell out the text it is shown as.
+func (d *inlineDiff) tokensOf(side *fileSide, index int, shown string) []chroma.Token {
+	return side.syntax.tokensOf(index, shown, d.alone)
+}
+
+// startSyntax has the sides tokenised as far as the rows show them, and returns the wait of lazyRows. Side
+// by side, a row shows the line of each side; inline, a context row shows the new side's line alone.
+func (d *inlineDiff) startSyntax(rows []reviewRow, split bool, stopped func() bool, arrived func()) func(upTo int, late <-chan struct{}) {
+	shownUpTo := func(rows []reviewRow) (upTo [2]int) {
+		for _, row := range rows {
+			oldLine, newLine := linesDrawn(row.Row, split)
+			upTo[0], upTo[1] = max(upTo[0], oldLine+1), max(upTo[1], newLine+1)
 		}
+		return upTo
 	}
-	// Finding the lexer of a name takes milliseconds, so it is done once for the two sides.
-	lexer := lexers.Match(d.path)
-	// Lexing is most of the time it takes to draw a file, so the two sides are lexed at once.
-	// Each writes only its own side, and chroma's lexers may be used by several goroutines.
-	var wg sync.WaitGroup
-	wg.Add(1)
-	go utils.Safe(func() {
-		defer wg.Done()
-		d.old.highlight(lexer, oldUpTo)
-	})
-	d.new.highlight(lexer, newUpTo)
-	wg.Wait()
-}
-
-// markPairedLines marks the lines of each block that pair up by position, as a side-by-side
-// diff would pair them. A pair's changed words are found, and a pair whose lines differ only
-// in their line ending is noted, so that the change is not invisible.
-func markPairedLines(blocks []filediff.Block, old, new *fileSide, notes diffNotes) {
-	forEachPair(blocks, func(o, n int) {
-		old.marks[o].spans, new.marks[n].spans = filediff.ChangedSpans(old.shown[o], new.shown[n])
-		if old.lines[o].Text == new.lines[n].Text && old.lines[o].Ending != new.lines[n].Ending {
-			old.marks[o].note = endingNote(old.lines[o].Ending, old.marks[o].note, notes)
-			new.marks[n].note = endingNote(new.lines[n].Ending, new.marks[n].note, notes)
-		}
-	})
-}
-
-// forEachPair calls fn with the old and new line of each pair that the blocks make: the k-th old line
-// of a block is paired with its k-th new line, as a side-by-side diff pairs them. Both the read views
-// and the editor mark their paired lines with it.
-func forEachPair(blocks []filediff.Block, fn func(o, n int)) {
-	for _, blk := range blocks {
-		for k := range min(blk.OldEnd-blk.OldStart, blk.NewEnd-blk.NewStart) {
-			fn(blk.OldStart+k, blk.NewStart+k)
-		}
+	upTo := shownUpTo(rows)
+	// The sides are independent, so the two are tokenised at once.
+	d.old.syntax.start(upTo[0], stopped, arrived)
+	d.new.syntax.start(upTo[1], stopped, arrived)
+	return func(n int, late <-chan struct{}) {
+		upTo := shownUpTo(rows[:n])
+		d.old.syntax.wait(upTo[0], late)
+		d.new.syntax.wait(upTo[1], late)
 	}
 }
 
-// fileText returns the text that a file's lines are highlighted as: each line with its control
-// characters in caret notation, and a line break after each line that has an ending. It is the text
-// that the tokens of a side spell out, a token being a piece of it.
-func fileText(lines []filediff.Line) string {
-	var text strings.Builder
-	for _, line := range lines {
-		text.WriteString(showControlCharacters(line.Text))
-		if line.Ending != "" {
-			text.WriteString("\n")
-		}
+// linesDrawn returns the line of each side whose text the row draws, or -1.
+func linesDrawn(row filediff.Row, split bool) (oldLine, newLine int) {
+	if !split && row.Kind == filediff.RowContext {
+		return -1, row.New
 	}
-	return text.String()
+	return row.Old, row.New
 }
 
-// endingNote returns the note for a line whose ending differs from its pair's. A CRLF ending
-// is shown as a carriage return; a missing ending keeps the note it already has.
-func endingNote(ending string, note string, notes diffNotes) string {
-	if ending == "\r\n" {
+// hasSyntax reports whether the lines that the row draws have the tokens they will keep.
+func (d *inlineDiff) hasSyntax(row filediff.Row, split bool) bool {
+	oldLine, newLine := linesDrawn(row, split)
+	return (oldLine < 0 || d.old.syntax.has(oldLine)) && (newLine < 0 || d.new.syntax.has(newLine))
+}
+
+// marksOf returns what the diff shows about a line, whose shown text is given. The changed words of a pair of
+// lines are found, and a pair whose lines differ only in their line ending is noted, so that the change is
+// not invisible.
+func (d *inlineDiff) marksOf(side *fileSide, index int, shown string) lineMarks {
+	s, other := filediff.SideOld, &d.new
+	if side == &d.new {
+		s, other = filediff.SideNew, &d.old
+	}
+	mark := lineMarks{note: d.noteOf(s, index)}
+	paired := pairedLine(d.blocks, s, index)
+	if paired < 0 {
+		return mark
+	}
+	otherShown := showControlCharacters(other.lines[paired].Text)
+	if s == filediff.SideOld {
+		mark.spans, _ = filediff.ChangedSpans(shown, otherShown)
+	} else {
+		_, mark.spans = filediff.ChangedSpans(otherShown, shown)
+	}
+	return mark
+}
+
+// noteOf returns the note at the end of a line's row.
+func (d *inlineDiff) noteOf(s filediff.Side, index int) string {
+	return lineNote(d.blocks, d.old.lines, d.new.lines, s, index, d.notes)
+}
+
+// lineNote returns the note that a diff shows at the end of a line, or "".
+func lineNote(blocks []filediff.Block, oldLines, newLines []filediff.Line, s filediff.Side, index int, notes diffNotes) string {
+	lines, others := oldLines, newLines
+	if s == filediff.SideNew {
+		lines, others = newLines, oldLines
+	}
+	line := lines[index]
+	note := ""
+	if line.Ending == "" {
+		note = notes.noFinalNewline
+	}
+	// Of a pair whose endings differ, only the line with a CRLF says so.
+	if line.Ending != "\r\n" {
+		return note
+	}
+	if other := pairedLine(blocks, s, index); other >= 0 && line.Text == others[other].Text && line.Ending != others[other].Ending {
 		return notes.carriageReturn
 	}
 	return note
@@ -385,6 +391,9 @@ func endingNote(ending string, note string, notes diffNotes) string {
 // notation, so that it shows as text and not as a control sequence to the view. A tab is kept,
 // since the view draws it.
 func showControlCharacters(line string) string {
+	if !hasControlCharacters(line) {
+		return line
+	}
 	var b strings.Builder
 	for _, r := range line {
 		switch {
@@ -414,11 +423,15 @@ type run struct {
 }
 
 // splitRuns cuts a line's tokens where the emphasis changes, so that each run is wholly in or
-// wholly out of the changed words. emph has one flag for each byte of the line.
+// wholly out of the changed words. emph has one flag for each byte of the line, or is nil for none.
 func splitRuns(tokens []chroma.Token, emph []bool) []run {
-	var runs []run
+	runs := make([]run, 0, len(tokens))
 	pos := 0
 	for _, token := range tokens {
+		if emph == nil {
+			runs = append(runs, run{token: token})
+			continue
+		}
 		for start := 0; start < len(token.Value); {
 			end := start + 1
 			for end < len(token.Value) && emph[pos+end] == emph[pos+start] {
@@ -432,8 +445,12 @@ func splitRuns(tokens []chroma.Token, emph []bool) []run {
 	return runs
 }
 
-// emphasised returns a flag for each byte of a line of n bytes, which is set in the spans.
+// emphasised returns a flag for each byte of a line of n bytes, which is set in the spans, or nil when there are
+// none.
 func emphasised(spans []filediff.Span, n int) []bool {
+	if len(spans) == 0 {
+		return nil
+	}
 	flags := make([]bool, n)
 	for _, span := range spans {
 		for i := span.Start; i < span.End; i++ {

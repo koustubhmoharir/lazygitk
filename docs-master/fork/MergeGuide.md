@@ -1369,7 +1369,13 @@ launch, described under "Merge tool" below.
   the regular file. The editor makes no staging or continuation calls.
 - In `mergeview/render.go` and `viewport.go`, panes in the same horizontal
   strip share a wrapped row origin. Keep rendering bounded to nearby rows
-  and keep divider hits aligned with their line junctions.
+  and keep divider hits aligned with their line junctions. Of a wrapped line
+  only the fragments on the screen are drawn (`wrapped`).
+- A file is loaded and aligned on a worker, for the preview and for focusing it
+  (`openMergeFile`). A keystroke in Final aligns again, but only matches the
+  lines that changed (`mergeview/model_align.go`). The syntax colours of the four
+  versions come from a `highlightPass`, which `Gui.setMerge` ends for the merge
+  that is left. So `main_panels.go` calls `setMerge(nil)`, not `gui.merge = nil`.
 - `pkg/gui/mergeview` aligns the four versions, retains raw marker text and
   conflict ranges separately, and renders the layouts. `filediff/transaction.go` keeps coalesced text undo in step with
   conflict metadata. Check rejected edits, undo across saves, custom markers,
@@ -1407,7 +1413,8 @@ like the merge conflicts view). It owns the full main area in all screen modes.
 - `pkg/gui/main_panels.go`: `runTaskForView` dispatches a `BlameTask`; the blame
   pair in `allMainContextPairs` has no secondary context.
 - `pkg/gui/fork_blame_task.go`, `fork_blame_pair.go`: the task that reads and
-  draws the blame on a goroutine, and the pair.
+  draws the blame on a goroutine, and the pair. The text is written to a
+  scratch view there (`View.NewScratch`), and only copied on the UI thread.
 - `pkg/gui/controllers/helpers/fork_blame_*.go`: `BlameHelper` (Open, Show,
   Refresh, SaveTop, StepBack, Leave), the cached subtitle and navigation.
 - `pkg/gui/controllers/fork_blame_controller.go` (keys in the blame, attached to
@@ -1479,8 +1486,18 @@ Its pieces:
   routes undo and redo through `session.Edit` on `TextEditor`), the clipboard,
   `editorSwallows`, and `connectDiffEditor`.
 - `pkg/gui/fork_diff_editor_highlight_pass.go`: the background highlight pass: one
-  per open editor, started 300 ms after the last change, adopted only if it is still
-  current, and dropped when the editor closes.
+  per open editor or merge, started 300 ms after the last change. Its tokens are
+  adopted from the top as they come, as long as the text is still the one they are
+  of. A newer text or closing the editor stops it.
+- `pkg/gui/fork_file_edit_highlight.go`: the tokens of an edited side. Lines that an
+  edit leaves alone keep theirs, and a changed line is tokenised alone until the pass
+  reaches it.
+- `filediff/differ.go` (`Differ`): matches again after an edit, comparing only the
+  text of changed lines. `filediff/whole_rows.go` (`WholeRows`) gives the rows of the
+  whole file by index, so that a keystroke lays out only the lines on the screen.
+  `fork_file_edit_counts.go` keeps the number of screen lines of each line.
+- The editor hands gocui only the visible lines (`View.OverwriteOnlyLines` in
+  `pkg/gocui/fork_fresh_lines.go`).
 - `pkg/gui/fork_diff_editor_mouse.go`: `types.DiffEditorPointer`: click, double click,
   Shift+click and drag, and the wheel, which scrolls without moving the caret.
 - `pkg/gui/fork_diff_editor_keys.go`: `classifyEditKey`, the whole key table, and
@@ -1990,9 +2007,27 @@ The commit view (the built-in view's page of a whole commit):
   `RestorePlace` and `CopySelection`.
 - The view's options moved from `controllers` to `controllers/helpers`. The page
   has its own file reader over batched git reads (`gui/fork_commit_view_files.go`).
-- Both built-in diff views draw through an `escapeMemo` and highlight a side only
-  as far as a row shows it (`drawFileRows`, `inlineDiff.highlightShown`), the two
-  sides of a file in two goroutines.
+- Both built-in diff views draw through an `escapeMemo`.
+- There is no size limit. What makes that work for the diff, the commit page, the
+  file contents and the blame:
+  - `gui/fork_lazy_rows.go`: a row is drawn when the view reads it, so only as far
+    as the view is scrolled.
+  - `gui/fork_syntax.go`: a side is tokenised on a goroutine, only as far as a row
+    shows it, until the render is superseded. The first row waits at most
+    `syntaxGrace` for the first screen's colours.
+  - `gocui.View.SetFreshLine` (`gocui/fork_fresh_lines.go`): `draw` asks for the
+    visible lines again, which replaces a line whose colours have come. The text of a
+    line never changes with it, so the scroll position and selection stay. In
+    `gocui/view.go` this is the `freshLine` and `onlyLines` fields, the
+    `freshenLines` call in `draw`, and clearing `freshLine` in `clear` and `Reset`.
+  - `gui/highlight`: runs chroma's lexers with its own loop, which tries only the
+    rules that can start with the next character and can stop between batches. Its
+    tokens must equal chroma's: run `TestTokensAreChromas` after an update of
+    chroma.
+  - `filediff/sequence_split.go`: a region that needs more than `maxEditCost` edits is
+    cut at the lines that occur once on each side.
+- `gui/fork_large_file_bench_test.go` has benchmarks for files of 1 and 10 MiB and for
+  one line of 1 MiB. Run them after changing any of these.
 - `tasks.go` `NewCmdTask` paints at the end of each part of a reader that has an
   `EndsPart` method (`partedReader`), when the content is new or already painted.
   The page's reader is one (`chunkReader`).
@@ -2039,7 +2074,7 @@ The commit view (the built-in view's page of a whole commit):
   `fork_prefix_menu.go` shows as a checkbox.
 - `i18n/fork_english.go`: the built-in view's strings (`DiffFoldedLines`,
   `DiffNoFinalNewlineNote`, `DiffCarriageReturnNote`,
-  `DiffNotBuiltinLargeSubtitle`, `ToggleWholeFileInDiffView` and its tooltip,
+  `ToggleWholeFileInDiffView` and its tooltip,
   `DiffWholeFileShown`, `DiffContextShown`, `WholeFileNeedsBuiltinDiffReason`,
   `BuiltinDiffRendererName`). `english.go` has no change from this work.
 - `controllers/files_controller.go` `renderWorkingTreeDiff`: one call,
