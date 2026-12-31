@@ -263,20 +263,10 @@ func (d *blameDrawer) margin(i int, background string, area string) string {
 // every line ends its colours, so that none carries over to the next.
 func (d *blameDrawer) text(i int, alone bool, escapes *escapeMemo) string {
 	var b strings.Builder
-	shown := showControlCharacters(d.side.lines[i].Text)
-	tokens := d.side.syntax.tokensOf(i, shown, alone)
-	if strings.Contains(shown, "\t") {
-		runs := make([]run, len(tokens))
-		for j, token := range tokens {
-			runs[j].token = token
-		}
-		for _, piece := range expandTabs(runs, d.formats.tabWidth) {
-			b.WriteString(escapes.format(d.formatter, d.side.style, piece.token))
-		}
-	} else {
-		for _, token := range tokens {
-			b.WriteString(escapes.format(d.formatter, d.side.style, token))
-		}
+	src := lineSource{text: d.side.lines[i].Text, tabWidth: d.formats.tabWidth}
+	tokens := d.side.syntax.tokensOf(i, showControlCharacters(src.text), alone)
+	for _, r := range joinRuns(src.runs(tokens, nil, -1)) {
+		b.WriteString(escapes.format(d.formatter, d.side.style, r.token))
 	}
 	b.WriteString(resetStyle)
 	return b.String()

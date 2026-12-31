@@ -91,3 +91,59 @@ func TestFreshLines(t *testing.T) {
 	view.freshenLines(0, 3)
 	assert.Len(t, asked, 1)
 }
+
+// Whatever else writes to the view, OverwriteOnlyLines clears it.
+func TestOverwriteOnlyLinesAfterAnotherWriter(t *testing.T) {
+	other := NewView("other", 0, 0, 20, 12, OutputTrue)
+	other.SetContent("d\ne\nf")
+	for name, write := range map[string]func(*View){
+		"SetContent":     func(v *View) { v.SetContent("d\ne\nf") },
+		"OverwriteLines": func(v *View) { v.OverwriteLines(0, "d\ne\nf") },
+		"Reset":          func(v *View) { v.Reset(); v.WriteString("d\ne\nf") },
+		"CopyContent":    func(v *View) { v.CopyContent(other) },
+		"a render off the screen": func(v *View) {
+			v.BeginOffscreenRender()
+			v.WriteString("d\ne\nf")
+			v.SwapInOffscreenRender()
+		},
+	} {
+		for _, drawn := range []bool{false, true} {
+			view := NewView("name", 0, 0, 20, 12, OutputTrue)
+			view.OverwriteOnlyLines(3, 0, "a")
+			write(view)
+			if drawn {
+				view.refreshViewLinesIfNeeded()
+			}
+			view.OverwriteOnlyLines(3, 2, "new")
+			assert.Equal(t, []string{"", "", "new"}, view.BufferLines(), name)
+			assert.Equal(t, []string{"", "", "new"}, view.ViewBufferLines(), name)
+		}
+	}
+}
+
+// A fresh line fills the rest of each of its view lines as it would have if it had been written like that.
+func TestFreshLinesFillTheirViewLines(t *testing.T) {
+	const red, green, blue = "\x1b[41m", "\x1b[42m", "\x1b[44m"
+	for _, tc := range []struct{ before, after string }{
+		{red + "one two\x1b[K", green + "one two\x1b[K"},
+		{red + "one two\x1b[K", green + "one " + blue + "two\x1b[K"},
+		{red + "one two", green + "one two\x1b[K"},
+		{red + "one two\x1b[K", green + "one two"},
+	} {
+		view, want := NewView("name", 0, 0, 7, 8, OutputNormal), NewView("name", 0, 0, 7, 8, OutputNormal)
+		view.Wrap, want.Wrap = true, true
+		view.WriteString(tc.before)
+		view.refreshViewLinesIfNeeded()
+		view.SetFreshLine(func(int) (string, bool) { return tc.after, true })
+		view.freshenLines(0, 8)
+		want.WriteString(tc.after)
+		want.refreshViewLinesIfNeeded()
+		assert.Len(t, view.viewLines, 2)
+		assert.Equal(t, want.viewLines, view.viewLines)
+
+		// It stays so when the view is laid out again.
+		view.markViewLinesDirty()
+		view.refreshViewLinesIfNeeded()
+		assert.Equal(t, want.viewLines, view.viewLines)
+	}
+}

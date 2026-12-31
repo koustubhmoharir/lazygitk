@@ -1,7 +1,6 @@
 package gui
 
 import (
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
@@ -12,7 +11,7 @@ import (
 // spaces, or one character of the note that a line shows after its text, or the line break that ends
 // the line. Every cell has a width in columns, and a cursor position is the byte offset that a cell
 // starts at, so that a screen place and a position are found from the same cells. The read views draw
-// lines as runs of text, which do not need those positions (fork_file_diff_wrap.go).
+// the same cells as runs of text, which do not need those positions (fork_file_diff_wrap.go).
 
 // cellKind says what a cell is.
 type cellKind int
@@ -34,7 +33,8 @@ type editCell struct {
 	// text is what is drawn: the character in caret notation (see showControlCharacters), or a space
 	// for a column of a tab, or the ellipsis for a character wider than its column.
 	text string
-	// width is the columns the cell takes: at least one, and no more than the column it is drawn in.
+	// width is the columns the cell takes, no more than the column it is drawn in. It is 0 for a character that
+	// the view draws nothing for, such as a combining mark with nothing before it.
 	width int
 	// offset is the byte offset in the line's text that the cell starts at. The cursor is at this
 	// offset when it is on the cell. The note and the break are at the end of the text.
@@ -90,8 +90,8 @@ func (src lineSource) walkCellsFrom(from cellPlace, fn func(editCell) bool) bool
 			}
 			shown++
 		} else {
-			drawn := shownCluster(cluster)
-			width := max(uniseg.StringWidth(drawn), 1)
+			drawn := showControlCharacters(cluster)
+			width := uniseg.StringWidth(drawn)
 			if !fn(editCell{kind: cellText, text: drawn, width: width, offset: off, shown: shown}) {
 				return false
 			}
@@ -127,8 +127,8 @@ func (src lineSource) screenLineBefore(width int, past func(cellPlace) bool) cel
 		isTab := !plain && src.text[at.off] == '\t'
 		if !plain && !isTab {
 			end = filediff.ClusterEnd(src.text, at.off)
-			drawn := shownCluster(src.text[at.off:end])
-			w, shown = max(uniseg.StringWidth(drawn), 1), len(drawn)
+			drawn := showControlCharacters(src.text[at.off:end])
+			w, shown = uniseg.StringWidth(drawn), len(drawn)
 		}
 		fitted := w
 		if w > width {
@@ -159,8 +159,8 @@ func (src lineSource) screenLineBefore(width int, past func(cellPlace) bool) cel
 func walkNoteCells(note string, offset int, fn func(editCell) bool) bool {
 	for off := 0; off < len(note); {
 		end := filediff.ClusterEnd(note, off)
-		drawn := shownCluster(note[off:end])
-		width := max(uniseg.StringWidth(drawn), 1)
+		drawn := showControlCharacters(note[off:end])
+		width := uniseg.StringWidth(drawn)
 		if !fn(editCell{kind: cellNote, text: drawn, width: width, offset: offset, shown: -1}) {
 			return false
 		}
@@ -230,17 +230,6 @@ func (src lineSource) plainCellCount() (cells int, plain bool) {
 		}
 	}
 	return col, true
-}
-
-// shownCluster returns a grapheme cluster as it is drawn, with its control characters in caret notation.
-// A cluster without any is returned as it is, which is the usual case and needs no copy.
-func shownCluster(cluster string) string {
-	for _, r := range cluster {
-		if unicode.IsControl(r) {
-			return showControlCharacters(cluster)
-		}
-	}
-	return cluster
 }
 
 // ceilDiv returns n divided by d, rounded up.

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alecthomas/chroma/v2"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
@@ -205,5 +206,39 @@ func TestMergeCtrlPageKeysDoNothingWhileReading(t *testing.T) {
 	}
 	if editor.Caret().Cursor == start {
 		t.Fatal("Ctrl+PageDown did not page while editing")
+	}
+}
+
+// The tokens of a line with a broken byte are found by their place in the line as it is drawn, and the bytes that
+// are edited stay as they are.
+func TestMergeColoursOfALineWithBrokenBytes(t *testing.T) {
+	const line = "s := \"a\xffb\xe4\xb8\" + 12 // \xff end"
+	f := &mergegit.File{Path: "a.go", Work: true}
+	for i := range f.Docs {
+		f.Docs[i] = filediff.NewDocument(line + "\n")
+	}
+	model, err := mergeview.NewModel(f.Docs, false, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := &mergeWorkspace{path: "a.go", file: f, session: mergeview.NewSession(model, 4)}
+	m.setColors(darkTrueColor, (&fakeClock{}).hooks())
+	shown := string([]rune(line))
+	for range 2 {
+		for offset := range len(line) {
+			want := newTokenCursor(m.colors.versions[3].tokensOf(0, line, "\n"))
+			if got := m.colors.typeAt(3, 0, offset); got != want.typeAt(len(string([]rune(line[:offset])))) {
+				t.Fatalf("%q at %d is %v", line, offset, got)
+			}
+		}
+		if number := m.colors.typeAt(3, 0, strings.Index(line, "12")); number != chroma.LiteralNumberInteger {
+			t.Fatalf("the number is %v", number)
+		}
+	}
+	if text := strings.Join(tokensText(m.colors.versions[3].tokensOf(0, line, "\n"), shown), ""); text != shown {
+		t.Fatalf("the tokens are of %q", text)
+	}
+	if got := m.session.Buffer.Document().Content(); got != line+"\n" {
+		t.Fatalf("the text became %q", got)
 	}
 }

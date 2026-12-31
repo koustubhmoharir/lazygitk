@@ -2019,7 +2019,9 @@ The commit view (the built-in view's page of a whole commit):
     visible lines again, which replaces a line whose colours have come. The text of a
     line never changes with it, so the scroll position and selection stay. In
     `gocui/view.go` this is the `freshLine` and `onlyLines` fields, the
-    `freshenLines` call in `draw`, and clearing `freshLine` in `clear` and `Reset`.
+    `freshenLines` call in `draw`, clearing `freshLine` in `clear` and `Reset` and
+    `onlyLines` in `markViewLinesDirty`, and `segmentFill`, which has upstream's rule
+    for the trailing fill of a wrapped line.
   - `gui/highlight`: runs chroma's lexers with its own loop, which tries only the
     rules that can start with the next character and can stop between batches. Its
     tokens must equal chroma's: run `TestTokensAreChromas` after an update of

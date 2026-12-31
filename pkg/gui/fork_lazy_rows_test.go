@@ -127,7 +127,7 @@ func TestALineIsCutBeforeItIsDrawn(t *testing.T) {
 				continue
 			}
 			shown := func(columns int) []run {
-				return cutRuns(scrolledRuns(expandTabs(d.runsOf(side, 0, columns), d.tabWidth), scroll), width)
+				return joinRuns(cutRuns(scrolledRuns(d.runsOf(side, 0, columns), scroll), width))
 			}
 			assert.Equal(t, shown(-1), shown(scroll+width))
 		}

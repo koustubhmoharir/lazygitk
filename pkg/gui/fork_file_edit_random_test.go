@@ -74,7 +74,7 @@ func drawnCharacter(lines []filediff.Line, p filediff.Position) string {
 	if cluster == "\t" {
 		return " "
 	}
-	return shownCluster(cluster)
+	return showControlCharacters(cluster)
 }
 
 // TestEditRandomPositionsRoundTripThroughTheScreen maps every position of random documents to a screen place
@@ -169,9 +169,14 @@ func TestEditEveryCursorPositionIsOnTheScreenWithBrokenBytes(t *testing.T) {
 			assert.True(t, ok, "position %v has no place", p)
 			_, back, ok := l.positionAt(line, x)
 			assert.True(t, ok)
+			// The combining mark that has no letter takes no column, so its place is that of the next character.
+			if p == at(0, 2) {
+				p = at(0, 4)
+			}
 			assert.Equal(t, p, back)
+			before := editor.Caret().Cursor
 			editor.MoveRight(false)
-			if editor.Caret().Cursor == p {
+			if editor.Caret().Cursor == before {
 				break
 			}
 			steps++

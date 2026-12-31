@@ -61,7 +61,8 @@ func textFromColumn(line string, x int) (string, bool) {
 	column := 0
 	for rest := line; rest != ""; {
 		_, tail, width, _ := uniseg.FirstGraphemeClusterInString(rest, -1)
-		if column == x {
+		// A character that takes no column is not what is drawn there.
+		if column == x && width > 0 {
 			return rest, true
 		}
 		column += width

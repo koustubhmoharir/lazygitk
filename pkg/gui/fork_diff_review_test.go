@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alecthomas/chroma/v2"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
@@ -57,7 +56,7 @@ func TestReviewWalkTabsWideAndSplitWrap(t *testing.T) {
 }
 
 func TestScrolledRunsWideRune(t *testing.T) {
-	input := []run{{token: chroma.Token{Value: "a界b"}}}
+	input := textRuns("a界b")
 	for _, tc := range []struct {
 		offset int
 		want   string

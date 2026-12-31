@@ -153,7 +153,7 @@ func TestScreenLineBeforeIsAPlaceInTheWalk(t *testing.T) {
 		cell editCell
 	}
 	random := rand.New(rand.NewPCG(1, 2))
-	pieces := []string{"a", "bc", "def ghi", "\t", "中", "e\u0301", "\x1b", "👩‍💻", "\xff", "é"}
+	pieces := []string{"a", "bc", "def ghi", "\t", "中", "e\u0301", "\x1b", "👩‍💻", "\xff", "é", "\u200b", "\u0301"}
 	for range 3000 {
 		src := lineSource{tabWidth: 1 + random.IntN(8)}
 		for range random.IntN(20) {

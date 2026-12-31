@@ -147,7 +147,7 @@ func newDiffReview(state *context.DiffReview, drawn drawnRows, opts types.FileDi
 	d := drawn.diff
 	r := &diffReview{
 		DiffReview: state,
-		width:      width, tab: max(1, d.tabWidth), wrap: opts.WrapLines,
+		width:      width, tab: d.tabWidth, wrap: opts.WrapLines,
 
 		digits:  [2]int{d.oldWidth, d.newWidth},
 		lines:   [2][]filediff.Line{d.old.lines, d.new.lines},
@@ -255,6 +255,9 @@ func (r *diffReview) walk(s filediff.Side, line int, wrapping gocui.LineWrapping
 	start, end := r.textBounds(s)
 	x, segment := start, 0
 	src.walkCells(func(c editCell) bool {
+		if r.wrap && c.width > end-start {
+			c.text, c.width = ellipsisCell, 1
+		}
 		if r.wrap && x+c.width > end && c.kind != cellBreak {
 			segment++
 			x = 0

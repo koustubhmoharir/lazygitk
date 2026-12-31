@@ -104,9 +104,9 @@ func (s *fileSyntax) wait(upTo int, late <-chan struct{}) {
 	}
 }
 
-// tokensOf returns the tokens of line i, which spell out shown. When they are not there yet, the line is
+// tokensOf returns the tokens of line i, whose shown text is given. When they are not there yet, the line is
 // tokenised alone if alone is set, and is one token of plain text otherwise.
-func (s *fileSyntax) tokensOf(i int, shown string, alone bool) []chroma.Token {
+func (s *fileSyntax) tokensOf(i int, shown string, alone bool) []highlight.Token {
 	s.mutex.Lock()
 	var tokens []highlight.Token
 	found := i < s.reached
@@ -117,7 +117,7 @@ func (s *fileSyntax) tokensOf(i int, shown string, alone bool) []chroma.Token {
 	if !found && alone && s.lexer != nil {
 		tokens = tokeniseAlone(s.lexer, shown, s.lines[i].Ending)
 	}
-	return chromaTokens(tokens, shown)
+	return tokens
 }
 
 // tokeniseAlone tokenises one line on its own, with its line break if it has one.
@@ -132,19 +132,27 @@ func tokeniseAlone(lexer *highlight.Lexer, shown string, ending string) []highli
 }
 
 // chromaTokens returns the tokens of a line with the pieces of its shown text that they stand for. Text that
-// no token covers is plain.
+// no token covers is plain. A token that ends inside a character takes the whole of it, as the view would
+// show the parts of a character that is in two colours as characters of their own.
 func chromaTokens(tokens []highlight.Token, shown string) []chroma.Token {
 	result := make([]chroma.Token, 0, len(tokens)+1)
+	start, end := 0, 0
 	for _, token := range tokens {
-		if shown == "" {
-			break
+		end = min(end+int(token.Len), len(shown))
+		if end <= start {
+			continue
 		}
-		n := min(int(token.Len), len(shown))
-		result = append(result, chroma.Token{Type: token.Type(), Value: shown[:n]})
-		shown = shown[n:]
+		next := end
+		if end < len(shown) && (shown[end-1] >= utf8.RuneSelf || shown[end] >= utf8.RuneSelf) {
+			for next = start; next < end; {
+				next = filediff.ClusterEnd(shown, next)
+			}
+		}
+		result = append(result, chroma.Token{Type: token.Type(), Value: shown[start:next]})
+		start = next
 	}
-	if shown != "" {
-		result = append(result, chroma.Token{Type: chroma.Text, Value: shown})
+	if start < len(shown) {
+		result = append(result, chroma.Token{Type: chroma.Text, Value: shown[start:]})
 	}
 	return result
 }

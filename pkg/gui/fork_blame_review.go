@@ -26,6 +26,10 @@ func (gui *Gui) installBlameReview(view *gocui.View, r *blameReview) {
 	pane := gui.State.Contexts.Blame
 	old, _ := pane.Review.(*blameReview)
 	if r == nil || pane.Result() == nil {
+		if r != nil {
+			// The blame was left while it loaded.
+			r.Close()
+		}
 		pane.ClearReview()
 		return
 	}

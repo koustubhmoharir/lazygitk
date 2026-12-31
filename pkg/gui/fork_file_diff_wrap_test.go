@@ -21,6 +21,11 @@ func linesText(lines [][]run) []string {
 	return texts
 }
 
+// textRuns returns the runs of a text without colours, whose tabs stop at each fourth column.
+func textRuns(text string) []run {
+	return lineSource{text: text, tabWidth: 4}.runs(nil, nil, -1)
+}
+
 func runsText(runs []run) string {
 	return strings.Join(linesText([][]run{runs}), "")
 }
@@ -74,19 +79,19 @@ func TestWrapRunsKeepsEachRunsStyleAcrossALineBreak(t *testing.T) {
 }
 
 func TestExpandTabsReachesTheNextTabStopFromTheStartOfTheText(t *testing.T) {
-	assert.Equal(t, "a   b", runsText(expandTabs(textRuns("a\tb"), 4)))
-	assert.Equal(t, "abcd    x", runsText(expandTabs(textRuns("abcd\tx"), 4)))
-	assert.Equal(t, " ", runsText(expandTabs(textRuns("\t"), 1)), "a tab stop 1 column away is one space")
+	assert.Equal(t, "a   b", runsText(textRuns("a\tb")))
+	assert.Equal(t, "abcd    x", runsText(textRuns("abcd\tx")))
+	assert.Equal(t, " ", runsText(lineSource{text: "\t", tabWidth: 1}.runs(nil, nil, -1)), "a tab stop 1 column away is one space")
 }
 
 func TestExpandTabsCountsWideCharactersAsTwoColumns(t *testing.T) {
 	// 中 takes two columns, so the tab after it reaches column 4 with two spaces.
-	assert.Equal(t, "中  x", runsText(expandTabs(textRuns("中\tx"), 4)))
+	assert.Equal(t, "中  x", runsText(textRuns("中\tx")))
 }
 
 func TestExpandTabsKeepsTheStyleOfTheTabsRun(t *testing.T) {
-	runs := []run{{token: chroma.Token{Type: chroma.Keyword, Value: "\t"}, emph: true}}
-	assert.Equal(t, []run{{token: chroma.Token{Type: chroma.Keyword, Value: "    "}, emph: true}}, expandTabs(runs, 4))
+	runs := lineSource{text: "\t", tabWidth: 4}.runs(nil, []bool{true}, -1)
+	assert.Equal(t, []run{{token: chroma.Token{Type: chroma.Text, Value: "    "}, emph: true}}, runs)
 }
 
 func TestCutRunsLeavesALineThatFitsWhole(t *testing.T) {

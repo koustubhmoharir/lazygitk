@@ -2,6 +2,7 @@ package gui
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
@@ -18,9 +19,10 @@ type mergeColors struct {
 	started  bool
 
 	// cursor is at the last offset that was asked for, of a line of a pane. The renderer asks for the
-	// offsets of a line in order.
-	cursor             tokenCursor
-	pane, line, offset int
+	// offsets of a line in order. The tokens count a byte that isn't valid UTF-8 as the character that stands
+	// for it, so shown is the offset in the text with those characters.
+	cursor                    tokenCursor
+	pane, line, offset, shown int
 }
 
 // Reuse the diff palette and Chroma formatter. The renderer asks for a
@@ -62,13 +64,16 @@ func (m *mergeWorkspace) setColors(appearance fileHighlightAppearance, hooks hig
 
 // typeAt returns the type of the token at a byte offset of a line of a pane.
 func (c *mergeColors) typeAt(pane, line, offset int) chroma.TokenType {
+	l := c.versions[pane].lines[line]
 	if c.pane != pane || c.line != line || offset < c.offset {
-		l := c.versions[pane].lines[line]
 		c.cursor = newTokenCursor(c.versions[pane].tokensOf(line, l.Text, l.Ending))
-		c.pane, c.line = pane, line
+		c.pane, c.line, c.offset, c.shown = pane, line, 0, 0
+	}
+	for _, r := range l.Text[c.offset:offset] {
+		c.shown += utf8.RuneLen(r)
 	}
 	c.offset = offset
-	return c.cursor.typeAt(offset)
+	return c.cursor.typeAt(c.shown)
 }
 
 // sync brings the colouring to the text that the model has now.

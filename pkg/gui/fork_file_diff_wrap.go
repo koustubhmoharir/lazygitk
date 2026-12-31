@@ -4,164 +4,148 @@ import (
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
+	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 	"github.com/rivo/uniseg"
 )
 
-// Fork: the side-by-side layout draws each side's text in its column, which is narrower than the
-// line. These functions cut a line's runs (see run) into the screen lines its column shows. They
-// count the width of text as the view does (uniseg), never split a grapheme cluster, and expand
-// tabs to the tab stops of the text, counted from its start, so that the columns line up.
+// Fork: the read views draw a line as runs of text (see run). The side-by-side layout cuts them into the
+// screen lines that its columns show, which are narrower than the line. The runs hold the same characters as
+// the cells that place the caret (fork_file_edit_cells.go), whatever the colours are: a character that isn't
+// plain is a run by itself, in the style that it starts with, and is never cut. So the screen lines of a row
+// can be counted before its colours have come.
 
 // ellipsis marks text that is cut from a line, or a character too wide for its column.
 const ellipsis = "…"
 
-// eachGrapheme calls fn with a run for each grapheme cluster of a run, so that a line can be cut between
-// clusters and never inside one, until fn returns false.
-func (r run) eachGrapheme(fn func(piece run, width int) bool) bool {
-	for rest := r.token.Value; rest != ""; {
-		var cluster string
-		cluster, rest, _, _ = uniseg.FirstGraphemeClusterInString(rest, -1)
-		if piece := r.withText(cluster); !fn(piece, runWidth(piece)) {
-			return false
+// runs returns the line as it is drawn, with the types of its tokens and the emphasis of its shown text (see
+// emphasised), its tabs as spaces, and its note at the end. Of a line that is wider than the columns, what is
+// past them may be left out; columns is -1 for all of it.
+func (src lineSource) runs(tokens []highlight.Token, emph []bool, columns int) []run {
+	var runs []run
+	cursor := newTokenCursor(tokens)
+	emphAt := func(shown int) bool { return shown < len(emph) && emph[shown] }
+	at := cellPlace{}
+	for at.off < len(src.text) {
+		if columns >= 0 && at.col > columns {
+			return runs
 		}
-	}
-	return true
-}
-
-// isPlain reports whether each byte of the run's text is a character one column wide. Such a run, as most are,
-// can be cut anywhere, and needs no splitting into its clusters.
-func (r run) isPlain() bool {
-	for i := range len(r.token.Value) {
-		if c := r.token.Value[i]; c < ' ' || c > '~' {
-			return false
+		r := run{token: chroma.Token{Type: cursor.typeAt(at.shown)}, emph: emphAt(at.shown)}
+		switch {
+		case src.isPlainAt(at.off):
+			most := len(src.text) - at.off
+			if len(cursor.tokens) > 0 {
+				most = min(most, cursor.end-at.shown)
+			}
+			if columns >= 0 {
+				most = min(most, columns+1-at.col)
+			}
+			n := 1
+			for n < most && src.isPlainAt(at.off+n) && emphAt(at.shown+n) == r.emph {
+				n++
+			}
+			r.token.Value = src.text[at.off : at.off+n]
+			at.off, at.shown, at.col = at.off+n, at.shown+n, at.col+n
+		case src.text[at.off] == '\t':
+			n := src.tabWidth - at.col%src.tabWidth
+			r.token.Value = strings.Repeat(" ", n)
+			at.off, at.shown, at.col = at.off+1, at.shown+1, at.col+n
+		default:
+			end := filediff.ClusterEnd(src.text, at.off)
+			r = r.withCharacter(showControlCharacters(src.text[at.off:end]))
+			at.off, at.shown, at.col = end, at.shown+len(r.token.Value), at.col+runWidth(r)
 		}
+		runs = append(runs, r)
 	}
-	return true
-}
-
-// runLine joins the pieces of a line that are in the same style, so that its text is drawn in as few runs as
-// its styles allow.
-type runLine struct {
-	runs []run
-	// last is the run that takes more text, which is in text, when there is one.
-	last    run
-	text    []byte
-	hasLast bool
-}
-
-func (l *runLine) add(piece run) {
-	if piece.token.Value == "" {
-		return
+	if src.note != "" {
+		walkNoteCells(" "+src.note, at.off, func(c editCell) bool {
+			runs = append(runs, run{token: chroma.Token{Type: chroma.LineNumbers}, subdued: true}.withCharacter(c.text))
+			return true
+		})
 	}
-	if !l.hasLast || !sameStyle(l.last, piece) {
-		l.finish()
-		l.last, l.hasLast = piece, true
-	}
-	l.text = append(l.text, piece.token.Value...)
-}
-
-// finish returns the line's runs, and empties it.
-func (l *runLine) finish() []run {
-	if l.hasLast {
-		l.runs = append(l.runs, l.last.withText(string(l.text)))
-	}
-	l.text, l.hasLast = l.text[:0], false
-	return l.runs
-}
-
-// next returns the line's runs, and starts another line.
-func (l *runLine) next() []run {
-	runs := l.finish()
-	l.runs = nil
 	return runs
 }
 
-// expandTabs returns runs with each tab replaced by the spaces that reach its next tab stop, the
-// stops being tabWidth columns apart from the start of the text.
-func expandTabs(runs []run, tabWidth int) []run {
-	if tabWidth < 1 {
-		tabWidth = 4
-	}
-	var expanded runLine
-	column := 0
-	for _, r := range runs {
-		if r.isPlain() {
-			column += len(r.token.Value)
-			expanded.add(r)
-			continue
+// joinRuns joins the runs that are drawn alike, so that a line is written in as few pieces as its styles allow.
+func joinRuns(runs []run) []run {
+	var joined []run
+	for i := 0; i < len(runs); {
+		end, size := i+1, len(runs[i].token.Value)
+		for end < len(runs) && sameStyle(runs[i], runs[end]) {
+			size += len(runs[end].token.Value)
+			end++
 		}
-		r.eachGrapheme(func(piece run, width int) bool {
-			if piece.token.Value == "\t" {
-				width = tabWidth - column%tabWidth
-				piece = piece.withText(strings.Repeat(" ", width))
+		r := runs[i]
+		if end > i+1 {
+			var text strings.Builder
+			text.Grow(size)
+			for _, piece := range runs[i:end] {
+				text.WriteString(piece.token.Value)
 			}
-			column += width
-			expanded.add(piece)
-			return true
-		})
+			r = r.withText(text.String())
+		}
+		joined = append(joined, r)
+		i = end
 	}
-	return expanded.finish()
+	return joined
 }
 
 // wrapRuns cuts a line's runs into screen lines of at most width columns, each of which is one
-// returned slice. A grapheme that doesn't fit on a line moves to the next one, so a line is never
-// split inside a cluster. A character wider than the whole column is shown as an ellipsis. There
-// is always at least one line, even an empty one. width must be at least 1.
+// returned slice. A character that doesn't fit on a line moves to the next one, and one wider than the whole
+// column is shown as an ellipsis, as eachScreenCell does. There is always at least one line, even an empty
+// one. width must be at least 1.
 func wrapRuns(runs []run, width int) [][]run {
 	var lines [][]run
-	var line runLine
+	var line []run
 	used := 0
 	add := func(piece run, w int) {
 		if used+w > width {
-			lines = append(lines, line.next())
-			used = 0
+			lines = append(lines, line)
+			line, used = nil, 0
 		}
-		line.add(piece)
+		line = append(line, piece)
 		used += w
 	}
 	for _, r := range runs {
-		if r.isPlain() {
-			for rest := r.token.Value; rest != ""; {
-				n := width - used
-				if n <= 0 {
-					n = width
-				}
-				n = min(n, len(rest))
-				add(r.withText(rest[:n]), n)
-				rest = rest[n:]
+		if r.character {
+			w := runWidth(r)
+			if w > width {
+				r, w = r.withCharacter(ellipsis), 1
 			}
+			add(r, w)
 			continue
 		}
-		r.eachGrapheme(func(piece run, w int) bool {
-			if w > width {
-				piece, w = piece.withText(ellipsis), 1
+		for rest := r.token.Value; rest != ""; {
+			n := width - used
+			if n <= 0 {
+				n = width
 			}
-			add(piece, w)
-			return true
-		})
+			n = min(n, len(rest))
+			add(r.withText(rest[:n]), n)
+			rest = rest[n:]
+		}
 	}
-	return append(lines, line.next())
+	return append(lines, line)
 }
 
-// wrappedHeight returns the number of lines that wrapRuns cuts a line's text into.
-func wrappedHeight(text string, tabWidth, width int) int {
-	if cells, plain := (lineSource{text: text, tabWidth: max(tabWidth, 1)}).plainCellCount(); plain {
-		return max(ceilDiv(cells, width), 1)
+// wrappedHeight returns the number of lines that wrapRuns cuts the line into.
+func (src lineSource) wrappedHeight(width int) int {
+	if src.note == "" {
+		if cells, plain := src.plainCellCount(); plain {
+			return max(ceilDiv(cells, width), 1)
+		}
 	}
-	return len(wrapRuns(expandTabs(textRuns(text), tabWidth), width))
+	return len(wrapRuns(src.runs(nil, nil, -1), width))
 }
 
-// textWidthOf returns the width of a line's text in columns.
-func textWidthOf(text string, tabWidth int) int {
-	if cells, plain := (lineSource{text: text, tabWidth: max(tabWidth, 1)}).plainCellCount(); plain {
-		return cells
+// width returns the width of the line in columns.
+func (src lineSource) width() int {
+	if src.note == "" {
+		if cells, plain := src.plainCellCount(); plain {
+			return cells
+		}
 	}
-	return runsWidth(expandTabs(textRuns(text), tabWidth))
-}
-
-// textRuns returns the text of a line as one run.
-func textRuns(text string) []run {
-	return []run{{token: chroma.Token{Type: chroma.Text, Value: showControlCharacters(text)}}}
+	return runsWidth(src.runs(nil, nil, -1))
 }
 
 // cutRuns returns a line's runs cut to width columns, ending in an ellipsis when some of the line
@@ -171,33 +155,20 @@ func cutRuns(runs []run, width int) []run {
 	if runsWidth(runs) <= width {
 		return runs
 	}
-	var line runLine
+	var line []run
 	room := width - 1
 	for _, r := range runs {
-		if r.isPlain() {
-			n := min(room, len(r.token.Value))
-			line.add(r.withText(r.token.Value[:n]))
-			room -= n
-			if n < len(r.token.Value) {
-				line.add(r.withText(ellipsis))
-				break
+		w := runWidth(r)
+		if w > room {
+			if !r.character {
+				line = append(line, r.withText(r.token.Value[:room]))
 			}
-			continue
+			return append(line, r.withCharacter(ellipsis))
 		}
-		whole := r.eachGrapheme(func(piece run, w int) bool {
-			if w > room {
-				line.add(piece.withText(ellipsis))
-				return false
-			}
-			line.add(piece)
-			room -= w
-			return true
-		})
-		if !whole {
-			break
-		}
+		line = append(line, r)
+		room -= w
 	}
-	return line.finish()
+	return line
 }
 
 // runsWidth returns the width of the runs' text in columns.
@@ -211,7 +182,7 @@ func runsWidth(runs []run) int {
 
 // runWidth returns the width of a run's text in columns.
 func runWidth(r run) int {
-	if r.isPlain() {
+	if !r.character {
 		return len(r.token.Value)
 	}
 	return uniseg.StringWidth(r.token.Value)
@@ -223,14 +194,11 @@ func (r run) withText(text string) run {
 	return r
 }
 
-// appendRun adds a run to a line. A run in the same style as the line's last one extends it, so
-// that a line's text is drawn in as few pieces as its styles allow.
-func appendRun(line []run, piece run) []run {
-	if n := len(line); n > 0 && sameStyle(line[n-1], piece) {
-		line[n-1].token.Value += piece.token.Value
-		return line
-	}
-	return append(line, piece)
+// withCharacter is withText for a text that is one character.
+func (r run) withCharacter(text string) run {
+	r = r.withText(text)
+	r.character = true
+	return r
 }
 
 // sameStyle reports whether two runs are drawn alike.
@@ -241,31 +209,21 @@ func sameStyle(a, b run) bool {
 // scrolledRuns clips only the text, leaving both number gutters stationary.
 // Pad the visible half of a wide character at the left edge.
 func scrolledRuns(runs []run, offset int) []run {
-	if offset <= 0 {
-		return runs
-	}
-	var result runLine
-	for _, r := range runs {
-		if r.isPlain() {
-			n := min(offset, len(r.token.Value))
-			offset -= n
-			if n < len(r.token.Value) {
-				result.add(r.withText(r.token.Value[n:]))
-			}
-			continue
+	for i, r := range runs {
+		if offset <= 0 {
+			return runs[i:]
 		}
-		r.eachGrapheme(func(piece run, w int) bool {
-			switch {
-			case offset <= 0:
-				result.add(piece)
-			case w > offset:
-				result.add(piece.withText(" "))
-				offset = 0
-			default:
-				offset -= w
+		w := runWidth(r)
+		if w > offset {
+			rest := strings.Repeat(" ", w-offset)
+			if !r.character {
+				rest = r.token.Value[offset:]
 			}
-			return true
-		})
+			r = r.withText(rest)
+			r.character = false
+			return append([]run{r}, runs[i+1:]...)
+		}
+		offset -= w
 	}
-	return result.finish()
+	return nil
 }

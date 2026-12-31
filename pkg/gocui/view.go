@@ -341,6 +341,8 @@ func (v *View) clearViewLines() {
 func (v *View) markViewLinesDirty() {
 	v.tainted = true
 	v.needsRedraw = true
+	// Fork: what OverwriteOnlyLines wrote is not all that the view has any more.
+	v.onlyLines = onlyLines{}
 }
 
 // RewrapContent wraps the view's content for the size the view has now, and puts
@@ -2076,24 +2078,10 @@ func (v *View) refreshViewLinesIfNeeded() {
 		ls := line.wrappedCells
 
 		for j := range ls {
-			// Per-segment trailing fill. When the source line opted in
-			// via '\x1b[K', the LAST wrapped segment uses those colors
-			// directly; earlier segments use the colors of their own
-			// last cell, so the trailing area matches the bg active
-			// where that segment ended rather than bleeding the
-			// '\x1b[K' bg back across color changes in the line.
-			var attrs *trailingFillAttributes
-			if line.trailingFillAttributes != nil {
-				if j == len(ls)-1 {
-					attrs = line.trailingFillAttributes
-				} else if len(ls[j]) > 0 {
-					last := ls[j][len(ls[j])-1]
-					attrs = &trailingFillAttributes{fg: last.fgColor, bg: last.bgColor}
-				}
-			}
 			vline := viewLine{
 				linesX: j, linesY: i, line: ls[j],
-				trailingFillAttributes: attrs,
+				// Fork: moved to a function, as a line that is coloured late needs it too.
+				trailingFillAttributes: line.segmentFill(j),
 			}
 
 			if lineIdx > len(v.viewLines)-1 {

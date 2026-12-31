@@ -216,10 +216,10 @@ func (l *editLayout) screenRuns(s filediff.Side, idx int, from, to int, caret fi
 			// A screen line with no run of its own, such as an empty line's, is still a line: it is
 			// not nil, so that its number is drawn.
 			if runs[k-from] == nil {
-				runs[k-from] = []run{}
+				runs[k-from] = make([]run, 0, width)
 			}
 			if r, drawn := l.runOf(idx, c, &cursor, emphasis, selected, start, end); drawn {
-				runs[k-from] = appendRun(runs[k-from], r)
+				runs[k-from] = append(runs[k-from], r)
 			}
 		}
 		return true
@@ -232,7 +232,7 @@ func (l *editLayout) screenRuns(s filediff.Side, idx int, from, to int, caret fi
 // selected: otherwise the line's padding stands for it, as in the read views, which have no break. A selected
 // cell is one whose position lies in the selection, which the note never does.
 func (l *editLayout) runOf(idx int, c editCell, cursor *tokenCursor, emphasis []bool, selected bool, start, end filediff.Position) (run, bool) {
-	r := run{token: chroma.Token{Type: chroma.Text, Value: c.text}}
+	r := run{token: chroma.Token{Type: chroma.Text, Value: c.text}, character: true}
 	switch c.kind {
 	case cellText:
 		r.token.Type = cursor.typeAt(c.shown)

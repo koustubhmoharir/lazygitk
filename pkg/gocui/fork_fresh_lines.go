@@ -61,13 +61,32 @@ func (v *View) freshenLines(first, n int) {
 			continue
 		}
 		// The old cells may be shared with a copy of the view's content, so they are left as they are.
-		line.cells = fresh.lines[0].cells
+		line.cells, line.trailingFillAttributes = fresh.lines[0].cells, fresh.lines[0].trailingFillAttributes
 		line.wrappedCells = lineWrap(line.cells, line.wrappedColumns)
 		start := y - v.viewLines[y].linesX
 		for i, segment := range line.wrappedCells {
 			v.viewLines[start+i].line = segment
+			v.viewLines[start+i].trailingFillAttributes = line.segmentFill(i)
 		}
 	}
+}
+
+// segmentFill returns the trailing fill of wrapped segment j of the line. When the line opted in
+// via '\x1b[K', the LAST segment uses those colors directly; earlier segments use the colors of
+// their own last cell, so the trailing area matches the bg active where that segment ended rather
+// than bleeding the '\x1b[K' bg back across color changes in the line.
+func (l *lineType) segmentFill(j int) *trailingFillAttributes {
+	segment := l.wrappedCells[j]
+	switch {
+	case l.trailingFillAttributes == nil:
+		return nil
+	case j == len(l.wrappedCells)-1:
+		return l.trailingFillAttributes
+	case len(segment) == 0:
+		return nil
+	}
+	last := segment[len(segment)-1]
+	return &trailingFillAttributes{fg: last.fgColor, bg: last.bgColor}
 }
 
 // onlyLines is what the last OverwriteOnlyLines wrote: lines from to to of count.
@@ -81,7 +100,7 @@ func (v *View) OverwriteOnlyLines(lineCount int, y int, content string) {
 	defer v.writeMutex.Unlock()
 
 	last := v.onlyLines
-	if v.tainted || last.count == 0 || last.count != len(v.buf.lines) || last.count != len(v.viewLines) {
+	if last.count == 0 || last.count != len(v.buf.lines) || last.count != len(v.viewLines) {
 		v.buf.lines, v.viewLines, last = nil, nil, onlyLines{}
 	}
 	for i := last.from; i < last.to; i++ {

@@ -141,7 +141,7 @@ func (gui *Gui) openMergeFile(set *mergegit.ReviewSet, path string, full bool, f
 		f, model, err := m.load()
 		gui.c.OnUIThread(func() error {
 			defer gui.g.EndBlockingEvents()
-			if gui.State.ContextMgr.Current() != from || gui.merge != nil && gui.merge != before && !gui.merge.shows(set, path) {
+			if gui.State.ContextMgr.Current() != from || gui.merge != before && !gui.merge.shows(set, path) {
 				return nil
 			}
 			if err != nil {

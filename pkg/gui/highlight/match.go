@@ -90,7 +90,8 @@ func firstRunes(pattern string, config *chroma.Config) *firstSet {
 
 // readsDifferently reports whether a pattern has something that the engine of the lexers' patterns and Go's give
 // different meanings: a class taken out of another, a named class such as [[:alpha:]], a class such as [^\W\d]
-// that has the opposite of another in it, and an escaped digit, which may refer to a group.
+// that has the opposite of another in it, the opposite of a Unicode class such as \P{Lu}, which they read
+// differently where case is ignored, and an escaped digit, which may refer to a group.
 func readsDifferently(pattern string) bool {
 	if strings.Contains(pattern, "-[") || strings.Contains(pattern, "[:") || strings.Contains(pattern, `\Q`) {
 		return true
@@ -104,8 +105,8 @@ func readsDifferently(pattern string) bool {
 			inClass = false
 		case '\\':
 			i++
-			if i == len(pattern) || pattern[i] >= '0' && pattern[i] <= '9' ||
-				inClass && strings.IndexByte("WDSPH", pattern[i]) >= 0 {
+			if i == len(pattern) || pattern[i] >= '0' && pattern[i] <= '9' || pattern[i] == 'P' ||
+				inClass && strings.IndexByte("WDSH", pattern[i]) >= 0 {
 				return true
 			}
 		}

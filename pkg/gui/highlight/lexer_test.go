@@ -127,6 +127,29 @@ func damaged(random *rand.Rand, text string) string {
 	return string(runes)
 }
 
+// The rules that can't match at a character are not tried there. What the regex engine and Go's syntax read in
+// two ways must not make that skip a rule that does match.
+func TestNoRuleThatMatchesIsSkipped(t *testing.T) {
+	text := ""
+	for c := rune(' '); c < 0x7f; c++ {
+		text += string(c)
+	}
+	text += "\t\u017f\u212a\u00e9\n"
+	for _, pattern := range []string{
+		`\p{Lu}`, `\P{Lu}`, `\p{Ll}`, `\P{Ll}`, `\P{L}`, `\p{L}+`, `[\p{Lu}]`, `[\P{Lu}]`, `[^\p{Lu}]`, `[^\p{Ll}]`,
+		`[^k]`, `[^K]`, `[k-s]`, `[^k-s]`, `k`, `\x{212a}`, `[^\x{212a}]`, `[\x{212a}]`, `[^\x{17f}]`, `[^\W]`, `\S`, `\D`, `\W`,
+	} {
+		for _, flags := range []string{"", "(?i)"} {
+			lexer := chroma.MustNewLexer(&chroma.Config{Name: "test"}, func() chroma.Rules {
+				return chroma.Rules{"root": {{Pattern: flags + pattern, Type: chroma.Keyword}, {Pattern: `(?s).`, Type: chroma.Text}}}
+			})
+			want, ok := chromaTypesOf(t, lexer, text)
+			assert.True(t, ok)
+			assert.Equal(t, want[0], typesOf(t, ForLexer(lexer), text)[0], flags+pattern)
+		}
+	}
+}
+
 func TestMostLexersHaveMachines(t *testing.T) {
 	for _, name := range []string{"go", "python", "markdown", "html", "typescript", "yaml", "c", "bash"} {
 		assert.NotNil(t, ForLexer(lexers.Get(name)).machine(), name)

@@ -98,6 +98,10 @@ func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []fil
 	notes := diffNotes{noFinalNewline: opts.NoFinalNewlineNote, carriageReturn: opts.CarriageReturnNote}
 	// Finding the lexer of a name takes milliseconds, so it is done once for the two sides.
 	lexer := highlight.ForPath(path)
+	tabWidth := filediff.DisplayTabWidth(opts.TabWidth, oldLines, newLines)
+	if tabWidth < 1 {
+		tabWidth = 4
+	}
 	return &inlineDiff{
 		path:         path,
 		old:          newFileSide(lexer, oldLines, appearance),
@@ -111,7 +115,7 @@ func newInlineDiff(path string, oldLines, newLines []filediff.Line, blocks []fil
 		foldFormat:   opts.FoldFormat,
 		oldWidth:     len(strconv.Itoa(len(oldLines))),
 		newWidth:     len(strconv.Itoa(len(newLines))),
-		tabWidth:     filediff.DisplayTabWidth(opts.TabWidth, oldLines, newLines),
+		tabWidth:     tabWidth,
 		wrapLines:    opts.WrapLines,
 		activeSide:   opts.ActiveSide,
 	}
@@ -231,7 +235,8 @@ func (d *inlineDiff) drawLine(record string, oldNumber, newNumber int, shown lin
 
 	text := showControlCharacters(shown.side.lines[shown.index].Text)
 	mark := d.marksOf(shown.side, shown.index, text)
-	for _, r := range expandTabs(splitRuns(d.tokensOf(shown.side, shown.index, text), emphasised(mark.spans, len(text))), d.tabWidth) {
+	src := lineSource{text: shown.side.lines[shown.index].Text, tabWidth: d.tabWidth}
+	for _, r := range joinRuns(src.runs(d.tokensOf(shown.side, shown.index, text), emphasised(mark.spans, len(text)), -1)) {
 		bg := shown.lineBg
 		if r.emph {
 			bg = shown.wordBg
@@ -299,8 +304,8 @@ func newFileSide(lexer *highlight.Lexer, lines []filediff.Line, appearance fileH
 	return side
 }
 
-// tokensOf returns the syntax tokens of a line, which spell out the text it is shown as.
-func (d *inlineDiff) tokensOf(side *fileSide, index int, shown string) []chroma.Token {
+// tokensOf returns the syntax tokens of a line, whose lengths are those of the text it is shown as.
+func (d *inlineDiff) tokensOf(side *fileSide, index int, shown string) []highlight.Token {
 	return side.syntax.tokensOf(index, shown, d.alone)
 }
 
@@ -420,29 +425,9 @@ type run struct {
 	// selected is set for text the editor has selected. It is drawn on the selection's background,
 	// over any tint. The read views never select text.
 	selected bool
-}
-
-// splitRuns cuts a line's tokens where the emphasis changes, so that each run is wholly in or
-// wholly out of the changed words. emph has one flag for each byte of the line, or is nil for none.
-func splitRuns(tokens []chroma.Token, emph []bool) []run {
-	runs := make([]run, 0, len(tokens))
-	pos := 0
-	for _, token := range tokens {
-		if emph == nil {
-			runs = append(runs, run{token: token})
-			continue
-		}
-		for start := 0; start < len(token.Value); {
-			end := start + 1
-			for end < len(token.Value) && emph[pos+end] == emph[pos+start] {
-				end++
-			}
-			runs = append(runs, run{token: chroma.Token{Type: token.Type, Value: token.Value[start:end]}, emph: emph[pos+start]})
-			start = end
-		}
-		pos += len(token.Value)
-	}
-	return runs
+	// character is set for a run that is one character, which may be wide and is never cut (see lineSource.runs).
+	// Each byte of any other run is one column.
+	character bool
 }
 
 // emphasised returns a flag for each byte of a line of n bytes, which is set in the spans, or nil when there are

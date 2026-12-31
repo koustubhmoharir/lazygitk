@@ -76,6 +76,13 @@ func (p *highlightPass) changed(snap highlightSnapshot, delay time.Duration) {
 	p.stop.Store(true)
 	stop := &atomic.Bool{}
 	p.stop = stop
+	// The editor drops the tokens of the lines that change, so they are needed again if the text goes back to
+	// what it was.
+	for version, lines := range p.done {
+		if version >= len(snap.lines) || !sameSlice(lines, snap.lines[version]) {
+			p.done[version] = nil
+		}
+	}
 	if delay <= 0 {
 		p.start(snap, stop)
 		return

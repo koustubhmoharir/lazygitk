@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/formatters"
@@ -29,6 +30,13 @@ type fileHighlightAppearance struct {
 // that path names. A path that names no language is shown as plain text, with its line numbers.
 func newFileContentRows(path string, content []byte, appearance fileHighlightAppearance, work syntaxWork) *lazyRows {
 	lines := filediff.SplitLines(string(content))
+	for i, line := range lines {
+		// The tokens count each byte that isn't valid UTF-8 as the replacement character that the view shows
+		// for it, so the line has it too.
+		if !utf8.ValidString(line.Text) {
+			lines[i].Text = string([]rune(line.Text))
+		}
+	}
 	formatter := forkFileHighlightFormatter(appearance.trueColor)
 	numberStyle := forkLineNumberStyle(appearance.lightBackground)
 	width := len(strconv.Itoa(len(lines)))
@@ -44,7 +52,7 @@ func newFileContentRows(path string, content []byte, appearance fileHighlightApp
 				Value: fmt.Sprintf("%*d", width, i+1),
 			}))
 			b.WriteString(" ")
-			for _, token := range side.syntax.tokensOf(i, lines[i].Text, alone) {
+			for _, token := range chromaTokens(side.syntax.tokensOf(i, lines[i].Text, alone), lines[i].Text) {
 				b.WriteString(escapes.format(formatter, side.style, token))
 			}
 			return b.String()

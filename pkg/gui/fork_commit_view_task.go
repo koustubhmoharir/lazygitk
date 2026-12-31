@@ -57,10 +57,7 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 	run := func(spec renderSpec) (startRender, onCloseRender) {
 		layout.width = spec.width
 		page := &commitViewPage{task: task, layout: layout, appearance: appearance, escapes: newEscapeMemo(), offset: scroll}
-		page.work = syntaxWork{
-			stopped: func() bool { return page.closed.Load() || spec.superseded() },
-			arrived: func() { gui.redrawWithSyntax(view) },
-		}
+		reader, onClose := page.output(gui.syntaxWork(spec))
 		var review *pageReview
 		if pane != nil {
 			split := types.SplitDiff(task.Options.Layout, spec.width, task.Options.WrapLines)
@@ -88,9 +85,9 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 			if err != nil {
 				gui.c.Log.Error(err)
 			}
-			return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, &chunkReader{next: page.next, closed: &page.closed}
+			return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, reader
 		}
-		return start, func() { page.closed.Store(true) }
+		return start, onClose
 	}
 	return gui.newCmdTaskWithRenderKeyed(view, cmd, nil, task.Key, run)
 }
@@ -159,7 +156,8 @@ type commitViewPage struct {
 	task       *types.CommitViewTask
 	layout     commitViewLayout
 	appearance fileHighlightAppearance
-	// closed is set once the render is stopped, from any goroutine. Nothing is asked of git then.
+	// closed is set once the page is read to its end or the render is stopped, from any goroutine. Nothing is
+	// asked of git then.
 	closed atomic.Bool
 
 	started bool
@@ -195,6 +193,14 @@ type commitViewPage struct {
 	wanted  []pageRowRef
 	found   int
 	reached atomic.Int64
+}
+
+// output returns the page's reader, and what its task calls when it reads no more. That is at the end of the
+// page too, which is still shown then, so it doesn't end the work on the page's colours: the work ends when
+// the view is asked to show something else.
+func (p *commitViewPage) output(work syntaxWork) (io.Reader, onCloseRender) {
+	p.work = work
+	return &chunkReader{next: p.next, closed: &p.closed}, func() { p.closed.Store(true) }
 }
 
 // pagePart is a part of a page: lines of text, and then a file's diff, if it has one.

@@ -120,6 +120,29 @@ func TestHighlightPassTokenisesOnlyTheVersionsThatChanged(t *testing.T) {
 	assert.Equal(t, 1, clock.adopted[0].version)
 }
 
+// A version that goes away and comes back as the same lines before the delay is over has lost its tokens in
+// between, as the reference pane of the merge does in a layout with a combined version.
+func TestHighlightPassTokenisesAVersionThatCameBack(t *testing.T) {
+	clock := &fakeClock{}
+	pass := newHighlightPass(clock.hooks())
+	first, second := filediff.SplitLines("a\n"), filediff.SplitLines("b\n")
+	for _, between := range [][]filediff.Line{filediff.SplitLines("c\n"), nil} {
+		pass.changed(highlightSnapshot{path: "main.go", lines: [][]filediff.Line{first, second}}, 0)
+		clock.drain()
+		clock.adopted, clock.timers = nil, nil
+
+		pass.changed(highlightSnapshot{path: "main.go", lines: [][]filediff.Line{between, second}}, highlightDelay)
+		pass.changed(highlightSnapshot{path: "main.go", lines: [][]filediff.Line{first, second}}, highlightDelay)
+		for _, timer := range clock.timers {
+			timer()
+		}
+		clock.drain()
+		if assert.Len(t, clock.adopted, 1) {
+			assert.Equal(t, 0, clock.adopted[0].version)
+		}
+	}
+}
+
 // TestHighlightPassStopsInTheMiddleOfAFile: closing the editor ends the tokenising that runs.
 func TestHighlightPassStopsInTheMiddleOfAFile(t *testing.T) {
 	clock := &fakeClock{}

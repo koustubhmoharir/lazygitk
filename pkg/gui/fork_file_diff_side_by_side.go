@@ -93,15 +93,12 @@ func (d *inlineDiff) measureRow(row filediff.Row) (height, overflow int) {
 		if c.index < 0 {
 			continue
 		}
-		text := c.side.lines[c.index].Text
-		if note := d.noteOf(filediff.Side(s), c.index); note != "" {
-			text += " " + note
-		}
+		src := lineSource{text: c.side.lines[c.index].Text, note: d.noteOf(filediff.Side(s), c.index), tabWidth: d.tabWidth}
 		_, textWidth := d.columnWidths(c)
 		if d.wrapLines {
-			height = max(height, wrappedHeight(text, d.tabWidth, textWidth))
+			height = max(height, src.wrappedHeight(textWidth))
 		} else {
-			overflow = max(overflow, textWidthOf(text, d.tabWidth)-textWidth)
+			overflow = max(overflow, src.width()-textWidth)
 		}
 	}
 	return height, overflow
@@ -126,9 +123,9 @@ func (d *inlineDiff) columnText(c column) []string {
 	prefixWidth, textWidth := d.columnWidths(c)
 	var cut [][]run
 	if d.wrapLines {
-		cut = wrapRuns(expandTabs(d.runsOf(c.side, c.index, -1), d.tabWidth), textWidth)
+		cut = wrapRuns(d.runsOf(c.side, c.index, -1), textWidth)
 	} else {
-		runs := expandTabs(d.runsOf(c.side, c.index, d.scroll+textWidth), d.tabWidth)
+		runs := d.runsOf(c.side, c.index, d.scroll+textWidth)
 		cut = [][]run{cutRuns(scrolledRuns(runs, d.scroll), textWidth)}
 	}
 	lines := make([]string, len(cut))
@@ -139,36 +136,12 @@ func (d *inlineDiff) columnText(c column) []string {
 }
 
 // runsOf returns a line as it is drawn: its tokens, with the emphasis of its changed words, and its
-// note at the end. Of a line that is wider than the columns it is cut to, what is left out may be missing,
-// but for its first characters. No columns, -1, means all of it.
+// note at the end. For columns see lineSource.runs.
 func (d *inlineDiff) runsOf(side *fileSide, index int, columns int) []run {
-	text := showControlCharacters(side.lines[index].Text)
-	mark := d.marksOf(side, index, text)
-	if n := bytesOfColumns(text, columns); columns >= 0 && n < len(text) {
-		text, mark.note = text[:n], ""
-		for i := range mark.spans {
-			mark.spans[i] = filediff.Span{Start: min(mark.spans[i].Start, n), End: min(mark.spans[i].End, n)}
-		}
-	}
-	runs := splitRuns(d.tokensOf(side, index, text), emphasised(mark.spans, len(text)))
-	if mark.note != "" {
-		runs = append(runs, run{token: chroma.Token{Type: chroma.LineNumbers, Value: " " + mark.note}, subdued: true})
-	}
-	return runs
-}
-
-// bytesOfColumns returns how much of a text is sure to be wider than the columns, which is all of it for a
-// short one. It cuts after a character that has nothing joined to it.
-func bytesOfColumns(text string, columns int) int {
-	src := lineSource{text: text}
-	for off, width := 0, 0; off < len(text); off++ {
-		if src.isPlainAt(off) {
-			if width++; width > columns+1 {
-				return off + 1
-			}
-		}
-	}
-	return len(text)
+	shown := showControlCharacters(side.lines[index].Text)
+	mark := d.marksOf(side, index, shown)
+	src := lineSource{text: side.lines[index].Text, note: mark.note, tabWidth: d.tabWidth}
+	return src.runs(d.tokensOf(side, index, shown), emphasised(mark.spans, len(shown)), columns)
 }
 
 // columnLine returns one screen line of a column: its line number, when it is the first of the
@@ -186,7 +159,7 @@ func (d *inlineDiff) columnLine(c column, first bool, prefixWidth int, line []ru
 // paintRuns writes the runs of a column's text, then the padding that fills the column to textWidth
 // in the column's background. The editor draws its screen lines with it as well.
 func (d *inlineDiff) paintRuns(b *strings.Builder, c column, line []run, textWidth int) {
-	for _, r := range line {
+	for _, r := range joinRuns(line) {
 		bg := c.bg
 		switch {
 		case r.selected:
