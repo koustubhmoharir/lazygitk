@@ -16,13 +16,17 @@ type InlineStatusHelper struct {
 	windowHelper             *WindowHelper
 	contextsWithInlineStatus map[types.ContextKey]*inlineStatusInfo
 	mutex                    deadlock.Mutex
+	// Fork: the status line also shows the operation once it has lasted a while (see
+	// showInStatusLine).
+	appStatus *AppStatusHelper
 }
 
-func NewInlineStatusHelper(c *HelperCommon, windowHelper *WindowHelper) *InlineStatusHelper {
+func NewInlineStatusHelper(c *HelperCommon, windowHelper *WindowHelper, appStatus *AppStatusHelper) *InlineStatusHelper {
 	return &InlineStatusHelper{
 		c:                        c,
 		windowHelper:             windowHelper,
 		contextsWithInlineStatus: make(map[types.ContextKey]*inlineStatusInfo),
+		appStatus:                appStatus,
 	}
 }
 
@@ -45,6 +49,10 @@ type inlineStatusHelperTask struct {
 
 	inlineStatusHelper *InlineStatusHelper
 	opts               InlineStatusOpts
+	// Fork: when the operation began, and the id of its status line entry while it
+	// is shown.
+	since        time.Time
+	statusLineId *int
 }
 
 // poor man's version of explicitly saying that struct X implements interface Y
@@ -52,6 +60,7 @@ var _ gocui.Task = inlineStatusHelperTask{}
 
 func (self inlineStatusHelperTask) Pause() {
 	self.inlineStatusHelper.stop(self.opts)
+	self.inlineStatusHelper.appStatus.RemoveStatus(*self.statusLineId)
 	self.Task.Pause()
 
 	self.inlineStatusHelper.renderContext(self.opts.ContextKey)
@@ -60,6 +69,7 @@ func (self inlineStatusHelperTask) Pause() {
 func (self inlineStatusHelperTask) Continue() {
 	self.Task.Continue()
 	self.inlineStatusHelper.start(self.opts)
+	*self.statusLineId = self.inlineStatusHelper.showInStatusLine(self.opts, self.since)
 }
 
 func (self *InlineStatusHelper) WithInlineStatus(opts InlineStatusOpts, f func(gocui.Task) error) {
@@ -76,10 +86,16 @@ func (self *InlineStatusHelper) WithInlineStatus(opts InlineStatusOpts, f func(g
 			self.c.PauseBackgroundRefreshes(true)
 			defer self.c.PauseBackgroundRefreshes(false)
 
+			since := time.Now()
+			statusLineId := new(int)
 			self.start(opts)
-			defer self.stop(opts)
+			*statusLineId = self.showInStatusLine(opts, since)
+			defer func() {
+				self.stop(opts)
+				self.appStatus.RemoveStatus(*statusLineId)
+			}()
 
-			return f(inlineStatusHelperTask{task, self, opts})
+			return f(inlineStatusHelperTask{task, self, opts, since, statusLineId})
 		})
 	} else {
 		message := presentation.ItemOperationToString(opts.Operation, self.c.Tr)
@@ -109,6 +125,12 @@ func WithInlineStatusOnItems[T types.HasUrn](c *HelperCommon, items []T, operati
 
 		return f(task)
 	})
+}
+
+// Fork: showInStatusLine adds the operation to the status line, which shows it
+// once it has lasted for a while. It returns the id to remove it by.
+func (self *InlineStatusHelper) showInStatusLine(opts InlineStatusOpts, since time.Time) int {
+	return self.appStatus.AddInlineStatus(presentation.ItemOperationToString(opts.Operation, self.c.Tr), since)
 }
 
 func (self *InlineStatusHelper) start(opts InlineStatusOpts) {

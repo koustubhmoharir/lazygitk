@@ -272,6 +272,10 @@ type Gui struct {
 	// is in force; see LetBlockedInputThrough.
 	inputThroughCount  int
 	discardBlockedKeys bool
+	// Fork: OnBlockedEscape is offered each Escape that would be buffered while
+	// input is blocked. It returns true if it handled the key, which is then not
+	// buffered. See handleEvent.
+	OnBlockedEscape func() bool
 }
 
 type NewGuiOpts struct {
@@ -1315,6 +1319,10 @@ func (g *Gui) processRemainingEvents() (bool, error) {
 // etc.)
 func (g *Gui) handleEvent(ev *GocuiEvent) error {
 	if g.withholdingInput() && eventWithheldWhileBlocking(ev) {
+		// Fork: an Escape that the handler takes is not buffered, so it acts now.
+		if ev.Type == eventKey && ev.Key.KeyName() == KeyEsc && g.OnBlockedEscape != nil && g.OnBlockedEscape() {
+			return nil
+		}
 		if ev.Type == eventKey {
 			// Buffer keys so they replay against fresh state on unblock.
 			g.bufferedKeyEvents = append(g.bufferedKeyEvents, *ev)

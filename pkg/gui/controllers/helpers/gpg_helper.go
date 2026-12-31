@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"errors"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
@@ -93,6 +94,10 @@ func (self *GpgHelper) runAndStream(
 	return self.c.WithWaitingStatus(waitingStatus, func(gocui.Task) error {
 		if err := cmdObj.StreamOutput().Run(); err != nil {
 			self.c.RefreshFromWorker(failureRefreshOptions)
+			// Fork: a commit that was stopped with Escape did not fail by itself.
+			if errors.Is(err, oscommands.ErrCommandStopped) {
+				return err
+			}
 			return self.commitFailedError(failedAction)
 		}
 

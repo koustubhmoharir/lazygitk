@@ -258,10 +258,11 @@ recorded here or in the user guide.
     a commit shortcut elsewhere.
   - `/` opens the pane's text tool: search where the pane has search, filter
     where it has a filter.
-  - Escape leaves the current layer or mode; it never aborts a Git operation
-    or discards files. Where leaving loses something that takes more than a key
-    to get back (a comparison, a merge review, a custom patch), it asks first,
-    once.
+  - Escape leaves the current layer or mode; it never discards files. Where
+    there is nothing to leave, it stops a running Git command, and it asks first
+    unless the command only reads, fetches or pushes. Where leaving loses
+    something that takes more than a key to get back (a comparison, a merge
+    review, a custom patch), it asks first, once.
 - **Starting asks nothing.** lazygitk is a terminal UI, not a command that
   asks questions: it opens what it can, and offers the rest inside the UI.
 - **Everything is discoverable.** Every action is in the `?` palette with its

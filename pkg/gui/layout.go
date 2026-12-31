@@ -24,6 +24,8 @@ func (gui *Gui) layout(g *gocui.Gui) error {
 
 	g.Highlight = true
 	width, height := g.Size()
+	// Fork: the status line takes at most half of the screen (see gui/status/fork_running_time.go).
+	gui.statusManager.SetScreenWidth(width)
 
 	informationStr := gui.informationStr()
 

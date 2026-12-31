@@ -923,7 +923,7 @@ func NewGui(
 		gitVersion:            gitVersion,
 		Config:                configurer,
 		Updater:               updater,
-		statusManager:         status.NewStatusManager(),
+		statusManager:         status.NewStatusManager(cmn.Tr),
 		viewBufferManagerMap:  map[string]*tasks.ViewBufferManager{},
 		diffStatLinkWriterMap: map[string]*helpers.DiffStatLinkWriter{},
 		showRecentRepos:       showRecentRepos,
@@ -996,6 +996,8 @@ func NewGui(
 	osCommand := oscommands.NewOSCommand(cmn, configurer, oscommands.GetPlatform(), guiIO)
 
 	gui.os = osCommand
+	// Fork: the status line shows the commands that are running (see gui/status/fork_running_time.go).
+	gui.statusManager.SetRunningCommands(osCommand.RunningCommands().List)
 	// Fork: copies go through OSC 52 on the terminal screen instead of
 	// upstream's clipboard tool lookup (fork_clipboard.go).
 	osCommand.SetClipboardWriter(writeClipboardOSC52)
@@ -1161,6 +1163,8 @@ func (gui *Gui) Run(startArgs appTypes.StartArgs) error {
 	deadlock.Opts.Disable = !gui.Debug || os.Getenv(components.WAIT_FOR_DEBUGGER_ENV_VAR) != ""
 
 	gui.g.OnSearchEscape = func() error { gui.helpers.Search.Cancel(); return nil }
+	// Fork: Escape can stop a running command while input is blocked (see fork_stop_operation_helper.go).
+	gui.g.OnBlockedEscape = func() bool { return gui.helpers.StopOperation.Escape() }
 
 	gui.g.SetManager(gocui.ManagerFunc(gui.layout))
 

@@ -23,6 +23,8 @@ type IntegrationTest interface {
 // this is the interface through which our integration tests interact with the lazygit gui
 type GuiDriver interface {
 	PressKey(string)
+	// Fork: whether each step waits until lazygit is idle.
+	SetWaitsForIdle(bool)
 	// Like PressKey, but presses several keys in immediate succession, waiting
 	// for lazygit to become idle only after the last one. Use it to simulate a
 	// user typing faster than lazygit processes the input.

@@ -250,6 +250,22 @@ func TestStopReturnsStoppedErrorWithTheCommandText(t *testing.T) {
 	}
 }
 
+func TestCommandsAreNamedBriefly(t *testing.T) {
+	commit := RunningCommand{Text: "ignored", Args: []string{"git", "-c", "a=b", "commit", "-m", "Subject\n\nBody"}}
+	assert.Equal(t, "git commit", commit.Name())
+	assert.Equal(t, "git commit -m Subject Body", commit.Line())
+
+	other := RunningCommand{Text: "make\n  all", Args: []string{"sh", "-c", "make\n  all"}}
+	assert.Equal(t, "make all", other.Name())
+	assert.Equal(t, "make all", other.Line())
+}
+
+func TestStoppedPushSaysThatItMayHaveArrived(t *testing.T) {
+	run := &activeRun{stopped: true, info: RunningCommand{Args: []string{"git", "push", "origin"}}}
+	assert.EqualError(t, run.stopError(errors.New("signal: terminated")),
+		"Stopped `git push`. It may already have reached the remote.")
+}
+
 func TestStopOfStreamedCommandReturnsTheStopError(t *testing.T) {
 	osCmd := NewDummyOSCommand()
 	commands := osCmd.RunningCommands()

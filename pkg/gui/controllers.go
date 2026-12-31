@@ -122,7 +122,7 @@ func (gui *Gui) resetHelpersAndControllers() {
 		Confirmation:    helpers.NewConfirmationHelper(helperCommon),
 		Mode:            modeHelper,
 		AppStatus:       appStatusHelper,
-		InlineStatus:    helpers.NewInlineStatusHelper(helperCommon, windowHelper),
+		InlineStatus:    helpers.NewInlineStatusHelper(helperCommon, windowHelper, appStatusHelper),
 		WindowArrangement: helpers.NewWindowArrangementHelper(
 			gui.c,
 			windowHelper,
@@ -136,6 +136,8 @@ func (gui *Gui) resetHelpersAndControllers() {
 
 		// Fork: the blame view, see fork_blame_helper.go.
 		Blame: helpers.NewBlameHelper(helperCommon),
+		// Fork: Escape stops a running command, see fork_stop_operation_helper.go.
+		StopOperation: helpers.NewStopOperationHelper(helperCommon, func() *status.StatusManager { return gui.statusManager }),
 	}
 
 	gui.CustomCommandsClient = custom_commands.NewClient(

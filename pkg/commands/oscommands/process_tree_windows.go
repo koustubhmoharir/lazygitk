@@ -29,6 +29,7 @@ func listProcesses() ([]processEntry, error) {
 		procs = append(procs, processEntry{
 			pid:  int(entry.ProcessID),
 			ppid: int(entry.ParentProcessID),
+			name: windows.UTF16ToString(entry.ExeFile[:]),
 		})
 	}
 

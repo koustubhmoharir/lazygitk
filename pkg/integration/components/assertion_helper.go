@@ -9,7 +9,9 @@ import (
 const eventuallyTimeout = 2 * time.Second
 
 type assertionHelper struct {
-	gui integrationTypes.GuiDriver
+	// Fork: see TestDriver.WhileBusy.
+	whileBusy bool
+	gui       integrationTypes.GuiDriver
 }
 
 func (self *assertionHelper) matchString(matcher *TextMatcher, context string, getValue func() string) {
@@ -22,6 +24,10 @@ func (self *assertionHelper) matchString(matcher *TextMatcher, context string, g
 // We no longer assert with retries now that lazygit tells us when it's no longer
 // busy. But I'm keeping the function in case we want to re-introduce it later.
 func (self *assertionHelper) assertWithRetries(test func() (bool, string)) {
+	if self.whileBusy {
+		self.assertEventually(test)
+		return
+	}
 	ok, message := test()
 	if !ok {
 		self.fail(message)

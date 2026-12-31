@@ -20,6 +20,8 @@ type GuiDriver struct {
 	gui       *Gui
 	toastChan chan string
 	headless  bool
+	// Fork: see SetWaitsForIdle.
+	withoutIdleWait bool
 }
 
 var _ integrationTypes.GuiDriver = &GuiDriver{}
@@ -179,7 +181,17 @@ func (self *GuiDriver) PretendMergeOrRebaseStartedInLazygit() {
 
 // wait until lazygit is idle (i.e. all processing is done) before continuing
 func (self *GuiDriver) waitTillIdle() {
+	// Fork: see SetWaitsForIdle.
+	if self.withoutIdleWait {
+		return
+	}
 	self.gui.g.WaitUntilIdle()
+}
+
+// Fork: SetWaitsForIdle sets whether each step waits until lazygit is idle, as it
+// does by default. A test that acts while an operation runs must not wait for it.
+func (self *GuiDriver) SetWaitsForIdle(waits bool) {
+	self.withoutIdleWait = !waits
 }
 
 func (self *GuiDriver) CheckAllToastsAcknowledged() {

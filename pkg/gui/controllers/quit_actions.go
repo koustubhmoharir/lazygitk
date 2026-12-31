@@ -141,6 +141,11 @@ func (self *QuitActions) Escape() error {
 		return self.c.Helpers().Repos.SwitchToParentRepo()
 	}
 
+	// Fork: where Escape would do nothing else, it stops a running command (see fork_stop_operation_helper.go).
+	if self.c.Helpers().StopOperation.Escape() {
+		return nil
+	}
+
 	if self.c.UserConfig().QuitOnTopLevelReturn {
 		return self.Quit()
 	}
@@ -193,6 +198,11 @@ func (self *QuitActions) EscapeEnabled() bool {
 
 	repoPathStack := self.c.State().GetRepoPathStack()
 	if !repoPathStack.IsEmpty() {
+		return true
+	}
+
+	// Fork: see Escape.
+	if self.c.Helpers().StopOperation.EscapeEnabled() {
 		return true
 	}
 
@@ -249,6 +259,11 @@ func (self *QuitActions) EscapeDescription() string {
 	repoPathStack := self.c.State().GetRepoPathStack()
 	if !repoPathStack.IsEmpty() {
 		return self.c.Tr.BackToParentRepo
+	}
+
+	// Fork: see Escape.
+	if self.c.Helpers().StopOperation.EscapeEnabled() {
+		return self.c.Helpers().StopOperation.EscapeDescription()
 	}
 
 	if self.c.UserConfig().QuitOnTopLevelReturn {

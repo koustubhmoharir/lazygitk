@@ -58,6 +58,8 @@ type Helpers struct {
 
 	// Fork: the blame view, see fork_blame_helper.go.
 	Blame *BlameHelper
+	// Fork: Escape stops a running command, see fork_stop_operation_helper.go.
+	StopOperation *StopOperationHelper
 }
 
 func NewStubHelpers() *Helpers {
@@ -99,5 +101,7 @@ func NewStubHelpers() *Helpers {
 
 		// Fork: the blame view, see fork_blame_helper.go.
 		Blame: &BlameHelper{},
+		// Fork: see fork_stop_operation_helper.go.
+		StopOperation: &StopOperationHelper{},
 	}
 }

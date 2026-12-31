@@ -94,7 +94,7 @@ in the [design principles](Design.md). The generated per-pane reference is
 | `:` | Run a shell command |
 | `=` or `+`, `-` | Next, previous screen mode (normal, half, full) of the focused area: the side panels, or the main views |
 | `q` | Quit |
-| Escape | Leave the current layer, mode or menu. It [asks first](#escape-asks-before-it-closes-a-comparison) where that would close a comparison |
+| Escape | Leave the current layer, mode or menu. It [asks first](#escape-asks-before-it-closes-a-comparison) where that would close a comparison. With nothing to leave, it [stops a running Git command](#stopping-a-long-operation) |
 | Enter | Run the selected menu item (Space does not) |
 
 Full gives the focused pane the entire workspace. The title and tabs stay
@@ -120,6 +120,33 @@ Escape doesn't ask while it clears a selection, search or filter, or goes from a
 file back to its list. Where unsaved edits are asked about, that is the only
 question. Other ways out, such as quitting or going to another pane, don't ask to
 confirm, and neither does the patch's reset button.
+
+#### Stopping a long operation
+
+After three seconds, the status line at the bottom left shows how long the
+operation has run and the Git command it is running, as in
+`Rebasing 12s · git fetch origin (esc to stop)`. From a minute on the time reads
+`1m 05s`. The command is cut short when the line would take more than half the
+screen. Escape stops the command, where it would otherwise do nothing: it leaves
+a layer, mode or menu first, and at the top level it stops the command instead
+of quitting. Escape also stops the command while the operation blocks the keys,
+and the keys pressed before it are still applied afterwards.
+
+- A fetch, a push, and a command that only reads (such as `git log`) stop at once
+  when no other operation runs. A message then names the command that was stopped,
+  and says of a push that it may already have reached the remote.
+- Other commands ask first, since they may stop halfway and leave a rebase or
+  merge to abort or continue: "Stop `git rebase`? It may stop halfway, and
+  you may have to abort or continue the rebase." Confirm stops it; Escape or
+  Cancel leaves it running. The question also comes when several operations run,
+  since the command may be another one's; then it says so, and a fetch or push
+  is still stopped on confirmation. The question closes by itself if the command
+  ends first.
+- While the command is being stopped, the status line says
+  `Rebasing 14s · stopping git fetch origin`.
+- A stopped command that wrote can leave `index.lock` behind, which blocks other
+  Git commands. When no other Git process runs, lazygitk asks whether to delete
+  it. It deletes the file only if it is still the one that was found.
 
 ### Moving around
 

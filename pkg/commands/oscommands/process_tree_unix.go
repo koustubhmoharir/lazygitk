@@ -11,9 +11,10 @@ import (
 )
 
 // listProcesses returns every process that ps shows. The start time is ps's
-// lstart, which has a resolution of a second.
+// lstart, which has a resolution of a second and is five fields long; the
+// command name follows it.
 func listProcesses() ([]processEntry, error) {
-	out, err := exec.Command("ps", "-Ao", "pid=,ppid=,lstart=").Output()
+	out, err := exec.Command("ps", "-Ao", "pid=,ppid=,lstart=,comm=").Output()
 	if err != nil {
 		return nil, err
 	}
@@ -21,7 +22,7 @@ func listProcesses() ([]processEntry, error) {
 	var procs []processEntry
 	for _, line := range strings.Split(string(out), "\n") {
 		fields := strings.Fields(line)
-		if len(fields) < 3 {
+		if len(fields) < 2 {
 			continue
 		}
 		pid, pidErr := strconv.Atoi(fields[0])
@@ -29,7 +30,16 @@ func listProcesses() ([]processEntry, error) {
 		if pidErr != nil || ppidErr != nil {
 			continue
 		}
-		procs = append(procs, processEntry{pid: pid, ppid: ppid, start: strings.Join(fields[2:], " ")})
+		const startFields = 5
+		if len(fields) < 2+startFields {
+			continue
+		}
+		procs = append(procs, processEntry{
+			pid:   pid,
+			ppid:  ppid,
+			start: strings.Join(fields[2:2+startFields], " "),
+			name:  strings.Join(fields[2+startFields:], " "),
+		})
 	}
 	return procs, nil
 }

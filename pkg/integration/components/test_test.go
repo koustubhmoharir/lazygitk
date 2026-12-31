@@ -51,6 +51,8 @@ func (self *fakeGuiDriver) ScreenModeArea() types.ScreenModeArea {
 	return types.SCREEN_AREA_SIDE
 }
 
+func (self *fakeGuiDriver) SetWaitsForIdle(bool) {}
+
 func (self *fakeGuiDriver) PressKey(key string) {
 	self.pressedKeys = append(self.pressedKeys, key)
 }

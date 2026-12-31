@@ -1048,6 +1048,21 @@ type ForkTranslationSet struct {
 	WorkingFolderWorktree       string
 	WorkingFolderSubmoduleDirty string
 	WorkingFolderReadOnly       string
+	// Stopping a running command with Escape (see gui/controllers/helpers/fork_stop_operation_helper.go).
+	StopRunningCommand         string
+	StopCommandTitle           string
+	StopCommandPrompt          string
+	StopMayStopHalfway         string
+	StopMayStopHalfwayContinue string
+	StopSeveralOperations      string
+	StatusStopping             string
+	StatusCommandSeparator     string
+	StatusEscToStop            string
+	StatusElapsedSeconds       string
+	StatusElapsedMinutes       string
+	LockFileTitle              string
+	LockFilePrompt             string
+	LockFileChangedToast       string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2114,6 +2129,21 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.WorkingFolderWorktree = "A worktree of this repository"
 	set.WorkingFolderSubmoduleDirty = "Submodule has uncommitted changes"
 	set.WorkingFolderReadOnly = "Open the file with Enter to change it"
+	// Fork: stopping a running command with Escape.
+	set.StopRunningCommand = "Stop the running command"
+	set.StopCommandTitle = "Stop the command"
+	set.StopCommandPrompt = "Stop `%s`? %s"
+	set.StopMayStopHalfway = "It may stop halfway."
+	set.StopMayStopHalfwayContinue = "It may stop halfway, and you may have to abort or continue the %s."
+	set.StopSeveralOperations = "Several operations are running."
+	set.StatusStopping = "stopping"
+	set.StatusCommandSeparator = " · "
+	set.StatusEscToStop = "(esc to stop)"
+	set.StatusElapsedSeconds = "%ds"
+	set.StatusElapsedMinutes = "%dm %02ds"
+	set.LockFileTitle = "Lock file left behind"
+	set.LockFilePrompt = "The stopped command left `index.lock` behind, which blocks other Git commands. Delete it?"
+	set.LockFileChangedToast = "The lock file changed since it was found, so it was not deleted."
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)

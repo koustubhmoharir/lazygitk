@@ -95,6 +95,13 @@ func ReadsOnly(args []string) bool {
 	return false
 }
 
+// Subcommand returns the git subcommand of a command line, or "" if it is not
+// a git command.
+func Subcommand(args []string) string {
+	name, _, _ := gitSubcommand(args)
+	return name
+}
+
 // StopsWithoutAsking reports whether lazygitk may stop the command at once.
 // That is so for commands that only read, and for fetch and push.
 func StopsWithoutAsking(args []string) bool {

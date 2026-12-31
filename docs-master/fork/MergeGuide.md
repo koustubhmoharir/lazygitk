@@ -2342,7 +2342,8 @@ The commit view (the built-in view's page of a whole commit):
   five seconds, and `ErrCommandStopped` with the text "Stopped `…`.". The
   periods are fields so that tests can shorten them.
 - `oscommands/process_tree_unix.go` finds the descendants with one
-  `ps -Ao pid=,ppid=,lstart=`. A process that is no longer a child of the
+  `ps -Ao pid=,ppid=,lstart=,comm=`; `GitProcessRunning` (`process_tree.go`)
+  looks for a process named git or git.exe in the same listing. A process that is no longer a child of the
   command (its parent has exited) is signalled only if the same pid with the
   same `lstart` was found at the stop. `process_tree_windows.go` terminates
   the tree at once, from a Toolhelp snapshot, and compares creation times.
@@ -2353,10 +2354,74 @@ The commit view (the built-in view's page of a whole commit):
 - `controllers/fork_auth_retry.go` needs no guard for a stopped fetch: the
   check requires Git's `Authentication failed` line at the end of the error,
   which the stop text never has.
-- `oscommands/read_only_commands.go` (new): `ReadsOnly` and
-  `StopsWithoutAsking` classify git commands by subcommand. Add a subcommand
+- `oscommands/read_only_commands.go` (new): `ReadsOnly`, `StopsWithoutAsking`
+  and `Subcommand` classify git commands by subcommand. Add a subcommand
   there only after checking that it never writes. Global options are skipped
   by `gitSubcommand`; an unknown one makes the command not read-only.
+
+### Stopping a running command
+
+Escape stops the Git command that the status line names (see the user guide,
+"Stopping a long operation"). The status line shows the time and command after
+three seconds, and this is the fork's code for it.
+
+- `gocui/gui.go`: `OnBlockedEscape` is offered each Escape that would be
+  buffered while input is blocked; a handled Escape is not buffered. The
+  check is in `handleEvent`, after the let-through test, so a popup that is let
+  through still gets its Escape. Upstream's `handleEvent` is otherwise
+  unchanged.
+- `status/status_manager.go`: `NewStatusManager` takes the translations; a
+  waiting status keeps the time its operation began, across pauses (the
+  handle's `since`); `GetStatusString` shows the statuses through
+  `displayedStatus` and `statusText` (`status/fork_running_time.go`), which
+  holds the time, the command, the stopping mark, the half-screen limit and the
+  choice of command. `addStatusSince` is `addStatus` with that start time.
+  The spinner is appended as before.
+- `status/fork_running_time.go` (new): `SetRunningCommands`, `SetScreenWidth`,
+  `AddInlineStatus`, `OperationCount`, `StoppableCommand`, `MarkStopping`,
+  `RemoveStatus`. The command delay is a field, `now` the clock, for tests.
+- `gui.go`: `NewStatusManager(cmn.Tr)`; `SetRunningCommands` gets
+  `OSCommand.RunningCommands().List`; `OnBlockedEscape` is set beside
+  `OnSearchEscape`.
+- `layout.go`: `SetScreenWidth` after `g.Size()`, so that the status takes at
+  most half of the screen.
+- `controllers/helpers/inline_status_helper.go`: an inline status is also added
+  to the status line (`showInStatusLine`), with the operation's start time, and
+  removed when the operation stops or pauses. The constructor takes the
+  `AppStatusHelper`, which adds it through `AddInlineStatus` so that the render
+  loop runs.
+- `controllers/helpers/app_status_helper.go`: `AddInlineStatus`, `RemoveStatus`.
+- `controllers/helpers/fork_blocked_input.go` (new): `blockedInputLet`, the
+  let-through of a popup that a blocked operation waits on. It was
+  `CredentialsHelper.letInputThrough`; `credentials_helper.go` now holds one.
+  Keep the rule that a popup that was not shown does not let input through.
+- `controllers/helpers/fork_stop_operation_helper.go` (new): `Escape`,
+  `EscapeEnabled`, `EscapeDescription`. Stopping is off the UI thread (`Stop`
+  runs `ps`); the question is a popup queued like the credential prompt, and
+  it closes itself when its command ends. A command that wrote is checked for
+  `index.lock` (`fork_stop_index_lock.go`) after it has ended.
+- `controllers/helpers/helpers.go`, `controllers.go`: the `StopOperation`
+  helper; `InlineStatus` takes `AppStatus`.
+- `controllers/quit_actions.go`: `Escape` stops a command where it would do
+  nothing else, before `QuitOnTopLevelReturn` and at its end; `EscapeEnabled`
+  and `EscapeDescription` say so.
+- `controllers/sync_controller.go` (`pushAux`): a stopped push refreshes, since it
+  may have moved the remote branch.
+- `controllers/helpers/gpg_helper.go`: a stopped commit returns the stop's error,
+  not the one that says the commit failed.
+- `oscommands/process_tree.go`, `process_tree_windows.go`: `processEntry.name`
+  and `GitProcessRunning`, used for the `index.lock` question.
+- `oscommands/read_only_commands.go`: `Subcommand`.
+- `i18n/fork_english.go`: the texts of the stop, the status line and the lock
+  file question.
+- `pkg/integration/tests/sync/stop_fetch_with_escape.go` and
+  `pkg/integration/tests/commit/stop_commit_with_escape.go` run the stop of a
+  fetch and of a commit, and `interactive_rebase/stop_drop_with_escape.go` and
+  `stop_question_closes.go` that of a rebase that blocks input. They wait the
+  three seconds, and act in `TestDriver.WhileBusy`
+  (`integration/components/test_driver.go`, `assertion_helper.go`,
+  `gui/gui_driver.go`), where steps don't wait for lazygit to be idle and
+  assertions retry.
 
 ### Other
 

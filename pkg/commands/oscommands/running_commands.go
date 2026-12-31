@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -23,14 +24,14 @@ import (
 // it, unless it had already succeeded. Use errors.Is to test for it.
 var ErrCommandStopped = errors.New("command stopped")
 
-// stoppedError is the error of a stopped command. Its text names the command,
-// as the command log shows it.
+// stoppedError is the error of a stopped command. Its text names the command
+// briefly, since the command log has all of it.
 type stoppedError struct {
-	command string
+	text string
 }
 
 func (e *stoppedError) Error() string {
-	return fmt.Sprintf("Stopped `%s`.", e.command)
+	return e.text
 }
 
 func (e *stoppedError) Is(target error) bool {
@@ -49,6 +50,25 @@ type RunningCommand struct {
 	Text      string
 	Args      []string
 	StartTime time.Time
+}
+
+// Name names the command briefly: `git rebase`, without its arguments, which can
+// be as long as a commit's message.
+func (c RunningCommand) Name() string {
+	if name := Subcommand(c.Args); name != "" {
+		return "git " + name
+	}
+	return utils.TruncateWithEllipsis(strings.Join(strings.Fields(c.Text), " "), 60)
+}
+
+// Line is the command on one line, without the options of git itself that come
+// before the subcommand.
+func (c RunningCommand) Line() string {
+	text := c.Text
+	if name, rest, ok := gitSubcommand(c.Args); ok {
+		text = strings.Join(append([]string{"git", name}, rest...), " ")
+	}
+	return strings.Join(strings.Fields(text), " ")
 }
 
 // RunningCommands is safe for use from several goroutines.
@@ -257,7 +277,11 @@ func (a *activeRun) stopError(exitErr error) error {
 	if exitErr == nil || !a.wasStopped() {
 		return nil
 	}
-	return &stoppedError{command: a.info.Text}
+	text := fmt.Sprintf("Stopped `%s`.", a.info.Name())
+	if Subcommand(a.info.Args) == "push" {
+		text += " It may already have reached the remote."
+	}
+	return &stoppedError{text: text}
 }
 
 // result returns the error to report for a finished command, given err from

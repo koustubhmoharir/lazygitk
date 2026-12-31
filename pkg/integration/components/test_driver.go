@@ -157,6 +157,18 @@ func (self *TestDriver) Wait(milliseconds int) {
 	time.Sleep(time.Duration(milliseconds) * time.Millisecond)
 }
 
+// Fork: WhileBusy runs steps that act while an operation is running, so they don't
+// wait until lazygit is idle. The assertions in them retry for a while instead.
+func (self *TestDriver) WhileBusy(steps func()) {
+	self.gui.SetWaitsForIdle(false)
+	self.whileBusy = true
+	defer func() {
+		self.whileBusy = false
+		self.gui.SetWaitsForIdle(true)
+	}()
+	steps()
+}
+
 func (self *TestDriver) SetCaption(caption string) {
 	self.gui.SetCaption(caption)
 }

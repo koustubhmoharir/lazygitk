@@ -7,15 +7,16 @@ import (
 
 type CredentialsHelper struct {
 	c *HelperCommon
-	// Fork: a prompt is letting input through a block. UI thread only.
-	lettingInputThrough bool
+	// Fork: the prompt lets input through a block (see fork_blocked_input.go).
+	input blockedInputLet
 }
 
 func NewCredentialsHelper(
 	c *HelperCommon,
 ) *CredentialsHelper {
 	return &CredentialsHelper{
-		c: c,
+		c:     c,
+		input: newBlockedInputLet(c),
 	}
 }
 
@@ -30,7 +31,7 @@ func (self *CredentialsHelper) PromptUserForCredential(passOrUname oscommands.Cr
 		title, mask := self.getTitleAndMask(passOrUname)
 		// Fork: the command asking can run with input blocked, so the prompt lets
 		// input through until it is answered.
-		unblock, reblock := self.letInputThrough(title)
+		unblock, reblock := self.input.letInputThrough(title)
 
 		self.c.Prompt(types.PromptOpts{
 			Title: title,
@@ -57,34 +58,6 @@ func (self *CredentialsHelper) PromptUserForCredential(passOrUname oscommands.Cr
 	})
 
 	return ch
-}
-
-// Fork: letInputThrough returns what lets input through once the prompt is shown,
-// and what ends that when it is answered. Input stays blocked when another popup
-// kept the prompt from being shown, since then nothing would answer it.
-func (self *CredentialsHelper) letInputThrough(title string) (func() error, func()) {
-	popup := func() *types.CreatePopupPanelOpts {
-		return self.c.State().GetRepoState().GetCurrentPopupOpts()
-	}
-	before := popup()
-	let, answered := false, false
-
-	unblock := func() error {
-		shown := popup()
-		if !answered && !self.lettingInputThrough && shown != nil && shown != before && shown.Title == title {
-			let, self.lettingInputThrough = true, true
-			self.c.GocuiGui().LetBlockedInputThrough()
-		}
-		return nil
-	}
-	reblock := func() {
-		answered = true
-		if let {
-			let, self.lettingInputThrough = false, false
-			self.c.GocuiGui().EndLettingBlockedInputThrough()
-		}
-	}
-	return unblock, reblock
 }
 
 func (self *CredentialsHelper) getTitleAndMask(passOrUname oscommands.CredentialType) (string, bool) {

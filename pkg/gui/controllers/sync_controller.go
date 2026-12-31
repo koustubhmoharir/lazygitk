@@ -7,6 +7,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -483,6 +484,10 @@ func (self *SyncController) pushAux(currentBranch *models.Branch, opts pushOpts)
 				Refspecs:       refspecs,
 			})
 		if err != nil {
+			// Fork: a stopped push may have moved the remote branch.
+			if errors.Is(err, oscommands.ErrCommandStopped) {
+				self.c.RefreshFromWorker(types.RefreshOptions{})
+			}
 			if !opts.force && !opts.forceWithLease && strings.Contains(err.Error(), "Updates were rejected") {
 				if opts.remoteBranchStoredLocally {
 					return errors.New(self.c.Tr.UpdatesRejected)

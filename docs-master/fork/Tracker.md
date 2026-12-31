@@ -34,43 +34,16 @@ actions of Git's diff, the marker picker and `g h c`, together with
 diff in place of the built-in view (without it, 175 of 1,094 scenarios failed); the
 conflict menu; Diffing mode. Batch 4 of the messages below follows them.
 
-## Syntax highlighting language
-
-Detection is improved (Guide, file contents). Agreed, to be built next:
-
-- `t d l` "Syntax language" opens a menu of the languages, filtered by typing,
-  with "Detect automatically" and "Plain text" first. It works wherever the text
-  of a file is highlighted. The view keeps its place and unsaved edits.
-- A choice applies to all files with the same extension (the same name for a file
-  without one) in the repository, and is remembered for that repository.
-  The choices are kept in a small file of their own in the repository's Git
-  directory, as commit drafts are, but shared by its worktrees. lazygitk doesn't
-  write to `lazygitk.yml`, which the user edits.
-
 ## Slow and frozen operations
 
-The checks before a rebase, merge, pull or hard reset no longer list what is in
-ignored folders, and the full ones no longer run on the UI thread. An operation that
-never ends, which the user saw on Windows, was not reproduced.
+Done (Guide, "Stopping a long operation"), except for two checks on Windows, where
+it has only been compiled:
 
-A command also never ends for lazygitk while a process that it started keeps its
-output open. A command that only reads no longer waits for that.
-
-Agreed, in two steps, the commands first and then the UI:
-
-- After 3 seconds the status line also shows how long the operation has run and
-  the running command: `Rebasing 12s · git fetch origin`. This includes the
-  operations whose status is shown on an item of a list.
-- Esc then stops the command. Fetches, pushes and commands that only read stop at
-  once. Others ask first: "Stop `git rebase`? It may stop halfway, and you may have
-  to abort or continue the rebase." It also asks when several operations run,
-  since the command may be another one's.
-- When input is not blocked, Esc keeps its meaning, and stops the command only
-  where there is nothing left to leave.
-- Stopping a push says that the push may already have reached the remote.
-- When Git has the terminal, Ctrl+C stops it, as now.
-- If a stopped command leaves an `index.lock` of its own, lazygitk says so and
-  offers to delete it, unless another Git process is running.
+- Stop a slow fetch and a slow rebase with Esc, and see whether `index.lock` is
+  offered for deletion. A Git process that always runs, such as the file system
+  monitor, would keep it from being offered.
+- An operation that never ends, which the user saw there, was not reproduced. The
+  status line now names the command it hangs in.
 
 ## Retry after an expired OAuth token
 

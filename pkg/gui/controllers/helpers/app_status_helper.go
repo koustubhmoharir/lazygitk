@@ -123,6 +123,20 @@ func (self *AppStatusHelper) endBlockingInput(opts types.WaitingStatusOpts) {
 	})
 }
 
+// Fork: AddInlineStatus shows an inline status of a list item in the status line
+// once it has lasted for a while (see gui/status/fork_running_time.go). The
+// render loop runs for as long as the status is there, so that it is shown in time.
+func (self *AppStatusHelper) AddInlineStatus(message string, since time.Time) int {
+	id := self.statusMgr().AddInlineStatus(message, since)
+	self.renderAppStatus()
+	return id
+}
+
+// Fork: RemoveStatus removes a status that AddInlineStatus added.
+func (self *AppStatusHelper) RemoveStatus(id int) {
+	self.statusMgr().RemoveStatus(id)
+}
+
 func (self *AppStatusHelper) HasStatus() bool {
 	return self.statusMgr().HasStatus()
 }
