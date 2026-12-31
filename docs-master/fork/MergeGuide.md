@@ -2024,6 +2024,27 @@ The commit view (the built-in view's page of a whole commit):
     another panel.
   - `showsBuiltinPage` (`gui/fork_file_diff_layout.go`) is for the width re-render
     and Space. Callers of `ShowsBuiltinDiff` are unchanged.
+- The stash page, the commit-files folder page and the comparison folder page
+  reuse the folder page:
+  - `helpers/fork_commit_view.go` `StashViewTask` makes a stash's `CommitViewTask`
+    (`Stash`); `CommitViewSource.StashChangedFiles` (`commands/git_commands/
+    fork_commit_overview.go`) lists its files and its untracked ones as `?`. The
+    stash controller's `GetOnRenderToMain` uses it when `StashContext.ShowsBuiltinDiff`.
+  - `controllers/fork_commit_files_folder.go` renders a folder of the Commit files
+    panel (`renderCommitFilesFolderPage`, called from `commits_files_controller.go`
+    and `fork_revision_comparison.go`). Its task has `InCommitFiles`, so Enter and
+    Escape go to that panel. A comparison's folder lists its files with
+    `ChangedFilesOfRevisions` (`fork_working_folder.go`, through `folderGit`).
+    Between-tree paths carry git's `:(literal)` magic for `ChangedFilesBetween`; the
+    comparison's `changedFiles` reads them with `GIT_LITERAL_PATHSPECS`, which
+    would not parse the magic, so it gets plain paths.
+  - `context/fork_commit_file_content.go` `ShowsBuiltinFolderPage` (not
+    `ShowsBuiltinDiff`, whose meaning is unchanged). `MainContext` has
+    `ShowsFolderPage` (Files or Commit files folder), `ShowsCommitFolder` and
+    `ShowsStashEntry`, set in `main_panels.go`.
+  - `controllers/fork_working_folder_open.go` is generalised to both panels
+    (`folderPanel`, `enterFolderFile`, `returnToFolderPage`). The read-only reason
+    for these pages is `CommitViewOpenFileToWork`.
 - Both built-in diff views draw through an `escapeMemo`.
 - There is no size limit. What makes that work for the diff, the commit page, the
   file contents and the blame:

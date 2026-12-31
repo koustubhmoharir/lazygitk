@@ -72,12 +72,12 @@ func (self *ContextLinesController) openCommitViewFileWhole() error {
 		return nil
 	}
 	target := review.Target()
-	// A folder's page opens its submodules as Enter does in Files.
-	folderPage := self.c.Contexts().Normal.ShowsWorkingFolder()
+	// A folder of Files opens its submodules as Enter does in Files.
+	folderPage := self.c.Contexts().Normal.ShowsFolderPage()
 	switch {
 	case target == nil:
 		return nil
-	case target.Submodule && !folderPage:
+	case target.Submodule && !self.c.Contexts().Normal.ShowsWorkingFolder():
 		self.c.Toast(self.c.Tr.CommitViewSubmoduleNotOpened)
 		return nil
 	}

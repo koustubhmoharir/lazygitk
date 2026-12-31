@@ -61,6 +61,10 @@ func (s *fakeCommitViewSource) ChangedFilesBetween(from string, to string, _ []s
 	return s.files, s.filesErr
 }
 
+func (s *fakeCommitViewSource) StashChangedFiles(string) ([]git_commands.ChangedFile, error) {
+	return s.files, s.filesErr
+}
+
 func (s *fakeCommitViewSource) FileAttributes([]string) (map[string]bool, map[string]bool, error) {
 	s.attributes++
 	return nil, s.generated, s.attributesErr

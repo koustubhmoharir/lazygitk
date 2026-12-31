@@ -76,7 +76,14 @@ func (self *CommitDiffActions) PlainDiff(pane types.DiffPaneContext, paths []str
 	if target == nil {
 		return ""
 	}
-	return self.c.Helpers().Diff.PlainDiffBetweenRefs(target.from, target.to, paths)
+	diff := self.c.Helpers().Diff.PlainDiffBetweenRefs(target.from, target.to, paths)
+	if self.panel.GetKey() == context.STASH_CONTEXT_KEY {
+		// Fork: a stash's page has its untracked files too, which are in its third parent if it has any.
+		if untracked, err := self.c.Git().Commit.ResolveRefCommitHash(target.to + "^3"); err == nil {
+			diff += self.c.Helpers().Diff.PlainDiffBetweenRefs(models.EmptyTreeCommitHash, untracked, paths)
+		}
+	}
+	return diff
 }
 
 // customPatchDiff is the diff the custom patch is previewed as, as git writes it — the

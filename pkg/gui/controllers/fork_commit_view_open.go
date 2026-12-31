@@ -29,7 +29,7 @@ func (self *MainViewController) enterCommitView(review *context.DiffReview) erro
 	case target == nil:
 	case target.ListPath != "":
 		self.c.Helpers().DiffLine.JumpToFileInCommitView(self.context, target.ListPath)
-	case self.context.ShowsWorkingFolder():
+	case self.context.ShowsFolderPage():
 		return self.enterFolderFile(review, target)
 	case target.Submodule:
 		self.c.Toast(self.c.Tr.CommitViewSubmoduleNotOpened)
@@ -42,6 +42,11 @@ func (self *MainViewController) enterCommitView(review *context.DiffReview) erro
 // openCommitViewFile lists the files of the page's commit, or range, with the file selected, and
 // focuses its diff.
 func (self *MainViewController) openCommitViewFile(review *context.DiffReview, target *context.CommitViewTarget) {
+	// Fork: a stash's untracked files are not among the stash's files, which the commit files list.
+	if target.Untracked {
+		self.c.Toast(self.c.Tr.StashUntrackedNotListed)
+		return
+	}
 	side := self.c.Context().CurrentSide()
 	panel, ok := side.(CanSwitchToDiffFiles)
 	if !ok {

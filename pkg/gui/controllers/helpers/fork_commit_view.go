@@ -77,6 +77,23 @@ func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.Re
 	return task
 }
 
+// StashViewTask returns the page of a stash entry, under the entry's description (see
+// types.CommitViewTask.Stash).
+func (self *DiffHelper) StashViewTask(stash *models.StashEntry) types.UpdateTask {
+	options := self.CommitViewOptions()
+	identity := "stash\x00" + stash.Description()
+	return &types.CommitViewTask{
+		Key:        fmt.Sprintf("%s\x00%d\x00%t", identity, options.Context, options.IgnoreWhitespace),
+		Identity:   identity,
+		RangeTitle: stash.Description(),
+		From:       stash.ParentRefName(),
+		To:         stash.RefName(),
+		Stash:      true,
+		Source:     self.c.Git().Commit,
+		Options:    options,
+	}
+}
+
 // MainViewTitle is the main view's title over a commit's diff: the panel's own, or the commit
 // view's for its page.
 func (self *DiffHelper) MainViewTitle(task types.UpdateTask, otherwise string) string {

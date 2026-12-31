@@ -22,23 +22,34 @@ func (self *WorkingTreeCommands) ChangedFilesOfComparison(comparison WorkingFile
 	if headUnborn {
 		base = models.EmptyTreeCommitHash
 	}
-	var from string
-	var cached bool
+	var args []string
 	switch comparison {
 	case ComparisonCommittedWorking:
-		from = base
+		args = []string{base}
 	case ComparisonCommittedStaged:
-		from, cached = base, true
+		args = []string{"--cached", base}
 	case ComparisonStagedWorking:
 	default:
 		panic("unknown working file comparison")
 	}
+	return self.changedFiles(args, paths)
+}
 
+// ChangedFilesOfRevisions returns the files under paths that differ in the comparison that
+// RevisionDiff makes, as git's raw diff records them. Its ends are the same as RevisionDiff's, so
+// the files are those that its diff shows.
+func (self *WorkingTreeCommands) ChangedFilesOfRevisions(r RevisionComparison, paths []string) ([]ChangedFile, error) {
+	return self.changedFiles(r.revisions(), paths)
+}
+
+// changedFiles runs git's diff with args ahead of the paths, read as literal pathspecs, and parses
+// the raw records and line counts that it writes.
+func (self *WorkingTreeCommands) changedFiles(args []string, paths []string) ([]ChangedFile, error) {
 	cmdArgs := NewGitCmd("diff").
 		Arg("--no-ext-diff", "--no-color", "--raw", "--numstat", "-z", "--no-abbrev").
-		ArgIf(cached, "--cached").
+		ArgIf(self.UserConfig().Git.IgnoreWhitespaceInDiffView, "--ignore-all-space").
 		Arg(fmt.Sprintf("--find-renames=%d%%", self.UserConfig().Git.RenameSimilarityThreshold)).
-		ArgIf(from != "", from).
+		Arg(args...).
 		Arg("--").
 		Arg(paths...).
 		Dir(self.repoPaths.worktreePath).

@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffCommitFile = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The built-in view draws one changed file of a commit; t d a shows the whole file, ] moves by hunk, and a folder falls back to git's diff",
+	Description:  "The built-in view draws one changed file of a commit; t d a shows the whole file, ] moves by hunk, and a folder shows a page of its files",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
@@ -71,13 +71,15 @@ var BuiltinDiffCommitFile = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Options().Content(Contains("Left"))
 		t.Views().Main().Press(config.Keybinding{"<f6>"}).SelectedLine(Contains("+ changed ten"))
 		t.Views().Options().Content(Contains("Right"))
-		// A folder is not one file, so it is shown as git's own diff.
+		// A folder is not one file: it shows a page of its files, with the change of each.
 		t.Views().Main().PressEscape()
 		t.Views().CommitFiles().
 			IsFocused().
 			NavigateToLine(Contains("dir")).
 			Tap(func() {
-				t.Views().Main().Content(Contains("+other"))
+				t.Views().Main().
+					Content(Contains("1 file changed +1 -0")).
+					Content(Contains("1 + other"))
 			})
 
 		// The full listing (v f) shows a changed file's contents, not its diff, whichever

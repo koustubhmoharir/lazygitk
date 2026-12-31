@@ -60,10 +60,7 @@ func folderPageTask(c *ControllerCommon, node *filetree.FileNode) *types.CommitV
 	paths := pathsForDiffOf(c, node)
 	options := c.Helpers().Diff.CommitViewOptions()
 
-	heading := dir
-	if dir == "." {
-		heading = filepath.Base(c.Git().RepoPaths.WorktreePath())
-	}
+	heading := folderHeading(c, dir)
 	noChanges := describeNoChanges(c, comparison)
 	return &types.CommitViewTask{
 		Key:      fmt.Sprintf("%s\x00%d\x00%t", identity, options.Context, options.IgnoreWhitespace),
@@ -109,6 +106,14 @@ func (self *WorkingTreeDiffActions) folderPageDiff(paths []string) string {
 	return diff.String()
 }
 
+// folderHeading is the heading of a folder's page: the folder's path, or for the root the name of the worktree's folder.
+func folderHeading(c *ControllerCommon, dir string) string {
+	if dir == "." {
+		return filepath.Base(c.Git().RepoPaths.WorktreePath())
+	}
+	return dir
+}
+
 // folderTabs returns the tabs of the folder's page, which name the comparisons as a file's do. HEAD is the
 // commit it names, or Empty before the first commit.
 func folderTabs(c *ControllerCommon, headUnborn bool) []string {
@@ -118,7 +123,7 @@ func folderTabs(c *ControllerCommon, headUnborn bool) []string {
 		if err != nil {
 			return nil
 		}
-		head = hash
+		head = shortHash(hash)
 	}
 	return comparisonTabs(head, "Stgd", "Work")
 }

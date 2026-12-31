@@ -9,6 +9,8 @@ problem is fixed at its cause, not avoided with a limit or a fallback.
 Agreed:
 
 - Delta, custom diff renderers, `git.diffRenderers`, `t d n` and `t d p` go.
+- The custom file renderers, which show a file's contents with a command such as
+  `bat`, go too. lazygitk is as self-contained as possible.
 - Staging, unstaging and discarding lines in Git's diff, `e h`, `x` on the lines
   of a commit, and the marker picker (`git.useLegacyConflictResolver`, `g h p`,
   `g h b`) go. Lines leave a commit through the custom patch.
@@ -24,9 +26,10 @@ Agreed:
   and asks first only when a file was edited since the conflict. Discard is not
   offered when only conflicted files are selected. `g h c` goes.
 
-The folder page is built (Guide, "The folder page"). Tasks: the same page for folders in
-a commit's files, stashes and comparisons of two commits or branches, the
-removals, the conflict menu. Batch 4 of the messages below follows them.
+The folder page is built (Guide, "The folder page"), and so are the same pages for
+a stash entry, for folders in a commit's files and for comparisons (Guide, "The
+stash page" and "Folders of a commit's files"). Tasks: the removals, the conflict
+menu. Batch 4 of the messages below follows them.
 
 ## Wording of messages
 
@@ -96,10 +99,10 @@ present the missing ones to the user before implementing. Adding a remote exists
 - The full listing's file contents reach the view with their control characters,
   so an escape sequence in a file can change how it is drawn. The new diff view
   shows them in caret notation; the file contents should do the same.
-- Untracked files saved with `git stash -u` (the stash's third parent) appear
-  in neither Stash listing (`Enter`/`v d`, `v f`). This predates the work
-  above. Showing them would change Stash's changed-files listing; present
-  the choice to the user before implementing.
+- Untracked files saved with `git stash -u` (the stash's third parent) are on the
+  stash's page, but appear in neither of its listings (`Enter`/`v d`, `v f`), so
+  they can't be opened. Showing them would change Stash's changed-files listing;
+  present the choice to the user before implementing.
 - Tag pushes are not checked for unpublished submodule commits.
 - The push menu does not list nested submodules.
 

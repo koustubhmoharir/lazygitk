@@ -29,6 +29,7 @@ var BuiltinFolderPage = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
+			SelectedTab(MatchesRegexp(`^[0-9a-f]{8} vs Work$`)).
 			Content(Contains("src").DoesNotContain("No changes")).
 			Content(Contains("a.txt")).
 			Content(Contains("c.txt")).

@@ -8,6 +8,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/stretchr/testify/assert"
@@ -22,6 +23,11 @@ type scriptedFolderGit struct {
 }
 
 func (g *scriptedFolderGit) changes(_ git_commands.WorkingFileComparison, _ bool, paths []string) ([]git_commands.ChangedFile, error) {
+	g.asked = append(g.asked, paths)
+	return g.changesList, nil
+}
+
+func (g *scriptedFolderGit) revisionChanges(_ git_commands.RevisionComparison, paths []string) ([]git_commands.ChangedFile, error) {
 	g.asked = append(g.asked, paths)
 	return g.changesList, nil
 }
@@ -243,4 +249,20 @@ func TestCountLinesOfWorkingFile(t *testing.T) {
 			assert.Equal(t, tc.binary, binary)
 		})
 	}
+}
+
+// While a merge has conflicts, git lists a conflicted file twice in a comparison with the index.
+func TestListComparisonFolderListsAConflictedFileOnce(t *testing.T) {
+	conflicted := git_commands.ChangedFile{Status: "U", Path: "src/a.txt", OldPath: "src/a.txt", OldMode: absentMode, NewMode: "100644", OldObject: zeroObject, NewObject: zeroObject}
+	git := &scriptedFolderGit{changesList: []git_commands.ChangedFile{conflicted, changedRecord("src/a.txt", "M"), changedRecord("src/b.txt", "M")}}
+	r := &context.Comparison{RevisionComparison: git_commands.RevisionComparison{Left: git_commands.ComparisonIndex}}
+	tr := i18n.EnglishTranslationSet()
+
+	result, err := listComparisonFolder(git, &fileSideReader{worktreePath: t.TempDir()}, tr, r, []string{"src"})
+	assert.NoError(t, err)
+	assert.Len(t, result.Changed, 2)
+	assert.Equal(t, "U", result.Changed[0].Status)
+	assert.Equal(t, map[string]string{"src/a.txt": tr.WorkingFolderConflict}, result.Notes)
+	assert.Equal(t, types.FileRevision{Source: types.FileInIndex, Path: "src/b.txt"}, result.Sides["src/b.txt"][0])
+	assert.Equal(t, types.FileInWorkingTree, result.Sides["src/b.txt"][1].Source)
 }

@@ -31,6 +31,7 @@ const zeroObject = "0000000000000000000000000000000000000000"
 // submodule and which paths have a filter. The real one is gitOfFolder.
 type folderGit interface {
 	changes(comparison git_commands.WorkingFileComparison, headUnborn bool, paths []string) ([]git_commands.ChangedFile, error)
+	revisionChanges(r git_commands.RevisionComparison, paths []string) ([]git_commands.ChangedFile, error)
 	submoduleHead(path string) (string, error)
 	filtered(paths []string) (map[string]bool, error)
 }
@@ -42,6 +43,10 @@ type gitOfFolder struct {
 
 func (g gitOfFolder) changes(comparison git_commands.WorkingFileComparison, headUnborn bool, paths []string) ([]git_commands.ChangedFile, error) {
 	return g.git.WorkingTree.ChangedFilesOfComparison(comparison, headUnborn, paths)
+}
+
+func (g gitOfFolder) revisionChanges(r git_commands.RevisionComparison, paths []string) ([]git_commands.ChangedFile, error) {
+	return g.git.WorkingTree.ChangedFilesOfRevisions(r, paths)
 }
 
 func (g gitOfFolder) submoduleHead(path string) (string, error) {

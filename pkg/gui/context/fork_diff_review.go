@@ -65,6 +65,8 @@ type CommitViewTarget struct {
 	ListPath  string
 	Path      string
 	Submodule bool
+	// Untracked is set for a file that a stash saved as untracked, which the stash's files do not list.
+	Untracked bool
 	// Line is the source line under the cursor, or nil for the file's first change.
 	Line *CommitViewLine
 }

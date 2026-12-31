@@ -117,8 +117,11 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 		// Fork: a commit's page has its own read-ahead, links and layout (see fork_commit_view_task.go).
 		page, showsCommitView := opts.Task.(*types.CommitViewTask)
 		mainContext.SetShowsCommitView(showsCommitView)
-		// Fork: a folder's page is of the working tree's files, which are read-only in it.
-		mainContext.SetShowsWorkingFolder(showsCommitView && page.Folder != nil)
+		// Fork: a folder's page is of the working tree's files, which are read-only in it. A folder of the
+		// Commit files panel's files is read-only too, but its Enter goes to that panel.
+		mainContext.SetShowsWorkingFolder(showsCommitView && page.Folder != nil && !page.InCommitFiles)
+		mainContext.SetShowsCommitFolder(showsCommitView && page.InCommitFiles)
+		mainContext.SetShowsStashEntry(showsCommitView && page.Stash)
 		view.Wrap = !mainContext.ContentIsDiff() || gui.c.UserConfig().Gui.WrapLinesInDiffView
 		// The files named in the diffstat are linked to where their diff begins, over a
 		// render that has both: the panel's own diff, and rows that can be placed in the
@@ -450,6 +453,8 @@ func (gui *Gui) clearMainView(mainContext types.Context) {
 		pane.SetShowsCommitFileDiff(false)
 		pane.SetShowsCommitView(false)
 		pane.SetShowsWorkingFolder(false)
+		pane.SetShowsCommitFolder(false)
+		pane.SetShowsStashEntry(false)
 	}
 	// Fork: nothing is shown in the view, so it has no tabs (fork_working_file_tabs.go).
 	setTabsOfTask(view, nil)

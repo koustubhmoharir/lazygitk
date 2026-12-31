@@ -66,6 +66,8 @@ type ForkTranslationSet struct {
 	CommitViewOpenFileHint       string
 	CommitViewSubmoduleNotOpened string
 	CommitViewFileNotListed      string
+	CommitViewOpenFileToWork     string
+	StashUntrackedNotListed      string
 	BackToFileList               string
 	WholeFileNeedsFileReason     string
 	LeaveComparisonConfirmTitle  string
@@ -1959,6 +1961,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CommitViewOpenFileHint:                   "Open file",
 		CommitViewSubmoduleNotOpened:             "A submodule has no file diff to open",
 		CommitViewFileNotListed:                  "The commit's file list doesn't have this file",
+		CommitViewOpenFileToWork:                 "Open the file with Enter to work with its lines",
+		StashUntrackedNotListed:                  "The untracked files of a stash are not listed on their own.",
 		BackToFileList:                           "Back to the file list",
 		WholeFileNeedsFileReason:                 "Put the cursor on a file of the focused commit view",
 		LeaveComparisonConfirmTitle:              "Leave the comparison?",

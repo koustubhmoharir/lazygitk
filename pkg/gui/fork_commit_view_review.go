@@ -325,6 +325,8 @@ func (p *pageReview) target() *context.CommitViewTarget {
 	target := &context.CommitViewTarget{
 		Path:      b.file.Path,
 		Submodule: isSubmoduleChange(*b.file),
+		// A stash's untracked files are marked ? (see CommitCommands.StashChangedFiles).
+		Untracked: b.file.Status == "?",
 	}
 	if b.key.diff {
 		target.Line = p.sourceLine(b, offset)

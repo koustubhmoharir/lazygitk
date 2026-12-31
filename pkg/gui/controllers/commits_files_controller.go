@@ -260,6 +260,12 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 			return
 		}
 
+		// Fork: a folder of the changed-files listing shows its files as a page in the built-in view
+		// (fork_commit_files_folder.go).
+		if self.renderCommitFilesFolderPage() {
+			return
+		}
+
 		// Fork: a folder with no changed file in view shows the reason, never the whole commit's diff.
 		paths := self.pathsForDiff(node)
 		if len(paths) == 0 {

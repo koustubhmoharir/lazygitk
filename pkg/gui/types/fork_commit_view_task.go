@@ -21,9 +21,15 @@ type CommitViewTask struct {
 	Paths []string
 	// Folder, when set, makes the page one of a folder of the working tree, which Commit and the
 	// others do not name.
-	Folder  *CommitViewFolder
-	Source  CommitViewSource
-	Options FileDiffOptions
+	Folder *CommitViewFolder
+	// Stash makes the page one of a stash entry, which To names. Its files are the stash's (see
+	// CommitViewSource.StashChangedFiles).
+	Stash bool
+	// InCommitFiles says the page is a folder of the Commit files panel's files, whose Enter and
+	// Escape go to that panel, as a folder of Files goes to Files.
+	InCommitFiles bool
+	Source        CommitViewSource
+	Options       FileDiffOptions
 }
 
 func (t *CommitViewTask) IsUpdateTask() {}
@@ -63,6 +69,7 @@ type CommitViewFiles struct {
 type CommitViewSource interface {
 	CommitHeader(rev string) (git_commands.CommitHeader, error)
 	ChangedFilesBetween(from string, to string, paths []string) ([]git_commands.ChangedFile, error)
+	StashChangedFiles(stash string) ([]git_commands.ChangedFile, error)
 	FileAttributes(paths []string) (filtered map[string]bool, generated map[string]bool, err error)
 	ObjectSizes(objects []string) (map[string]int64, error)
 	ObjectContents(objects []string) (map[string]string, error)

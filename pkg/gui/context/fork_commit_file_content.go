@@ -95,6 +95,21 @@ func (self *CommitFilesContext) ShowsBuiltinDiff() bool {
 	return self.Show() == CommitFileShowBuiltinDiff
 }
 
+// ShowsBuiltinFolderPage reports whether the built-in view shows the selected folder of the listing as a
+// page of its files (see controllers/fork_commit_files_folder.go). A comparison's files are shown in the
+// built-in view whichever renderer is chosen, as its files are, and a merge review has no folders. The full
+// listing shows a folder's listing instead.
+func (self *CommitFilesContext) ShowsBuiltinFolderPage() bool {
+	node := self.GetSelected()
+	if node == nil || node.IsFile() || self.IsFullListing() {
+		return false
+	}
+	if self.Comparison != nil {
+		return self.Comparison.Merge == nil
+	}
+	return self.builtinDiffSelected()
+}
+
 // showsBuiltinDiff reports whether the built-in view shows node, the selection, as a diff. It
 // is when the built-in view is the current renderer and node is one file of the changed-files
 // listing, which holds only files the commit changed. The full listing shows the content of

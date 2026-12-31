@@ -327,7 +327,13 @@ func (p *commitViewPage) top() []string {
 	}
 
 	lines = append(lines, "")
-	files, err := p.task.Source.ChangedFilesBetween(p.from, p.to, p.task.Paths)
+	var files []git_commands.ChangedFile
+	var err error
+	if p.task.Stash {
+		files, err = p.task.Source.StashChangedFiles(p.to)
+	} else {
+		files, err = p.task.Source.ChangedFilesBetween(p.from, p.to, p.task.Paths)
+	}
 	if err != nil {
 		return append(lines, p.layout.failure(err)...)
 	}

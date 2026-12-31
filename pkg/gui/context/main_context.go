@@ -47,6 +47,9 @@ type MainContext struct {
 	showsCommitView bool
 	// Fork: see ShowsWorkingFolder.
 	showsWorkingFolder bool
+	// Fork: see ShowsCommitFolder and ShowsStashEntry.
+	showsCommitFolder bool
+	showsStashEntry   bool
 	// rowsCanBePlaced says the render this pane was last given has rows that state the line
 	// and file each shows, so that they can be placed (see types.ShowsPlaceableRows).
 	rowsCanBePlaced bool
@@ -148,6 +151,35 @@ func (self *MainContext) ShowsWorkingFolder() bool {
 // SetShowsWorkingFolder records whether the render the pane is being given is one.
 func (self *MainContext) SetShowsWorkingFolder(value bool) {
 	self.showsWorkingFolder = value
+}
+
+// ShowsFolderPage reports whether the pane is showing the built-in view's page of a folder, of Files or of the
+// Commit files panel.
+func (self *MainContext) ShowsFolderPage() bool {
+	return self.showsWorkingFolder || self.showsCommitFolder
+}
+
+// ShowsCommitFolder reports whether the pane is showing the built-in view's page of a folder of the Commit
+// files panel's files: a commit's, a range's, a stash's or a comparison's. It is read-only as a folder of
+// Files is, but Enter and Escape go to the Commit files panel.
+func (self *MainContext) ShowsCommitFolder() bool {
+	return self.showsCommitFolder
+}
+
+// SetShowsCommitFolder records whether the render the pane is being given is one.
+func (self *MainContext) SetShowsCommitFolder(value bool) {
+	self.showsCommitFolder = value
+}
+
+// ShowsStashEntry reports whether the pane is showing the built-in view's page of a stash entry. It is
+// read-only, as a commit's page is, but its reasons say to open the file.
+func (self *MainContext) ShowsStashEntry() bool {
+	return self.showsStashEntry
+}
+
+// SetShowsStashEntry records whether the render the pane is being given is one.
+func (self *MainContext) SetShowsStashEntry(value bool) {
+	self.showsStashEntry = value
 }
 
 // RowsCanBePlaced reports whether the render this pane was last given has rows that can be

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
 )
 
 // Fork: what the built-in view's page of a commit is drawn from (see gui/fork_commit_view_task.go):
@@ -148,6 +150,32 @@ func (self *CommitCommands) ChangedFilesBetween(from string, to string, paths []
 		return nil, err
 	}
 	return parseChangedFiles(output)
+}
+
+// StashChangedFiles returns the files that a stash changed, as its page lists them: those between its first parent
+// and the stash, then its untracked files. Git keeps the untracked files in the stash's third parent, and they are
+// new files, which are marked ? as the Files panel marks them. The files of the stash's commit (see
+// CommitFileLoader) do not have them.
+func (self *CommitCommands) StashChangedFiles(stash string) ([]ChangedFile, error) {
+	header, err := self.CommitHeader(stash)
+	if err != nil {
+		return nil, err
+	}
+	if len(header.Parents) == 0 {
+		return nil, fmt.Errorf("stash %s has no parent commit", stash)
+	}
+	files, err := self.ChangedFilesBetween(header.Parents[0], header.Hash, nil)
+	if err != nil || len(header.Parents) < 3 {
+		return files, err
+	}
+	untracked, err := self.ChangedFilesBetween(models.EmptyTreeCommitHash, header.Parents[2], nil)
+	if err != nil {
+		return nil, err
+	}
+	for i := range untracked {
+		untracked[i].Status = "?"
+	}
+	return append(files, untracked...), nil
 }
 
 // recordStart matches the line a record of the raw or numstat output starts on.

@@ -742,8 +742,8 @@ asks first.
 - Enter on a commit in Commits, Reflog or Sub-commits, or on a stash entry,
   lists the files it changed. `v` opens a menu: `d` lists the changed files,
   `f` every file at the commit (for a stash entry, the working tree as
-  stashed). Untracked files saved with `git stash -u` appear in neither
-  listing.
+  stashed). Untracked files saved with `git stash -u` are not in either
+  listing; the stash's page lists them (see [the stash page](#the-stash-page)).
 - The full listing (`f`) needs one commit; with a range selected it is
   crossed out. Files the commit changed keep their status letter, and files it
   deleted are listed as D; unchanged files have a blank status. Folders start
@@ -822,7 +822,9 @@ asks first.
 
 While the built-in view is the current renderer, Commits, Sub-commits, Reflog
 and a range of commits show a page of their own instead of a patch, titled
-`Commit`. Stash, branches and tags show Git's or delta's diff as before.
+`Commit`. A stash entry shows its own page of the same kind (see
+[the stash page](#the-stash-page)); branches and tags show Git's or delta's diff
+as before.
 
 - At the top, laid out as by `git show`: `commit` with the full hash and the
   refs; for a merge, `Merge:` with its parents; `Author:` with the e-mail
@@ -921,6 +923,39 @@ the root included, shows a page of the folder's files instead of Git's diff, as
   place it was left. If there are unsaved edits, Escape asks first. If the folder
   no longer exists, Escape goes to Files.
 - A refresh keeps the place, the selection and the scroll.
+
+### The stash page
+
+While the built-in view is the current renderer, selecting a stash entry shows a
+page of the entry's changes, titled `Stash`, as [the commit view](#the-commit-view)
+does for a commit. Its heading is the entry's name, and its list has the files
+the stash changed against the commit it was made on. Untracked files saved with
+`git stash -u` follow them as new files, with `?` and all their lines as added.
+
+- Enter on a file's line in the list, or in its diff, opens the stash's file
+  in the Commit files panel, with its diff focused; Escape goes back to the
+  page. An untracked file has no file of the stash to open, so Enter says
+  `The untracked files of a stash are not listed on their own.`
+- The page is read-only, as the commit view is. Its hints say
+  `Open the file with Enter to work with its lines` where a stash's lines cannot be
+  changed from the page.
+
+### Folders of a commit's files
+
+While the built-in view is the current renderer, selecting a folder in Commit files
+shows a page of the folder's files, titled `Patch`, the root included. It is the
+same page as the folder page in Files, for three things: a commit, a range of
+commits or a stash (the files between the commit's parent and the commit),
+and a comparison of two commits or of a commit with the working tree (as in
+[comparing versions](#comparing-versions)). A comparison keeps its own title.
+
+- Its heading, totals, file lines and diffs are those of the folder page. The
+  page is read-only, and Enter on a file's row selects that file in Commit files
+  with its diff focused. Escape goes back to the folder's page at the place it
+  was left.
+- Where nothing in the folder changed, one line says `No changes between` the two
+  sides. A comparison with unsaved edits in the working tree asks before Escape
+  leaves it, as the folder page does.
 
 ### Blame
 

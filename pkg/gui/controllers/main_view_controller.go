@@ -749,7 +749,7 @@ func (self *MainViewController) diffSelectionDisabledReason() *types.DisabledRea
 // and where the panel beneath won't have it: taking lines out of a commit means
 // rewriting it, which isn't always something we may do.
 func (self *MainViewController) discardSelectionDisabledReason() *types.DisabledReason {
-	if self.context.ShowsWorkingFolder() {
+	if self.context.ShowsFolderPage() || self.context.ShowsStashEntry() {
 		return self.folderPageReadOnlyReason()
 	}
 	if reason := self.textReviewDisabledReason(); reason != nil {

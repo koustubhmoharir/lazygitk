@@ -315,6 +315,10 @@ func (self *CommitFilesController) renderComparison(r *context.Comparison) {
 		}).PreviewMerge(r.Merge, path)
 		return
 	}
+	// Fork: a folder of a comparison shows its files as a page (fork_commit_files_folder.go).
+	if self.renderCommitFilesFolderPage() {
+		return
+	}
 	opts := &types.ViewUpdateOpts{Title: r.Label(), Task: types.NewRenderStringTask(filetree.EmptyListMessage(ctx, "No differences"))}
 	if node != nil {
 		paths := self.pathsForDiff(node)
