@@ -28,8 +28,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f5> `` | 重新整理 | 重新整理Git狀態（即在背景執行`git status`、`git branch`等命令以更新面板內容）。此操作不會執行`git fetch`。 |
 | `` =, + `` | 下一個螢幕模式（常規/半螢幕/全螢幕） |  |
 | `` - `` | 上一個螢幕模式 |  |
-| `` t d n `` | 切換差異渲染器 | 選擇已設定的差異渲染器清單中的下一個渲染器。 |
-| `` t d p `` | 切換差異渲染器（反向） | 選擇已設定的差異渲染器清單中的上一個渲染器。 |
 | `` t n j `` | Jump to file in diff | Pick one of the files of the diff shown in the main view, and scroll the main view to it. The focus stays in this panel. |
 | `` <esc> `` | 取消 |  |
 | `` ? `` | 開啟選單 |  |

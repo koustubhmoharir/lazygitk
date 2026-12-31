@@ -16,7 +16,7 @@ import (
 func branchPlacementTestCommands(t *testing.T, root string) *BranchCommands {
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
-	return NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil, nil))
+	return NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil))
 }
 
 func branchPlacementTestCommit(t *testing.T, root, file, contents, message string) string {
@@ -281,7 +281,7 @@ func branchPlacementCommandsWithRace(t *testing.T, root string, callback func())
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
 	builder := &branchPlacementRaceBuilder{inner: osCommand.Cmd, callback: callback}
-	commands := NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, builder, osCommand, MockRepoPaths(root), nil, nil))
+	commands := NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, builder, osCommand, MockRepoPaths(root), nil))
 	return commands, builder
 }
 

@@ -297,10 +297,9 @@ side receives edits.
   selected row. A read-only side refuses Enter. Use F6 to return to the
   editable side. Escape returns to the previous review mode.
 
-Line actions (Space, `x`, `y d`, `e p v`, and the hunk and line selection) need
-a diff renderer that says which line each row is. Delta doesn't, so focusing
-keeps delta's view with those actions crossed out, and `t d n` switches to
-Git's diff. The built-in view does say which line each row is.
+Line actions (Space, `x`, `y d`, `e p v`, and the hunk and line selection) work
+on the rows of the built-in view and of Git's own diff, where that is shown, since
+both say which line each row is.
 
 To take lines out of a commit, open its files (Enter on the commit), put the
 lines in the custom patch with `g h t` in a file's diff, then
@@ -323,12 +322,13 @@ the active comparison and its tab number when there is room.
   Committed ↔ Working. The subtitle says so, and names Committed ↔ Staged.
 - In the built-in view of a working file, the commands that stage,
   unstage or edit a hunk are crossed out with the reason: this view changes a
-  side with `x` in Row and saves it with Ctrl+S. `t d n` switches to a renderer where
-  they work. Space in Files stages the whole file as always.
+  side with `x` in Row and saves it with Ctrl+S. Space in Files stages the whole
+  file as always.
 - Git's own diff of the same comparison is shown for a binary file, a symlink, a
   file with a Git filter such as Git LFS, and a file of which only the name or
   mode changed. It can't be edited.
-- Folders, submodules and conflicted files keep the other renderers.
+- Submodules and conflicted files without the merge view are shown by Git's own
+  diff.
 
 #### Typing in the diff editor
 
@@ -708,7 +708,7 @@ asks first.
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
 | `b` branch | `f` fast-forward to upstream, `t` upstream options (Remote branches: set as upstream) |
 | `g` Git | `c` combine, `l` advanced pull, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
-| `t` view and tools | `d` diff display: `c` comparison options, `w` whitespace, `n`/`p` renderer, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists; `[` and `]` previous, next tab or comparison |
+| `t` view and tools | `d` diff display: `c` comparison options, `w` whitespace, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists; `[` and `]` previous, next tab or comparison |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files), `g` file globs (Files and Commit files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
 ## How behaviour differs from upstream
@@ -765,18 +765,8 @@ asks first.
   type is shown as plain text with line numbers. AsciiDoc files (`.adoc`,
   `.asciidoc`, `.asc`) are highlighted too, the code of their `[source,go]`
   blocks in its own language. A large file is shown at once,
-  and some of its colours may follow a few seconds later. `t d n` and `t d p` switch between the
-  file renderers (built-in highlighting, plain text) while a file's contents
-  are shown, and between the diff renderers otherwise; on a folder listing or
-  a submodule they are crossed out. `git.fileRenderers`
-  configures the list. Besides `builtin` and `plain`, an entry can be a
-  command (`type: stdinFilter`) that reads the file on stdin, with
-  `{{filename}}` replaced by the file's path, for example
-  `bat --color=always --paging=never --style=numbers --file-name={{filename}}`.
-  If the command fails, its error output appears after whatever it printed.
-- A changed file's diff is drawn by the built-in view once `t d n` selects it.
-  It is the first renderer in the default list, where a file's diff starts,
-  and it shows one file: both sides' line numbers, the changed words, and a row for
+  and some of its colours may follow a few seconds later.
+- A changed file's diff is drawn by the built-in view. It shows one file: both sides' line numbers, the changed words, and a row for
   each run of unchanged lines that is folded away. Both versions of the file are
   read, so a binary file is shown as Git's diff instead, and so is a symlink, a
   file with a Git filter such as Git LFS, and a file of which only the name or
@@ -806,11 +796,9 @@ asks first.
   makes that side the one the editing keys act on, as F6 does. A
   commit's diff is read-only, so `x` does nothing on its rows. `g h t`
   still toggles the lines in the custom patch, which changes nothing in the
-  commit until the patch is removed from it. While the built-in view is
-  selected, folders and submodules are shown by the first
-  renderer that isn't the built-in view (delta, or Git's diff when delta is
-  missing), and whole commits by the commit view (below). `v f` keeps showing each file's contents, changed or
-  not, whichever renderer is selected.
+  commit until the patch is removed from it. Submodules are shown by Git's own
+  diff, and folders by their page (below). Whole commits are shown by the commit
+  view. `v f` keeps showing each file's contents, changed or not.
 - In the full listing, `d w`, `d c`, `g v f`, `y c`, `e e`, `e o` and `w p` work
   on any file. `d p`, `e d d` and the custom-patch toggles (`g h t`,
   `g h a`) need a file the commit changed: on an unchanged file they are
@@ -820,11 +808,9 @@ asks first.
 
 ### The commit view
 
-While the built-in view is the current renderer, Commits, Sub-commits, Reflog
-and a range of commits show a page of their own instead of a patch, titled
-`Commit`. A stash entry shows its own page of the same kind (see
-[the stash page](#the-stash-page)); branches and tags show Git's or delta's diff
-as before.
+Commits, Sub-commits, Reflog and a range of commits show a page of their own
+instead of a patch, titled `Commit`. A stash entry shows its own page of the same
+kind (see [the stash page](#the-stash-page)); branches and tags show Git's diff.
 
 - At the top, laid out as by `git show`: `commit` with the full hash and the
   refs; for a merge, `Merge:` with its parents; `Author:` with the e-mail
@@ -894,12 +880,10 @@ as before.
   a tab) forgets the way back.
 - The page is read-only: nothing stages, discards or edits from it, and `g h t`
   is crossed out. To work with a commit's lines, open the file with Enter.
-- `t d n` switches between this page, delta and Git's diff.
 
 ### The folder page
 
-While the built-in view is the current renderer, selecting a folder in Files,
-the root included, shows a page of the folder's files instead of Git's diff, as
+Selecting a folder in Files, the root included, shows a page of the folder's files instead of Git's diff, as
 [the commit view](#the-commit-view) does for a commit.
 
 - A bold heading with the folder's path; the root's is the name of the worktree's
@@ -926,8 +910,7 @@ the root included, shows a page of the folder's files instead of Git's diff, as
 
 ### The stash page
 
-While the built-in view is the current renderer, selecting a stash entry shows a
-page of the entry's changes, titled `Stash`, as [the commit view](#the-commit-view)
+Selecting a stash entry shows a page of the entry's changes, titled `Stash`, as [the commit view](#the-commit-view)
 does for a commit. Its heading is the entry's name, and its list has the files
 the stash changed against the commit it was made on. Untracked files saved with
 `git stash -u` follow them as new files, with `?` and all their lines as added.
@@ -942,8 +925,7 @@ the stash changed against the commit it was made on. Untracked files saved with
 
 ### Folders of a commit's files
 
-While the built-in view is the current renderer, selecting a folder in Commit files
-shows a page of the folder's files, titled `Patch`, the root included. It is the
+Selecting a folder in Commit files shows a page of the folder's files, titled `Patch`, the root included. It is the
 same page as the folder page in Files, for three things: a commit, a range of
 commits or a stash (the files between the commit's parent and the commit),
 and a comparison of two commits or of a commit with the working tree (as in
@@ -1033,7 +1015,7 @@ stay in place as the text scrolls sideways.
 - A commit or folder opens a list of changed files. Enter focuses a file's
   built-in diff. A single file goes straight to the diff. Escape returns to
   the list or, for a direct file comparison, to where you started. These
-  actions leave the renderer setting and sticky diff mode alone.
+  actions leave sticky diff mode alone.
   Use `d r` in the list or diff to reverse two commits.
 - From a comparison list against Working, `x` takes whole files from the
   left into Working. In a two-commit list `x` is unavailable. Use `g v f`
@@ -1986,7 +1968,7 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   yellow, green, blue, magenta or cyan (hashes, commit dates, file statuses,
   branch names and so on) uses the palette's Red, Yellow, Green, Blue, Mauve
   and Teal. Colour names in your config still mean the terminal's colours, and
-  Git's and delta's output keeps its own. The focused pane has a heavy, green
+  Git's output keeps its own. The focused pane has a heavy, green
   frame, and its active tab is yellow, or its title when it has no tabs. The
   titles and tabs of the other panes have the default colour, the active tab
   included; popups and menus keep the frame's colour for theirs. No theme field
@@ -1998,24 +1980,17 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   configuration teal, images, audio, video and fonts violet, archives tan, and
   build output, logs and temporary files grey. Other extensions have the file's
   colour. A light terminal gets darker variants. Pane titles, toasts, the
-  command log and the output of Git and delta don't use these colours.
+  command log and the output of Git don't use these colours.
 - So a name in Files doesn't show what is staged, as it does in upstream: the
   status letters do, and the arrow of a folder, which is green when all of it is
   staged and yellow when part of it is. In a commit's files, the `●` and `◐`
   marks and the arrows show what is in the custom patch in the same way.
 - A single file's diff and a whole commit open in the built-in view (for a
-  commit, the commit view). Folders, stashes, branches and tags
-  are shown by delta when it is on `PATH`, and by Git's own diff otherwise.
-  `t d n` cycles through the built-in view, delta and Git's own diff. Without
-  delta, folders use Git's own diff, and a notice says so
-  once. Notices appear one at a time, each for two seconds, in this order:
-  unreadable usage counts, ignored key settings, then missing delta.
-  The default delta command draws file names, hunk headers and line-number
-  columns in the palette's Blue instead of the terminal's. On a dark terminal
-  with true colour, changed lines get dark green and red backgrounds, a little
-  brighter for the changed words, so that syntax colours such as comments stay
-  readable; with only 256 colours, delta keeps its own. A delta setting in
-  your git config (`[delta]` or a delta feature) wins.
+  commit, the commit view). Branches and tags are shown by Git's own diff. Notices appear one at a time, each for two
+  seconds, in this order: unreadable usage counts, then ignored key settings.
+  On a dark terminal with true colour, changed lines get dark green and red
+  backgrounds, a little brighter for the changed words, so that syntax colours
+  such as comments stay readable.
 - Confirmation and menu prompts are regular weight, with their values in the
   colours the panes use: local branches cyan bold, remotes, remote branches
   and hashes yellow, tags magenta bold, counts bold, paths bold with their last

@@ -54,7 +54,7 @@ func newExternalToolFixture(t *testing.T) *externalToolFixture {
 	t.Setenv("DISPLAY", "")
 	paths := git_commands.MockRepoPaths(root)
 	osCmd := oscommands.NewDummyOSCommand()
-	cmn := git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCmd.Cmd, osCmd, paths, nil, nil)
+	cmn := git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCmd.Cmd, osCmd, paths, nil)
 	gitCmd := &commands.GitCommand{Diff: git_commands.NewDiffCommands(cmn), RepoPaths: paths}
 	ui := &externalToolUI{
 		namedCheckoutFakeIGuiCommon: &namedCheckoutFakeIGuiCommon{git: gitCmd},

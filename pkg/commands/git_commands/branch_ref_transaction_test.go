@@ -20,7 +20,7 @@ import (
 func transactionCommands(t *testing.T, root string) *BranchCommands {
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
-	return NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil, nil))
+	return NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil))
 }
 
 func mustTransactionSetup(t *testing.T, err error) {

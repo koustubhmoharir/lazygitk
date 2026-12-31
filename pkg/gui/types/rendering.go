@@ -2,8 +2,6 @@ package types
 
 import (
 	"os/exec"
-
-	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 )
 
 type MainContextPair struct {
@@ -135,42 +133,15 @@ func NewRunCommandTaskWithPrefix(cmd *exec.Cmd, prefix Prefix) *RunCommandTask {
 	return &RunCommandTask{Cmd: cmd, Prefix: prefix}
 }
 
-type RunDiffRendererTask struct {
-	Cmd    *exec.Cmd
-	Prefix Prefix
-
-	// contentIsDiff marks output that is a panel's own diff; see ContentIsDiff.
-	contentIsDiff bool
+// NewMainViewDiffTask returns the task for rendering a diff into a main view. The
+// task it returns is the one that says its output is a diff, so a pane rendering it
+// can be pointed at (see ContentIsDiff).
+func NewMainViewDiffTask(cmd *exec.Cmd) UpdateTask {
+	return NewMainViewDiffTaskWithPrefix(cmd, nil)
 }
 
-func (t *RunDiffRendererTask) IsUpdateTask() {}
-
-func NewRunDiffRendererTask(cmd *exec.Cmd) *RunDiffRendererTask {
-	return &RunDiffRendererTask{Cmd: cmd}
-}
-
-func NewRunDiffRendererTaskWithPrefix(cmd *exec.Cmd, prefix Prefix) *RunDiffRendererTask {
-	return &RunDiffRendererTask{Cmd: cmd, Prefix: prefix}
-}
-
-// NewMainViewDiffTask returns the task for rendering a diff into a main view. A diff
-// normally goes through the diff renderer, however the render arranges to feed it. A
-// diff we are producing with git itself, because the renderer's version of it couldn't
-// be acted on, has to keep the renderer out, so it runs as a plain command instead.
-//
-// The task it returns is the one that says its output is a diff, so a pane rendering
-// it can be pointed at (see ContentIsDiff).
-func NewMainViewDiffTask(cmd *exec.Cmd, mode git_commands.DiffMode) UpdateTask {
-	return NewMainViewDiffTaskWithPrefix(cmd, nil, mode)
-}
-
-func NewMainViewDiffTaskWithPrefix(cmd *exec.Cmd, prefix Prefix, mode git_commands.DiffMode) UpdateTask {
-	if mode == git_commands.DiffModeRaw {
-		task := NewRunCommandTaskWithPrefix(cmd, prefix)
-		task.contentIsDiff = true
-		return task
-	}
-	task := NewRunDiffRendererTaskWithPrefix(cmd, prefix)
+func NewMainViewDiffTaskWithPrefix(cmd *exec.Cmd, prefix Prefix) UpdateTask {
+	task := NewRunCommandTaskWithPrefix(cmd, prefix)
 	task.contentIsDiff = true
 	return task
 }
@@ -189,8 +160,6 @@ func ShowsWorkingFileComparison(task UpdateTask) bool {
 func ContentIsDiff(task UpdateTask) bool {
 	switch task := task.(type) {
 	case *RunCommandTask:
-		return task.contentIsDiff
-	case *RunDiffRendererTask:
 		return task.contentIsDiff
 	// Fork: the built-in view's rows are a diff (see fork_file_diff_task.go).
 	case *FileDiffTask:

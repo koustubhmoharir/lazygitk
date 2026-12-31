@@ -14,7 +14,7 @@ func TestRequireCleanRebaseStartWithRealGit(t *testing.T) {
 	root := initHistoricalRepo(t)
 	gitTest(t, root, "config", "status.showUntrackedFiles", "no")
 	osCommand := oscommands.NewDummyOSCommand()
-	common := NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil)
+	common := NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil)
 
 	assert.NoError(t, common.requireCleanRebaseStart())
 
@@ -52,7 +52,7 @@ func TestRequireCleanRebaseStartDetectsDirtySubmoduleDespiteIgnoreConfig(t *test
 	gitTest(t, root, "config", "submodule.child.ignore", "all")
 	writeTestFile(t, root+"/child/untracked", []byte("new child file\n"), 0o600)
 	osCommand := oscommands.NewDummyOSCommand()
-	common := NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil)
+	common := NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil)
 	assert.NoError(t, common.requireCleanRebaseStart(), "untracked submodule content should not block a rebase")
 	gitTest(t, root+"/child", "clean", "-fd")
 	writeTestFile(t, root+"/child/tracked", []byte("modified\n"), 0o600)

@@ -220,8 +220,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("diff.history-file.working-file", "e d f")
 	add("diff.options-menu", "t d c")
 	add("diff.toggle-whitespace", "t d w")
-	add("diff.renderer.next", "t d n")
-	add("diff.renderer.previous", "t d p")
 	add("diff.context.increase", "t d +")
 	add("diff.context.decrease", "t d -")
 	add("diff.toggle-whole-file", "t d a")

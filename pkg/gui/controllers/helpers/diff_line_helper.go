@@ -10,11 +10,6 @@ import (
 
 type DiffLineHelper struct {
 	c *HelperCommon
-
-	// What the probe said about the diff renderer that rendererSignature names, or nil
-	// before it has been asked about any (see diffRendererEmitsMetadata).
-	rendererEmitsMetadata *bool
-	rendererSignature     string
 }
 
 func NewDiffLineHelper(c *HelperCommon) *DiffLineHelper {
@@ -27,13 +22,13 @@ func NewDiffLineHelper(c *HelperCommon) *DiffLineHelper {
 // identity can change without them noticing.
 //
 // There are two ways, and which one is used is settled for the rendering as a
-// whole (see renderingStatesDiffLines). A diff renderer that speaks the OSC 1717
-// protocol states the identity of each line it renders. That is the only way to
+// whole (see renderingStatesDiffLines). A rendering that speaks the OSC 1717
+// protocol states the identity of each line it shows. That is the only way to
 // recover it from a rendering that doesn't look like a diff any more (columns, or
-// +/- markers replaced by colour), and a row such a renderer says nothing about
+// +/- markers replaced by colour), and a row such a rendering says nothing about
 // has no identity. Otherwise we parse the view's contents as a unified diff; this
-// works for the renderings that keep a diff's structure (no renderer, `git diff
-// --color`, a renderer that only colorizes) and fails for the rest.
+// works for the renderings that keep a diff's structure (`git diff`, with or
+// without `--color`) and fails for the rest.
 //
 // ok is false when the row's identity can't be recovered, in which case the
 // caller must not act on the line at all.
@@ -92,8 +87,7 @@ func (self *DiffLineHelper) diffLineIdentitiesFromRecords(metadata []string) []t
 	return self.diffLineInfos(parseDiffLineRecords(metadata))
 }
 
-// diffLineInfoFromRecords recovers a row's own identity from the records the diff
-// renderer stated for it. That is the line the row leads with, of the ones
+// diffLineInfoFromRecords recovers a row's own identity from the records stated for it. That is the line the row leads with, of the ones
 // diffLineIdentitiesFromRecords finds on it. ok is false when the row carries no
 // record we understand.
 func (self *DiffLineHelper) diffLineInfoFromRecords(metadata []string) (types.DiffLineInfo, bool) {
@@ -128,7 +122,7 @@ func (self *DiffLineHelper) resolveDiffLines(contents []gocui.DiffLineContent) [
 
 // resolveDiffLineIdentities recovers every diff line each row of a rendered diff
 // shows, in one pass, indexed 1:1 with contents. It reads the rendering the way
-// GetDiffLineInfo does, by the renderer's records or by parsing it as a unified diff
+// GetDiffLineInfo does, by the records or by parsing it as a unified diff
 // (see parseDiffLineIdentities), and is the form of the batch resolver for the
 // readers that can't settle for the line a row leads with: looking for a remembered
 // line in a new rendering has to consider both halves of a modification, since a
@@ -160,8 +154,8 @@ func (self *DiffLineHelper) worktreePath() string {
 }
 
 // diffLineInfo turns a parser's result into the absolute-path identity consumers
-// work with. The path arrives repo-relative from the diff header, but a renderer
-// states it however it likes, absolute paths included.
+// work with. The path arrives repo-relative from the diff header, but a record states
+// it however it likes, absolute paths included.
 func (self *DiffLineHelper) diffLineInfo(parsed parsedDiffLine) types.DiffLineInfo {
 	return diffLineInfoIn(self.worktreePath(), parsed)
 }

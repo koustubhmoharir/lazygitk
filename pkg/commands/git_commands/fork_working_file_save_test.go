@@ -82,7 +82,7 @@ func saveTestRepo(t *testing.T) string {
 func saveTestCommands(t *testing.T, root string) *WorkingTreeCommands {
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
-	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil)
 	return NewWorkingTreeCommands(gitCommon, nil, nil)
 }
 

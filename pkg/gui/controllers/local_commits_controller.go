@@ -773,13 +773,10 @@ func secondaryPatchPanelUpdateOpts(c *ControllerCommon) *types.ViewUpdateOpts {
 		c.Log.Error(err)
 	}
 
-	// The same mode as the diff beside it: both panes of the pair have to agree about
-	// whether what they show can be acted on.
-	mode := c.Helpers().DiffLine.MainViewDiffMode()
-	cmdObj := c.Git().Diff.CustomPatchDiffCmdObj(c.Git().Patch.PatchBuilder.TempDir(), mode)
+	cmdObj := c.Git().Diff.CustomPatchDiffCmdObj(c.Git().Patch.PatchBuilder.TempDir(), git_commands.DiffModeRaw)
 
 	return &types.ViewUpdateOpts{
-		Task:  types.NewMainViewDiffTask(cmdObj.GetCmd(), mode),
+		Task:  types.NewMainViewDiffTask(cmdObj.GetCmd()),
 		Title: c.Tr.CustomPatch,
 	}
 }

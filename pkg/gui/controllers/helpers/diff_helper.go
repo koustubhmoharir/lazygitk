@@ -69,20 +69,18 @@ func (self *DiffHelper) GetUpdateTaskForRenderingCommitsDiff(commit *models.Comm
 		return task
 	}
 
-	mode := self.diffLineHelper.MainViewDiffMode()
-
 	if refRange != nil {
 		from, to := refRange.From, refRange.To
 		// Fork: the paths are shared with the commit view (see fork_commit_view.go).
 		args := append([]string{from.ParentRefName(), to.RefName(), "--stat", "-p", "--"},
 			self.filterPathsForRange(from, to)...)
-		cmdObj := self.c.Git().Diff.DiffCmdObj(args, mode)
+		cmdObj := self.c.Git().Diff.DiffCmdObj(args)
 		prefix := style.FgYellow.Sprintf("%s %s-%s\n\n", self.c.Tr.ShowingDiffForRange, from.ShortRefName(), to.ShortRefName())
-		return types.NewMainViewDiffTaskWithPrefix(cmdObj.GetCmd(), types.StaticPrefix(prefix), mode)
+		return types.NewMainViewDiffTaskWithPrefix(cmdObj.GetCmd(), types.StaticPrefix(prefix))
 	}
 
-	cmdObj := self.c.Git().Commit.ShowCmdObj(commit.Hash(), self.FilterPathsForCommit(commit), mode)
-	return types.NewMainViewDiffTask(cmdObj.GetCmd(), mode)
+	cmdObj := self.c.Git().Commit.ShowCmdObj(commit.Hash(), self.FilterPathsForCommit(commit))
+	return types.NewMainViewDiffTask(cmdObj.GetCmd())
 }
 
 // filterPathsForRange returns the paths a path filter limits the diff of a range to.
@@ -106,7 +104,7 @@ func (self *DiffHelper) filterPathsForRange(from models.Ref, to models.Ref) []st
 }
 
 // PlainDiffBetweenRefs returns the diff of the given files between two refs as git
-// writes it, without colour or a diff renderer's involvement — what a panel showing
+// writes it, without colour or any drawing of it — what a panel showing
 // a commit's diff hands out as the diff behind its rendering (see
 // types.FocusedMainViewDiffSource). It honours diffing mode, so that the diff is of
 // the same two ends the main view is showing.
@@ -137,16 +135,15 @@ func (self *DiffHelper) ExitDiffMode() error {
 
 // RenderToMainAgain renders the current side panel into the main view again, if
 // that is what the main view shows. This is for when something that the
-// rendering depends on has changed, such as the diff renderer.
+// rendering depends on has changed, such as the terminal's colours.
 func (self *DiffHelper) RenderToMainAgain() {
 	currentSide := self.c.Context().CurrentSide()
 	currentKey := self.c.Context().Current().GetKey()
 	if currentSide.GetKey() == currentKey ||
 		currentKey == context.NORMAL_MAIN_CONTEXT_KEY ||
 		currentKey == context.NORMAL_SECONDARY_CONTEXT_KEY {
-		// Whatever changed can make the diff come out differently, such as a new
-		// renderer laying it out its own way, so the line you were looking at could
-		// end up anywhere in the view; keep it in front of you.
+		// Whatever changed can make the diff come out differently, so the line you
+		// were looking at could end up anywhere in the view; keep it in front of you.
 		self.diffLineHelper.PreserveDiffPositionOnRerender(self.c.Contexts().Normal.GetView())
 		self.diffLineHelper.PreserveDiffPositionOnRerender(self.c.Contexts().NormalSecondary.GetView())
 		currentSide.HandleRenderToMain()
@@ -155,13 +152,13 @@ func (self *DiffHelper) RenderToMainAgain() {
 
 func (self *DiffHelper) RenderDiff() {
 	args := self.DiffArgs()
-	cmdObj := self.c.Git().Diff.DiffCmdObj(args, git_commands.DiffModeRendered)
+	cmdObj := self.c.Git().Diff.DiffCmdObj(args)
 	prefix := style.FgMagenta.Sprintf(
 		"%s %s\n\n",
 		self.c.Tr.ShowingGitDiff,
 		"git diff "+strings.Join(args, " "),
 	)
-	task := types.NewMainViewDiffTaskWithPrefix(cmdObj.GetCmd(), types.StaticPrefix(prefix), git_commands.DiffModeRendered)
+	task := types.NewMainViewDiffTaskWithPrefix(cmdObj.GetCmd(), types.StaticPrefix(prefix))
 
 	self.c.RenderToMainViews(types.RefreshMainOpts{
 		Pair: self.c.MainViewPairs().Normal,
@@ -365,7 +362,7 @@ func (self *DiffHelper) otherWorktreeOfDiff() (string, bool) {
 
 // pathInWorktreeOfDiff returns the path to open a file of the diff from. The path
 // passed in is either relative to the current worktree, or an absolute path in it, as
-// a diff renderer may state paths.
+// a record may state paths.
 func (self *DiffHelper) pathInWorktreeOfDiff(path string) string {
 	worktreePath, ok := self.otherWorktreeOfDiff()
 	if !ok {

@@ -8,9 +8,8 @@ problem is fixed at its cause, not avoided with a limit or a fallback.
 
 Agreed:
 
-- Delta, custom diff renderers, `git.diffRenderers`, `t d n` and `t d p` go.
-- The custom file renderers, which show a file's contents with a command such as
-  `bat`, go too. lazygitk is as self-contained as possible.
+- No diff or file is drawn by another program: delta, the custom renderers and
+  their settings and keys are gone. lazygitk is as self-contained as possible.
 - Staging, unstaging and discarding lines in Git's diff, `e h`, `x` on the lines
   of a commit, and the marker picker (`git.useLegacyConflictResolver`, `g h p`,
   `g h b`) go. Lines leave a commit through the custom patch.
@@ -28,8 +27,52 @@ Agreed:
 
 The folder page is built (Guide, "The folder page"), and so are the same pages for
 a stash entry, for folders in a commit's files and for comparisons (Guide, "The
-stash page" and "Folders of a commit's files"). Tasks: the removals, the conflict
-menu. Batch 4 of the messages below follows them.
+stash page" and "Folders of a commit's files"). The renderers are removed
+(MergeGuide, "Removed, and to stay removed on merge"). Tasks: removing the line
+actions of Git's diff, the marker picker and `g h c`, together with
+`git.showGitDiff`, a temporary setting with which the test fixture shows Git's
+diff in place of the built-in view (without it, 175 of 1,094 scenarios failed); the
+conflict menu; Diffing mode. Batch 4 of the messages below follows them.
+
+## Syntax highlighting language
+
+Agreed, to be built after the renderers are removed:
+
+- Detection ignores the case of file names, reads the first line of a script
+  (`#!/usr/bin/env python3`), and corrects the names that chroma gets wrong or
+  doesn't know: `go.mod`, and formats that are XML or JSON (`.props`, `.slnx`,
+  `.xshd`, `.ipynb`).
+- `t d l` "Syntax language" opens a menu of the languages, filtered by typing,
+  with "Detect automatically" and "Plain text" first. It works wherever the text
+  of a file is highlighted. The view keeps its place and unsaved edits.
+- A choice applies to all files with the same extension (the same name for a file
+  without one) in the repository, and is remembered for that repository.
+  The choices are kept in a small file of their own in the repository's Git
+  directory, as commit drafts are, but shared by its worktrees. lazygitk doesn't
+  write to `lazygitk.yml`, which the user edits.
+
+## Slow and frozen rebases
+
+Agreed, before the syntax language. Found: with 200,000 ignored files `git rebase` takes
+0.15 s, and one of our checks before it 2.4 s, about half of it to list every
+ignored file. Preparing and starting a rebase lists them five times, the last two
+on the UI thread (`capturedRebaseReview.runTerminal`), which freezes the UI. The merge, pull and hard reset checks list the ignored files too.
+
+- List ignored folders without what is in them (`--directory`: 12 ms), and look
+  inside a folder only where the rebase would write.
+- Run no check on the UI thread, there and in the other `runTerminal`s, and
+  don't repeat a check that has just run.
+- Show the running Git command and how long it has run, with a way to stop it.
+
+## Retry after an expired OAuth token
+
+Agreed, before the syntax language. Found: it works on Linux with a plain setup. It is
+skipped without a word when the output has anything besides Git's message, as the
+Windows pseudo-terminal adds escape sequences and wraps at 80 columns; when the
+URL has a user name (`https://me@host/...`); and when `provider = generic` is not
+set. The user saw it fail on Windows, with `provider = generic`. Fix: accept Git's
+message in the terminal's form, a user name in the URL and an unset provider, and
+say in the command log why a retry is skipped. Batch fetches never retry.
 
 ## Wording of messages
 

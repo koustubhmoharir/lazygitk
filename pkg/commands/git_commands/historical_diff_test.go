@@ -20,7 +20,7 @@ func testHistoricalDiffCommands(t *testing.T) *DiffCommands {
 	t.Helper()
 	root := t.TempDir()
 	inner := oscommands.NewDummyCmdObjBuilder(oscommands.NewFakeRunner(t))
-	common := NewGitCommon(nil, nil, rootedTestBuilder{inner: inner, root: root}, nil, MockRepoPaths(root), nil, nil)
+	common := NewGitCommon(nil, nil, rootedTestBuilder{inner: inner, root: root}, nil, MockRepoPaths(root), nil)
 	return NewDiffCommands(common)
 }
 
@@ -43,7 +43,7 @@ func realHistoricalDiffCommands(t *testing.T, root string) *DiffCommands {
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
 	paths := MockRepoPaths(root)
-	return NewDiffCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, paths, nil, nil))
+	return NewDiffCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, paths, nil))
 }
 
 func gitTest(t *testing.T, root string, args ...string) string {
@@ -267,7 +267,7 @@ func TestPrepareHistoricalFileDiffCatFailureCleansPrivateDirectory(t *testing.T)
 	tempRoot := t.TempDir()
 	osCommand := oscommands.NewDummyOSCommandWithDeps(oscommands.OSCommandDeps{TempDir: tempRoot})
 	osCommand.Cmd = oscommands.NewDummyOSCommand().Cmd
-	commands := NewDiffCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil, nil))
+	commands := NewDiffCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil))
 	_, err := commands.PrepareHistoricalFileDiff(commit, treePath, destination)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "cat-file")

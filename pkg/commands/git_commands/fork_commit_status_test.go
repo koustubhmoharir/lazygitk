@@ -31,7 +31,7 @@ func statusTestLoader(t *testing.T, root string) (*CommitLoader, *MainBranches) 
 	osCommand := oscommands.NewDummyOSCommand()
 	cmn := common.NewDummyCommon()
 	builder := rootedTestBuilder{inner: osCommand.Cmd, root: root}
-	gitCommon := NewGitCommon(cmn, nil, builder, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(cmn, nil, builder, osCommand, MockRepoPaths(root), nil)
 	loader := NewCommitLoader(cmn, builder, func() models.WorkingTreeState { return models.WorkingTreeState{} }, gitCommon)
 	return loader, NewMainBranches(cmn, builder)
 }

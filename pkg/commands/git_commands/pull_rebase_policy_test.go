@@ -28,7 +28,7 @@ func initPullPolicyRepo(t *testing.T) string {
 func TestPullRebasePolicyRealGitConfigPrecedence(t *testing.T) {
 	root := initPullPolicyRepo(t)
 	osCommand := oscommands.NewDummyOSCommand()
-	commands := NewSyncCommands(NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil))
+	commands := NewSyncCommands(NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil))
 
 	// Use an isolated global config so this test is independent of the host.
 	globalConfig := filepath.Join(t.TempDir(), "global-config")
@@ -66,7 +66,7 @@ func TestPullRebasePolicyRejectsDirtyBeforeFetchAndIgnoresMergeDirt(t *testing.T
 	gitTest(t, root, "push", "-u", "origin", "HEAD")
 	branch := gitTest(t, root, "symbolic-ref", "--short", "HEAD")
 	osCommand := oscommands.NewDummyOSCommand()
-	commands := NewSyncCommands(NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil))
+	commands := NewSyncCommands(NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil))
 	gitTest(t, root, "config", "pull.rebase", "true")
 	gitTest(t, root, "config", "rebase.autoStash", "true")
 	writeTestFile(t, filepath.Join(root, "tracked"), []byte("dirty\n"), 0o600)
@@ -98,7 +98,7 @@ func TestPullRebasePolicyUnknownAndQueryFailure(t *testing.T) {
 	branchKey := "branch." + branch + ".rebase"
 	gitTest(t, root, "config", branchKey, "nonsense")
 	osCommand := oscommands.NewDummyOSCommand()
-	commands := NewSyncCommands(NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil))
+	commands := NewSyncCommands(NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil))
 	_, err := commands.effectivePullRebasePolicy(PullOptions{})
 	assert.ErrorContains(t, err, "unsupported pull rebase mode")
 
@@ -120,7 +120,7 @@ func TestPullRebasePolicyLinkedWorktreeContext(t *testing.T) {
 	linked := filepath.Join(t.TempDir(), "linked")
 	gitTest(t, root, "worktree", "add", "-b", "linked-policy", linked)
 	osCommand := oscommands.NewDummyOSCommand()
-	commands := NewSyncCommands(NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil))
+	commands := NewSyncCommands(NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil))
 	gitTest(t, linked, "config", "branch.linked-policy.rebase", "true")
 	writeTestFile(t, filepath.Join(root, "tracked"), []byte("dirty root\n"), 0o600)
 	policy, err := commands.effectivePullRebasePolicy(PullOptions{WorktreeGitDir: gitTest(t, linked, "rev-parse", "--absolute-git-dir"), WorktreePath: linked})
@@ -157,7 +157,7 @@ func TestPullRebasePolicyReplaysDivergentHistory(t *testing.T) {
 	gitTest(t, root, "config", "rebase.autoStash", "true")
 	gitTest(t, root, "config", "pull.autoStash", "true")
 	osCommand := oscommands.NewDummyOSCommand()
-	commands := NewSyncCommands(NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil))
+	commands := NewSyncCommands(NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil))
 	pullPolicyRequireNoError(t, commands.Pull(nil, PullOptions{RemoteName: "origin", BranchName: branch}))
 	assert.NotEqual(t, oldHead, gitTest(t, root, "rev-parse", "HEAD"))
 	assert.Equal(t, target, gitTest(t, root, "merge-base", "HEAD", target))

@@ -10,10 +10,7 @@ var BuiltinDiffCommitFile = NewIntegrationTest(NewIntegrationTestArgs{
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{
-			{Type: "rawGit"},
-			{Type: "builtin"},
-		}
+		cfg.GetUserConfig().Git.ShowGitDiff = false
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("notes.txt", "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"+
@@ -34,12 +31,9 @@ var BuiltinDiffCommitFile = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			PressEnter()
 
-		// The built-in view is the second renderer, so one press of t d n reaches it from git's diff.
 		t.Views().CommitFiles().
 			IsFocused().
-			NavigateToLine(Contains("notes.txt")).
-			Press(keys.Universal.CycleDiffRenderers)
-		t.ExpectToast(Equals("Diff renderer: built-in (2 of 2)"))
+			NavigateToLine(Contains("notes.txt"))
 
 		// The unchanged lines away from the change are folded, and the change shows both its lines.
 		t.Views().Main().
@@ -82,8 +76,8 @@ var BuiltinDiffCommitFile = NewIntegrationTest(NewIntegrationTestArgs{
 					Content(Contains("1 + other"))
 			})
 
-		// The full listing (v f) shows a changed file's contents, not its diff, whichever
-		// renderer is selected.
+		// The full listing (v f) shows a changed file's contents, not its diff, whatever
+		// diff is shown.
 		t.Views().Commits().
 			Focus().
 			Press(config.Keybinding{"v"})

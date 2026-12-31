@@ -15,8 +15,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 )
 
-// Fork: the built-in file renderer highlights a file's syntax with chroma's lexers and styles, and numbers
-// its lines (see types.FileContentTask).
+// Fork: a file's content is highlighted with chroma's lexers and styles, and its lines are
+// numbered (see types.FileContentTask).
 
 // fileHighlightAppearance is what the highlighting depends on in the terminal.
 type fileHighlightAppearance struct {

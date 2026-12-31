@@ -57,7 +57,7 @@ func (s *moveCommitsStateAccessor) GetRepoState() types.IRepoStateAccessor { ret
 func moveCommitsWireGit(f *namedCheckoutFixture, ui *moveCommitsUI) {
 	osCmd := oscommands.NewDummyOSCommand()
 	paths := git_commands.MockRepoPaths(f.root)
-	backend := git_commands.NewGitCommon(common.NewDummyCommon(), &git_commands.GitVersion{Major: 2, Minor: 51, Patch: 1}, osCmd.Cmd, osCmd, paths, nil, nil)
+	backend := git_commands.NewGitCommon(common.NewDummyCommon(), &git_commands.GitVersion{Major: 2, Minor: 51, Patch: 1}, osCmd.Cmd, osCmd, paths, nil)
 	commit := git_commands.NewCommitCommands(backend)
 	ui.git = &commands.GitCommand{
 		Branch:    git_commands.NewBranchCommands(backend),

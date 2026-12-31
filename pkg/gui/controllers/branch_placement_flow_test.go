@@ -125,8 +125,8 @@ func placementFlowFixture(t *testing.T) (*BasicCommitsController, *placementFlow
 	t.Chdir(root)
 	osCommand := oscommands.NewDummyOSCommand()
 	paths := git_commands.MockRepoPaths(root)
-	backend := git_commands.NewBranchCommands(git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil, nil))
-	ui := &placementFlowUI{git: &commands.GitCommand{Branch: backend, Commit: git_commands.NewCommitCommands(git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil, nil)), RepoPaths: paths}}
+	backend := git_commands.NewBranchCommands(git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil))
+	ui := &placementFlowUI{git: &commands.GitCommand{Branch: backend, Commit: git_commands.NewCommitCommands(git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil)), RepoPaths: paths}}
 	controller := historicalTestBasicController([]*models.Commit{historicalTestCommit(commits[0])}, 0, 0)
 	controller.c.IGuiCommon = ui
 	controller.c.IGetHelpers = placementFlowHelpers{value: &helpers.Helpers{Suggestions: helpers.NewSuggestionsHelper(controller.c.HelperCommon)}}

@@ -63,7 +63,7 @@ func newRebaseSigningContinuationHelper(t *testing.T, overrideGpg bool) (*MergeA
 	cmn := common.NewDummyCommon()
 	cmn.UserConfig().Git.OverrideGpg = overrideGpg
 	runner := oscommands.NewFakeRunner(t)
-	backend := git_commands.NewGitCommon(cmn, nil, oscommands.NewDummyCmdObjBuilder(runner), oscommands.NewDummyOSCommand(), git_commands.MockRepoPaths(root), nil, nil)
+	backend := git_commands.NewGitCommon(cmn, nil, oscommands.NewDummyCmdObjBuilder(runner), oscommands.NewDummyOSCommand(), git_commands.MockRepoPaths(root), nil)
 	gitConfig := git_commands.NewConfigCommands(cmn, git_config.NewFakeGitConfig(map[string]string{"commit.gpgSign": "true"}))
 	baseUI := &subprocessRebaseUI{
 		git:   &commands.GitCommand{Status: git_commands.NewStatusCommands(backend), Rebase: git_commands.NewRebaseCommands(backend, nil, nil), Config: gitConfig, RepoPaths: git_commands.MockRepoPaths(root)},

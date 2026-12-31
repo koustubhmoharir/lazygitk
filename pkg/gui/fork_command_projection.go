@@ -228,7 +228,7 @@ func forkShowWhileActive(binding *types.Binding) {
 }
 
 // forkSpaceRouteSplit separates Space from the other selection routes so the built-in
-// comparison can use it for review mode while other renderers retain selection.
+// comparison can use it for review mode while other views retain selection.
 func (gui *Gui) forkSpaceRouteSplit(binding *types.Binding, view string) *types.Binding {
 	spaceKey, _ := config.KeyFromLabel("space")
 	spaceRoute := forkSplitRoute(binding, spaceKey)

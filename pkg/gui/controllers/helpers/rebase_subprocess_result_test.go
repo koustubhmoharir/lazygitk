@@ -82,7 +82,7 @@ func TestRebaseSubprocessResultUsesActualConflictState(t *testing.T) {
 			}
 			cmn := common.NewDummyCommon()
 			osCmd := oscommands.NewDummyOSCommand()
-			backend := git_commands.NewGitCommon(cmn, nil, oscommands.NewDummyCmdObjBuilder(runner), osCmd, git_commands.MockRepoPaths(root), nil, nil)
+			backend := git_commands.NewGitCommon(cmn, nil, oscommands.NewDummyCmdObjBuilder(runner), osCmd, git_commands.MockRepoPaths(root), nil)
 			ui := &subprocessRebaseUI{
 				git:   &commands.GitCommand{Status: git_commands.NewStatusCommands(backend), Rebase: git_commands.NewRebaseCommands(backend, nil, nil)},
 				state: &subprocessRebaseState{repo: &subprocessRebaseRepoState{}},

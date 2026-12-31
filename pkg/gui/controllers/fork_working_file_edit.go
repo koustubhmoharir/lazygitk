@@ -474,7 +474,7 @@ func (e workingFileEditor) restoreFocus(focus types.Context) {
 }
 
 // workingFileLeave asks before the unsaved edits of a working file are left, which the Files
-// context calls before the file, its comparison or its renderer changes, and the main view calls
+// context calls before the file or its comparison changes, and the main view calls
 // when its focus has moved. One question is open at a time: a leave that comes while it is open
 // waits for its answer. Cancel drops the waiting leaves and puts the view back as it was.
 type workingFileLeave struct {
@@ -561,7 +561,7 @@ func (l *workingFileLeave) leave(then func()) {
 }
 
 // drawFocusedPanel draws what the focused panel shows, by giving it the focus again. When the main
-// view has the focus, the file is rendered by the renderer that is current, which may no longer be
+// view has the focus, the file is rendered by the view that is current, which may no longer be
 // the built-in view.
 func (l *workingFileLeave) drawFocusedPanel() {
 	current := l.c.Context().Current()

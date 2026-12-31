@@ -238,12 +238,12 @@ func (self *CommitCommands) AmendHeadCmdObj() *oscommands.CmdObj {
 	return self.cmd.New(cmdArgs)
 }
 
-func (self *CommitCommands) ShowCmdObj(hash string, filterPaths []string, mode DiffMode) *oscommands.CmdObj {
+func (self *CommitCommands) ShowCmdObj(hash string, filterPaths []string) *oscommands.CmdObj {
 	cmdArgs := NewGitCmd("show").
 		ParseableDiffPrefixes().
-		AddCommonDiffArgs(self.diffRendererConfigManager, self.UserConfig(), mode).
+		AddCommonDiffArgs(self.UserConfig(), DiffModeRaw).
 		Arg("--submodule").
-		Arg("--color=" + mode.colorArg(self.diffRendererConfigManager)).
+		Arg("--color=" + DiffModeRaw.colorArg()).
 		Arg("--stat").
 		Arg("--decorate").
 		Arg("-p").

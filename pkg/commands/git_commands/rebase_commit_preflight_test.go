@@ -80,7 +80,7 @@ func TestRebaseCommitPreflight(t *testing.T) {
 		gitTest(t, root, "add", "tracked")
 		writeTestFile(t, filepath.Join(root, "untracked"), []byte("untracked\n"), 0o644)
 		osCommand := oscommands.NewDummyOSCommand()
-		common := NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil)
+		common := NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil)
 
 		assert.NoError(t, common.requireCleanAfterIndexCommitForRebase())
 	})

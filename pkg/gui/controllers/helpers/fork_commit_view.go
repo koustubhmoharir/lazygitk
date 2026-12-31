@@ -13,14 +13,14 @@ import (
 
 // Fork: the task that shows a commit, or a range, as the built-in view's page of it (see
 // gui/fork_commit_view_task.go), which GetUpdateTaskForRenderingCommitsDiff returns in place of
-// git's or delta's patch while the built-in view is the current renderer.
+// git's patch while the built-in view is shown.
 
 // BuiltinDiffOptions returns how the built-in view lays out a diff now: the whole file when the
 // user has chosen it, otherwise the configured context size, and whitespace as the user has set
 // it. The notes are the interface's text, as the view shows them.
 func (self *DiffHelper) BuiltinDiffOptions() types.FileDiffOptions {
 	contextLines := filediff.WholeFile
-	if !self.c.State().GetDiffRendererConfigManager().ShowsWholeFile() {
+	if !self.c.State().GetBuiltinDiffViewState().ShowsWholeFile() {
 		contextLines = self.contextSize()
 	}
 	tr := self.c.Tr
@@ -31,7 +31,7 @@ func (self *DiffHelper) BuiltinDiffOptions() types.FileDiffOptions {
 		NoFinalNewlineNote: tr.DiffNoFinalNewlineNote,
 		CarriageReturnNote: tr.DiffCarriageReturnNote,
 		Subtitle:           self.IgnoringWhitespaceSubTitle(),
-		Layout:             self.c.State().GetDiffRendererConfigManager().Layout(),
+		Layout:             self.c.State().GetBuiltinDiffViewState().Layout(),
 		TabWidth:           self.c.UserConfig().Gui.TabWidth,
 		WrapLines:          self.c.UserConfig().Gui.WrapLinesInDiffView,
 	}

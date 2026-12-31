@@ -7,7 +7,6 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/utils"
 
-	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/tasks"
@@ -17,8 +16,7 @@ import (
 // the first bytes of the output are read before anything is shown, to tell whether the
 // file is binary the way git does: a NUL byte among the first binaryDetectionSize bytes.
 // A binary file's command is stopped at once, so a large file is never read through; a
-// text file's output is streamed as it is, lazily, like a RunCommandTask's, unless the
-// built-in renderer shows it (see fork_file_highlight.go).
+// text file's output is highlighted (see fork_file_highlight.go).
 //
 // The reading happens in the render's start function, which the task runs on its own
 // goroutine, not on the UI thread.
@@ -41,19 +39,15 @@ func (gui *Gui) newFileContentTask(view *gocui.View, task *types.FileContentTask
 }
 
 // fileContentRender runs the command as a plain render does, and decides between streaming
-// its output and showing the binary note once it has the first bytes. A text file goes to
-// the built-in renderer when the renderer is that one, and to a stdin filter's command when
-// the renderer is one (see fork_file_render_cmd.go); any other renderer shows it as it is.
+// its output and showing the binary note once it has the first bytes. A text file is
+// highlighted, and a file of a language the highlighter doesn't know is shown as plain text
+// with its line numbers.
 func (gui *Gui) fileContentRender(spec renderSpec, key string, task *types.FileContentTask, appearance fileHighlightAppearance) (startRender, onCloseRender) {
-	if task.Renderer == config.FileRendererType_StdinFilter {
-		return gui.commandFileRender(spec, task.Command, gui.c.Tr.BinaryFileNote)
-	}
-
 	plainStart, plainClose := gui.plainRender(spec)
 	start := func() (tasks.Cmd, io.Reader) {
 		cmd, output := plainStart()
 		cmd, output, isText := sniffFileContent(cmd, output, plainClose, gui.c.Tr.BinaryFileNote)
-		if !isText || task.Renderer != config.FileRendererType_Builtin {
+		if !isText {
 			return cmd, output
 		}
 		return gui.highlightFileStream(spec, key, cmd, task.Path, output, appearance)
@@ -61,7 +55,7 @@ func (gui *Gui) fileContentRender(spec renderSpec, key string, task *types.FileC
 	return start, plainClose
 }
 
-// highlightFileStream returns the built-in renderer's output for a text file whose output is output. The file
+// highlightFileStream returns the built-in highlighter's output for a text file whose output is output. The file
 // is read whole, for its line numbers and its colours. One that can't be is shown as plain text.
 func (gui *Gui) highlightFileStream(spec renderSpec, key string, cmd tasks.Cmd, path string, output io.Reader, appearance fileHighlightAppearance) (tasks.Cmd, io.Reader) {
 	data, err := io.ReadAll(output)

@@ -16,7 +16,7 @@ import (
 )
 
 // These actions have their own pinned endpoints. Neither the sticky diff
-// reference nor the configured renderer is changed to open a comparison.
+// reference is changed to open a comparison.
 func openComparison(c *ControllerCommon, left, right string, paths []string, directory bool) error {
 	if len(paths) == 0 {
 		return errors.New(c.Tr.WorkingFileNoPathsMatchFilter)
@@ -324,7 +324,7 @@ func (self *CommitFilesController) renderComparison(r *context.Comparison) {
 		paths := self.pathsForDiff(node)
 		if len(paths) > 0 {
 			cmd := c.Git().WorkingTree.RevisionDiff(r.RevisionComparison, paths, git_commands.DiffModeRaw)
-			opts.Task = types.NewMainViewDiffTask(cmd.GetCmd(), git_commands.DiffModeRaw)
+			opts.Task = types.NewMainViewDiffTask(cmd.GetCmd())
 			if ctx.ShowsBuiltinDiff() {
 				file := node.File
 				if r.Right == "" && file.ChangeStatus != "U" {

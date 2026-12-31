@@ -166,7 +166,7 @@ func selectedRebaseFlowFixture(t *testing.T) (*BasicCommitsController, *selected
 	paths := git_commands.MockRepoPaths(root)
 	osCmd := oscommands.NewDummyOSCommand()
 	cmn := common.NewDummyCommon()
-	git := commands.NewGitCommandAux(cmn, nil, osCmd, git_config.NewFakeGitConfig(nil), paths, nil)
+	git := commands.NewGitCommandAux(cmn, nil, osCmd, git_config.NewFakeGitConfig(nil), paths)
 	ui := &selectedRebaseFlowUI{git: git, modes: &types.Modes{}, state: &selectedRebaseFlowState{repo: &selectedRebaseFlowRepoState{}}}
 	controller := historicalTestBasicController([]*models.Commit{historicalTestCommit(target)}, 0, 0)
 	controller.c.IGuiCommon = ui

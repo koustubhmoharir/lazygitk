@@ -7,13 +7,13 @@ import (
 )
 
 var RawGitRowsStaged = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "In git's own renderer, v b in the pane of the staged diff blames the staged version, and the committed one for a removed row",
+	Description:  "In git's own diff, v b in the pane of the staged diff blames the staged version, and the committed one for a removed row",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
 		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{{Type: "rawGit"}}
+		cfg.GetUserConfig().Git.ShowGitDiff = true
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\n")

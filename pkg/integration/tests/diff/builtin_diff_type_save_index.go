@@ -18,8 +18,6 @@ var BuiltinDiffTypeSaveIndex = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Files().IsFocused().NavigateToLine(Contains("notes.txt"))
-		pressEditPath(t, t.Views().Files(), "t", "d", "n")
-		t.ExpectToast(Contains("Diff renderer: built-in"))
 		t.Views().Files().PressEnter()
 		t.Views().Main().IsFocused().NavigateToLine(Contains("+ staged five"))
 		t.Views().Main().Press(config.Keybinding{"<enter>"})

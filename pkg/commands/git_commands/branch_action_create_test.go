@@ -513,5 +513,5 @@ func transactionCommandsForBareRepo(t *testing.T, root string) *BranchCommands {
 		t.Fatal(err)
 	}
 	paths.worktreePath = root
-	return NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil, nil))
+	return NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil))
 }

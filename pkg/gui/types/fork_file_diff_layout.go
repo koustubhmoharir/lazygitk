@@ -5,7 +5,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 )
 
-// Fork: the rules of the built-in view's side-by-side layout, which the renderer and the keys both
+// Fork: the rules of the built-in view's side-by-side layout, which the rendering and the keys both
 // need: which layout a pane's width gets, and which side a click in the pane lands in. They live
 // here so that the controllers and the gui can share them. The drawing is in pkg/gui.
 

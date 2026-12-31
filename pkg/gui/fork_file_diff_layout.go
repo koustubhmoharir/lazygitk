@@ -40,7 +40,7 @@ func (gui *Gui) rerenderDiffLayoutOnWidthChange() {
 	if width == oldWidth {
 		return
 	}
-	layout := gui.stateAccessor.GetDiffRendererConfigManager().Layout()
+	layout := gui.stateAccessor.GetBuiltinDiffViewState().Layout()
 	wrap := gui.UserConfig().Gui.WrapLinesInDiffView
 	// A commit's page is laid out to the width in either layout.
 	showsCommitView := gui.State.Contexts.Normal.ShowsCommitView()

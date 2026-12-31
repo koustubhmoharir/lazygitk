@@ -11,7 +11,7 @@ import (
 func reachabilityTestCommands(t *testing.T, root string) *CommitCommands {
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
-	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil)
 	return NewCommitCommands(gitCommon)
 }
 

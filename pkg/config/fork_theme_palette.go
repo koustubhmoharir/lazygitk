@@ -42,8 +42,8 @@ func forkThemePalette(lightBackground bool) ThemeConfig {
 
 // ForkPaletteBlue returns the palette's Blue: Mocha's on a dark background and
 // Latte's on a light one. Besides the options text, the fork uses it for the
-// text that upstream and delta colour with the terminal's basic blue (see
-// pkg/theme/fork_basic_colors.go and forkDeltaCommand).
+// text that upstream colours with the terminal's basic blue (see
+// pkg/theme/fork_basic_colors.go).
 func ForkPaletteBlue(lightBackground bool) string {
 	return lo.Ternary(lightBackground, "#1e66f5", "#89b4fa")
 }
@@ -183,7 +183,8 @@ func ForkPaletteDiffTints(lightBackground bool) ForkDiffTints {
 	return lo.Ternary(lightBackground, forkLightDiffTints, forkDarkDiffTints)
 }
 
-// forkDarkDiffTints are delta's dark tints (see forkDeltaStyles for why they are dark).
+// forkDarkDiffTints are dark greens and reds for a dark background, where brighter backgrounds would drown the
+// syntax colours of the lines.
 var forkDarkDiffTints = ForkDiffTints{
 	RemovedLine: "#4a1218",
 	RemovedWord: "#6e1e28",

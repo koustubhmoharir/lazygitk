@@ -68,7 +68,7 @@ func externalToolRepo(t *testing.T) (string, string) {
 
 func externalToolDiffCommands(root string) *DiffCommands {
 	osCommand := oscommands.NewDummyOSCommand()
-	return NewDiffCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil, nil))
+	return NewDiffCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil))
 }
 
 // commitAndModifyFile commits file.txt and then changes it, so that a difftool

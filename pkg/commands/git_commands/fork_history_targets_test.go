@@ -15,7 +15,7 @@ func historyTargetsCommands(t *testing.T, root string, mainBranches []string) (*
 	cmn := common.NewDummyCommon()
 	cmn.UserConfig().Git.MainBranches = mainBranches
 	builder := rootedTestBuilder{inner: osCommand.Cmd, root: root}
-	gitCommon := NewGitCommon(cmn, nil, builder, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(cmn, nil, builder, osCommand, MockRepoPaths(root), nil)
 	return NewRebaseCommands(gitCommon, nil, nil), NewMainBranches(cmn, builder)
 }
 

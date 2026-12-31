@@ -43,7 +43,7 @@ func pausedSequenceRepo(t *testing.T) (root string, commits []string) {
 func pausedSequenceStatus(t *testing.T, root string) *StatusCommands {
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
-	common := NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil)
+	common := NewGitCommon(nil, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil)
 	return NewStatusCommands(common)
 }
 

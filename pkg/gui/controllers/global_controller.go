@@ -1,11 +1,8 @@
 package controllers
 
 import (
-	"strconv"
-
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 type GlobalController struct {
@@ -85,24 +82,6 @@ func (self *GlobalController) GetKeybindings(opts types.KeybindingsOpts) []*type
 			Keys:        opts.GetKeys(opts.Config.Universal.PrevScreenMode),
 			Handler:     opts.Guards.NoPopupPanel(self.prevScreenMode),
 			Description: self.c.Tr.PrevScreenMode,
-		},
-		{
-			CommandID:         "diff.renderer.next",
-			Verb:              "next-diff-renderer",
-			Keys:              opts.GetKeys(opts.Config.Universal.CycleDiffRenderers),
-			Handler:           opts.Guards.NoPopupPanel(self.cycleDiffRenderers),
-			GetDisabledReason: self.canCycleDiffRenderers,
-			Description:       self.c.Tr.CycleDiffRenderers,
-			Tooltip:           self.c.Tr.CycleDiffRenderersTooltip,
-		},
-		{
-			CommandID:         "diff.renderer.previous",
-			Verb:              "previous-diff-renderer",
-			Keys:              opts.GetKeys(opts.Config.Universal.CycleDiffRenderersReverse),
-			Handler:           opts.Guards.NoPopupPanel(self.cycleDiffRenderersBackward),
-			GetDisabledReason: self.canCycleDiffRenderers,
-			Description:       self.c.Tr.CycleDiffRenderersReverse,
-			Tooltip:           self.c.Tr.CycleDiffRenderersReverseTooltip,
 		},
 		{
 			CommandID:       "diff.jump-to-file-menu",
@@ -225,69 +204,6 @@ func (self *GlobalController) nextScreenMode() error {
 
 func (self *GlobalController) prevScreenMode() error {
 	return (&ScreenModeActions{c: self.c}).Prev()
-}
-
-func (self *GlobalController) cycleDiffRenderers() error {
-	// Fork: while the main view shows file contents, these cycle the file renderers
-	// instead (see fork_file_renderers.go).
-	if self.showsFileContent() {
-		self.c.State().GetFileRendererConfigManager().CycleFileRenderers()
-		self.onFileRenderersChanged()
-		return nil
-	}
-	// Fork: switching the renderer leaves a working file's editing, which asks first.
-	self.c.Contexts().Files.GuardLeaving(func() {
-		self.c.State().GetDiffRendererConfigManager().CycleDiffRenderers()
-		self.onDiffRenderersChanged()
-	})
-	return nil
-}
-
-func (self *GlobalController) cycleDiffRenderersBackward() error {
-	// Fork: see cycleDiffRenderers.
-	if self.showsFileContent() {
-		self.c.State().GetFileRendererConfigManager().CycleFileRenderersBackward()
-		self.onFileRenderersChanged()
-		return nil
-	}
-	self.c.Contexts().Files.GuardLeaving(func() {
-		self.c.State().GetDiffRendererConfigManager().CycleDiffRenderersBackward()
-		self.onDiffRenderersChanged()
-	})
-	return nil
-}
-
-// onDiffRenderersChanged re-renders the main view so the newly selected diff renderer
-// takes effect, and shows a toast naming it.
-func (self *GlobalController) onDiffRenderersChanged() {
-	self.c.Helpers().Diff.RenderToMainAgain()
-
-	diffRendererConfigManager := self.c.State().GetDiffRendererConfigManager()
-	current, total := diffRendererConfigManager.CurrentDiffRendererIndex()
-	name := diffRendererConfigManager.CurrentDiffRendererName(self.c.Tr)
-	self.c.Toast(utils.ResolvePlaceholderString(self.c.Tr.SelectedDiffRenderers, map[string]string{
-		"name":    name,
-		"current": strconv.Itoa(current + 1),
-		"total":   strconv.Itoa(total),
-	}))
-}
-
-func (self *GlobalController) canCycleDiffRenderers() *types.DisabledReason {
-	// Fork: see cycleDiffRenderers. A folder listing or a submodule is neither, so the keys
-	// are disabled there (fork_file_renderers.go).
-	if reason := self.canCycleOnListing(); reason != nil {
-		return reason
-	}
-	if self.showsFileContent() {
-		return self.canCycleFileRenderers()
-	}
-	_, total := self.c.State().GetDiffRendererConfigManager().CurrentDiffRendererIndex()
-	if total <= 1 {
-		return &types.DisabledReason{
-			Text: self.c.Tr.CycleDiffRenderersDisabledReason,
-		}
-	}
-	return nil
 }
 
 // jumpToFileInDiff offers the files of the diff the main section is showing in a menu,

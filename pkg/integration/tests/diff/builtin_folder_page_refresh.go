@@ -21,8 +21,6 @@ var BuiltinFolderPageRefresh = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().
 			IsFocused().
 			NavigateToLine(Contains("src"))
-		pressEditPath(t, t.Views().Files(), "t", "d", "n")
-		t.ExpectToast(Equals("Diff renderer: built-in (2 of 2)"))
 		t.Views().Files().PressEnter()
 
 		t.Views().Main().

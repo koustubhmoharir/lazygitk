@@ -254,7 +254,7 @@ func (gui *Gui) diffEditorScreen() diffEditorScreen {
 func (gui *Gui) diffEditorOptions() diffEditorOptions {
 	tr := gui.c.Tr
 	return diffEditorOptions{
-		layout:           gui.stateAccessor.GetDiffRendererConfigManager().Layout(),
+		layout:           gui.stateAccessor.GetBuiltinDiffViewState().Layout(),
 		ignoreWhitespace: gui.UserConfig().Git.IgnoreWhitespaceInDiffView,
 		tabWidth:         gui.diffEditorSession().DisplayTabWidth(),
 		appearance: fileHighlightAppearance{

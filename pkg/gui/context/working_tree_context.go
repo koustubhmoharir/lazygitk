@@ -24,8 +24,6 @@ type WorkingTreeContext struct {
 	// Fork: asks before the editing of the working file is left, and calls the function when it may be (see GuardLeaving).
 	// leaveGuard asks before the editing is left, from the focus it is left from (nil for the focused view).
 	leaveGuard func(focus types.Context, then func())
-	// Fork: whether the built-in view is the diff renderer that is current.
-	builtinDiffSelected func() bool
 	// Fork: inspect is what Enter does on the selected entry (see SetInspect).
 	inspect func() error
 }
@@ -60,8 +58,7 @@ func NewWorkingTreeContext(c *ContextCommon) *WorkingTreeContext {
 	}
 
 	ctx := &WorkingTreeContext{
-		builtinDiffSelected: func() bool { return c.State().GetDiffRendererConfigManager().IsBuiltinSelected() },
-		FileTreeViewModel:   viewModel,
+		FileTreeViewModel: viewModel,
 		ListContextTrait: &ListContextTrait{
 			Context: NewSimpleContext(NewBaseContext(NewBaseContextOpts{
 				View:       c.Views().Files,

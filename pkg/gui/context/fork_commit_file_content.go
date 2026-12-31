@@ -69,18 +69,11 @@ func (self *CommitFilesContext) Show() CommitFileShow {
 	if self.GetRef() == nil {
 		return CommitFileShowDiff
 	}
-	if self.showsBuiltinDiff(self.GetSelected()) {
+	if self.showsBuiltinDiff(self.GetSelected(), self.ListContextTrait.c.State().ShowsBuiltinDiffView()) {
 		return CommitFileShowBuiltinDiff
 	}
 	from, _ := self.GetFromAndToForDiff()
 	return CommitFileShowFor(self.IsFullListing(), self.GetSelected(), CommitFileHasParent(from))
-}
-
-// ShowsFileContent reports whether the selection is shown as file content rather than as
-// a diff.
-func (self *CommitFilesContext) ShowsFileContent() bool {
-	show := self.Show()
-	return show == CommitFileShowContent || show == CommitFileShowDeletedContent
 }
 
 // ShowsNoDiff reports whether the main view shows something other than a diff of the
@@ -97,7 +90,7 @@ func (self *CommitFilesContext) ShowsBuiltinDiff() bool {
 
 // ShowsBuiltinFolderPage reports whether the built-in view shows the selected folder of the listing as a
 // page of its files (see controllers/fork_commit_files_folder.go). A comparison's files are shown in the
-// built-in view whichever renderer is chosen, as its files are, and a merge review has no folders. The full
+// built-in view whichever diff is shown, as its files are, and a merge review has no folders. The full
 // listing shows a folder's listing instead.
 func (self *CommitFilesContext) ShowsBuiltinFolderPage() bool {
 	node := self.GetSelected()
@@ -107,17 +100,17 @@ func (self *CommitFilesContext) ShowsBuiltinFolderPage() bool {
 	if self.Comparison != nil {
 		return self.Comparison.Merge == nil
 	}
-	return self.builtinDiffSelected()
+	return self.ListContextTrait.c.State().ShowsBuiltinDiffView()
 }
 
 // showsBuiltinDiff reports whether the built-in view shows node, the selection, as a diff. It
-// is when the built-in view is the current renderer and node is one file of the changed-files
+// is when builtinShown says the built-in view is shown and node is one file of the changed-files
 // listing, which holds only files the commit changed. The full listing shows the content of
-// every file, changed or not, whichever renderer is current, so it is never the built-in view.
+// every file, changed or not, so it is never the built-in view.
 // A submodule is not a file the view can show, and neither is a path with control characters,
 // which would break the rows' records (see types.FileDiffTask).
-func (self *CommitFilesContext) showsBuiltinDiff(node *filetree.CommitFileNode) bool {
-	if node == nil || !node.IsFile() || self.IsFullListing() || (self.Comparison == nil && !self.builtinDiffSelected()) {
+func (self *CommitFilesContext) showsBuiltinDiff(node *filetree.CommitFileNode, builtinShown bool) bool {
+	if node == nil || !node.IsFile() || self.IsFullListing() || (self.Comparison == nil && !builtinShown) {
 		return false
 	}
 	file := node.File

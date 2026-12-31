@@ -21,7 +21,7 @@ import (
 // the only pane: the other pane is not shown for a working file in this view.
 
 // renderBuiltinWorkingDiff renders the selected working file in the built-in view, and reports
-// whether it did. It reports false for anything else, which the other renderers keep.
+// whether it did. It reports false for anything else, which Git's own diff keeps.
 func (self *FilesController) renderBuiltinWorkingDiff(node *filetree.FileNode) bool {
 	return renderWorkingFolderPage(self.c, node) || renderWorkingFileComparison(self.c, node)
 }

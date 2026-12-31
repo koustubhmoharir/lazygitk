@@ -51,7 +51,7 @@ func (self *WorkingTreeContext) SetLeaveGuard(guard func(focus types.Context, th
 
 // GuardLeaving runs then once the unsaved edits of the working file are dealt with: at once when
 // there are none, and otherwise when the user has chosen to save or discard them. Cancel runs nothing.
-// It is called before the file, its comparison or its renderer is left, while the focused view is the
+// It is called before the file or its comparison is left, while the focused view is the
 // one being left.
 func (self *WorkingTreeContext) GuardLeaving(then func()) {
 	self.GuardLeavingFrom(nil, then)
@@ -78,12 +78,12 @@ func (self *WorkingTreeContext) ShowComparisonLeaving(comparison git_commands.Wo
 }
 
 // ShowsBuiltinDiff reports whether the built-in view shows the selected entry as a working
-// file's comparison. It is when the built-in view is the current renderer and the selection is
+// file's comparison. It is when the built-in view is shown and the selection is
 // one file that the view can compare: not a folder, a submodule, a conflicted file, or a path
 // with control characters, which would break the rows' records (see types.FileDiffTask).
 func (self *WorkingTreeContext) ShowsBuiltinDiff() bool {
 	node := self.GetSelected()
-	if node == nil || node.File == nil || !self.builtinDiffSelected() {
+	if node == nil || node.File == nil || !self.ListContextTrait.c.State().ShowsBuiltinDiffView() {
 		return false
 	}
 	file := node.File
@@ -112,7 +112,7 @@ func (self *WorkingTreeContext) isSubmodule(path string) bool {
 // is about one file.
 func (self *WorkingTreeContext) ShowsBuiltinFolderPage() bool {
 	node := self.GetSelected()
-	return node != nil && node.File == nil && self.builtinDiffSelected()
+	return node != nil && node.File == nil && self.ListContextTrait.c.State().ShowsBuiltinDiffView()
 }
 
 // SetInspect sets what Enter does on the selected entry of Files, which a file of a folder's page uses

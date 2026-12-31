@@ -218,14 +218,6 @@ func (gui *Gui) layout(g *gocui.Gui) error {
 		gui.State.ViewsSetup = true
 	}
 
-	mainViewWidth, mainViewHeight := gui.Views.Main.Size()
-	if mainViewWidth != gui.PrevLayout.MainWidth || mainViewHeight != gui.PrevLayout.MainHeight {
-		gui.PrevLayout.MainWidth = mainViewWidth
-		gui.PrevLayout.MainHeight = mainViewHeight
-		if err := gui.onResize(); err != nil {
-			return err
-		}
-	}
 	// Fork: the built-in view's side-by-side columns are sized from the pane's width, so the diff is
 	// drawn again when that changes (fork_file_diff_layout.go).
 	gui.rerenderDiffLayoutOnWidthChange()

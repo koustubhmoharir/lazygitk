@@ -92,11 +92,6 @@ var BrowseAllFilesFolderListing = NewIntegrationTest(NewIntegrationTestArgs{
 			Title(Equals("Folder: src/gui/ (1 entry)")).
 			TopLines(MatchesRegexp(`^  gui\.go +12 B$`))
 
-		// A folder shows no diff or file for the renderer keys to cycle, so they are disabled.
-		t.Views().CommitFiles().
-			Press(keys.Universal.CycleDiffRenderers)
-		t.ExpectToast(Equals("Disabled: Folders and submodules show no diff or file to render"))
-
 		// Escape goes back to Commits; v d lists only the changed files, and the folder
 		// there still shows its diff.
 		t.Views().CommitFiles().PressEscape()

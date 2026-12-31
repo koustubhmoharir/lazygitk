@@ -71,9 +71,8 @@ type Gui struct {
 	// this is the state of the GUI for the current repo
 	State *GuiRepoState
 
-	diffRendererConfig *config.DiffRendererConfigManager
-	// Fork: the file renderers of the full listing of a commit's files (fork_file_renderers.go).
-	fileRendererConfig *config.FileRendererConfigManager
+	// Fork: how the built-in diff view lays out a file, and whether it shows the whole file (fork_builtin_diff_view_state.go).
+	builtinDiffViewState *config.BuiltinDiffViewState
 
 	CustomCommandsClient *custom_commands.Client
 
@@ -94,11 +93,7 @@ type Gui struct {
 	// holds a mapping of the main section's view names to the writers that link the
 	// files named in the diffstat of what is rendered into them
 	diffStatLinkWriterMap map[string]*helpers.DiffStatLinkWriter
-	// holds a mapping of view names to ptmx's. This is for rendering command outputs
-	// from within a pty. The point of keeping track of them is so that if we re-size
-	// the window, we can tell the pty it needs to resize accordingly.
-	viewPtmxMap map[string]oscommands.Pty
-	stopChan    chan struct{}
+	stopChan              chan struct{}
 
 	// when lazygit is opened outside a git directory we want to open to the most
 	// recent repo with the recent repos popup showing
@@ -151,10 +146,8 @@ type Gui struct {
 
 	// Fork: notices already shown for ignored key settings (roadmap item 13).
 	forkKeyConfigNotices forkKeyConfigNotices
-	// Fork: startup notices waiting to be shown one after another, and whether
-	// the delta fallback notice has been queued (fork_startup_notices.go).
-	forkNotices                  *forkNoticeQueue
-	forkDiffRendererNoticeQueued bool
+	// Fork: startup notices waiting to be shown one after another (fork_startup_notices.go).
+	forkNotices *forkNoticeQueue
 
 	Views types.Views
 
@@ -243,13 +236,15 @@ func (self *StateAccessor) GetRepoGeneration() int {
 	return int(self.gui.repoGeneration.Load())
 }
 
-func (self *StateAccessor) GetDiffRendererConfigManager() *config.DiffRendererConfigManager {
-	return self.gui.diffRendererConfig
+// Fork: GetBuiltinDiffViewState returns how the built-in diff view lays out a file (fork_builtin_diff_view_state.go).
+func (self *StateAccessor) GetBuiltinDiffViewState() *config.BuiltinDiffViewState {
+	return self.gui.builtinDiffViewState
 }
 
-// Fork: GetFileRendererConfigManager returns the file renderers of the full listing (fork_file_renderers.go).
-func (self *StateAccessor) GetFileRendererConfigManager() *config.FileRendererConfigManager {
-	return self.gui.fileRendererConfig
+// Fork: ShowsBuiltinDiffView reports whether the main view shows a diff with the built-in view, rather than
+// Git's own diff. Only the integration tests show Git's own diff, see GitConfig.ShowGitDiff.
+func (self *StateAccessor) ShowsBuiltinDiffView() bool {
+	return !self.gui.UserConfig().Git.ShowGitDiff
 }
 
 func (self *StateAccessor) GetShowExtrasWindow() bool {
@@ -293,8 +288,6 @@ func (self *StateAccessor) ClearItemOperation(item types.HasUrn) {
 // things have changed
 type PrevLayout struct {
 	Information string
-	MainWidth   int
-	MainHeight  int
 	// Fork: the render width of the main view at the last layout (see rerenderDiffLayoutOnWidthChange).
 	DiffWidth int
 	// BlameWidth is the width of the painted blame, or -1 while a render is pending.
@@ -436,7 +429,6 @@ func (gui *Gui) onNewRepo(startArgs appTypes.StartArgs, contextKey types.Context
 		gui.gitVersion,
 		gui.os,
 		git_config.NewStdCachedGitConfig(gui.Log),
-		gui.diffRendererConfig,
 	)
 	if err != nil {
 		return err
@@ -469,7 +461,6 @@ func (gui *Gui) onNewRepo(startArgs appTypes.StartArgs, contextKey types.Context
 	// startup notices appear in a fixed order (fork_startup_notices.go).
 	gui.queueForkUsageResetNotice()
 	gui.showForkIgnoredKeyConfigNotices()
-	gui.queueForkDiffRendererFallbackNotice()
 
 	// Fork: the terminal title names the repository being viewed.
 	gui.updateForkTerminalTitle()
@@ -919,7 +910,6 @@ func NewGui(
 		statusManager:         status.NewStatusManager(),
 		viewBufferManagerMap:  map[string]*tasks.ViewBufferManager{},
 		diffStatLinkWriterMap: map[string]*helpers.DiffStatLinkWriter{},
-		viewPtmxMap:           map[string]oscommands.Pty{},
 		showRecentRepos:       showRecentRepos,
 		RepoPathStack:         &utils.Stack[types.RepoLocation]{},
 		RepoStateMap:          map[Repo]*GuiRepoState{},
@@ -1001,11 +991,7 @@ func NewGui(
 	gui.BackgroundRoutineMgr = &BackgroundRoutineMgr{gui: gui}
 	gui.stateAccessor = &StateAccessor{gui: gui}
 
-	gui.diffRendererConfig = config.NewDiffRendererConfigManager(func() *config.UserConfig { return gui.UserConfig() })
-	// Fork: delta styles set in the git config win over the palette colours of
-	// the default delta renderer (fork_delta_config.go).
-	gui.diffRendererConfig.SetForkGitDeltaConfig(gui.forkGitDeltaConfig)
-	gui.fileRendererConfig = config.NewFileRendererConfigManager(func() *config.UserConfig { return gui.UserConfig() })
+	gui.builtinDiffViewState = &config.BuiltinDiffViewState{}
 
 	// Fork: the tracker and store need gui.c for logging, so they are set up
 	// after it. Popups created earlier only call the hook once a command runs.

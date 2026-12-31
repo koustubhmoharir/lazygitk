@@ -18,8 +18,6 @@ var BuiltinDiffReviewReadOnly = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		files := t.Views().Files().IsFocused().NavigateToLine(Contains("words.txt"))
-		pressEditPath(t, files, "t", "d", "n")
-		t.ExpectToast(Equals("Diff renderer: built-in (2 of 2)"))
 		main := t.Views().Main().Content(Contains("│"))
 		main.Click(3, 1)
 		main.IsFocused()

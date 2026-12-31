@@ -165,7 +165,7 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   in `helpers/refresh_helper.go` when installing background results.
 - `types/fork_file_diff_task.go` and `fork_file_diff_task.go` deliver the
   working documents at the paint that installs the comparison's review.
-  Keep those together when switching from another renderer. Check that
+  Keep those together when a diff is shown in place of the built-in view. Check that
   taking and saving a line works immediately after a direct file comparison.
 - `main_view_controller.go`, `quit_actions.go` and the working file editor
   share the unsaved-edit guard. Direct comparisons skip the temporary list
@@ -323,7 +323,7 @@ rarely touch them:
   updates to lazygitk's own files. It is a lock on a `<file>.lock` file, which is
   never deleted. The OS releases the lock when the holding process exits.
 - `pkg/config/fork_*.go`: fork defaults, config directory, theme palette,
-  diff renderers, ignored key settings.
+  ignored key settings.
 - `pkg/integration/tests/**/fork_*.go`: fork scenarios.
 - `new-features/inventory/` and `new-features/keymap/`: generators for the
   static binding inventory and the instantiated key snapshot.
@@ -520,18 +520,23 @@ re-apply it if upstream changes that code.
   new upstream popup view too. `pkg/gui/gui.go` `applyTheme` sets it from
   `theme.ActiveTabTitleColor` (`pkg/theme/fork_tab_color.go`). It is separate
   from `SelFgColor` so that searching doesn't change it.
-- `pkg/config/diff_renderer_config_manager.go`: every read of
-  `Git.DiffRenderers` goes through `forkEffectiveDiffRenderers`, which turns
-  an empty list into the built-in view, delta and Git's diff (the fallback
-  without delta is the built-in view and Git's diff; `fork_diff_renderers.go`).
-  Route any new read through it.
-  The default delta renderer's command is built in Go from the render values
-  (`forkDeltaCommand`): `resolveCommand` returns
-  `DiffRendererConfig.forkResolveCommand` (`user_config.go`) when it is set,
-  and `DiffRendererValues.TrueColor`, set in `main_view_render.go`, decides
-  whether it passes its dark tints. It leaves out settings that the git
-  config sets; `gui.go` connects the git config through
-  `SetForkGitDeltaConfig` (`pkg/gui/fork_delta_config.go`).
+- Removed, and to stay removed on merge: the custom diff renderers and delta.
+  That is `git.diffRenderers` with its types, validation and the migration of
+  the pagers into renderers in `app_config.go`; `pkg/config/diff_renderer_config_manager.go`,
+  `fork_diff_renderers.go`, `pkg/gui/fork_delta_config.go`,
+  `pkg/commands/git_commands/fork_delta_config.go` and
+  `pkg/gui/fork_diff_renderer_notice.go`. Also removed are the custom file
+  renderers (`git.fileRenderers`, `fork_file_renderers.go`,
+  `fork_file_renderer_config_manager.go`, `pkg/gui/fork_file_render_cmd.go`,
+  `pkg/gui/controllers/fork_file_renderers.go`), the keys `t d n` and `t d p`
+  (`diff.renderer.next`, `diff.renderer.previous`), `DiffModeRendered`, the probe
+  that asks a renderer whether it emits OSC 1717, and the pty and pipeline
+  path that rendered through a command (`pkg/gui/pty.go`, `StartPipeline`).
+  Git's diffs always pass `--no-ext-diff`, so `diff.external` is never read.
+  `Universal.CycleDiffRenderers` and its reverse stay as unused key fields, as
+  `Undo` and `Redo` do. A merge that brings back a renderer setting, these keys or a pager migration
+  should take it out again. The test switch `git.showGitDiff` is temporary;
+  see Tracker.
 - Key configuration is ignored for users, but the integration runner sets
   `LAZYGITK_HONOUR_KEY_CONFIG` (`pkg/integration/components/runner.go`) so
   upstream scenarios that drive legacy key fields run unchanged.
@@ -749,7 +754,7 @@ re-apply it if upstream changes that code.
 
 - Built-in review uses `fork_diff_review*.go` in gui, context and controllers.
   `fork_file_diff_task.go` installs the source map with the matching paint.
-  `main_panels.go` releases it on clear or renderer change. Preserve the
+  `main_panels.go` releases it on clear or when another diff is shown. Preserve the
   file and comparison identity across layout changes and the handoff from
   `fork_diff_editor_controller.go` on exit. The header resolves revisions on
   workers and passes their labels back on the UI thread.
@@ -777,7 +782,7 @@ re-apply it if upstream changes that code.
 - `fork_command_projection.go` (the read-only diff and the Space route):
   `forkSpaceRouteSplit` separates Space on each variant of the primary
   selection. Built-in comparisons use `diff.toggle-text` there. Keep `g h t`
-  for the custom patch in Row and Space for the other renderers.
+  for the custom patch in Row and Space for Git's own diff.
   `forkShowWhileActive` hides an inactive
   discard route's description, so the palette lists only the discard that x
   runs. `forkKeylessCommand` gives `commit.discard-file-changes` no key, and
@@ -1453,7 +1458,7 @@ like the merge conflicts view). It owns the full main area in all screen modes.
 - `pkg/commands/git_commands/fork_diff_sides.go`: `PreviousPathOfRange`, the old path
   of a file a commit's diff renamed.
 - `pkg/gui/controllers/working_tree_diff_actions.go`, `commit_diff_actions.go`:
-  `BlameSides`, the two versions of a row's file, in any renderer.
+  `BlameSides`, the two versions of a row's file, in any diff.
 - `pkg/gui/fork_full_refresh.go`: F5 redraws a focused blame of the working file.
 - `pkg/gui/fork_command_projection.go`, `controllers/fork_command_palette_order.go`:
   the blame pane is a view that takes its own commands; Enter there opens the
@@ -2079,35 +2084,29 @@ The commit view (the built-in view's page of a whole commit):
   layout. The task prepares revision IDs on the worker before reading sides.
   Paint hooks install their labels and the session keeps the hash for Edit.
 
-- `pkg/config/diff_renderer_config_manager.go` (addition): the `builtin` type,
-  `DiffRendererType_Builtin`, and the accessors that answer for a fallback
-  entry while it is current (`activeDiffRendererConfig`, in
-  `fork_diff_renderers.go`). `CurrentDiffRendererName` names it, and
-  `validateDiffRenderers` accepts it. Keep the fallback behind the accessors:
-  the upstream callers of `GetDiffRendererType`, `GetRawGitArgs` and the
-  commands then work unchanged.
+- `pkg/config/fork_builtin_diff_view_state.go` (addition): `BuiltinDiffViewState`,
+  the built-in view's whole-file setting and layout. The state accessor
+  `GetBuiltinDiffViewState` returns it, and `ShowsBuiltinDiffView` says whether
+  the built-in view is shown in place of Git's diff (`Git.ShowGitDiff`).
 - `gui/tasks_adapter.go` `newCmdTaskWithRender`: the render takes its key from
   `newCmdTaskWithRenderKeyed`, which the built-in view uses (the same key as
   before for every other render).
-- `gui/main_panels.go` `runTaskForView` (addition), `RefreshMainView` (records
-  `SetRowsCanBePlaced` per pane beside `SetContentIsDiff`), `clearMainView`
-  (clears it) and `diffPaneHasSomethingToSelect`, which asks the pane through
-  `PaneRowsCanBePlaced`. `types/rendering.go` `ContentIsDiff` (addition): the
-  built-in view's render is a diff.
-- `controllers/helpers/diff_line_raw_fallback.go` `PaneRowsCanBePlaced`: a pane
-  showing the built-in view can place its rows whatever the configured renderer
-  is; every other pane asks `DiffRowsCanBePlaced` as before. The callers that
-  used `DiffRowsCanBePlaced` for a pane (`main_panels.go`,
-  `main_view_controller.go` `diffSelectionDisabledReason`) now ask the pane.
-  When merging, a new caller that asks about a pane's rows should do the same.
+- `gui/main_panels.go` `runTaskForView` (addition) and `RefreshMainView`, which
+  records `SetContentIsDiff` per pane beside the render, `clearMainView` (clears
+  it). `types/rendering.go` `ContentIsDiff` (addition): the built-in view's
+  render is a diff.
+- `controllers/helpers/diff_line_raw_fallback.go`, `DiffRowsCanBePlaced`,
+  `PaneRowsCanBePlaced` and the pane's rows flag in `gui/context/main_context.go`
+  are removed: every diff's rows can be placed in its file, so the line actions
+  no longer ask. Do not bring back `DiffRowsCanBePlaced`, `PaneRowsCanBePlaced`,
+  `SetRowsCanBePlaced`, `ShowsPlaceableRows` or `DiffRendererNamesNoLines`.
 - `gui/context/main_context.go`: the pane's `rowsCanBePlaced` flag.
 - `controllers/commits_files_controller.go` `GetOnRenderToMain`: one call,
   `renderBuiltinFileDiff`, before the full listing's file content (both in
   `controllers/fork_commit_builtin_diff.go`). The decision of which files the
   built-in view shows is `CommitFilesContext.ShowsBuiltinDiff`, through
   `CommitFileShowBuiltinDiff` in `context/fork_commit_file_content.go`; the
-  context reads the current renderer through `builtinDiffSelected`, set in
-  `NewCommitFilesContext`. `ShowsNoDiff` counts that kind as a diff, so the
+  context reads whether the built-in view is shown through the state. `ShowsNoDiff` counts that kind as a diff, so the
   patch builder is unchanged.
 - `controllers/context_lines_controller.go`: adds the `diff.toggle-whole-file`
   binding (`t d a`, in `fork_context_lines.go`), and `applyChange` is split so
@@ -2117,8 +2116,8 @@ The commit view (the built-in view's page of a whole commit):
 - `i18n/fork_english.go`: the built-in view's strings (`DiffFoldedLines`,
   `DiffNoFinalNewlineNote`, `DiffCarriageReturnNote`,
   `ToggleWholeFileInDiffView` and its tooltip,
-  `DiffWholeFileShown`, `DiffContextShown`, `WholeFileNeedsBuiltinDiffReason`,
-  `BuiltinDiffRendererName`). `english.go` has no change from this work.
+  `DiffWholeFileShown`, `DiffContextShown`, `WholeFileNeedsBuiltinDiffReason`).
+  `english.go` has no change from this work.
 - `controllers/files_controller.go` `renderWorkingTreeDiff`: one call,
   `renderBuiltinWorkingDiff` (`controllers/fork_working_file_diff.go`), before
   upstream's two panes. It shows one of three comparisons in the main pane only;
@@ -2152,8 +2151,7 @@ The commit view (the built-in view's page of a whole commit):
   bindings in `fork_working_file_keys.go`.
 - Integration points in upstream files, each one line or a call: `main_view_controller.go`
   `GetKeybindings` (appends the editing keys), `GetOnFocusLost` (asks before the
-  view is left), `global_controller.go` (the renderer cycles wait for the guard),
-  `files_controller.go` (the guard is set on the Files context), `quit_actions.go`
+  view is left), `files_controller.go` (the guard is set on the Files context), `quit_actions.go`
   (quit waits for the answers), `helpers/repos_helper.go` (switching repository
   waits for them), `fork_command_projection.go` (the `take` variant of
   `diff.discard-selection`) and `diff_command_identity.go`.
@@ -2173,13 +2171,13 @@ The commit view (the built-in view's page of a whole commit):
 - The side-by-side layout (fork code, with no upstream counterpart):
   `types/fork_file_diff_layout.go` holds its rules (`SplitDiff` (including wrap policy), `SideBySideFor` for the wrapping editor,
   `ColumnWidthOf`, `SideAtColumn`), which the controllers and the gui share.
-  `filediff.DisplayTabWidth` chooses tab stops for both renderers and the editor.
+  `filediff.DisplayTabWidth` chooses tab stops for the built-in view and the editor.
   `gui/fork_file_diff_wrap.go` cuts a line's runs into screen lines, and
   `gui/fork_file_diff_side_by_side.go` draws a row into its two columns, with the
   same colours, notes and records as the inline rows. `RowOptions.SideBySide`
   in `filediff/rows.go` does the pairing.
-- `config/diff_renderer_config_manager.go` (addition): the `layout` field, which
-  `config/fork_diff_renderers.go` `Layout` and `CycleLayout` read and cycle.
+- `config/fork_builtin_diff_view_state.go` (addition): the `layout` field, which
+  `Layout` and `CycleLayout` read and cycle.
 - `types/fork_file_diff_task.go` `FileDiffOptions` (additions): `Layout`,
   `TabWidth`, `WrapLines` and `ActiveSide`, which the controllers set and
   `fork_file_diff_task.go` passes to the render.
@@ -2209,30 +2207,15 @@ The commit view (the built-in view's page of a whole commit):
   is the inline layout as it was, and `rowRecords` states a row's records for
   both layouts. The inline output is unchanged byte for byte.
 
-- `helpers/diff_line_raw_fallback.go` `MainViewDiffMode`: always returns the
-  rendered mode, so focusing a diff keeps the renderer's output. Upstream
-  returns `DiffModeRaw` while the main view is focused and the renderer's rows
-  can't be placed; that branch is now unused. The rest of the file (including
-  `RenderFocusedMainViewAgain`) is upstream code the fork leaves in place.
-  When merging, check for any upstream change that makes focus re-render with
-  `DiffModeRaw`, and do not reconnect it.
 - `controllers/switch_to_focused_main_view_controller.go` `focusMainViewPane`:
-  unchanged, but its `DiffModeRaw` branch is now dead.
-- `gui/main_panels.go` `diffPaneHasSomethingToSelect` (fork check): when
-  `DiffRowsCanBePlaced` is false, the pane has nothing to select, even where
-  the buffer parses as a unified diff.
-- `controllers/main_view_controller.go` `diffSelectionDisabledReason` (fork
-  check): returns `DiffRendererNamesNoLines` for such a diff, before the
-  "nothing to select" reason. Upstream's line actions use this function, so
-  when merging, check that any new line action that is disabled for an empty
-  selection goes through it too.
-- `pkg/i18n/fork_english.go`: `DiffRendererNamesNoLines` is the fork's
-  string for that reason.
-- Upstream scenarios rewritten for the fork:
-  `main_view/stage_under_unsupported_diff_renderer.go` and
-  `main_view/raw_fallback_under_an_external_diff.go`. They assert that focus
-  keeps the renderer's output with no selection, and that the primary action
-  explains why. Upstream's versions expect the raw diff after focus.
+  focusing a diff only establishes the selection. Upstream's `DiffModeRaw` branch
+  is removed with the renderers; do not reconnect it when merging.
+- `gui/main_panels.go` `diffPaneHasSomethingToSelect`: the fork's check that a
+  pane whose rows can't be placed has nothing to select is removed.
+- `controllers/main_view_controller.go` `diffSelectionDisabledReason`: the fork's
+  reason for a diff whose rows can't be placed is removed. Upstream's line
+  actions use this function, so when merging, check that any new line action that
+  is disabled for an empty selection goes through it too.
 
 ### Prompt role markers
 
@@ -2292,24 +2275,13 @@ The commit view (the built-in view's page of a whole commit):
   (`controllers/fork_commit_folder.go`, `fork_commit_folder_listing.go`),
   after file content. They render through `types.LoadedStringTask`, which
   `main_panels.go` `runTaskForView` runs (`gui/fork_loaded_string.go`).
-  `global_controller.go` `canCycleDiffRenderers` disables the renderer keys
-  there. `git_commands/fork_commit_file_listing.go` `GetTreeEntries` reads a
+  `git_commands/fork_commit_file_listing.go` `GetTreeEntries` reads a
   folder's entries with sizes (`ls-tree -l`), and the merge marks changed
   submodules from the commit's tree.
-- File renderers (`git.fileRenderers`, `config/fork_file_renderers.go`,
-  `config/fork_file_renderer_config_manager.go`): `user_config.go` adds the
-  setting and `FileRendererConfig`, `user_config_validation.go` validates it,
-  and `gui.go` / `types/common.go` add `GetFileRendererConfigManager` to the
-  state accessor. `global_controller.go` `cycleDiffRenderers`,
-  `cycleDiffRenderersBackward` and `canCycleDiffRenderers` act on the file
-  renderers while the main view shows file content
-  (`controllers/fork_file_renderers.go`). The built-in highlighter is
-  `gui/fork_file_highlight.go` (chroma, vendored). `main_view_render.go`
-  `renderSpec` gains `isSuperseded`, set in `tasks_adapter.go`
-  `newCmdTaskWithRender`, so a file render can set the main view's subtitle
-  only while it is still current. A `stdinFilter` file renderer pipes the
-  content through its command (`gui/fork_file_render_cmd.go`), spawned like
-  the diff renderers' stdin filter (`NewShell` with git's environment).
+- The built-in highlighter is `gui/fork_file_highlight.go` (chroma, vendored),
+  and it draws every file's contents. `main_view_render.go` `renderSpec` gains
+  `isSuperseded`, set in `tasks_adapter.go` `newCmdTaskWithRender`, so a file
+  render can set the main view's subtitle only while it is still current.
 - Commands in the full listing (`fork_commit_file_listing_commands.go`):
   `commits_files_controller.go` adds changed-file disabled reasons to `x`,
   `e d d`, `g h t` and `g h a`; `discard` and `toggleForPatch` act on
@@ -2353,8 +2325,7 @@ The commit view (the built-in view's page of a whole commit):
   uses `onUserConfigLoaded`'s own condition and call). Then the config
   (`CommitRepoUserConfig`) and `gui.git` are published together. Keep that
   order when merging. The function also queues the startup notices in a fixed order
-  (`queueForkUsageResetNotice`, `showForkIgnoredKeyConfigNotices`,
-  `queueForkDiffRendererFallbackNotice`). They are shown one after another, each
+  (`queueForkUsageResetNotice`, `showForkIgnoredKeyConfigNotices`). They are shown one after another, each
   for its full time, by the queue in `fork_startup_notices.go`, which does not
   change the status manager. Its `forkNoticeDuration` repeats the status
   manager's inline two seconds for info toasts and must match it. The
@@ -2431,10 +2402,9 @@ the same way:
   interactive rebase runs the test binary as the sequence editor. Keep one
   `TestMain` per package when upstream adds its own.
 - `TestBackgroundDefaultsAreDerivedFromTheBackgroundColor` calls
-  `themeDefaults` directly. `TestCurrentDiffRendererNameWithoutDiffRenderers`
-  stubs delta's lookup and expects `default` without delta, `delta` with it.
-- The shared fixture sets an explicit `rawGit` renderer so scenarios never use
-  delta and disables fetch/file/ref polling.
+  `themeDefaults` directly.
+- The shared fixture sets `git.showGitDiff` so scenarios read Git's own diff,
+  and disables fetch/file/ref polling.
 - `graph_test.go` `TestRenderPipeSet`: three box-drawing cases with a
   selected commit expect the other commits' lines to be kept
   ("terminating hook and starting hook, selected", "starting and terminating

@@ -255,7 +255,7 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 		}
 
 		// Fork: a changed file of the changed-files listing shows in the built-in view, when
-		// that is the renderer (fork_commit_builtin_diff.go). Nothing above applies to it.
+		// that is shown (fork_commit_builtin_diff.go). Nothing above applies to it.
 		if self.renderBuiltinFileDiff(node) {
 			return
 		}
@@ -284,9 +284,8 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 		from, to := self.context().GetFromAndToForDiff()
 		from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
 
-		mode := self.c.Helpers().DiffLine.MainViewDiffMode()
-		cmdObj := self.c.Git().WorkingTree.ShowLiteralFileDiffCmdObj(from, to, reverse, paths, mode)
-		task := types.NewMainViewDiffTask(cmdObj.GetCmd(), mode)
+		cmdObj := self.c.Git().WorkingTree.ShowLiteralFileDiffCmdObj(from, to, reverse, paths, git_commands.DiffModeRaw)
+		task := types.NewMainViewDiffTask(cmdObj.GetCmd())
 
 		self.c.RenderToMainViews(types.RefreshMainOpts{
 			Pair: self.c.MainViewPairs().Normal,

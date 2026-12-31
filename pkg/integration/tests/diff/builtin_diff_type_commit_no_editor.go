@@ -26,9 +26,9 @@ var BuiltinDiffTypeCommitNoEditor = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("notes.txt")).
 			PressEnter()
 		t.Views().Main().IsFocused()
-		t.Views().Main().Content(Contains("+changed five"))
+		t.Views().Main().Content(Contains("+ changed five"))
 		t.Views().Main().Press(config.Keybinding{"<enter>"})
 		t.Views().Main().IsFocused().Title(DoesNotContain("Editing"))
-		t.Views().Main().Content(Contains("+changed five"))
+		t.Views().Main().Content(Contains("+ changed five"))
 	},
 })

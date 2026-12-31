@@ -30,7 +30,7 @@ func realBranchPlacementCommands(t *testing.T, root string) *BranchCommands {
 	osCommand := oscommands.NewDummyOSCommand()
 	paths, err := GetRepoPathsForDir(root, osCommand.Cmd)
 	branchPlacementMustNoError(t, err, "get repository paths")
-	return NewBranchCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, paths, nil, nil))
+	return NewBranchCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, paths, nil))
 }
 
 func TestBranchPlacementOccupancyCurrentAndFree(t *testing.T) {
@@ -72,7 +72,7 @@ func TestBranchPlacementOccupancyLinkedAndMissingWorktree(t *testing.T) {
 	linkedPaths.worktreePath = linked
 	linkedPaths.worktreeGitDirPath = gitTest(t, linked, "rev-parse", "--path-format=absolute", "--absolute-git-dir")
 	osCommand := oscommands.NewDummyOSCommand()
-	linkedCommands := NewBranchCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, &linkedPaths, nil, nil))
+	linkedCommands := NewBranchCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, &linkedPaths, nil))
 	got, err = linkedCommands.branchPlacementOccupancy("refs/heads/" + branch)
 	branchPlacementMustBeOccupied(t, got, err)
 	assert.True(t, got.Current)

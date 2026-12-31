@@ -167,7 +167,7 @@ func (self *BlameDiffController) diffRowBlameReason() *types.DisabledReason {
 
 // diffRowVersion returns the version that the selected row of the focused diff shows, and the line of
 // it: the new side's line, or the old side's for a removed line. The sides are what the panel beneath the
-// focused main view says its diff compares, whatever renderer shows the diff. It says why there is none.
+// focused main view says its diff compares, whatever shows the diff. It says why there is none.
 func (self *BlameDiffController) diffRowVersion() (blame.Version, int, *types.DisabledReason) {
 	view := self.pane.GetView()
 	first, _, ok := view.SelectedBufferLineRange()

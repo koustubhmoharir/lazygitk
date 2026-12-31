@@ -8,20 +8,12 @@ import (
 )
 
 var ClickAFileInADiffStatThatComesFirst = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Jump to a file by clicking its name in a diffstat the renderer's handshake runs into",
+	Description:  "Jump to a file by clicking its name in the diffstat of a range's diff",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
+	SetupConfig:  func(cfg *config.AppConfig) {},
 	Width:        100,
 	Height:       30,
-	SetupConfig: func(cfg *config.AppConfig) {
-		// A renderer that announces the protocol and then passes the diff on as it came.
-		// The handshake has no newline after it, so it runs into the first line the
-		// renderer is given — which for the diff of a range of commits is the first
-		// entry of the diffstat, there being no commit above it.
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{
-			{Command: `printf '\033]1717;1\007'; cat`},
-		}
-	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("aaa.txt", "one\n")
 		shell.Commit("one")
@@ -42,8 +34,7 @@ var ClickAFileInADiffStatThatComesFirst = NewIntegrationTest(NewIntegrationTestA
 			)
 
 		// Below the line lazygit writes to say what the diff is of, the diff opens with
-		// the diffstat, and the handshake runs into its first entry. That is the one
-		// clicked here.
+		// the diffstat. The first entry, aaa.txt, is the one clicked here.
 		t.Views().Main().
 			TopLines(
 				Contains("Showing diff for range"),

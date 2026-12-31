@@ -7,13 +7,13 @@ import (
 )
 
 var RawGitRowsWholeCommit = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "In git's own renderer, v b on rows of a whole commit's diff blames each file as the commit left it, and a renamed file's removed row blames its old path before the commit",
+	Description:  "In git's own diff, v b on rows of a whole commit's diff blames each file as the commit left it, and a renamed file's removed row blames its old path before the commit",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
 		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{{Type: "rawGit"}}
+		cfg.GetUserConfig().Git.ShowGitDiff = true
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("a.txt", "alpha\n")

@@ -61,7 +61,7 @@ func namedCheckoutCommandsWithCapture(t *testing.T, root string) (*BranchCommand
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
 	builder := &namedCheckoutCapturingBuilder{inner: osCommand.Cmd}
-	commands := NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, builder, osCommand, MockRepoPaths(root), nil, nil))
+	commands := NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, builder, osCommand, MockRepoPaths(root), nil))
 	return commands, builder
 }
 

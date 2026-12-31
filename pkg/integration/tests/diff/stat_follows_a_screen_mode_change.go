@@ -12,13 +12,7 @@ var StatFollowsAScreenModeChange = NewIntegrationTest(NewIntegrationTestArgs{
 	Description:  "A commit's diffstat is laid out again to the width the view has after a screen mode change narrows it",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
-	SetupConfig: func(cfg *config.AppConfig) {
-		// git's own diff, so that the render runs as a plain command rather
-		// than through a renderer.
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{
-			{Type: "rawGit"},
-		}
-	},
+	SetupConfig:  func(cfg *config.AppConfig) {},
 	SetupRepo: func(shell *Shell) {
 		// Enough added lines that git scales the graph to the width it has,
 		// rather than drawing one mark per line.

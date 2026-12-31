@@ -111,10 +111,6 @@ type ForkTranslationSet struct {
 	FileContentTitle                       string
 	FileContentDeletedTitle                string
 	BinaryFileNote                         string
-	BuiltinFileRendererName                string
-	PlainFileRendererName                  string
-	SelectedFileRenderers                  string
-	CycleFileRenderersDisabledReason       string
 	CommitFileUnchanged                    string
 	CommitFolderUnchanged                  string
 	FolderListingTitle                     string
@@ -125,11 +121,9 @@ type ForkTranslationSet struct {
 	SubmoduleCommitLabel                   string
 	SubmodulePreviousLabel                 string
 	SubmoduleRemoved                       string
-	CycleRenderersNoRendererReason         string
 	ForkToggleFileStage                    string
 	ForkUnstageSelection                   string
 	ForkRemovePatchSelection               string
-	DiffRendererNamesNoLines               string
 	CheckoutDetached                       string
 	MoveCommitsReadingStatus               string
 	MoveCommitsFinishingStatus             string
@@ -794,7 +788,6 @@ type ForkTranslationSet struct {
 	RepoSwitchOpenedToast              string
 	CommandUsageReset                  string
 	IgnoredKeyConfig                   string
-	DiffRendererDeltaNotFound          string
 	ResetCommandUsageCounts            string
 	ResetCommandUsageCountsPrompt      string
 	OpenRepoByPath                     string
@@ -897,7 +890,6 @@ type ForkTranslationSet struct {
 	RebaseOntoTrackingCheckoutFirst    string
 	RebaseOntoTrackingSelectCheckedOut string
 	RebaseOntoTrackingNoCandidates     string
-	BuiltinDiffRendererName            string
 	DiffFoldedLines                    string
 	DiffNoFinalNewlineNote             string
 	DiffCarriageReturnNote             string
@@ -1065,10 +1057,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		FileContentTitle:                         "File content",
 		FileContentDeletedTitle:                  "File content before this commit (deleted)",
 		BinaryFileNote:                           "Binary file, not shown",
-		BuiltinFileRendererName:                  "Built-in highlighting",
-		PlainFileRendererName:                    "Plain text",
-		SelectedFileRenderers:                    "File renderer: {{.name}} ({{.current}} of {{.total}})",
-		CycleFileRenderersDisabledReason:         "No other file renderers configured",
 		CommitFileUnchanged:                      "This file is unchanged in this commit.",
 		CommitFolderUnchanged:                    "Nothing under this folder changed in this commit.",
 		FolderListingTitle:                       "Folder: {{.path}}",
@@ -1079,11 +1067,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		SubmoduleCommitLabel:                     "Commit:",
 		SubmodulePreviousLabel:                   "Previous:",
 		SubmoduleRemoved:                         "none, removed by this commit",
-		CycleRenderersNoRendererReason:           "Folders and submodules show no diff or file to render",
 		ForkToggleFileStage:                      "Toggle staging of selected files",
 		ForkUnstageSelection:                     "Unstage selected changes",
 		ForkRemovePatchSelection:                 "Remove selected lines from custom patch",
-		DiffRendererNamesNoLines:                 "This diff renderer doesn't say which line each row is; switch renderer with t d n to act on lines",
 		CheckoutDetached:                         "Checkout detached HEAD",
 		MoveCommitsReadingStatus:                 "Reading the branch to move commits from",
 		MoveCommitsFinishingStatus:               "Moving the old branch back to its upstream",
@@ -1744,7 +1730,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RepoSwitchOpenedToast:                    "Opened {{.repo}}",
 		CommandUsageReset:                        "Command usage counts were unreadable and have been reset.",
 		IgnoredKeyConfig:                         "Key settings are fixed in lazygitk; ignored %s in %s",
-		DiffRendererDeltaNotFound:                "delta was not found on PATH; folders and whole commits show git's own diff",
 		ResetCommandUsageCounts:                  "Reset command usage counts",
 		ResetCommandUsageCountsPrompt:            "Reset all command usage counts?",
 		OpenRepoByPath:                           "Open repository by path",
@@ -1847,7 +1832,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RebaseOntoTrackingCheckoutFirst:          "Check out {{.branch}} first.",
 		RebaseOntoTrackingSelectCheckedOut:       "Select the current branch {{.branch}} in Branches first.",
 		RebaseOntoTrackingNoCandidates:           "{{.branch}} has no tracking branch here.",
-		BuiltinDiffRendererName:                  "built-in",
 		DiffFoldedLines:                          "⋯ %d unchanged lines",
 		DiffNoFinalNewlineNote:                   "[no final newline]",
 		DiffCarriageReturnNote:                   "␍",

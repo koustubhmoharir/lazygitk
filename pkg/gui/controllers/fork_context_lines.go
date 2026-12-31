@@ -18,7 +18,7 @@ func (self *ContextLinesController) ToggleWholeFile() error {
 	if self.showsCommitView() {
 		return self.openCommitViewFileWhole()
 	}
-	manager := self.c.State().GetDiffRendererConfigManager()
+	manager := self.c.State().GetBuiltinDiffViewState()
 	manager.ToggleWholeFile()
 	if manager.ShowsWholeFile() {
 		self.c.Toast(self.c.Tr.DiffWholeFileShown)
@@ -46,7 +46,7 @@ func (self *ContextLinesController) canToggleWholeFile() *types.DisabledReason {
 // wholeFileChecked is the state that the menu shows for t d a, which a commit's page doesn't have:
 // there the key opens a file.
 func (self *ContextLinesController) wholeFileChecked() bool {
-	return !self.showsCommitView() && self.c.State().GetDiffRendererConfigManager().ShowsWholeFile()
+	return !self.showsCommitView() && self.c.State().GetBuiltinDiffViewState().ShowsWholeFile()
 }
 
 // showsCommitView reports whether the main view shows a commit's page.
@@ -88,7 +88,7 @@ func (self *ContextLinesController) openCommitViewFileWhole() error {
 	if line := target.Line; line != nil && line.Info.Type == types.DiffLineHunkHeader {
 		line.Info.Type = types.DiffLineContext
 	}
-	manager := self.c.State().GetDiffRendererConfigManager()
+	manager := self.c.State().GetBuiltinDiffViewState()
 	if !manager.ShowsWholeFile() {
 		manager.ToggleWholeFile()
 		self.c.Toast(self.c.Tr.DiffWholeFileShown)
@@ -105,7 +105,7 @@ func (self *ContextLinesController) openCommitViewFileWhole() error {
 // CycleLayout moves the built-in view on to its next layout, automatic, side by side or inline, and
 // draws the diff again with it, keeping the line the user is reading.
 func (self *ContextLinesController) CycleLayout() error {
-	self.c.State().GetDiffRendererConfigManager().CycleLayout()
+	self.c.State().GetBuiltinDiffViewState().CycleLayout()
 	self.c.Toast(fmt.Sprintf(self.c.Tr.DiffLayoutChanged, self.layoutName()))
 	return self.rerender()
 }
@@ -121,7 +121,7 @@ func (self *ContextLinesController) canCycleLayout() *types.DisabledReason {
 
 // layoutName names the current layout for the menu and the toast.
 func (self *ContextLinesController) layoutName() string {
-	switch self.c.State().GetDiffRendererConfigManager().Layout() {
+	switch self.c.State().GetBuiltinDiffViewState().Layout() {
 	case config.DiffLayoutSideBySide:
 		return self.c.Tr.DiffLayoutSideBySide
 	case config.DiffLayoutInline:

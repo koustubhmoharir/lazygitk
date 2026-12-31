@@ -10,10 +10,7 @@ var CommitViewMerge = NewIntegrationTest(NewIntegrationTestArgs{
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{
-			{Type: "builtin"},
-			{Type: "rawGit"},
-		}
+		cfg.GetUserConfig().Git.ShowGitDiff = false
 		cfg.GetUserConfig().OS.CopyToClipboardCmd = "printf %s {{text}} > clipboard"
 		cfg.GetUserConfig().OS.EditAtLine = "echo {{filename}}:{{line}} > edit"
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
@@ -83,13 +80,8 @@ var CommitViewMerge = NewIntegrationTest(NewIntegrationTestArgs{
 			Title(Equals("Commit")).
 			Content(Contains("A from-side.txt ───"))
 
-		// The next renderer is git's, which shows its patch.
-		t.Views().ReflogCommits().
-			Press(keys.Universal.CycleDiffRenderers)
-		t.ExpectToast(Equals("Diff renderer: (default) (2 of 2)"))
-
 		t.Views().Main().
-			Title(Equals("Reflog Entry")).
+			Title(Equals("Commit")).
 			Content(Contains("Merge:"))
 	},
 })

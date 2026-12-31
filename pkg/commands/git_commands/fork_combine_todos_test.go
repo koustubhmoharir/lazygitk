@@ -43,7 +43,7 @@ func combineTodosCommands(t *testing.T, root string) *RebaseCommands {
 	osCommand := oscommands.NewDummyOSCommand()
 	cmn := common.NewDummyCommon()
 	configCommands := NewConfigCommands(cmn, git_config.NewFakeGitConfig(nil))
-	gitCommon := NewGitCommon(cmn, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), configCommands, nil)
+	gitCommon := NewGitCommon(cmn, nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), configCommands)
 	return NewRebaseCommands(gitCommon, nil, nil)
 }
 

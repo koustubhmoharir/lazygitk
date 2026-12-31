@@ -131,8 +131,8 @@ type ChangedFile struct {
 }
 
 // ChangedFilesBetween returns the files that differ between the trees of from and to, limited to
-// paths when there are any. Renames are detected, and whitespace ignored, as the diff renderers
-// are told to (see AddCommonDiffArgs, whose --unified would add a patch to this output).
+// paths when there are any. Renames are detected, and whitespace ignored, as the diff
+// is told to (see AddCommonDiffArgs, whose --unified would add a patch to this output).
 func (self *CommitCommands) ChangedFilesBetween(from string, to string, paths []string) ([]ChangedFile, error) {
 	cmdArgs := NewGitCmd("diff").
 		Arg("--no-ext-diff", "--no-color", "--raw", "--numstat", "-z", "--no-abbrev").

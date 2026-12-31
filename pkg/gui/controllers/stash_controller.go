@@ -107,12 +107,10 @@ func (self *StashController) GetOnRenderToMain() func() {
 				// Fork: the built-in view shows the entry as a page of its files (see fork_commit_view_task.go).
 				task = self.c.Helpers().Diff.StashViewTask(stashEntry)
 			} else {
-				mode := self.c.Helpers().DiffLine.MainViewDiffMode()
 				prefix := style.FgYellow.Sprintf("%s\n\n", stashEntry.Description())
 				task = types.NewMainViewDiffTaskWithPrefix(
-					self.c.Git().Stash.ShowStashEntryCmdObj(stashEntry.Index, mode).GetCmd(),
+					self.c.Git().Stash.ShowStashEntryCmdObj(stashEntry.Index).GetCmd(),
 					types.StaticPrefix(prefix),
-					mode,
 				)
 			}
 

@@ -83,7 +83,7 @@ func newSubmoduleFollowFixture(t *testing.T, submodules ...string) submoduleFoll
 	namedCheckoutGit(t, root, "commit", "-q", "--allow-empty", "-m", "update submodules")
 
 	cmn := common.NewDummyCommon()
-	git := commands.NewGitCommandAux(cmn, nil, oscommands.NewDummyOSCommand(), git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root), nil)
+	git := commands.NewGitCommandAux(cmn, nil, oscommands.NewDummyOSCommand(), git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root))
 	ui := &submoduleFollowUI{git: git, generation: 1}
 	return submoduleFollowFixture{t: t, root: root, ui: ui, c: &HelperCommon{Common: cmn, IGuiCommon: ui}}
 }

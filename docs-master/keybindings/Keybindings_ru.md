@@ -28,8 +28,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f5> `` | Обновить | Refresh the git state (i.e. run `git status`, `git branch`, etc in background to update the contents of panels). This does not run `git fetch`. |
 | `` =, + `` | Следующий режим экрана (нормальный/полуэкранный/полноэкранный) |  |
 | `` - `` | Предыдущий режим экрана |  |
-| `` t d n `` | Cycle diff renderers | Choose the next renderer in the list of configured diff renderers. |
-| `` t d p `` | Cycle diff renderers (reverse) | Choose the previous renderer in the list of configured diff renderers. |
 | `` t n j `` | Jump to file in diff | Pick one of the files of the diff shown in the main view, and scroll the main view to it. The focus stays in this panel. |
 | `` <esc> `` | Отменить |  |
 | `` ? `` | Открыть меню |  |

@@ -27,10 +27,7 @@ var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
 		// The clipboard and the editor are emulated by files, so that this works on CI too.
 		cfg.GetUserConfig().OS.CopyToClipboardCmd = "printf '%s' {{text}} > clipboard"
 		cfg.GetUserConfig().OS.EditAtLine = "echo {{filename}}:{{line}} > edit-command"
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{
-			{Type: "rawGit"},
-			{Type: "builtin"},
-		}
+		cfg.GetUserConfig().Git.ShowGitDiff = false
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("notes.txt", notesWith("line 5", "line 15"))
@@ -50,8 +47,6 @@ var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().
 			IsFocused().
 			NavigateToLine(Contains("notes.txt"))
-		pressPath(t.Views().Files(), "t", "d", "n")
-		t.ExpectToast(Equals("Diff renderer: built-in (2 of 2)"))
 		t.Views().Files().PressEnter()
 
 		// y d copies the selected added line of Committed and Working, the unstaged change too.

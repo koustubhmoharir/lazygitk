@@ -656,8 +656,8 @@ func (self *MainViewController) pullRequestDescription(description string) func(
 }
 
 // copySelection copies the selected diff lines to the clipboard — not as the diff
-// renderer drew them, but as they read in the diff itself, which is both what you meant
-// to copy and the only form a renderer can't have mangled. A selection that is all
+// view drew them, but as they read in the diff itself, which is both what you meant
+// to copy and the only form that the drawing can't have mangled. A selection that is all
 // additions or all deletions loses its +/- column, so that it can be pasted straight
 // into code.
 //
@@ -734,11 +734,6 @@ func (self *MainViewController) diffSelectionDescriptionText(description string)
 // there is none to act on: a diff view whose diff holds nothing selectable (a binary
 // file, an empty commit) or which is showing a placeholder message.
 func (self *MainViewController) diffSelectionDisabledReason() *types.DisabledReason {
-	// Fork: a renderer whose rows can't be placed has no lines to act on, whatever it
-	// shows; say why rather than that there is nothing to select.
-	if self.context.ContentIsDiff() && !self.c.Helpers().DiffLine.PaneRowsCanBePlaced(self.context) {
-		return &types.DisabledReason{Text: self.c.Tr.DiffRendererNamesNoLines}
-	}
 	if !self.context.GetView().Highlight {
 		return &types.DisabledReason{Text: self.c.Tr.NothingToSelectInDiff}
 	}

@@ -9,7 +9,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/common"
-	"github.com/jesseduffield/lazygit/pkg/config"
 	guicontext "github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/samber/lo"
@@ -37,11 +36,9 @@ func (self patchMenuContextMgr) Current() types.Context { return self.current }
 // under the cursor while the menu was open.
 func TestMovePatchToSelectedCommitActsOnTheCommitInTheLabel(t *testing.T) {
 	controller, ui, ids := patchSourceFixture(t, true)
-	// Building the patch needs a Git that knows how diffs are rendered
 	root := ui.git.RepoPaths.WorktreePath()
 	ui.git = commands.NewGitCommandAux(common.NewDummyCommon(), nil, oscommands.NewDummyOSCommand(),
-		git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root),
-		config.NewDiffRendererConfigManager(config.GetDefaultConfig))
+		git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root))
 	// ids[2] is not in HEAD's history, so moving to it is refused by name
 	ui.model.Commits = []*models.Commit{historicalTestCommit(ids[2]), historicalTestCommit(ids[0])}
 	view := guicontext.NewLocalCommitsContext(&guicontext.ContextCommon{Common: common.NewDummyCommon(), IGuiCommon: &patchMenuUI{selectedRebaseFlowUI: ui}})

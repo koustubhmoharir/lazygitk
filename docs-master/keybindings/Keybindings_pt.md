@@ -28,8 +28,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f5> `` | Atualizar | Atualize o estado do git (ou seja, execute `git status`, `git branch`, etc em segundo plano para atualizar o conteúdo de painéis). Isso não executa `git fetch`. |
 | `` =, + `` | Modo de tela seguinte (normal/metade/tela cheia) |  |
 | `` - `` | Modo de tela anterior |  |
-| `` t d n `` | Cycle diff renderers | Choose the next renderer in the list of configured diff renderers. |
-| `` t d p `` | Cycle diff renderers (reverse) | Choose the previous renderer in the list of configured diff renderers. |
 | `` t n j `` | Jump to file in diff | Pick one of the files of the diff shown in the main view, and scroll the main view to it. The focus stays in this panel. |
 | `` <esc> `` | Cancelar |  |
 | `` ? `` | Abrir o menu de atalhos do teclado |  |

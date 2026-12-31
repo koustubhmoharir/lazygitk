@@ -11,10 +11,7 @@ var ForkTabAndPaneKeys = NewIntegrationTest(NewIntegrationTestArgs{
 	SetupConfig: func(cfg *config.AppConfig) {
 		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{
-			{Type: "rawGit"},
-			{Type: "builtin"},
-		}
+		cfg.GetUserConfig().Git.ShowGitDiff = false
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("notes.txt", "one\ntwo\nthree\n")
@@ -61,8 +58,6 @@ var ForkTabAndPaneKeys = NewIntegrationTest(NewIntegrationTestArgs{
 		// move the comparison of the working file, in Row and in Text.
 		t.Views().Files().IsFocused().
 			NavigateToLine(Contains("notes.txt"))
-		pressTabPath(t, t.Views().Files(), "t", "d", "n")
-		t.ExpectToast(Equals("Diff renderer: built-in (2 of 2)"))
 		t.Views().Files().PressEnter()
 
 		committedWorking := t.Git().GetCommitHash("HEAD")[:8] + " vs Work"

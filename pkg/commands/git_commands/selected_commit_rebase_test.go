@@ -21,7 +21,7 @@ func selectedRebaseRequireNoError(t *testing.T, err error) {
 func selectedCommitRebaseCommands(t *testing.T, root string) *RebaseCommands {
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
-	common := NewGitCommon(common.NewDummyCommon(), nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil)
+	common := NewGitCommon(common.NewDummyCommon(), nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil)
 	return NewRebaseCommands(common, nil, nil)
 }
 

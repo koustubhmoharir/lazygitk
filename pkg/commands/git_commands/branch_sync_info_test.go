@@ -14,7 +14,7 @@ import (
 func branchSyncTestCommands(t *testing.T, root string) *SyncCommands {
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
-	common := NewGitCommon(common.NewDummyCommon(), nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil)
+	common := NewGitCommon(common.NewDummyCommon(), nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil)
 	return NewSyncCommands(common)
 }
 

@@ -33,7 +33,7 @@ func TestChangedFilesOfComparisonLimitsToPathsAndComparison(t *testing.T) {
 	gitTest(t, root, "mv", "fold/old.txt", "fold/renamed.txt")
 
 	osCommand := oscommands.NewDummyOSCommand()
-	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil)
 	commands := NewWorkingTreeCommands(gitCommon, nil, nil)
 	changes := func(comparison WorkingFileComparison) map[string]ChangedFile {
 		t.Helper()
@@ -85,7 +85,7 @@ func TestChangedFilesOfRevisionsReadsFolderNamesLiterally(t *testing.T) {
 	write("aXb1/other.txt", "changed\n")
 
 	osCommand := oscommands.NewDummyOSCommand()
-	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil)
 	commands := NewWorkingTreeCommands(gitCommon, nil, nil)
 
 	// The folder is read as it is named: the listing reads its paths literally, as the comparison's diff does.
@@ -133,7 +133,7 @@ func TestStashChangedFilesListsUntrackedAsNew(t *testing.T) {
 	gitTest(t, root, "stash", "push", "-u", "-m", "all")
 
 	osCommand := oscommands.NewDummyOSCommand()
-	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil)
 	commands := NewCommitCommands(gitCommon)
 
 	files, err := commands.StashChangedFiles("stash@{0}")

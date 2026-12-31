@@ -74,7 +74,7 @@ func newCommitsRefreshFixture(t *testing.T) *commitsRefreshFixture {
 	cmn.UserConfig().Git.Log.Order = "date-order"
 	cmn.UserConfig().Git.MainBranches = nil
 	gitCommand := commands.NewGitCommandAux(cmn, &git_commands.GitVersion{Major: 2, Minor: 51},
-		oscommands.NewDummyOSCommand(), git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(f.root), nil)
+		oscommands.NewDummyOSCommand(), git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(f.root))
 	ui := &commitsRefreshUI{
 		refreshCallbackUI: &refreshCallbackUI{git: gitCommand, state: &refreshCallbackState{generation: 1}},
 	}

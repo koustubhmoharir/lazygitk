@@ -18,14 +18,14 @@ type mergeColors struct {
 	pass     *highlightPass
 	started  bool
 
-	// cursor is at the last offset that was asked for, of a line of a pane. The renderer asks for the
+	// cursor is at the last offset that was asked for, of a line of a pane. The drawing asks for the
 	// offsets of a line in order. The tokens count a byte that isn't valid UTF-8 as the character that stands
 	// for it, so shown is the offset in the text with those characters.
 	cursor                    tokenCursor
 	pane, line, offset, shown int
 }
 
-// Reuse the diff palette and Chroma formatter. The renderer asks for a
+// Reuse the diff palette and Chroma formatter. The drawing asks for a
 // colour per grapheme, so only format each token type once per file.
 func (m *mergeWorkspace) setColors(appearance fileHighlightAppearance, hooks highlightPassHooks) {
 	bg := forkDiffBackgrounds(appearance)

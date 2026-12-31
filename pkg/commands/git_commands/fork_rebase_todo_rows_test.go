@@ -33,7 +33,7 @@ func TestMergeRebasingCommitsReadsTheOperationFromGit(t *testing.T) {
 	osCommand := oscommands.NewDummyOSCommand()
 	cmn := common.NewDummyCommon()
 	builder := rootedTestBuilder{inner: osCommand.Cmd, root: root}
-	gitCommon := NewGitCommon(cmn, nil, builder, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(cmn, nil, builder, osCommand, MockRepoPaths(root), nil)
 	gitCommon.config = NewConfigCommands(cmn, git_config.NewFakeGitConfig(nil))
 	loader := NewCommitLoader(cmn, builder, func() models.WorkingTreeState { return models.WorkingTreeState{Rebasing: true} }, gitCommon)
 

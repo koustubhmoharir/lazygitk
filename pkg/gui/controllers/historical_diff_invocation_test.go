@@ -46,7 +46,7 @@ func historicalInvocationGit(t *testing.T, root string) (*commands.GitCommand, *
 	diff := git_commands.NewDiffCommands(git_commands.NewGitCommon(
 		common.NewDummyCommon(), nil,
 		oscommands.NewDummyCmdObjBuilder(runner), oscommands.NewDummyOSCommand(),
-		paths, nil, nil,
+		paths, nil,
 	))
 	return &commands.GitCommand{Diff: diff, RepoPaths: paths}, runner
 }

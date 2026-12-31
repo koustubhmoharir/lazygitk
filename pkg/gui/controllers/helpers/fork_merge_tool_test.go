@@ -58,7 +58,7 @@ func TestOpenMergeToolRefreshesFilesWhenToolFails(t *testing.T) {
 			// The merge tool commands need the whole Git command set, not the branch
 			// commands the named checkout fixture provides.
 			osCmd := oscommands.NewDummyOSCommand()
-			f.ui.git = commands.NewGitCommandAux(common.NewDummyCommon(), nil, osCmd, git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(f.root), nil)
+			f.ui.git = commands.NewGitCommandAux(common.NewDummyCommon(), nil, osCmd, git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(f.root))
 			u := &mergeToolUI{namedCheckoutFakeIGuiCommon: f.ui, state: &capturedTagState{}, subprocessErr: tc.err}
 			f.c.IGuiCommon = u
 			helper := &WorkingTreeHelper{c: f.c, externalTool: NewExternalToolHelper(f.c)}

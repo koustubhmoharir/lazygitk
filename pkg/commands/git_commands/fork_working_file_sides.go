@@ -186,9 +186,9 @@ func (self *WorkingTreeCommands) ComparisonDiffCmdObj(
 func (self *WorkingTreeCommands) comparisonDiffCmdObj(mode DiffMode, args []string, paths []string) *oscommands.CmdObj {
 	cmdArgs := NewGitCmd("diff").
 		ParseableDiffPrefixes().
-		AddCommonDiffArgs(self.diffRendererConfigManager, self.UserConfig(), mode).
+		AddCommonDiffArgs(self.UserConfig(), mode).
 		Arg("--submodule").
-		Arg(fmt.Sprintf("--color=%s", mode.colorArg(self.diffRendererConfigManager))).
+		Arg(fmt.Sprintf("--color=%s", mode.colorArg())).
 		Arg(args...).
 		Arg("--").
 		Arg(paths...).

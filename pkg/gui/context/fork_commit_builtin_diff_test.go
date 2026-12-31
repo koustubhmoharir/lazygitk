@@ -33,18 +33,15 @@ func TestShowsBuiltinDiff(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			vm := filetree.NewCommitFileTreeViewModel(func() []*models.CommitFile { return nil }, common.NewDummyCommon(), false)
 			vm.SetFullListing(tt.fullListing)
-			ctx := &CommitFilesContext{
-				CommitFileTreeViewModel: vm,
-				builtinDiffSelected:     func() bool { return tt.builtin },
-			}
+			ctx := &CommitFilesContext{CommitFileTreeViewModel: vm}
 
-			assert.Equal(t, tt.want, ctx.showsBuiltinDiff(fileNode(tt.file)))
+			assert.Equal(t, tt.want, ctx.showsBuiltinDiff(fileNode(tt.file), tt.builtin))
 		})
 	}
 
 	t.Run("a folder is never shown in the built-in view", func(t *testing.T) {
 		vm := filetree.NewCommitFileTreeViewModel(func() []*models.CommitFile { return nil }, common.NewDummyCommon(), false)
-		ctx := &CommitFilesContext{CommitFileTreeViewModel: vm, builtinDiffSelected: func() bool { return true }}
-		assert.False(t, ctx.showsBuiltinDiff(fileNode(nil)))
+		ctx := &CommitFilesContext{CommitFileTreeViewModel: vm}
+		assert.False(t, ctx.showsBuiltinDiff(fileNode(nil), true))
 	})
 }

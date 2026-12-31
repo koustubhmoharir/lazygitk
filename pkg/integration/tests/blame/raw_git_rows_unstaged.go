@@ -7,13 +7,13 @@ import (
 )
 
 var RawGitRowsUnstaged = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "In git's own renderer, v b on the added, context and removed rows of the unstaged diff blames the working file, the context line, and the index's line",
+	Description:  "In git's own diff, v b on the added, context and removed rows of the unstaged diff blames the working file, the context line, and the index's line",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
 		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{{Type: "rawGit"}}
+		cfg.GetUserConfig().Git.ShowGitDiff = true
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\nfour\nfive\n")

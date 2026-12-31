@@ -136,7 +136,7 @@ func newNamedCheckoutFixture(t *testing.T) *namedCheckoutFixture {
 	namedCheckoutGit(t, root, "checkout", "-q", "main")
 	paths := git_commands.MockRepoPaths(root)
 	osCmd := oscommands.NewDummyOSCommand()
-	gitCommon := git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCmd.Cmd, osCmd, paths, nil, nil)
+	gitCommon := git_commands.NewGitCommon(common.NewDummyCommon(), nil, osCmd.Cmd, osCmd, paths, nil)
 	branch := git_commands.NewBranchCommands(gitCommon)
 	ui := &namedCheckoutFakeIGuiCommon{git: &commands.GitCommand{Branch: branch, Commit: git_commands.NewCommitCommands(gitCommon), Submodule: git_commands.NewSubmoduleCommands(gitCommon), RepoPaths: paths}}
 	c := &HelperCommon{Common: common.NewDummyCommon(), IGuiCommon: ui}

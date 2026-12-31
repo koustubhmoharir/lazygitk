@@ -11,13 +11,13 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
-// Fork: a folder of the working tree, selected in Files while the built-in view is the renderer, is shown
+// Fork: a folder of the working tree, selected in Files while the built-in view is shown, is shown
 // as a page of its files, as a commit is (see gui/fork_commit_view_task.go). The page lists the files under
 // the folder that the Files panel shows, with the comparison that the panel shows; the page is read-only,
 // and Enter on a file opens it in its own view (see fork_working_folder_open.go).
 
 // renderWorkingFolderPage draws the page of the selected folder, and reports whether it did. It reports
-// false for anything else, which the other renderers keep. Unsaved edits of a working file are asked about
+// false for anything else, which Git's own diff keeps. Unsaved edits of a working file are asked about
 // first, since the page replaces the file.
 func renderWorkingFolderPage(c *ControllerCommon, node *filetree.FileNode) bool {
 	files := c.Contexts().Files

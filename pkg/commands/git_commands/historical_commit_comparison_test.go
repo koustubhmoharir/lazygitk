@@ -62,7 +62,7 @@ func TestResolveHistoricalComparisonCommitAmbiguousPrefix(t *testing.T) {
 		nil,
 	)
 	inner := oscommands.NewDummyCmdObjBuilder(runner)
-	common := NewGitCommon(nil, nil, rootedTestBuilder{inner: inner, root: root}, nil, MockRepoPaths(root), nil, nil)
+	common := NewGitCommon(nil, nil, rootedTestBuilder{inner: inner, root: root}, nil, MockRepoPaths(root), nil)
 	_, err := NewDiffCommands(common).ResolveHistoricalComparisonCommit("abcd")
 	assert.ErrorContains(t, err, "ambiguous")
 	runner.CheckForMissingCalls()

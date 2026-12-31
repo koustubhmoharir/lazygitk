@@ -23,9 +23,6 @@ func (gui *Gui) runTaskForView(view *gocui.View, task types.UpdateTask) error {
 	case *types.RunCommandTask:
 		return gui.newCmdTask(view, v.Cmd, v.Prefix)
 
-	case *types.RunDiffRendererTask:
-		return gui.newRenderTask(view, v.Cmd, v.Prefix)
-
 	// Fork: content read by the render itself, see fork_file_content.go.
 	case *types.FileContentTask:
 		return gui.newFileContentTask(view, v)
@@ -89,7 +86,7 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 	view.Subtitle = opts.SubTitle
 
 	if mainContext := gui.mainContextForView(view); mainContext != nil {
-		// Fork: release review callbacks before another renderer owns the view.
+		// Fork: release review callbacks before another render owns the view.
 		if _, ok := opts.Task.(*types.CommitViewTask); !ok {
 			mainContext.JumpPlace = nil
 		}
@@ -103,9 +100,6 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 			gui.installReview(view, nil)
 		}
 		mainContext.SetContentIsDiff(types.ContentIsDiff(opts.Task))
-		// Fork: whether the rows of this render can be placed in their files is recorded
-		// per pane, as the content is (see DiffLineHelper.PaneRowsCanBePlaced).
-		mainContext.SetRowsCanBePlaced(types.ShowsPlaceableRows(opts.Task))
 		// Fork: the editing keys of a working file act on the pane only while it shows one (see
 		// showsWorkingFileIn in controllers/fork_working_file_edit.go).
 		mainContext.SetShowsWorkingFileComparison(types.ShowsWorkingFileComparison(opts.Task))
@@ -129,7 +123,7 @@ func (gui *Gui) RefreshMainView(opts *types.ViewUpdateOpts, context types.Contex
 		// on the one reading the command's output.
 		gui.diffStatLinkWriter(view).BeginRender(
 			// Fork: a commit's page links its file names itself.
-			!showsCommitView && mainContext.ContentIsDiff() && gui.helpers.DiffLine.PaneRowsCanBePlaced(mainContext))
+			!showsCommitView && mainContext.ContentIsDiff())
 	}
 
 	// Fork: the tabs of the view are those of its render, if any: the comparisons of a working file.
@@ -373,8 +367,6 @@ func diffTaskCommandKey(task types.UpdateTask) (string, bool) {
 	switch task := task.(type) {
 	case *types.RunCommandTask:
 		return strings.Join(task.Cmd.Args, " "), true
-	case *types.RunDiffRendererTask:
-		return strings.Join(task.Cmd.Args, " "), true
 	// Fork: the built-in view's key says which file's diff it is (see fork_file_diff_task.go).
 	case *types.FileDiffTask:
 		return task.Key, true
@@ -402,7 +394,7 @@ func onlyWorkablePane(opts types.RefreshMainOpts) types.Context {
 
 // clampDiffSelectionToContent brings the focused main view's selection back onto the
 // content when the render that just finished left the diff with fewer lines than the
-// selection was on — a diff renderer that renders the same diff more compactly, a
+// selection was on — a diff that is drawn more compactly, a
 // smaller context size. That selection lives in the view rather than in a model, so
 // nothing else re-derives it, and past the end of the content it isn't drawn at all,
 // which reads as having no selection until an arrow key brings it back.
@@ -448,7 +440,6 @@ func (gui *Gui) clearMainView(mainContext types.Context) {
 		gui.installReview(view, nil)
 		pane.JumpPlace = nil
 		pane.SetContentIsDiff(false)
-		pane.SetRowsCanBePlaced(false)
 		pane.SetShowsWorkingFileComparison(false)
 		pane.SetShowsCommitFileDiff(false)
 		pane.SetShowsCommitView(false)
@@ -573,13 +564,6 @@ func (gui *Gui) diffPaneHasSomethingToSelect(
 		// because a render may never reach an end. The rest of a long commit log is read
 		// only as far as the user scrolls, and until then the pane would go on showing
 		// the selection it was left with under the panel before.
-		return false, true
-	}
-
-	// Fork: a renderer that doesn't say which line each row is leaves nothing to select,
-	// even where the buffer parses as a unified diff (see ViewHasChangeLines). Its rows
-	// can't be placed, so the pane shows no selection and the line actions say why.
-	if !gui.helpers.DiffLine.PaneRowsCanBePlaced(mainContext) {
 		return false, true
 	}
 

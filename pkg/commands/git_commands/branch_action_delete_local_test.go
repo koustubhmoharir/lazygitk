@@ -362,7 +362,7 @@ func TestBranchActionLocalDeleteBareHEADReservationIsAllowed(t *testing.T) {
 	gitTest(t, bare, "symbolic-ref", "HEAD", "refs/heads/master")
 	osCommand := oscommands.NewDummyOSCommand()
 	paths := &RepoPaths{worktreePath: bare, worktreeGitDirPath: bare, repoPath: filepath.Dir(bare), repoGitDirPath: bare, repoName: "bare", isBareRepo: true}
-	commands := NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil, nil))
+	commands := NewBranchCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil))
 	target := localDeleteTarget(t, commands, "refs/heads/master", current)
 	plan, err := commands.PrepareBranchActionLocalDelete([]BranchActionTarget{target}, nil)
 	localDeleteNoError(t, err)

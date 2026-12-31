@@ -283,7 +283,7 @@ recorded here or in the user guide.
 - Text that the fork draws uses the palette's colours rather than the
   terminal's basic ones, so that its colours are known and contrast is
   predictable. Colour names in the user's config keep the terminal's colours,
-  and Git's and delta's output is left alone.
+  and Git's output is left alone.
 - Colour in a path says what the path is, as in termex: only its last part is
   coloured, as a file or a folder, and an extension by its kind. State has marks
   of its own (status letters, patch marks, folder arrows) and never colours a
@@ -304,8 +304,7 @@ recorded here or in the user guide.
   text, chosen by contrast, and does not depend on the highlight, so it reads
   the same on the current row as on any other.
 - A single file's diff opens in the built-in view. Folders and whole commits
-  are shown by delta when it is installed, and by Git's own diff otherwise;
-  `t d n` cycles through the built-in view, delta and Git's own diff.
+  are shown by their pages in it, and submodules by Git's own diff.
 - Explicit comparisons use the built-in viewer by default and leave sticky
   diff settings intact. Keep Working on the right. Preview a pasted revision
   against another commit with both subjects and an opportunity to swap.
@@ -322,9 +321,9 @@ recorded here or in the user guide.
 - A commit's or stash entry's diff is read-only. `x` does nothing there.
   In Row, `g h t` still toggles lines in the custom patch, which changes the
   commit only when the patch is removed from it.
-- Focusing a diff never changes its renderer. Acting on lines requires a
-  renderer whose rows can be placed in the file; where one can't, the line
-  actions say so instead.
+- Focusing a diff never changes how it is shown. Acting on lines requires rows
+  that can be placed in the file; where they can't, the line actions say so
+  instead.
 - Prompts highlight what the decision is about: each value in a confirmation
   or menu prompt is styled by its kind, as the panes style it, and each
   destructive or irreversible consequence is bold red. The sentence itself is

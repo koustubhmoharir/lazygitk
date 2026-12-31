@@ -84,7 +84,7 @@ func historicalComparisonRepo(t *testing.T) (*commands.GitCommand, string, strin
 	run("commit", "-qm", "two")
 	right := run("rev-parse", "HEAD")
 	osCmd := oscommands.NewDummyOSCommand()
-	git := commands.NewGitCommandAux(common.NewDummyCommon(), nil, osCmd, git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root), nil)
+	git := commands.NewGitCommandAux(common.NewDummyCommon(), nil, osCmd, git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root))
 	return git, left, right
 }
 

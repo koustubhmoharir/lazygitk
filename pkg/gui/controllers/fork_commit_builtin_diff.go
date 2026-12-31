@@ -10,13 +10,13 @@ import (
 )
 
 // Fork: the built-in view shows the diff of one file that a commit changed, in the changed-files
-// listing, in place of the renderer the user chose (see types.FileDiffTask). The full listing
+// listing, in place of Git's own diff (see types.FileDiffTask). The full listing
 // shows contents instead. Which files it shows is decided by
-// context.CommitFilesContext.ShowsBuiltinDiff, which the main view and the renderer keys ask as well. The file's two versions are read by the render, from the revisions
+// context.CommitFilesContext.ShowsBuiltinDiff, which the main view asks as well. The file's two versions are read by the render, from the revisions
 // the diff compares; git's own coloured diff of the file is the fallback.
 
 // renderBuiltinFileDiff renders the selected file in the built-in view, and reports whether it
-// did. It reports false for anything else, which the other renderers keep.
+// did. It reports false for anything else, which Git's own diff keeps.
 func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFileNode) bool {
 	if !self.context().ShowsBuiltinDiff() {
 		return false
@@ -26,7 +26,7 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
 	oldSide, newSide := fileDiffRevisions(node.File, from, to, reverse)
 
-	// The fallback is the diff of the same paths that the other renderers would show.
+	// The fallback is the diff of the same paths that Git's own diff would show.
 	cmdObj := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, reverse, self.pathsForDiff(node), git_commands.DiffModeRaw)
 
 	options := builtinDiffOptions(self.c)

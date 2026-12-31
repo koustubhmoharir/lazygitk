@@ -99,7 +99,7 @@ func rewordFailureFixture(t *testing.T) (*LocalCommitsController, *rewordFailure
 	t.Chdir(root)
 
 	cmn := common.NewDummyCommon()
-	git := commands.NewGitCommandAux(cmn, nil, oscommands.NewDummyOSCommand(), git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root), nil)
+	git := commands.NewGitCommandAux(cmn, nil, oscommands.NewDummyOSCommand(), git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root))
 	git.Version = &git_commands.GitVersion{Major: 2, Minor: 51, Patch: 1}
 	git.Config = git_commands.NewConfigCommands(cmn, git_config.NewFakeGitConfig(map[string]string{"rebase.updateRefs": "true"}))
 	commits := []*models.Commit{historicalTestCommit(ids[2]), historicalTestCommit(ids[1]), historicalTestCommit(ids[0])}

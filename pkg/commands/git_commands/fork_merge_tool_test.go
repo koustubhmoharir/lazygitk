@@ -9,7 +9,7 @@ import (
 
 func mergeToolWorkingTreeCommands(root string) *WorkingTreeCommands {
 	osCommand := oscommands.NewDummyOSCommand()
-	gitCommon := NewGitCommon(nil, nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(nil, nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil)
 	return NewWorkingTreeCommands(gitCommon, nil, nil)
 }
 

@@ -74,8 +74,6 @@ gui:
 
   # The number of spaces per tab; used for everything that's shown in the main
   # view, but probably mostly relevant for diffs.
-  # Note that when using a diff renderer, the renderer has its own tab width
-  # setting, so you need to pass it separately in the renderer command.
   tabWidth: 4
 
   # If true, capture mouse events.
@@ -403,63 +401,6 @@ gui:
 
 # Config relating to git
 git:
-  # Array of diff renderers. Each entry has the following format:
-  #
-  #   # The type of diff renderer. One of: 'stdinFilter' (default) | 'extDiff'
-  #   # | 'rawGit' | 'builtin'
-  #   type: "stdinFilter"
-  #
-  #   # A name for the diff renderer, shown in the notification when cycling
-  #   # renderers. If not set, the name is derived from the first word of the
-  #   # renderer command.
-  #   name: ""
-  #
-  #   # Value of the --color arg in the git diff command. Only used for type
-  #   # 'stdinFilter'. Some renderers want this to be set to 'always' and some
-  #   # want it set to 'never'.
-  #   colorArg: "always"
-  #
-  #   # The command to use for rendering diffs. This is either a stdinFilter or
-  #   # an external diff command, depending on the type field; not applicable if
-  #   # the type is 'rawGit'.
-  #   # e.g.
-  #   # diff-so-fancy
-  #   # delta --dark --paging=never
-  #   # ydiff -p cat
-  #   # difft --color=always
-  #   command: ""
-  #
-  #   # Extra arguments (array of strings) passed to the git command. Only
-  #   # applicable if the type is 'rawGit'.
-  #   args: []
-  #
-  # See https://github.com/jesseduffield/lazygit/blob/master/docs/Custom_DiffRenderers.md
-  # for more information.
-  diffRenderers: []
-
-  # Array of file renderers, which show the content of a file in the full listing
-  # of a commit's files. They are cycled with the diff renderer keys while the
-  # main view shows a file's content. Each entry has the following format:
-  #
-  #   # The type of file renderer. One of: 'builtin' | 'plain' | 'stdinFilter'
-  #   # 'builtin' highlights the file's syntax, with line numbers.
-  #   # 'plain' shows the file as it is.
-  #   # 'stdinFilter' runs 'command' with the file's content on stdin.
-  #   type: "builtin"
-  #
-  #   # A name for the file renderer, shown in the notification when cycling
-  #   # renderers. If not set, the name is derived from the first word of the
-  #   # command, or from the type.
-  #   name: ""
-  #
-  #   # The command to use for rendering the file. Only applicable if the type
-  #   # is 'stdinFilter', where it is required.
-  #   command: ""
-  #
-  # If unset or empty, the file renderers are 'builtin' followed by 'plain'.
-  # A non-empty list is used as it is.
-  fileRenderers: []
-
   # Config relating to committing
   commit:
     # If true, pass '--signoff' flag when committing

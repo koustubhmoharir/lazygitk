@@ -316,7 +316,7 @@ func (builder fastForwardFailBuilder) New(args []string) *oscommands.CmdObj {
 func TestBranchFastForwardDistinguishesAncestryQueryFailure(t *testing.T) {
 	root, old, target := transactionHistory(t)
 	osCommand := oscommands.NewDummyOSCommand()
-	common := NewGitCommon(common.NewDummyCommon(), nil, fastForwardFailBuilder{rootedTestBuilder{inner: osCommand.Cmd, root: root}}, osCommand, MockRepoPaths(root), nil, nil)
+	common := NewGitCommon(common.NewDummyCommon(), nil, fastForwardFailBuilder{rootedTestBuilder{inner: osCommand.Cmd, root: root}}, osCommand, MockRepoPaths(root), nil)
 	gitTest(t, root, "branch", "selected", old)
 	_, err := NewSyncCommands(common).PrepareBranchFastForward("selected", old, target)
 	if err == nil || errors.Is(err, ErrBranchSyncDiverged) || !strings.Contains(err.Error(), "definitely-not-a-git-command") {

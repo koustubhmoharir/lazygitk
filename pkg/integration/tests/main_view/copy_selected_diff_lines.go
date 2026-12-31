@@ -15,24 +15,13 @@ func expectClipboard(t *TestDriver, matcher *TextMatcher) {
 }
 
 var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Copy the selected diff lines from the focused main view, as the diff reads rather than as the renderer drew it",
+	Description:  "Copy the selected diff lines from the focused main view",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = true
 		// Emulate the clipboard by writing to a file.
 		cfg.GetUserConfig().OS.CopyToClipboardCmd = "printf '%s' {{text}} > clipboard"
-		// A renderer that decorates every line of a diff's body, so that what is on
-		// screen is not what the diff says. It announces the metadata protocol, so that
-		// its output is taken at its word rather than replaced by git's own; and it
-		// reads the +/- column, so it wants its input uncoloured.
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{
-			{
-				Command: `printf '\033]1717;1\007'; ` +
-					`awk '/^@@/ { body = 1 } body && /^[-+ ]/ { print $0 " <<<"; next } { print }'`,
-				ColorArg: "never",
-			},
-		}
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\n")
@@ -50,13 +39,12 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("+ADD1 <<<"),
-				Contains("+ADD2 <<<"),
+				Contains("+ADD1"),
+				Contains("+ADD2"),
 			).
 			Press(keys.Universal.CopyToClipboard)
 
-		// The renderer's decoration is nowhere in what was copied, and a selection that
-		// is all additions loses its '+' column, ready to be pasted into code.
+		// A selection that is all additions loses its '+' column, ready to be pasted into code.
 		expectClipboard(t, Equals("ADD1\nADD2\n"))
 
 		// A selection reaching up into the hunk header takes the header with it, and what
@@ -65,7 +53,7 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Main.ToggleSelectHunk).
 			SelectedLines(
-				Contains("+ADD1 <<<"),
+				Contains("+ADD1"),
 			).
 			Press(keys.Universal.ToggleRangeSelect).
 			Press(keys.Universal.PrevItem).
@@ -73,9 +61,9 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.PrevItem).
 			SelectedLines(
 				Contains("@@ -1,3 +1,5 @@"),
-				Contains(" one <<<"),
-				Contains(" TWO <<<"),
-				Contains("+ADD1 <<<"),
+				Contains(" one"),
+				Contains(" TWO"),
+				Contains("+ADD1"),
 			).
 			Press(keys.Universal.CopyToClipboard)
 
@@ -89,9 +77,9 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectedLines(
 				Contains("+++ b/file1"),
 				Contains("@@ -1,3 +1,5 @@"),
-				Contains(" one <<<"),
-				Contains(" TWO <<<"),
-				Contains("+ADD1 <<<"),
+				Contains(" one"),
+				Contains(" TWO"),
+				Contains("+ADD1"),
 			).
 			Press(keys.Universal.CopyToClipboard)
 
@@ -108,8 +96,8 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-two <<<"),
-				Contains("+TWO <<<"),
+				Contains("-two"),
+				Contains("+TWO"),
 			).
 			Press(keys.Universal.CopyToClipboard)
 
@@ -132,7 +120,7 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			Press(keys.Universal.ToggleRangeSelect).
-			NavigateToLine(Contains("-two <<<")).
+			NavigateToLine(Contains("-two")).
 			Press(keys.Universal.CopyToClipboard)
 
 		expectClipboard(t, MatchesRegexp(
@@ -144,8 +132,8 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			Press(keys.Main.ToggleSelectHunk).
 			SelectedLines(
-				Contains("-two <<<"),
-				Contains("+TWO <<<"),
+				Contains("-two"),
+				Contains("+TWO"),
 			).
 			PressPrimaryAction().
 			Press(keys.Universal.TogglePanel)
@@ -153,8 +141,8 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Secondary().
 			IsFocused().
 			SelectedLines(
-				Contains("-two <<<"),
-				Contains("+TWO <<<"),
+				Contains("-two"),
+				Contains("+TWO"),
 			).
 			Press(keys.Universal.CopyToClipboard)
 

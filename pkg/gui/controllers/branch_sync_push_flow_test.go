@@ -162,7 +162,7 @@ func newBranchSyncPushFixtureWithOS(t *testing.T, configure func(*oscommands.OSC
 		configure(osCmd)
 	}
 	cmn := common.NewDummyCommon()
-	git := commands.NewGitCommandAux(cmn, nil, osCmd, git_config.NewFakeGitConfig(nil), paths, nil)
+	git := commands.NewGitCommandAux(cmn, nil, osCmd, git_config.NewFakeGitConfig(nil), paths)
 	state := &branchSyncTestState{generation: 1, operations: map[string]types.ItemOperation{}}
 	ui := &branchSyncPushTestUI{git: git, state: state}
 	hc := &helpers.HelperCommon{Common: cmn, IGuiCommon: ui}

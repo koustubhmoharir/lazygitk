@@ -20,7 +20,7 @@ func TestUnmergedHeadCommitsAndHeadReaches(t *testing.T) {
 	feature := gitTest(t, root, "rev-parse", "HEAD")
 
 	osCommand := oscommands.NewDummyOSCommand()
-	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, rootedTestBuilder{inner: osCommand.Cmd, root: root}, osCommand, MockRepoPaths(root), nil)
 	commands := NewCommitCommands(gitCommon)
 
 	commits, err := commands.UnmergedHeadCommits([]string{"refs/heads/master"})

@@ -2,8 +2,6 @@ package config
 
 import (
 	"time"
-
-	"github.com/karimkhaleel/jsonschema"
 )
 
 type UserConfig struct {
@@ -90,7 +88,6 @@ type GuiConfig struct {
 	// One of: 'margin' (default) | 'jump'
 	ScrollOffBehavior string `yaml:"scrollOffBehavior"`
 	// The number of spaces per tab; used for everything that's shown in the main view, but probably mostly relevant for diffs.
-	// Note that when using a diff renderer, the renderer has its own tab width setting, so you need to pass it separately in the renderer command.
 	TabWidth int `yaml:"tabWidth" jsonschema:"minimum=1"`
 	// If true, capture mouse events.
 	// When mouse events are captured, it's a little harder to select text: e.g. requiring you to hold the option key when on macOS.
@@ -297,60 +294,6 @@ type SpinnerConfig struct {
 }
 
 type GitConfig struct {
-	// Array of diff renderers. Each entry has the following format:
-	// [dev] The following documentation is duplicated from the DiffRendererConfig struct below.
-	//
-	//   # The type of diff renderer. One of: 'stdinFilter' (default) | 'extDiff'
-	//   # | 'rawGit' | 'builtin'
-	//   type: "stdinFilter"
-	//
-	//   # A name for the diff renderer, shown in the notification when cycling
-	//   # renderers. If not set, the name is derived from the first word of the
-	//   # renderer command.
-	//   name: ""
-	//
-	//   # Value of the --color arg in the git diff command. Only used for type
-	//   # 'stdinFilter'. Some renderers want this to be set to 'always' and some
-	//   # want it set to 'never'.
-	//   colorArg: "always"
-	//
-	//   # The command to use for rendering diffs. This is either a stdinFilter or
-	//   # an external diff command, depending on the type field; not applicable if
-	//   # the type is 'rawGit'.
-	//   # e.g.
-	//   # diff-so-fancy
-	//   # delta --dark --paging=never
-	//   # ydiff -p cat
-	//   # difft --color=always
-	//   command: ""
-	//
-	//   # Extra arguments (array of strings) passed to the git command. Only
-	//   # applicable if the type is 'rawGit'.
-	//   args: []
-	//
-	// See https://github.com/jesseduffield/lazygit/blob/master/docs/Custom_DiffRenderers.md for more information.
-	DiffRenderers []DiffRendererConfig `yaml:"diffRenderers"`
-	// Array of file renderers, which show the content of a file in the full listing of a commit's files. They are cycled with the diff renderer keys while the main view shows a file's content. Each entry has the following format:
-	// [dev] The following documentation is duplicated from the FileRendererConfig struct below.
-	//
-	//   # The type of file renderer. One of: 'builtin' | 'plain' | 'stdinFilter'
-	//   # 'builtin' highlights the file's syntax, with line numbers.
-	//   # 'plain' shows the file as it is.
-	//   # 'stdinFilter' runs 'command' with the file's content on stdin.
-	//   type: "builtin"
-	//
-	//   # A name for the file renderer, shown in the notification when cycling
-	//   # renderers. If not set, the name is derived from the first word of the
-	//   # command, or from the type.
-	//   name: ""
-	//
-	//   # The command to use for rendering the file. Only applicable if the type
-	//   # is 'stdinFilter', where it is required.
-	//   command: ""
-	//
-	// If unset or empty, the file renderers are 'builtin' followed by 'plain'.
-	// A non-empty list is used as it is.
-	FileRenderers []FileRendererConfig `yaml:"fileRenderers"`
 	// Config relating to committing
 	Commit CommitConfig `yaml:"commit"`
 	// Config relating to merging
@@ -382,6 +325,9 @@ type GitConfig struct {
 	IgnoreWhitespaceInDiffView bool `yaml:"ignoreWhitespaceInDiffView"`
 	// The number of lines of context to show around each diff hunk. Can be changed from within Lazygit with the `{` and `}` keys.
 	DiffContextSize uint64 `yaml:"diffContextSize"`
+	// Fork: shows Git's own diff in place of the built-in view. Only the integration tests set it,
+	// since their scenarios read Git's diff; it goes with them, see docs-master/fork/Tracker.md.
+	ShowGitDiff bool `yaml:"showGitDiff" jsonschema:"-"`
 	// The threshold for considering a file to be renamed, in percent. Can be changed from within Lazygit with the `(` and `)` keys.
 	RenameSimilarityThreshold int `yaml:"renameSimilarityThreshold" jsonschema:"minimum=0,maximum=100"`
 	// If true, do not spawn a separate process when using GPG
@@ -409,52 +355,6 @@ type GitConfig struct {
 	RemoteBranchSortOrder string `yaml:"remoteBranchSortOrder" jsonschema:"enum=date,enum=alphabetical"`
 	// When copying commit hashes to the clipboard, truncate them to this length. Set to 40 to disable truncation.
 	TruncateCopiedCommitHashesTo int `yaml:"truncateCopiedCommitHashesTo"`
-}
-
-type DiffRendererCommandType string
-
-func (DiffRendererCommandType) JSONSchemaExtend(schema *jsonschema.Schema) {
-	schema.Examples = []any{
-		"delta --dark --paging=never",
-		"diff-so-fancy",
-		"ydiff -p cat",
-		"difft --color=always",
-	}
-}
-
-// [dev] This documentation is duplicated in the GitConfig struct. If you make changes here, make them there too.
-type DiffRendererConfig struct {
-	// The type of diff renderer. One of: 'stdinFilter' (default) | 'extDiff' | 'rawGit' | 'builtin'
-	Type string `yaml:"type" jsonschema:"enum=stdinFilter,enum=extDiff,enum=rawGit,enum=builtin"`
-	// A name for the diff renderer, shown in the notification when cycling renderers. If not set, the name is derived from the first word of the renderer command.
-	Name string `yaml:"name"`
-	// Value of the --color arg in the git diff command. Only used for type 'stdinFilter'. Some renderers want this to be set to 'always' and some want it set to 'never'.
-	ColorArg string `yaml:"colorArg" jsonschema:"enum=always,enum=never"`
-	// The command to use for rendering diffs. This is either a stdinFilter or an external diff command, depending on the type field; not applicable if the type is 'rawGit'.
-	// e.g.
-	// diff-so-fancy
-	// delta --dark --paging=never
-	// ydiff -p cat
-	// difft --color=always
-	Command DiffRendererCommandType `yaml:"command"`
-	// Extra arguments (array of strings) passed to the git command. Only applicable if the type is 'rawGit'.
-	Args []string `yaml:"args"`
-
-	// Fork: builds the command of the fork's default delta renderer in place of
-	// Command, see fork_diff_renderers.go. Never set in a user's config.
-	forkResolveCommand func(DiffRendererValues) string
-}
-
-// Fork: a file renderer shows the content of a file in the full listing of a commit's
-// files. See git.fileRenderers.
-// [dev] This documentation is duplicated in the GitConfig struct. If you make changes here, make them there too.
-type FileRendererConfig struct {
-	// The type of file renderer. One of: 'builtin' | 'plain' | 'stdinFilter'
-	Type string `yaml:"type" jsonschema:"enum=builtin,enum=plain,enum=stdinFilter"`
-	// A name for the file renderer, shown in the notification when cycling renderers. If not set, the name is derived from the first word of the command, or from the type.
-	Name string `yaml:"name"`
-	// The command to use for rendering the file, which reads the file's content on stdin. Only applicable if the type is 'stdinFilter', where it is required.
-	Command string `yaml:"command"`
 }
 
 type CommitConfig struct {

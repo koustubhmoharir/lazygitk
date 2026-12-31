@@ -85,7 +85,7 @@ func forkCherryPickFixtureAt(t *testing.T, major, minor, destination int) (*Cont
 	}
 	selectedRebaseFlowGit(t, root, "checkout", "-qb", "destination", oids[destination])
 	cmn := common.NewDummyCommon()
-	git := commands.NewGitCommandAux(cmn, &git_commands.GitVersion{Major: major, Minor: minor}, oscommands.NewDummyOSCommand(), git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root), nil)
+	git := commands.NewGitCommandAux(cmn, &git_commands.GitVersion{Major: major, Minor: minor}, oscommands.NewDummyOSCommand(), git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root))
 	selection := &historicalDiffCommitsStub{items: []*models.Commit{historicalTestCommit(oids[2]), historicalTestCommit(oids[1])}, end: 1}
 	ui := &forkCherryPickTestUI{selectedRebaseFlowUI: &selectedRebaseFlowUI{git: git, modes: &types.Modes{CherryPicking: cherrypicking.New()}, state: &forkCherryPickTestState{}}, contextMgr: &forkCherryPickTestContextMgr{current: forkCherryPickPickSource{selection}}}
 	c := NewControllerCommon(&helpers.HelperCommon{Common: cmn, IGuiCommon: ui}, nil)

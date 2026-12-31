@@ -12,13 +12,7 @@ var StatUsesTheViewWidth = NewIntegrationTest(NewIntegrationTestArgs{
 	Description:  "The diffstat of a commit is laid out to the width of the view showing it",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
-	SetupConfig: func(cfg *config.AppConfig) {
-		// git's own diff, so that the render runs as a plain command rather
-		// than through a renderer.
-		cfg.GetUserConfig().Git.DiffRenderers = []config.DiffRendererConfig{
-			{Type: "rawGit"},
-		}
-	},
+	SetupConfig:  func(cfg *config.AppConfig) {},
 	SetupRepo: func(shell *Shell) {
 		// Enough added lines that git scales the graph to the width it has,
 		// rather than drawing one mark per line.

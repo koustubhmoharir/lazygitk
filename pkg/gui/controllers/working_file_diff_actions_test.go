@@ -13,7 +13,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/common"
-	"github.com/jesseduffield/lazygit/pkg/config"
 	guicontext "github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
@@ -97,9 +96,7 @@ func newWorkingFileDiffFixture(t *testing.T, files []*models.File, branches []*m
 	before := run("rev-parse", "HEAD~1")
 	head := run("rev-parse", "HEAD")
 
-	// The diff renderer config is read when a copied diff's arguments are built.
-	rendererConfig := config.NewDiffRendererConfigManager(config.GetDefaultConfig)
-	gitCmd := commands.NewGitCommandAux(common.NewDummyCommon(), nil, oscommands.NewDummyOSCommand(), git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root), rendererConfig)
+	gitCmd := commands.NewGitCommandAux(common.NewDummyCommon(), nil, oscommands.NewDummyOSCommand(), git_config.NewFakeGitConfig(nil), git_commands.MockRepoPaths(root))
 	ui := &workingFileDiffUI{
 		git:   gitCmd,
 		state: &historicalComparisonState{},

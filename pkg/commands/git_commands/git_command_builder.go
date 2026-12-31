@@ -129,7 +129,7 @@ func (self *GitCommandBuilder) GitDirIf(condition bool, path string) *GitCommand
 // are. On a machine that checks files out with CRLF, `git apply` writes the after tree
 // in that form while the before tree keeps the LF it was written with. git's own diff
 // converts both back, but it warns about a round trip through a working tree these
-// files never belong to, and an external diff renderer is handed the two files as they
+// files never belong to, and an external diff would be handed the two files as they
 // stand, one line ending apart in every line.
 func (self *GitCommandBuilder) NoLineEndingConversion() *GitCommandBuilder {
 	return self.
@@ -161,21 +161,17 @@ func (self *GitCommandBuilder) ParseableDiffPrefixes() *GitCommandBuilder {
 		Config("diff.dstPrefix=b/")
 }
 
-func (self *GitCommandBuilder) AddCommonDiffArgs(diffRendererConfigManager *config.DiffRendererConfigManager, userConfig *config.UserConfig, mode DiffMode) *GitCommandBuilder {
+func (self *GitCommandBuilder) AddCommonDiffArgs(userConfig *config.UserConfig, mode DiffMode) *GitCommandBuilder {
 	contextSize := userConfig.Git.DiffContextSize
-	useExtDiff := mode == DiffModeRendered && diffRendererConfigManager.GetDiffRendererType() == config.DiffRendererType_ExtDiff
 
 	return self.
-		ArgIfElse(useExtDiff, "--ext-diff", "--no-ext-diff").
+		Arg("--no-ext-diff").
 		Arg(fmt.Sprintf("--unified=%d", contextSize)).
 		// Ignoring whitespace is about what the user wants to see, so it holds for a raw
 		// diff as much as for a rendered one. Patches are built from a plain diff,
 		// where a diff that leaves changes out would apply to nothing.
 		ArgIf(mode != DiffModePlain && userConfig.Git.IgnoreWhitespaceInDiffView, "--ignore-all-space").
-		Arg(fmt.Sprintf("--find-renames=%d%%", userConfig.Git.RenameSimilarityThreshold)).
-		// The renderer's own arguments to git — a word diff, say — are part of the
-		// rendering, so they go with it.
-		ArgIf(mode == DiffModeRendered, diffRendererConfigManager.GetRawGitArgs()...)
+		Arg(fmt.Sprintf("--find-renames=%d%%", userConfig.Git.RenameSimilarityThreshold))
 }
 
 func (self *GitCommandBuilder) ToArgv() []string {

@@ -19,7 +19,7 @@ func (e workingFileEditor) activateClickedSide(pane types.DiffPaneContext, x int
 	}
 	view := pane.GetView()
 	width := e.c.Helpers().DiffLine.RenderWidth(view)
-	if !types.SplitDiff(e.c.State().GetDiffRendererConfigManager().Layout(), width, e.c.UserConfig().Gui.WrapLinesInDiffView) {
+	if !types.SplitDiff(e.c.State().GetBuiltinDiffViewState().Layout(), width, e.c.UserConfig().Gui.WrapLinesInDiffView) {
 		return
 	}
 	side, ok := types.SideAtColumn(x, width)

@@ -111,8 +111,6 @@ var legacyFields = map[string][]string{
 	"diff.ref.external":                          {"Universal.OpenDiffTool"},
 	"diff.rename-threshold.decrease":             {"Universal.DecreaseRenameSimilarityThreshold"},
 	"diff.rename-threshold.increase":             {"Universal.IncreaseRenameSimilarityThreshold"},
-	"diff.renderer.next":                         {"Universal.CycleDiffRenderers"},
-	"diff.renderer.previous":                     {"Universal.CycleDiffRenderersReverse"},
 	"diff.toggle-whitespace":                     {"Universal.ToggleWhitespaceInDiffView"},
 	"diff.working-file.external":                 {"Universal.OpenDiffTool"},
 	"file.copy-menu":                             {"Files.CopyFileInfoToClipboard"},

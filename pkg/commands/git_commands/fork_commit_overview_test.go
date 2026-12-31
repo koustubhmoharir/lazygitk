@@ -18,7 +18,7 @@ func commitOverviewRepo(t *testing.T) (string, *CommitCommands) {
 	t.Helper()
 	root := initHistoricalRepo(t)
 	osCommand := oscommands.NewDummyOSCommand()
-	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil, nil)
+	gitCommon := NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil)
 	return root, NewCommitCommands(gitCommon)
 }
 

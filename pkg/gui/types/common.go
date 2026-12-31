@@ -467,7 +467,6 @@ type Model struct {
 
 type Mutexes struct {
 	SubprocessMutex deadlock.Mutex
-	PtyMutex        deadlock.Mutex
 }
 
 // A long-running operation associated with an item. For example, we'll show
@@ -502,9 +501,10 @@ type RepoLocation struct {
 type IStateAccessor interface {
 	GetRepoPathStack() *utils.Stack[RepoLocation]
 	GetRepoState() IRepoStateAccessor
-	GetDiffRendererConfigManager() *config.DiffRendererConfigManager
-	// Fork: the file renderers of the full listing of a commit's files.
-	GetFileRendererConfigManager() *config.FileRendererConfigManager
+	// Fork: how the built-in diff view lays out a file, and whether it shows the whole file.
+	GetBuiltinDiffViewState() *config.BuiltinDiffViewState
+	// Fork: whether the main view shows a diff with the built-in view, rather than Git's own diff.
+	ShowsBuiltinDiffView() bool
 	// tells us whether we're currently updating lazygit
 	GetUpdating() bool
 	SetUpdating(bool)

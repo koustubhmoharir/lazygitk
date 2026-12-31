@@ -57,13 +57,6 @@ func (config *UserConfig) Validate() error {
 		[]string{"always", "never", "when-maximised"}); err != nil {
 		return err
 	}
-	if err := validateDiffRenderers(config.Git.DiffRenderers); err != nil {
-		return err
-	}
-	// Fork: see fork_file_renderers.go.
-	if err := validateFileRenderers(config.Git.FileRenderers); err != nil {
-		return err
-	}
 	if err := validateKeybindings(config.Keybinding); err != nil {
 		return err
 	}
@@ -126,53 +119,6 @@ func validateSpinner(spinner SpinnerConfig) error {
 		return errors.New("All gui.spinner.frames entries must have the same width.")
 	}
 	return nil
-}
-
-func validateDiffRenderers(diffRenderers []DiffRendererConfig) error {
-	for _, diffRenderer := range diffRenderers {
-		switch diffRenderer.Type {
-		case "stdinFilter", "":
-			if diffRenderer.Command == "" {
-				return errors.New("git.diffRenderers: 'command' must be specified for diff renderer type 'stdinFilter'.")
-			}
-			if len(diffRenderer.Args) > 0 {
-				return errors.New("git.diffRenderers: 'args' cannot be used with diff renderer type 'stdinFilter'.")
-			}
-			if err := validateDiffRendererCommand(diffRenderer); err != nil {
-				return err
-			}
-		case "extDiff":
-			if len(diffRenderer.Args) > 0 {
-				return errors.New("git.diffRenderers: 'args' cannot be used with diff renderer type 'extDiff'.")
-			}
-			if err := validateDiffRendererCommand(diffRenderer); err != nil {
-				return err
-			}
-		case "rawGit":
-			if diffRenderer.Command != "" {
-				return errors.New("git.diffRenderers: 'command' cannot be used with diff renderer type 'rawGit'.")
-			}
-		// Fork: the built-in view has no command or args of its own (see fork_diff_renderers.go).
-		case "builtin":
-			if diffRenderer.Command != "" {
-				return errors.New("git.diffRenderers: 'command' cannot be used with diff renderer type 'builtin'.")
-			}
-			if len(diffRenderer.Args) > 0 {
-				return errors.New("git.diffRenderers: 'args' cannot be used with diff renderer type 'builtin'.")
-			}
-		default:
-			return fmt.Errorf("git.diffRenderers: unknown type '%s'. Allowed values: stdinFilter, extDiff, rawGit, builtin", diffRenderer.Type)
-		}
-	}
-	return nil
-}
-
-// validateDiffRendererCommand resolves the command with made-up values, so that
-// a mistake in it shows up when the config is loaded rather than when a diff
-// is rendered.
-func validateDiffRendererCommand(diffRenderer DiffRendererConfig) error {
-	_, err := diffRenderer.resolveCommand(DiffRendererValues{Width: 80, DiffContext: 3})
-	return err
 }
 
 func validateEnum(name string, value string, allowedValues []string) error {

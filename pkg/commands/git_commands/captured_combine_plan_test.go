@@ -128,7 +128,7 @@ func TestCapturedCombineCleanStatusUsesCapturedWorktree(t *testing.T) {
 	writeTestFile(t, filepath.Join(root, "two"), []byte("dirty in captured worktree\n"), 0o644)
 	osCommand := oscommands.NewDummyOSCommand()
 	// Use the real builder: rootedTestBuilder would hide missing explicit cwd.
-	commands := NewRebaseCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil, nil), nil, nil)
+	commands := NewRebaseCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, MockRepoPaths(root), nil), nil, nil)
 	otherRoot := initHistoricalRepo(t)
 	t.Chdir(otherRoot)
 	_, err := commands.PrepareCombinePlan([]string{first, second})

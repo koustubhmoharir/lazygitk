@@ -13,7 +13,7 @@ import (
 	"github.com/samber/lo"
 )
 
-// Fork: a folder of the Commit files panel, selected while the built-in view is the renderer, is shown as a page
+// Fork: a folder of the Commit files panel, selected while the built-in view is shown, is shown as a page
 // of its files, as a folder of Files is (see fork_working_folder_page.go). The files are those the panel lists
 // under the folder: between the trees of a commit, a range or a stash, or of a comparison of two commits, which
 // the page shows as a commit's page does (see gui/fork_commit_view_task.go). A comparison with the index or the
@@ -21,7 +21,7 @@ import (
 // Enter on a file opens it in the panel, and Escape goes back to the folder's page (fork_working_folder_open.go).
 
 // renderCommitFilesFolderPage draws the page of the selected folder of the Commit files panel, and reports whether
-// it did. It reports false for anything else, which the other renderers keep. A comparison with the working tree
+// it did. It reports false for anything else, which Git's own diff keeps. A comparison with the working tree
 // replaces the working file's view, so unsaved edits of it are asked about first.
 func (self *CommitFilesController) renderCommitFilesFolderPage() bool {
 	ctx := self.context()
@@ -31,7 +31,7 @@ func (self *CommitFilesController) renderCommitFilesFolderPage() bool {
 	node := ctx.GetSelected()
 	paths := self.pathsForDiff(node)
 	if len(paths) == 0 {
-		// A folder with no file in view keeps its one line (see the Commit files renderer), since the page would
+		// A folder with no file in view keeps its one line (see the Commit files panel), since the page would
 		// otherwise list the whole commit.
 		return false
 	}
