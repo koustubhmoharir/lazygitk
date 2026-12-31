@@ -2,6 +2,7 @@ package mergegit
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -34,6 +35,8 @@ type Side struct {
 // wrote for it (AUTO_MERGE), when Git has one.
 type FileSides struct {
 	Path string
+	// Base is the blob of stage 1, "" without one.
+	Base string
 	// Current is the stage 2 side, Incoming the stage 3 side.
 	Current, Incoming Side
 	// HasAutoMerge is false when there is no AUTO_MERGE ref (older Git, or a
@@ -95,7 +98,7 @@ func ConflictSides(paths []string) ([]FileSides, error) {
 	}
 	files := make([]FileSides, 0, len(order))
 	for _, p := range order {
-		files = append(files, FileSides{Path: p, Current: stages[p][1], Incoming: stages[p][2]})
+		files = append(files, FileSides{Path: p, Base: stages[p][0].Blob, Current: stages[p][1], Incoming: stages[p][2]})
 	}
 	if err := identifySides(root, files); err != nil {
 		return nil, err
@@ -405,4 +408,59 @@ func WorkingBlobs(paths []string) ([]string, error) {
 		out[i] = hashes[k]
 	}
 	return out, nil
+}
+
+var conflictMarkerLabel = regexp.MustCompile(`(?m)^(<{7}|\|{7}|>{7}) .*$`)
+
+// IsUneditedMerge reports whether the working file is what merging its three versions
+// gives, apart from the names after the conflict markers. Git records the merged file
+// (AUTO_MERGE) only when it merges commits, not when it applies a patch with --3way. Any
+// doubt counts as edited, so that the user is asked.
+func IsUneditedMerge(f FileSides) bool {
+	if f.Current.Blob == "" || f.Incoming.Blob == "" || f.Current.Submodule || f.Incoming.Submodule {
+		return false
+	}
+	root, err := rootDir()
+	if err != nil {
+		return false
+	}
+	full := filepath.Join(root, f.Path)
+	if info, err := os.Lstat(full); err != nil || !info.Mode().IsRegular() {
+		return false
+	}
+	working, err := os.ReadFile(full)
+	if err != nil {
+		return false
+	}
+	dir, err := os.MkdirTemp("", "lazygitk-merge-")
+	if err != nil {
+		return false
+	}
+	defer os.RemoveAll(dir)
+	args := []string{"merge-file", "-p"}
+	for i, blob := range []string{f.Current.Blob, f.Base, f.Incoming.Blob} {
+		var content []byte
+		if blob != "" {
+			if content, err = git(root, "cat-file", "blob", blob); err != nil {
+				return false
+			}
+		}
+		name := filepath.Join(dir, fmt.Sprint(i))
+		if err := os.WriteFile(name, content, 0o600); err != nil {
+			return false
+		}
+		args = append(args, name)
+	}
+	c := exec.Command("git", args...)
+	c.Dir = root
+	merged, err := c.Output()
+	// The exit code is the number of conflicts, up to 127. Above that it is an error.
+	var exit *exec.ExitError
+	if err != nil && (!errors.As(err, &exit) || exit.ExitCode() < 0 || exit.ExitCode() > 127) {
+		return false
+	}
+	plain := func(b []byte) []byte {
+		return conflictMarkerLabel.ReplaceAll(bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n")), []byte("$1"))
+	}
+	return bytes.Equal(plain(merged), plain(working))
 }

@@ -321,3 +321,20 @@ func TestSubmoduleSidesAreCommits(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, s.Incoming.Blob, working[0])
 }
+
+func TestPatchConflictIsUneditedUntilTheFileChanges(t *testing.T) {
+	r := newSideRepo(t)
+	r.baseRepo()
+	r.mainAndTopic("main\ntwo\nthree\n", "topic\ntwo\nthree\n", "topic change")
+	patch := filepath.Join(t.TempDir(), "patch")
+	assert.NoError(t, os.WriteFile(patch, []byte(r.git("diff", "--full-index", "main~1", "topic")+"\n"), 0o600))
+	r.conflict("apply", "--3way", patch)
+
+	s := r.sides("file")
+	assert.False(t, s.HasAutoMerge)
+	assert.True(t, IsUneditedMerge(s))
+	content, err := os.ReadFile("file")
+	assert.NoError(t, err)
+	r.write("file", string(content)+"edited\n")
+	assert.False(t, IsUneditedMerge(s))
+}

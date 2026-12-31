@@ -47,8 +47,11 @@ func onlyConflictedFiles(nodes []*filetree.FileNode) ([]*models.File, bool) {
 // submodule has a menu of its own for x (fork_submodule_update.go), which offers more.
 func (self *FilesController) filesToResolve(nodes []*filetree.FileNode) ([]*models.File, bool) {
 	files, ok := onlyConflictedFiles(nodes)
+	if !ok {
+		return nil, false
+	}
 	submodules := self.c.Model().Submodules
-	if !ok || lo.SomeBy(files, func(file *models.File) bool { return file.IsSubmodule(submodules) }) {
+	if lo.SomeBy(files, func(file *models.File) bool { return file.IsSubmodule(submodules) }) {
 		return nil, false
 	}
 	return files, true
@@ -185,7 +188,9 @@ func (self *FilesController) takeConflictSide(files []*models.File, shown []merg
 		if err != nil {
 			return err
 		}
-		edited := editedFiles(files, sides, working)
+		edited := lo.Filter(editedFiles(files, sides, working), func(file *models.File, _ int) bool {
+			return !mergegit.IsUneditedMerge(sides[slices.Index(files, file)])
+		})
 		if len(edited) == 0 {
 			return self.runTakeConflictSide(files, sides, incoming)
 		}
@@ -345,8 +350,8 @@ func lacksSide(file *models.File, incoming bool) bool {
 
 // editedFiles returns the files whose working copies are none of the versions the conflict has:
 // the blob of each side, and the file that Git's merge wrote (AUTO_MERGE). An absent file is
-// unedited when a side or AUTO_MERGE lacks it. Without AUTO_MERGE, a file that differs from both
-// sides is taken as edited. working holds the blobs of the working files, aligned with files.
+// unedited when a side or AUTO_MERGE lacks it. A file that differs from
+// all of them counts as edited here; mergegit.IsUneditedMerge then looks closer. working holds the blobs of the working files, aligned with files.
 func editedFiles(files []*models.File, sides []mergegit.FileSides, working []string) []*models.File {
 	var edited []*models.File
 	for i, file := range files {
