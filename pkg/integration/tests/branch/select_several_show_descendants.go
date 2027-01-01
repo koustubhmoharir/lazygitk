@@ -1,6 +1,8 @@
 package branch
 
 import (
+	"fmt"
+
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
@@ -15,9 +17,11 @@ var SelectSeveralShowDescendants = NewIntegrationTest(NewIntegrationTestArgs{
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("base.txt", "base\n").Commit("base").
 			CreateFileAndAdd("m.txt", "m\n").Commit("m2")
-		// The branches start at base, so that master's commit is not a descendant of them.
-		for _, name := range []string{"alpha", "bravo", "charlie"} {
-			shell.NewBranchFrom(name, "master~1").EmptyCommit(name + " commit")
+		// The branches start at base, so that master's commit is not a descendant of them. The
+		// dates fix the order of their commits in the list.
+		for i, name := range []string{"charlie", "bravo", "alpha"} {
+			shell.NewBranchFrom(name, "master~1").
+				EmptyCommitWithDate(name+" commit", fmt.Sprintf("2024-01-%02d 10:00:00", i+1))
 		}
 		shell.Checkout("master")
 	},
