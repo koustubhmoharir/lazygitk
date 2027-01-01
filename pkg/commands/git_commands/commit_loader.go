@@ -74,9 +74,12 @@ type GetCommitsOptions struct {
 	// name (refs/heads/, refs/remotes/ or refs/tags/), and the list shows that ref's
 	// commit with its ancestors; a local branch also shows its upstream. ScopeTips
 	// are the commits that an ancestors walk starts from when the log is not --all.
+	// ScopeRefs holds full ref names whose commits are the selection, as ScopeHashes
+	// is; they are resolved on every load (see resolveCommitScopeRefs).
 	ScopeHashes      []string
 	ScopeDescendants bool
 	ScopeRef         string
+	ScopeRefs        []string
 	ScopeTips        []string
 	// Fork: log in topological order whatever git.log.order says, scope walks
 	// included. The simplified graph needs it, as it keeps a sequence together.

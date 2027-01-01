@@ -79,6 +79,8 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 					RemoteTagDeleted("origin", "tag-06").
 					RemoteTagDeleted("origin", "tag-05")
 			}).
+			// Fork: a range joins the selection on the next plain move, so Escape drops it first.
+			PressEscape().
 			NavigateToLine(Contains("tag-04")).
 			Press(keys.Universal.RangeSelectDown).
 			Press(keys.Universal.Remove).

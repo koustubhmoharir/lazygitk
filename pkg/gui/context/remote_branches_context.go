@@ -8,7 +8,8 @@ import (
 )
 
 type RemoteBranchesContext struct {
-	*FilteredListViewModel[*models.RemoteBranch]
+	// Fork: the filtered list with its multi-select set (see fork_ref_multi_select.go).
+	*refListViewModel[*models.RemoteBranch]
 	*ListContextTrait
 	*DynamicTitleBuilder
 }
@@ -21,7 +22,7 @@ var (
 func NewRemoteBranchesContext(
 	c *ContextCommon,
 ) *RemoteBranchesContext {
-	viewModel := NewFilteredListViewModel(
+	viewModel := newRefListViewModel(
 		func() []*models.RemoteBranch { return c.Model().RemoteBranches },
 		func(remoteBranch *models.RemoteBranch) []string {
 			return []string{remoteBranch.Name}
@@ -32,9 +33,9 @@ func NewRemoteBranchesContext(
 		return presentation.GetRemoteBranchListDisplayStrings(viewModel.GetItems(), c.Modes().Diffing.Ref)
 	}
 
-	return &RemoteBranchesContext{
-		FilteredListViewModel: viewModel,
-		DynamicTitleBuilder:   NewDynamicTitleBuilder(c.Tr.RemoteBranchesDynamicTitle),
+	self := &RemoteBranchesContext{
+		refListViewModel:    viewModel,
+		DynamicTitleBuilder: NewDynamicTitleBuilder(c.Tr.RemoteBranchesDynamicTitle),
 		ListContextTrait: &ListContextTrait{
 			Context: NewSimpleContext(NewBaseContext(NewBaseContextOpts{
 				View:                        c.Views().RemoteBranches,
@@ -52,6 +53,42 @@ func NewRemoteBranchesContext(
 			c: c,
 		},
 	}
+	// Fork: the set is drawn as the list renders; see syncRefSet.
+	self.afterViewportRefresh = func() { syncRefSet[*models.RemoteBranch](self, c.Tr) }
+
+	return self
+}
+
+// HandleFocus, FocusLine and HandleRender sync the set after the list's own work; see
+// BranchesContext.
+func (self *RemoteBranchesContext) HandleFocus(opts types.OnFocusOpts) {
+	self.ListContextTrait.HandleFocus(opts)
+	syncRefSet[*models.RemoteBranch](self, self.ListContextTrait.c.Tr)
+}
+
+func (self *RemoteBranchesContext) FocusLine(scrollIntoView bool) {
+	self.ListContextTrait.FocusLine(scrollIntoView)
+	syncRefSet[*models.RemoteBranch](self, self.ListContextTrait.c.Tr)
+}
+
+func (self *RemoteBranchesContext) HandleRender() {
+	self.ListContextTrait.HandleRender()
+	syncRefSet[*models.RemoteBranch](self, self.ListContextTrait.c.Tr)
+}
+
+// nameColumn is the column of the rows that holds the remote branch's name (see refSetView).
+func (self *RemoteBranchesContext) nameColumn() int {
+	return presentation.RemoteBranchNameColumn()
+}
+
+// SetRemote shows the branches of the named remote, which the title names. The set of the list
+// holds branches of one remote, so a set made for another remote is dropped (see
+// fork_ref_multi_select.go).
+func (self *RemoteBranchesContext) SetRemote(name string) {
+	if name != self.titleRef {
+		self.ClearRefSelection()
+	}
+	self.SetTitleRef(name)
 }
 
 func (self *RemoteBranchesContext) GetSelectedRef() models.Ref {

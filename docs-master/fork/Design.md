@@ -104,6 +104,13 @@ recorded here or in the user guide.
   the cursor commit. Clearing the selection has its own key, `t c`, which keeps
   a log filter, because Escape unwinds the filter first. Only inspection (Enter, `v` and the main view) follows the
   cursor, which the highlight marks.
+  The same holds for the selection of Branches, Remote branches and Tags, which
+  is a set of ref names rather than commits (see the Guide's "Selecting several
+  branches or tags"): Delete, `b f`, `w a` and `w d` act on all of it, every
+  other command on the selected ref is disabled with the same reason, and the
+  branch sync commands are too. A selected ref that a refresh finds deleted
+  leaves the set without a notice, since the ref no longer exists; that is the
+  one narrowing the set makes by itself.
   The set is kept by commit identity: commits hidden by a filter, beyond the
   loaded list or rewritten elsewhere stay selected and counted, and a notice
   names rewritten ones. Only commits whose objects no longer exist leave it,

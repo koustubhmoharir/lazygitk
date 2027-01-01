@@ -684,6 +684,12 @@ func commitSetSubtitle(set *forkCommitSet, list *commitListModel, tr *i18n.Trans
 		return ""
 	}
 	selected, notShown := set.commitSelectionCounts(list)
+	return selectionSubtitle(selected, notShown, tr)
+}
+
+// selectionSubtitle is the subtitle of a list that holds a set of selected items, which the
+// Commits and the ref lists share: how many it selects, and how many the list does not show.
+func selectionSubtitle(selected int, notShown int, tr *i18n.TranslationSet) string {
 	if notShown == 0 {
 		return fmt.Sprintf(tr.CommitSetCount, selected)
 	}
@@ -742,18 +748,21 @@ func (self *ReflogCommitsContext) hashColumn() int { return 0 }
 // empty, as it is when gui.commitHashLength is 0 and icons are shown, gives the block to
 // the column before it, the icon's. Before anything is rendered the range is empty.
 func hashBlockColumns(positions []int, hashColumn int) gocui.ColumnRange {
-	column := func(i int) gocui.ColumnRange {
-		if i+1 >= len(positions) {
-			return gocui.ColumnRange{}
-		}
-		return gocui.ColumnRange{Start: positions[i], End: max(positions[i], positions[i+1]-1)}
-	}
-
-	result := column(hashColumn)
+	result := columnBlock(positions, hashColumn)
 	if result.Start == result.End && hashColumn > 0 {
-		return column(hashColumn - 1)
+		return columnBlock(positions, hashColumn-1)
 	}
 	return result
+}
+
+// columnBlock returns the display columns of one column of a render, from its column
+// positions. The last column runs to the end of the line's positions. It is empty when
+// the render has no such column.
+func columnBlock(positions []int, column int) gocui.ColumnRange {
+	if column+1 >= len(positions) {
+		return gocui.ColumnRange{}
+	}
+	return gocui.ColumnRange{Start: positions[column], End: max(positions[column], positions[column+1]-1)}
 }
 
 // HandleFocus, FocusLine and HandleRender sync the view after the list's own work. The

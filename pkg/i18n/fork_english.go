@@ -310,6 +310,8 @@ type ForkTranslationSet struct {
 	// upstream table when longer field names are added.
 	FilterCommitAncestors                    string
 	FilterCommitDescendants                  string
+	FilterRefAncestors                       string
+	FilterRefDescendants                     string
 	CommitScopeSelectCommits                 string
 	ShowingCommitAncestorsOne                string
 	ShowingCommitAncestorsMany               string
@@ -352,6 +354,14 @@ type ForkTranslationSet struct {
 	ShowingTagHistory                        string
 	RefScopeLocalWithUpstream                string
 	RefScopeTagLabel                         string
+	CommitScopeSelectRefs                    string
+	ShowingRefAncestorsOne                   string
+	ShowingRefDescendantsOne                 string
+	ShowingRefAncestorsMany                  string
+	ShowingRefDescendantsMany                string
+	RefCountBranches                         string
+	RefCountRemoteBranches                   string
+	RefCountTags                             string
 	BranchSyncCurrentPullSummary             string
 	BranchSyncIntegrationMenu                string
 	BranchSyncIntegrationSummary             string
@@ -1469,6 +1479,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchActionDeleteNotBranch:              "This ref is not a remote branch under refs/heads/.",
 		FilterCommitAncestors:                    "Show selected commits and their ancestors",
 		FilterCommitDescendants:                  "Show selected commits and their descendants",
+		FilterRefAncestors:                       "Show selected refs and their ancestors",
+		FilterRefDescendants:                     "Show selected refs and their descendants",
 		CommitScopeSelectCommits:                 "Select only commits to filter by their ancestors or descendants.",
 		ShowingCommitAncestorsOne:                "Showing ancestors of %d selected commit",
 		ShowingCommitAncestorsMany:               "Showing ancestors of %d selected commits",
@@ -1511,6 +1523,14 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ShowingTagHistory:                        "Showing tag %s and its history",
 		RefScopeLocalWithUpstream:                promptmark.Branch("%s") + " and " + promptmark.RemoteBranch("%s"),
 		RefScopeTagLabel:                         "tag " + promptmark.Tag("%s"),
+		CommitScopeSelectRefs:                    "Select a branch, remote branch or tag to filter by its ancestors or descendants.",
+		ShowingRefAncestorsOne:                   "Showing %s and its ancestors",
+		ShowingRefDescendantsOne:                 "Showing %s and its descendants",
+		ShowingRefAncestorsMany:                  "Showing %s and their ancestors",
+		ShowingRefDescendantsMany:                "Showing %s and their descendants",
+		RefCountBranches:                         "%d branches",
+		RefCountRemoteBranches:                   "%d remote branches",
+		RefCountTags:                             "%d tags",
 		BranchSyncCurrentPullSummary:             promptmark.Label("Checked-out branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Upstream branch:") + " " + promptmark.RemoteBranch("%s") + "\n" + promptmark.Label("Local tracking storage:") + " " + promptmark.RemoteBranch("%s") + "\n\nFetch first, then review the exact incoming commit and integration method before changing files. Saved upstream settings will not change.",
 		BranchSyncIntegrationMenu:                "Integrate reviewed incoming commit",
 		BranchSyncIntegrationSummary:             promptmark.Label("Checked-out branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Reviewed incoming commit:") + " " + promptmark.Hash("%s") + "\n\nChoose an integration method. The default uses Git configuration; explicit choices replace the corresponding defaults. No second network pull or autostash will run.",

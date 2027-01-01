@@ -34,7 +34,9 @@ func NewRemoteBranchesController(
 }
 
 func (self *RemoteBranchesController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
-	return []*types.Binding{
+	// Fork: the ref list's selection (Space, t c, w a and w d) is added by refListBindings
+	// (fork_ref_multi_select.go).
+	return refListBindings[*models.RemoteBranch](self.c, self.c.Contexts().RemoteBranches, []*types.Binding{
 		// Fork: add keyless ref-only placement from the captured selected remote.
 		self.branchPlacementBinding(),
 		// Fork: w b shows the remote branch with its history (see fork_ref_scope_filter.go).
@@ -138,7 +140,7 @@ func (self *RemoteBranchesController) GetKeybindings(opts types.KeybindingsOpts)
 			GetDisabledReason: self.require(self.singleItemSelected()),
 			Description:       self.c.Tr.OpenDiffTool,
 		},
-	}
+	})
 }
 
 func (self *RemoteBranchesController) GetOnRenderToMain() func() {

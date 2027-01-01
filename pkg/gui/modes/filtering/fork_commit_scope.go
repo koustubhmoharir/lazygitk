@@ -11,20 +11,31 @@ import "slices"
 // and a remote branch or tag shows alone. Ref is a full ref name (refs/heads/...,
 // refs/remotes/... or refs/tags/...), and it is resolved on every load, so that the
 // scope follows the ref when it moves or is fetched.
+//
+// Refs, when set, holds full ref names whose commits are the selection, as Hashes is:
+// with Descendants unset they show those commits with their ancestors, with it set
+// their descendants too. They are resolved on every load as Ref is, and a ref that no
+// longer exists is left out. A scope has either Hashes, Refs or Ref, never two of them.
 type CommitScope struct {
 	Hashes      []string
+	Refs        []string
 	Descendants bool
 	Ref         string
 }
 
-// Active reports whether a scope is set. A scope has either hashes or a ref.
+// Active reports whether a scope is set.
 func (s CommitScope) Active() bool {
-	return len(s.Hashes) > 0 || s.Ref != ""
+	return len(s.Hashes) > 0 || len(s.Refs) > 0 || s.Ref != ""
 }
 
-// SetCommitScope sets the scope. The mode keeps its own copy of the hashes.
+// SetCommitScope sets the scope. The mode keeps its own copy of the hashes and refs.
 func (m *Filtering) SetCommitScope(scope CommitScope) {
-	m.commitScope = CommitScope{Hashes: slices.Clone(scope.Hashes), Descendants: scope.Descendants, Ref: scope.Ref}
+	m.commitScope = CommitScope{
+		Hashes:      slices.Clone(scope.Hashes),
+		Refs:        slices.Clone(scope.Refs),
+		Descendants: scope.Descendants,
+		Ref:         scope.Ref,
+	}
 }
 
 // GetCommitScope returns the scope, which is empty when none is set.

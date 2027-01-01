@@ -66,6 +66,8 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.Common().ReviewBranchDeleteMenu("Delete 2 branches?").Cancel()
 			}).
+			// Fork: a range joins the selection on the next plain move, so Escape drops it first.
+			PressEscape().
 
 			// Delete branch-03 and branch-04. branch-04 has one commit that no other branch
 			// reaches, so the confirmation counts it.
@@ -129,6 +131,9 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			Contains("branch-06 (upstream gone)").IsSelected(),
 			Contains("master"),
 		).
+
+			// The range is still selected, as its local branches still exist.
+			PressEscape().
 
 			// Delete both local and remote branches of branch-01 and branch-02. branch-01 has one
 			// commit that no other branch reaches, so the confirmation counts it.

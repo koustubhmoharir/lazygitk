@@ -150,7 +150,8 @@ func (self *RemotesController) enter(remote *models.Remote) error {
 	}
 	remoteBranchesContext := self.c.Contexts().RemoteBranches
 	remoteBranchesContext.SetSelection(newSelectedLine)
-	remoteBranchesContext.SetTitleRef(remote.Name)
+	// Fork: another remote's branches drop the set of Remote branches; see SetRemote.
+	remoteBranchesContext.SetRemote(remote.Name)
 	remoteBranchesContext.SetParentContext(self.Context())
 	remoteBranchesContext.SetWindowName(self.Context().GetWindowName())
 	remoteBranchesContext.GetView().TitlePrefix = self.Context().GetView().TitlePrefix

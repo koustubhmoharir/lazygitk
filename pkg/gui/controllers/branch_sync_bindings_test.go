@@ -45,9 +45,7 @@ func (ui *branchSyncBindingUI) Context() types.IContextMgr  { return ui.context 
 
 func branchSyncBindingFixture(side types.Context, branches []*models.Branch, history models.Ref) *SyncController {
 	cmn := common.NewDummyCommon()
-	branchContext := &guicontext.BranchesContext{FilteredListViewModel: guicontext.NewFilteredListViewModel(
-		func() []*models.Branch { return branches }, func(branch *models.Branch) []string { return []string{branch.Name} },
-	)}
+	branchContext := guicontext.NewBranchesContext(refListTestCommon(cmn, &types.Model{Branches: branches}))
 	branchContext.SetSelection(0)
 	subCommits := &guicontext.SubCommitsContext{SubCommitsViewModel: &guicontext.SubCommitsViewModel{}}
 	subCommits.SetRef(history)
@@ -262,3 +260,20 @@ func TestBranchSyncBindingCommitTips(t *testing.T) {
 		t.Errorf("range command ID = %q, want current scope", got)
 	}
 }
+
+// refListTestCommon returns the context common of the ref list contexts, which read the model
+// they list from the given model.
+func refListTestCommon(cmn *common.Common, model *types.Model) *guicontext.ContextCommon {
+	return &guicontext.ContextCommon{Common: cmn, IGuiCommon: refListTestGuiCommon{model: model}}
+}
+
+// refListTestGuiCommon is the part of the GUI that the ref list contexts use: the model, and
+// the views they are attached to, which a test does not draw.
+type refListTestGuiCommon struct {
+	types.IGuiCommon
+	model *types.Model
+}
+
+func (self refListTestGuiCommon) Model() *types.Model { return self.model }
+
+func (self refListTestGuiCommon) Views() types.Views { return types.Views{} }

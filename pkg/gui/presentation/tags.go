@@ -26,6 +26,15 @@ func GetTagListDisplayStrings(
 	})
 }
 
+// TagNameColumn returns the column of GetTagListDisplayStrings' rows that holds the name: after
+// the icon, when icons are shown.
+func TagNameColumn() int {
+	if icons.IsIconEnabled() {
+		return 1
+	}
+	return 0
+}
+
 // getTagDisplayStrings returns the display string of branch
 func getTagDisplayStrings(
 	t *models.Tag,

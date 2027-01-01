@@ -5,12 +5,16 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/samber/lo"
 )
 
 // Fork: the commit scope filter shows the selected commits with their ancestors,
 // or with their descendants (commits reachable from any ref that have a selected
 // commit as an ancestor). A ref scope shows a local branch and its upstream with
 // their ancestors, or a remote branch or tag alone with its ancestors.
+//
+// A scope of several refs (ScopeRefs) resolves them to commits on every load, and then
+// walks as a scope of commits does.
 //
 // A scope walks the same commits as the unfiltered list, in the same order, and
 // drops the commits outside the scope. So the rows of a scope are a subsequence of
@@ -23,8 +27,8 @@ import (
 //
 // Integration points: GetCommits loads a scoped list with loadCommitScope instead
 // of loadCommits, and getLogCmd takes its revisions, order, --all and limit from
-// commitScopeLog. Upstream lists never set ScopeHashes or ScopeRef, so they keep
-// their path.
+// commitScopeLog. Upstream lists never set ScopeHashes, ScopeRefs or ScopeRef, so they
+// keep their path.
 
 // commitScopeLimit is the number of commits in a limited list. getLogCmd applies
 // it to unscoped lists with -300; a scoped ancestors list applies it while it reads
@@ -35,7 +39,7 @@ const commitScopeLimit = 300
 
 // hasCommitScope reports whether the list is limited to a commit scope.
 func (opts GetCommitsOptions) hasCommitScope() bool {
-	return len(opts.ScopeHashes) > 0 || opts.ScopeRef != ""
+	return len(opts.ScopeHashes) > 0 || len(opts.ScopeRefs) > 0 || opts.ScopeRef != ""
 }
 
 // commitScopeLogArgs holds the parts of the git log arguments that a commit
@@ -90,7 +94,14 @@ func (self *CommitLoader) loadCommitScope(opts GetCommitsOptions, parseLine func
 	if opts.ScopeRef != "" {
 		return self.loadRefScope(opts, parseLine)
 	}
-	hashes, err := self.existingCommitScopeHashes(opts.ScopeHashes)
+	selected := opts.ScopeHashes
+	if len(opts.ScopeRefs) > 0 {
+		var err error
+		if selected, err = self.resolveCommitScopeRefs(opts.ScopeRefs); err != nil {
+			return nil, err
+		}
+	}
+	hashes, err := self.existingCommitScopeHashes(selected)
 	if err != nil {
 		return nil, err
 	}
@@ -100,6 +111,11 @@ func (self *CommitLoader) loadCommitScope(opts GetCommitsOptions, parseLine func
 
 	scoped := opts
 	scoped.ScopeHashes = hashes
+	if len(opts.ScopeRefs) > 0 {
+		// The refs need not be reachable from the list's revision, so an ancestors walk
+		// starts from them as a ref scope's walk does (see commitScopeLog).
+		scoped.ScopeTips = hashes
+	}
 	if !opts.ScopeDescendants {
 		return self.loadCommitAncestors(scoped, parseLine)
 	}
@@ -230,6 +246,34 @@ func (self *CommitLoader) loadRefScope(opts GetCommitsOptions, parseLine func(st
 	scoped.ScopeTips = tips
 	scoped.ScopeDescendants = false
 	return self.loadCommitAncestors(scoped, parseLine)
+}
+
+// resolveCommitScopeRefs returns the commits that the full ref names point at, peeled
+// through annotated tags and without duplicates. A name that does not resolve to a
+// commit is left out, so a branch that was deleted shrinks the scope rather than failing
+// the log. One cat-file call answers for all of them: it prints one line per input, in
+// order, as "<hash> commit <size>" or as "<input> missing".
+func (self *CommitLoader) resolveCommitScopeRefs(refs []string) ([]string, error) {
+	inputs := lo.Map(refs, func(ref string, _ int) string { return ref + "^{commit}" })
+	output, err := self.cmd.New(NewGitCmd("cat-file").Arg("--batch-check").ToArgv()).
+		DontLog().
+		SetStdin(strings.Join(inputs, "\n") + "\n").
+		RunForStdout()
+	if err != nil {
+		return nil, err
+	}
+	lines := utils.SplitLines(output)
+	hashes := []string{}
+	seen := map[string]bool{}
+	for i := 0; i < len(lines) && i < len(refs); i++ {
+		fields := strings.Fields(lines[i])
+		if len(fields) != 3 || fields[1] != "commit" || seen[fields[0]] {
+			continue
+		}
+		seen[fields[0]] = true
+		hashes = append(hashes, fields[0])
+	}
+	return hashes, nil
 }
 
 // existingCommitScopeHashes returns the hashes that name a commit in the

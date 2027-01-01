@@ -61,6 +61,8 @@ func (self *ModeHelper) commitScopeDescription(marked bool) string {
 	switch {
 	case scope.Ref != "":
 		return self.refScopeDescription(scope.Ref, marked)
+	case len(scope.Refs) > 0:
+		return self.refsScopeDescription(scope, marked)
 	case scope.Descendants && count == 1:
 		return fmt.Sprintf(self.c.Tr.ShowingCommitDescendantsOne, count)
 	case scope.Descendants:
@@ -69,6 +71,48 @@ func (self *ModeHelper) commitScopeDescription(marked bool) string {
 		return fmt.Sprintf(self.c.Tr.ShowingCommitAncestorsOne, count)
 	default:
 		return fmt.Sprintf(self.c.Tr.ShowingCommitAncestorsMany, count)
+	}
+}
+
+// refsScopeDescription describes a scope of refs, which w a and w d take from a ref list.
+// One ref is named; several are counted by kind. The refs of one list have one kind, so
+// the first one gives it.
+func (self *ModeHelper) refsScopeDescription(scope filtering.CommitScope, marked bool) string {
+	if len(scope.Refs) == 1 {
+		format := self.c.Tr.ShowingRefAncestorsOne
+		if scope.Descendants {
+			format = self.c.Tr.ShowingRefDescendantsOne
+		}
+		return fmt.Sprintf(format, self.refLabelSubject(scope.Refs[0], marked))
+	}
+	format := self.c.Tr.ShowingRefAncestorsMany
+	if scope.Descendants {
+		format = self.c.Tr.ShowingRefDescendantsMany
+	}
+	return fmt.Sprintf(format, self.refCountLabel(len(scope.Refs), scope.Refs[0]))
+}
+
+// refLabelSubject names one full ref name in a label: a local branch by its name, a remote
+// branch by its name with the remote, and a tag as "tag name".
+func (self *ModeHelper) refLabelSubject(ref string, marked bool) string {
+	if name, isBranch := strings.CutPrefix(ref, "refs/heads/"); isBranch {
+		return markValue(marked, promptmark.Branch, name)
+	}
+	if name, isTag := strings.CutPrefix(ref, "refs/tags/"); isTag {
+		return "tag " + markValue(marked, promptmark.Tag, name)
+	}
+	return markValue(marked, promptmark.RemoteBranch, strings.TrimPrefix(ref, "refs/remotes/"))
+}
+
+// refCountLabel counts count refs of the kind of sample, a full ref name.
+func (self *ModeHelper) refCountLabel(count int, sample string) string {
+	switch {
+	case strings.HasPrefix(sample, "refs/tags/"):
+		return fmt.Sprintf(self.c.Tr.RefCountTags, count)
+	case strings.HasPrefix(sample, "refs/remotes/"):
+		return fmt.Sprintf(self.c.Tr.RefCountRemoteBranches, count)
+	default:
+		return fmt.Sprintf(self.c.Tr.RefCountBranches, count)
 	}
 }
 

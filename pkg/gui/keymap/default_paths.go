@@ -226,6 +226,9 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// Fork: commit scope filters, declared before the menu entries so they list first.
 	add("filter.commit-ancestors", "w a")
 	add("filter.commit-descendants", "w d")
+	// Fork: w a and w d on the selected refs of Branches, Remote branches and Tags.
+	add("filter.ref-ancestors", "w a")
+	add("filter.ref-descendants", "w d")
 	add("filter.ref", "w b")
 	// Fork: w v shows the selected item's commit in Commits (fork_show_in_commits.go).
 	add("commits.show-selected", "w v")
@@ -274,6 +277,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("selection.commit.toggle", "space")
 	// Fork: clears the commit selection and keeps a log filter, which Escape removes first.
 	add("selection.commit.clear", "t c")
+	// Fork: Space and t c select and clear refs in Branches, Remote branches and Tags, as they do
+	// commits in Commits (controllers/fork_ref_multi_select.go).
+	add("selection.ref.toggle", "space")
+	add("selection.ref.clear", "t c")
 	// Fork: Space toggles the selected file in the custom patch in Commit files, as
 	// g h t does. Enter shows its diff (navigation.open-history-file-diff).
 	add("patch.toggle-file-selection", "space")

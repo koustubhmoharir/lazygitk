@@ -761,6 +761,7 @@ type capturedCommitState struct {
 	parentIsLocalCommits bool
 	// Fork: the commit scope filter (see fork_commit_scope.go).
 	scopeHashes      []string
+	scopeRefs        []string
 	scopeDescendants bool
 	scopeRef         string
 	// Fork: whether to load for the simplified graph (see context/fork_simplified_graph.go).
@@ -788,6 +789,7 @@ func (self *RefreshHelper) captureCommitsState() capturedCommitState {
 		hashPool:             self.c.Model().HashPool,
 		parentIsLocalCommits: parentCtx != nil && parentCtx.GetKey() == context.LOCAL_COMMITS_CONTEXT_KEY,
 		scopeHashes:          scope.Hashes,
+		scopeRefs:            scope.Refs,
 		scopeDescendants:     scope.Descendants,
 		scopeRef:             scope.Ref,
 		// Fork: a log filtered by path or author has no graph.
@@ -880,6 +882,7 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 			MainBranches:         captured.mainBranches,
 			HashPool:             captured.hashPool,
 			ScopeHashes:          captured.scopeHashes,
+			ScopeRefs:            captured.scopeRefs,
 			ScopeDescendants:     captured.scopeDescendants,
 			ScopeRef:             captured.scopeRef,
 		},
@@ -1267,6 +1270,8 @@ func (self *RefreshHelper) refreshTags(env refreshEnv) error {
 
 	self.onUIThreadUnlessRepoChanged(env, func() {
 		self.c.Model().Tags = tags
+		// Fork: the set of Tags drops the tags that are gone; see PruneRefSet.
+		self.c.Contexts().Tags.PruneRefSet()
 	})
 
 	self.refreshView(self.c.Contexts().Tags, env)
@@ -1336,6 +1341,8 @@ func (self *RefreshHelper) refreshBranches(captured capturedBranchState, waitFor
 		prevSelectedBranch := self.c.Contexts().Branches.GetSelected()
 
 		self.c.Model().Branches = branches
+		// Fork: the set of Branches drops the branches that are gone; see PruneRefSet.
+		self.c.Contexts().Branches.PruneRefSet()
 		// Rebuilding here (rather than on the worker) means the map is built from
 		// the branches we just wrote, on the UI thread.
 		self.rebuildPullRequestsMap()
@@ -1740,6 +1747,8 @@ func (self *RefreshHelper) refreshRemotes(prevSelectedRemote *models.Remote, rem
 				}
 			}
 		}
+		// Fork: the set of Remote branches drops the branches that are gone; see PruneRefSet.
+		self.c.Contexts().RemoteBranches.PruneRefSet()
 	})
 
 	self.refreshView(self.c.Contexts().Remotes, env)

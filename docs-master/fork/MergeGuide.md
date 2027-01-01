@@ -1012,6 +1012,30 @@ re-apply it if upstream changes that code.
   from `SelectedCommitHashes`, through `forkSelectionHashes` in
   `controllers/fork_commit_multi_select.go`; `GetSelectedItems` still lists only
   the loaded commits.
+- Branches, Remote branches and Tags hold a set of full ref names
+  (`context/fork_ref_multi_select.go`: `refSet`, embedded with the filtered list
+  in `refListViewModel`, which `newRefListViewModel` builds). The three contexts
+  embed it, and their cursor overrides, `GetSelectedItems`, focus, render and
+  `afterViewportRefresh` (`syncRefSet`, which draws the line blocks and the
+  subtitle, and keeps a Shift run on its own refs after a refresh) follow the commit sets. Their controllers' `GetKeybindings` wrap
+  their list bindings with `refListBindings` (`controllers/fork_ref_multi_select.go`):
+  the guard of the commands on the selected ref (`refSelectionScoped`), Space and
+  `t c`, and `w a` and `w d` (`controllers/fork_ref_scope_commits.go`, which
+  build the scope of full ref names). `quit_actions.go` calls the `forkRefSelection*`
+  Escape steps beside the commit ones; `branch_sync_bindings.go` refuses the sync
+  commands while the focused list holds a set (`refSetHeldByFocus`).
+  `helpers/refresh_helper.go` calls `PruneRefSet` after each list's model write,
+  and `remotes_controller.go` switches the remote through
+  `RemoteBranchesContext.SetRemote`, which clears the set of another remote. The
+  name columns of the blocks are `BranchNameColumn`, `RemoteBranchNameColumn` and
+  `TagNameColumn` (`presentation`). Ref scopes: `filtering.CommitScope.Refs`,
+  `GetCommitsOptions.ScopeRefs`, captured by `refresh_helper.go`, resolved on each
+  load by `git_commands/fork_commit_scope.go` (`resolveCommitScopeRefs`, one
+  `cat-file --batch-check` with `^{commit}` inputs, which peels annotated tags and
+  leaves out missing refs). `fork_commit_status.go` lists all refs for such a
+  scope. Keys: `keymap/default_paths.go` (`selection.ref.toggle`,
+  `selection.ref.clear`). Texts: `i18n/fork_english.go` (`CommitScopeSelectRefs`,
+  `ShowingRefAncestorsOne` and its siblings, `RefCount*`).
 - History rewrites never read rows (replacement). Upstream indexes
   `Model().Commits`, takes the next row as the parent (`getBaseHashOrRoot`) and
   the first as HEAD (`models.IsHeadCommit`), which is wrong when the list shows

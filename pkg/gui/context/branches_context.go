@@ -7,7 +7,8 @@ import (
 )
 
 type BranchesContext struct {
-	*FilteredListViewModel[*models.Branch]
+	// Fork: the filtered list with its multi-select set (see fork_ref_multi_select.go).
+	*refListViewModel[*models.Branch]
 	*ListContextTrait
 }
 
@@ -17,7 +18,7 @@ var (
 )
 
 func NewBranchesContext(c *ContextCommon) *BranchesContext {
-	viewModel := NewFilteredListViewModel(
+	viewModel := newRefListViewModel(
 		func() []*models.Branch { return c.Model().Branches },
 		func(branch *models.Branch) []string {
 			return []string{branch.Name}
@@ -39,7 +40,7 @@ func NewBranchesContext(c *ContextCommon) *BranchesContext {
 	}
 
 	self := &BranchesContext{
-		FilteredListViewModel: viewModel,
+		refListViewModel: viewModel,
 		ListContextTrait: &ListContextTrait{
 			Context: NewSimpleContext(NewBaseContext(NewBaseContextOpts{
 				View:                       c.Views().Branches,
@@ -57,7 +58,40 @@ func NewBranchesContext(c *ContextCommon) *BranchesContext {
 		},
 	}
 
+	// Fork: the set is drawn as the list renders; see syncRefSet.
+	self.afterViewportRefresh = func() { syncRefSet[*models.Branch](self, c.Tr) }
+
 	return self
+}
+
+// HandleFocus, FocusLine and HandleRender sync the set after the list's own work, as Commits
+// does (see fork_commit_multi_select.go). ListContextTrait's HandleFocus calls its own FocusLine,
+// so FocusLine is overridden too.
+
+func (self *BranchesContext) HandleFocus(opts types.OnFocusOpts) {
+	self.ListContextTrait.HandleFocus(opts)
+	syncRefSet[*models.Branch](self, self.ListContextTrait.c.Tr)
+}
+
+func (self *BranchesContext) FocusLine(scrollIntoView bool) {
+	self.ListContextTrait.FocusLine(scrollIntoView)
+	syncRefSet[*models.Branch](self, self.ListContextTrait.c.Tr)
+}
+
+func (self *BranchesContext) HandleRender() {
+	self.ListContextTrait.HandleRender()
+	syncRefSet[*models.Branch](self, self.ListContextTrait.c.Tr)
+}
+
+// nameColumn is the column of the rows that holds the branch's name (see refSetView).
+func (self *BranchesContext) nameColumn() int {
+	return presentation.BranchNameColumn(self.isFullDescription(), self.ListContextTrait.c.UserConfig())
+}
+
+// isFullDescription reports whether the rows have their full description, as they do outside the
+// normal screen mode (see getDisplayStrings).
+func (self *BranchesContext) isFullDescription() bool {
+	return self.ListContextTrait.c.State().GetRepoState().GetScreenMode() != types.SCREEN_NORMAL
 }
 
 func (self *BranchesContext) GetSelectedRef() models.Ref {

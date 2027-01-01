@@ -704,13 +704,16 @@ Commits only:
 | Keys | Action |
 | --- | --- |
 | Enter | Show the commits |
+| Space | Add the row to the selection, or remove it; with Shift, a run joins it. See Selecting several branches or tags |
+| `t c` | Clear the selection |
+| `w a`, `w d` | Show the selected refs, or the selection, with their ancestors, or their descendants, in Commits |
 | `s c` | Switch to the branch; for a remote branch, to its local branch, creating it to track the remote one if needed. On a tag, the name prompt as for a commit |
 | `s d` | Check out its commit as a detached HEAD |
 | `n b` | Create or move a branch at its commit without checking out; on a tag, at the commit it points to (an annotated tag is peeled) |
 | `r`, `m` | Rebase the checked-out branch onto it; merge it into the checked-out branch |
 | `s h`, `s m`, `s s` | Reset the checked-out branch to it (Branches) |
 | `n w` | New worktree |
-| Delete | Delete, with local, remote or both choices where they apply |
+| Delete | Delete, with local, remote or both choices where they apply; with a selection, all of it |
 | `e d d` | External diff tool |
 | `y n` and the commit copy keys | Copy the name, or details of the commit it points at |
 | `w b` | Show only this branch or tag and its history, in Commits; a local branch with its tracking branch |
@@ -1520,6 +1523,10 @@ in any order. With only exclusions, all files start included.
   or tag points at: one ref applies directly, several are chosen from a menu
   (local branches, remote branches, then tags). The refs are looked up again
   on every refresh, so fetched commits appear.
+- `w a` and `w d` on a selection of branches, remote branches or tags show
+  the commits of those refs with their ancestors, or with their descendants
+  (see Selecting several branches or tags). The status bar names the refs, and
+  the log follows them: a commit added to one of them appears after a refresh.
 - `w p` and `w u` filter the log by path or author from any pane, with the
   prompt prefilled from the selected file or the selected commit's author;
   `w c` clears whichever log filter is active. Upstream's filtering menu has
@@ -1645,6 +1652,29 @@ that way.
   marked. Escape clears a lone Shift run, then the selection, then leaves
   Sub-commits. A Sub-commits selection survives switching panes; leaving
   Sub-commits or opening another branch's or tag's commits starts empty.
+
+### Selecting several branches or tags
+
+- In Branches, Remote branches and Tags, Space adds the row under the cursor to
+  an explicit selection, or removes it, so rows that are not next to each other
+  can be selected together. Shift with a movement key joins a run, as in
+  Commits: the rows the cursor passes while Shift is held join the selection
+  when the cursor next moves without Shift. A plain move never changes the
+  selection, and the highlight marks only the cursor row.
+- The selection is kept by ref name, so it survives refreshes. A ref that a
+  refresh finds deleted leaves it, and no other ref takes its place. The
+  subtitle counts it as `N selected`, and adds `M not shown` for the members a
+  `/` filter hides; clearing the filter shows them selected again. The names of
+  the selected rows are drawn as coloured blocks.
+- While a selection exists, Delete (with the local, remote or both choices, as
+  for a range), `b f`, `w a` and `w d` act on all the selected refs, including
+  the hidden ones. Every other command that acts on the selected ref is disabled
+  with "Clear the selection first (t c)", and so are the branch sync commands.
+- `t c` clears the selection and keeps a `/` filter. Escape first cancels a Shift
+  run that is in progress, then removes a `/` filter, then clears the selection.
+  A detached HEAD row cannot be selected.
+- Remote branches hold the branches of one remote: choosing another remote
+  clears the selection.
 
 ### Rebase, merge, reset
 

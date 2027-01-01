@@ -7,7 +7,8 @@ import (
 )
 
 type TagsContext struct {
-	*FilteredListViewModel[*models.Tag]
+	// Fork: the filtered list with its multi-select set (see fork_ref_multi_select.go).
+	*refListViewModel[*models.Tag]
 	*ListContextTrait
 }
 
@@ -19,7 +20,7 @@ var (
 func NewTagsContext(
 	c *ContextCommon,
 ) *TagsContext {
-	viewModel := NewFilteredListViewModel(
+	viewModel := newRefListViewModel(
 		func() []*models.Tag { return c.Model().Tags },
 		func(tag *models.Tag) []string {
 			return []string{tag.Name, tag.Message}
@@ -33,8 +34,8 @@ func NewTagsContext(
 			c.Modes().Diffing.Ref, c.Tr, c.UserConfig())
 	}
 
-	return &TagsContext{
-		FilteredListViewModel: viewModel,
+	self := &TagsContext{
+		refListViewModel: viewModel,
 		ListContextTrait: &ListContextTrait{
 			Context: NewSimpleContext(NewBaseContext(NewBaseContextOpts{
 				View:       c.Views().Tags,
@@ -50,6 +51,32 @@ func NewTagsContext(
 			c: c,
 		},
 	}
+	// Fork: the set is drawn as the list renders; see syncRefSet.
+	self.afterViewportRefresh = func() { syncRefSet[*models.Tag](self, c.Tr) }
+
+	return self
+}
+
+// HandleFocus, FocusLine and HandleRender sync the set after the list's own work; see
+// BranchesContext.
+func (self *TagsContext) HandleFocus(opts types.OnFocusOpts) {
+	self.ListContextTrait.HandleFocus(opts)
+	syncRefSet[*models.Tag](self, self.ListContextTrait.c.Tr)
+}
+
+func (self *TagsContext) FocusLine(scrollIntoView bool) {
+	self.ListContextTrait.FocusLine(scrollIntoView)
+	syncRefSet[*models.Tag](self, self.ListContextTrait.c.Tr)
+}
+
+func (self *TagsContext) HandleRender() {
+	self.ListContextTrait.HandleRender()
+	syncRefSet[*models.Tag](self, self.ListContextTrait.c.Tr)
+}
+
+// nameColumn is the column of the rows that holds the tag's name (see refSetView).
+func (self *TagsContext) nameColumn() int {
+	return presentation.TagNameColumn()
 }
 
 func (self *TagsContext) GetSelectedRef() models.Ref {

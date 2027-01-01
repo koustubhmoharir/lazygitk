@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jesseduffield/lazygit/pkg/commands/models"
+	"github.com/jesseduffield/lazygit/pkg/common"
 	guicontext "github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
@@ -19,12 +19,9 @@ import (
 func (ui *branchActionMergeUI) LogCommand(string, bool) {}
 
 func branchActionDeleteContexts(f *branchSyncPushFixture, ui *branchActionMergeUI) {
-	branches := &guicontext.BranchesContext{FilteredListViewModel: guicontext.NewFilteredListViewModel(
-		func() []*models.Branch { return f.ui.model.Branches }, func(branch *models.Branch) []string { return []string{branch.Name} },
-	)}
-	remoteBranches := &guicontext.RemoteBranchesContext{FilteredListViewModel: guicontext.NewFilteredListViewModel(
-		func() []*models.RemoteBranch { return f.ui.model.RemoteBranches }, func(branch *models.RemoteBranch) []string { return []string{branch.Name} },
-	)}
+	listCommon := refListTestCommon(common.NewDummyCommon(), &f.ui.model)
+	branches := guicontext.NewBranchesContext(listCommon)
+	remoteBranches := guicontext.NewRemoteBranchesContext(listCommon)
 	ui.ctx = &guicontext.ContextTree{Branches: branches, RemoteBranches: remoteBranches}
 	f.sync.c.HelperCommon.IGetContexts = branchActionResetContexts{tree: ui.ctx}
 }

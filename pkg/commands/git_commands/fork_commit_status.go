@@ -17,10 +17,11 @@ import (
 
 // statusListsAllRefs reports whether the statuses are computed over every ref. That is the
 // case whenever the list can hold commits of other branches: the whole graph, a descendants
-// scope (see commitScopeLog) and a ref scope. It is also the case for the list of a range,
-// whose commits the simplified graph shows among those of every branch with w a.
+// scope (see commitScopeLog) and a scope of refs (ScopeRef or ScopeRefs). It is also the
+// case for the list of a range, whose commits the simplified graph shows among those of
+// every branch with w a.
 func (opts GetCommitsOptions) statusListsAllRefs() bool {
-	return opts.All || opts.ScopeDescendants || opts.ScopeRef != "" || opts.OldestCommit != ""
+	return opts.All || opts.ScopeDescendants || opts.ScopeRef != "" || len(opts.ScopeRefs) > 0 || opts.OldestCommit != ""
 }
 
 // statusRevision is the revision whose commits get an unmerged status: every ref when

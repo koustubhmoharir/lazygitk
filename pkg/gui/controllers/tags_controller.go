@@ -116,7 +116,9 @@ func (self *TagsController) GetKeybindings(opts types.KeybindingsOpts) []*types.
 		},
 	}
 
-	return bindings
+	// Fork: the ref list's selection (Space, t c, w a and w d) is added by refListBindings
+	// (fork_ref_multi_select.go).
+	return refListBindings[*models.Tag](self.c, self.c.Contexts().Tags, bindings)
 }
 
 func (self *TagsController) GetOnRenderToMain() func() {

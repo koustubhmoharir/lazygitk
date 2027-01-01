@@ -71,6 +71,10 @@ func (self *QuitActions) Escape() error {
 	if handled, err := self.forkCommitSelectionEscape(); handled {
 		return err
 	}
+	// Fork: the ref lists' steps of Escape; see forkRefSelectionEscape.
+	if handled, err := self.forkRefSelectionEscape(); handled {
+		return err
+	}
 
 	currentContext := self.c.Context().Current()
 
@@ -155,7 +159,7 @@ func (self *QuitActions) Escape() error {
 
 func (self *QuitActions) EscapeEnabled() bool {
 	// Fork: the Commits steps of Escape; see forkCommitSelectionEscape.
-	if self.forkCommitSelectionEscapeEnabled() {
+	if self.forkCommitSelectionEscapeEnabled() || self.forkRefSelectionEscapeEnabled() {
 		return true
 	}
 
@@ -216,6 +220,10 @@ func (self *QuitActions) EscapeEnabled() bool {
 func (self *QuitActions) EscapeDescription() string {
 	// Fork: the Commits steps of Escape; see forkCommitSelectionEscape.
 	if description, ok := self.forkCommitSelectionEscapeDescription(); ok {
+		return description
+	}
+	// Fork: the ref lists' steps of Escape; see forkRefSelectionEscape.
+	if description, ok := self.forkRefSelectionEscapeDescription(); ok {
 		return description
 	}
 

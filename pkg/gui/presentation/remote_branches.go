@@ -7,6 +7,15 @@ import (
 	"github.com/samber/lo"
 )
 
+// RemoteBranchNameColumn returns the column of GetRemoteBranchListDisplayStrings' rows that
+// holds the name: after the icon, when icons are shown.
+func RemoteBranchNameColumn() int {
+	if icons.IsIconEnabled() {
+		return 1
+	}
+	return 0
+}
+
 func GetRemoteBranchListDisplayStrings(branches []*models.RemoteBranch, diffName string) [][]string {
 	return lo.Map(branches, func(branch *models.RemoteBranch, _ int) []string {
 		diffed := branch.FullName() == diffName

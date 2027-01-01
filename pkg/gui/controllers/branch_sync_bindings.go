@@ -131,6 +131,10 @@ func (self *SyncController) branchSyncOperationDisabledReason(name string) *type
 }
 
 func (self *SyncController) getDisabledReasonForBranchSync(action branchSyncAction) *types.DisabledReason {
+	// Fork: a set of refs is not one branch to sync; see refSetHeldByFocus.
+	if refSetHeldByFocus(self.c) {
+		return &types.DisabledReason{Text: self.c.Tr.ClearCommitSelectionFirst}
+	}
 	sources, problem := self.focusedBranchSyncSources()
 	if disabled := self.branchSyncSourceDisabledReason(problem, action); disabled != nil {
 		return disabled

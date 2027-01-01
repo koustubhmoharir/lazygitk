@@ -47,6 +47,22 @@ func GetBranchListDisplayStrings(
 	})
 }
 
+// BranchShowsCommitHash reports whether the rows of GetBranchListDisplayStrings have a column
+// for the commit hash.
+func BranchShowsCommitHash(fullDescription bool, userConfig *config.UserConfig) bool {
+	return fullDescription || userConfig.Gui.ShowBranchCommitHash
+}
+
+// BranchNameColumn returns the column of GetBranchListDisplayStrings' rows that holds the
+// name, with the worktree marker and the sync status: after the recency and the PR icon,
+// and after the commit hash when that is shown.
+func BranchNameColumn(fullDescription bool, userConfig *config.UserConfig) int {
+	if BranchShowsCommitHash(fullDescription, userConfig) {
+		return 3
+	}
+	return 2
+}
+
 // getBranchDisplayStrings returns the display string of branch
 func getBranchDisplayStrings(
 	b *models.Branch,
@@ -61,7 +77,7 @@ func getBranchDisplayStrings(
 	prs map[string]*models.GithubPullRequest,
 ) []string {
 	checkedOutByWorkTree := git_commands.CheckedOutByOtherWorktree(b, worktrees)
-	showCommitHash := fullDescription || userConfig.Gui.ShowBranchCommitHash
+	showCommitHash := BranchShowsCommitHash(fullDescription, userConfig)
 	branchStatus := BranchStatus(b, itemOperation, tr, now, userConfig)
 	divergence := divergenceStr(b, itemOperation, tr, userConfig)
 
