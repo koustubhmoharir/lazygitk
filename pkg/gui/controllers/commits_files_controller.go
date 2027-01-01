@@ -513,41 +513,26 @@ func (self *CommitFilesController) toggleForPatch(selectedNodes []*filetree.Comm
 			self.c.CommandKeyLabel("diff.context.increase", ""))
 	}
 
-	refName := self.context().GetRef().RefName()
+	// Fork: only the changed files under the selection can be in the patch. Their diffs are
+	// loaded on a worker, and the patch changes in one step on the UI thread
+	// (patch/fork_toggle_files.go).
+	files := lo.Map(self.changedFilesUnder(normalisedSelectedCommitFileNodes(selectedNodes)),
+		func(file *models.CommitFile, _ int) patch.FileToToggle {
+			return patch.FileToToggle{Path: file.Path, PreviousPath: file.PreviousPath}
+		})
+	patchBuilder := self.c.Git().Patch.PatchBuilder
 
 	toggle := func() error {
+		prepared := patchBuilder.PrepareToggle(files)
 		return self.c.WithWaitingStatus(self.c.Tr.UpdatingPatch, func(gocui.Task) error {
-			selectedNodes = normalisedSelectedCommitFileNodes(selectedNodes)
-			// Fork: only the changed files under the selection can be in the patch.
-			changedFiles := self.changedFilesUnder(selectedNodes)
-
-			// Find if any file in the selection is unselected or partially added
-			adding := lo.SomeBy(changedFiles, func(file *models.CommitFile) bool {
-				fileStatus := self.c.Git().Patch.PatchBuilder.GetFileStatus(file.Path, refName)
-				return fileStatus == patch.PART || fileStatus == patch.UNSELECTED
-			})
-
-			patchOperationFunction := self.c.Git().Patch.PatchBuilder.RemoveFile
-
-			if adding {
-				patchOperationFunction = self.c.Git().Patch.PatchBuilder.AddFileWhole
+			if err := patchBuilder.LoadDiffs(prepared); err != nil {
+				return err
 			}
-
-			for _, file := range changedFiles {
-				if err := patchOperationFunction(file.Path, file.PreviousPath); err != nil {
-					return err
-				}
-			}
-
-			if self.c.Git().Patch.PatchBuilder.IsEmpty() {
-				self.c.Git().Patch.PatchBuilder.Reset()
-			}
-
 			self.c.OnUIThread(func() error {
+				patchBuilder.ApplyToggle(prepared)
 				self.c.PostRefreshUpdate(self.context())
 				return nil
 			})
-
 			return nil
 		})
 	}

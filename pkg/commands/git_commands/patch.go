@@ -50,13 +50,15 @@ func NewPatchCommands(
 // longer describes the patch. Call it before rendering the patch, which is often — every
 // time the panel showing it re-renders — while the patch itself changes rarely.
 func (self *PatchCommands) EnsureCustomPatchDiffTrees() error {
-	if self.PatchBuilder.Generation() == self.treesWrittenForGeneration {
+	// Fork: read before writing, so that a change made meanwhile writes them again.
+	generation := self.PatchBuilder.Generation()
+	if generation == self.treesWrittenForGeneration {
 		return nil
 	}
 	if err := self.WriteCustomPatchDiffTrees(); err != nil {
 		return err
 	}
-	self.treesWrittenForGeneration = self.PatchBuilder.Generation()
+	self.treesWrittenForGeneration = generation
 	return nil
 }
 

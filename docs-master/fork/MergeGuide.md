@@ -2374,6 +2374,11 @@ The commit view (the built-in view's page of a whole commit):
   `CommitFileShowBuiltinDiff` in `context/fork_commit_file_content.go`; the
   context reads whether the built-in view is shown through the state. `ShowsNoDiff` counts that kind as a diff, so the
   patch builder is unchanged.
+- `controllers/commits_files_controller.go` `toggleForPatch` loads the diffs on a
+  worker and changes the patch in one step on the UI thread
+  (`commands/patch/fork_toggle_files.go`), where upstream adds the files one by one
+  on the worker. A render in between showed part of the change, and
+  `EnsureCustomPatchDiffTrees` then took it for the whole patch.
 - `controllers/context_lines_controller.go`: adds the `diff.toggle-whole-file`
   binding (`t d a`, in `fork_context_lines.go`), and `applyChange` is split so
   that the toggle re-renders the same way (`rerender`).
