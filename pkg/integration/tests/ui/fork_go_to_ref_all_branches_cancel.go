@@ -45,7 +45,7 @@ var ForkGoToRefAllBranchesCancel = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Menu().
 			Title(Equals("Show in Commits")).
-			Content(Contains("Commits shows only the current branch, which does not reach")).
+			Content(Contains("Commits shows only the current branch, which doesn't contain")).
 			Cancel()
 
 		t.Views().Commits().IsFocused().

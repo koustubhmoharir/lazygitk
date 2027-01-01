@@ -35,7 +35,7 @@ var FindBaseCommitTargetFilteredOutStagesNothing = NewIntegrationTest(NewIntegra
 
 		t.ExpectPopup().Menu().
 			Title(Equals("Show in Commits")).
-			Select(Contains("Remove the filter and show it")).
+			Select(MatchesRegexp(`Remove the filter and show [0-9a-f]{8}$`)).
 			Confirm()
 
 		t.Views().Commits().

@@ -68,7 +68,7 @@ var ForkClearCommitSelection = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("dir").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("dir").Confirm()
 		filtered := []*TextMatcher{Contains("echo"), Contains("delta"), Contains("charlie"), Contains("alpha")}
 		commits.Lines(filtered...)
 		commits.Subtitle(Equals("2 selected, 1 not shown"))

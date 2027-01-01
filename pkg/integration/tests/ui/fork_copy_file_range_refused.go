@@ -89,7 +89,7 @@ var ForkCopyFileRangeRefused = NewIntegrationTest(NewIntegrationTestArgs{
 		files.Press(config.Keybinding{"y"})
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Press(config.Keybinding{"w"})
-		t.ExpectToast(Equals("All files diff copied to clipboard"))
+		t.ExpectToast(Equals("Unstaged diff of all files copied"))
 		t.FileSystem().
 			FileContent("clipboard", Contains("+3rd line")).
 			FileContent("clipboard", Contains("+fourth line"))

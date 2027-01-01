@@ -41,7 +41,7 @@ func (self *BisectController) GetKeybindings(opts types.KeybindingsOpts) []*type
 			CommandID:   "bisect.options-menu",
 			Verb:        "bisect-options",
 			Keys:        opts.GetKeys(opts.Config.Commits.ViewBisectOptions),
-			Handler:     opts.Guards.OutsideFilterMode(self.withItem(self.openMenu)),
+			Handler:     opts.Guards.OutsideFilterModeFor(self.c.Tr.FilteredLogBisect, self.withItem(self.openMenu)),
 			Description: self.c.Tr.ViewBisectOptions,
 			OpensMenu:   true,
 		},

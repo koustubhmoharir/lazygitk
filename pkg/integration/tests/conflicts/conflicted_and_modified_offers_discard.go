@@ -29,8 +29,8 @@ var ConflictedAndModifiedOffersDiscard = NewIntegrationTest(NewIntegrationTestAr
 			Press(keys.Files.OpenStatusFilter).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Filtering")).
-					Select(Contains("No filter")).
+					Title(Equals("Show which files?")).
+					Select(Contains("Show all files")).
 					Confirm()
 			})
 

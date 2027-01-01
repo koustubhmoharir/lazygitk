@@ -33,11 +33,11 @@ var FilteringScrollsSelectionIntoView = NewIntegrationTest(NewIntegrationTestArg
 			Press(keys.Universal.FilteringMenu)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtering")).
+			Title(Equals("Filter the log")).
 			Select(Contains("Enter path to filter by")).
 			Confirm()
 		t.ExpectPopup().Prompt().
-			Title(Equals("Enter path:")).
+			Title(Equals("File or folder to filter by:")).
 			Type("filterFile").
 			Confirm()
 

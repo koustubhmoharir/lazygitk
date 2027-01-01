@@ -23,13 +23,19 @@ func (gui *Gui) noPopupPanel(f func() error) func() error {
 
 // Fork: outsideFilterMode guards the commands that need the whole log, while a log filter is on.
 // Instead of refusing, it asks to remove the filter and continue; see fork_filter_guard.go.
+// outsideFilterModeFor gives the reason the command needs the whole log; outsideFilterMode uses
+// a general one.
 func (gui *Gui) outsideFilterMode(f func() error) func() error {
+	return gui.outsideFilterModeFor(gui.c.Tr.FilteredLogNeedsWholeLog, f)
+}
+
+func (gui *Gui) outsideFilterModeFor(reason string, f func() error) func() error {
 	return func() error {
 		if !gui.State.Modes.Filtering.Active() {
 			return f()
 		}
 
-		return gui.askRemoveFilterAndRun(f)
+		return gui.askRemoveFilterAndRun(reason, f)
 	}
 }
 
@@ -57,6 +63,8 @@ func (gui *Gui) keybindingOpts() types.KeybindingsOpts {
 	guards := types.KeybindingGuards{
 		OutsideFilterMode: gui.outsideFilterMode,
 		NoPopupPanel:      gui.noPopupPanel,
+
+		OutsideFilterModeFor: gui.outsideFilterModeFor,
 	}
 
 	return types.KeybindingsOpts{

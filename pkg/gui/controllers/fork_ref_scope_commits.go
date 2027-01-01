@@ -47,11 +47,21 @@ func refScopeCommitBinding[T refNamed](c *ControllerCommon, list refScopeList[T]
 		},
 		GetDisabledReason: func() *types.DisabledReason {
 			if len(refScopeNames(list)) == 0 {
-				return &types.DisabledReason{Text: c.Tr.CommitScopeSelectRefs, Inapplicable: true}
+				return &types.DisabledReason{Text: refScopeNoNameReason(c, list), Inapplicable: true}
 			}
 			return nil
 		},
 	}
+}
+
+// refScopeNoNameReason is why w a and w d have no ref to act on: the cursor is on a detached
+// HEAD, which has no ref name, or no ref is selected.
+func refScopeNoNameReason[T refNamed](c *ControllerCommon, list refScopeList[T]) string {
+	var none T
+	if cursor := list.GetSelected(); cursor != none && !context.IsRefFullName(cursor.FullRefName()) {
+		return c.Tr.RefScopeDetachedHead
+	}
+	return c.Tr.CommitScopeSelectRefs
 }
 
 // applyRefCommitScope shows the commits of the selected refs, with Commits focused on the tip of

@@ -44,7 +44,7 @@ var ForkShowInCommitsUnreachableCreateBranch = NewIntegrationTest(NewIntegration
 
 		t.ExpectPopup().Menu().
 			Title(Equals("Show in Commits")).
-			Content(Contains("No branch, tag or HEAD reaches")).
+			Content(Contains("is not on any branch or tag, so Commits can't show it.")).
 			Confirm()
 
 		t.ExpectPopup().Prompt().

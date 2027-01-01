@@ -41,7 +41,7 @@ var ForkShowInCommitsAllBranchesThenFilter = NewIntegrationTest(NewIntegrationTe
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("m1.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("m1.txt").Confirm()
 		commits.IsFocused().Lines(Contains("m1"))
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("diverged"))
@@ -52,13 +52,13 @@ var ForkShowInCommitsAllBranchesThenFilter = NewIntegrationTest(NewIntegrationTe
 		// The current branch does not reach d1, so the all-branch question comes first.
 		t.ExpectPopup().Menu().
 			Title(Equals("Show in Commits")).
-			Content(Contains("Commits shows only the current branch, which does not reach")).
+			Content(Contains("Commits shows only the current branch, which doesn't contain")).
 			Confirm()
 
 		// Then the filter still hides d1, so the filter question follows.
 		t.ExpectPopup().Menu().
 			Title(Equals("Show in Commits")).
-			Content(Contains("A log filter hides").Contains("Filtering by m1.txt")).
+			Content(Contains("The log filter hides").Contains("Filtering by m1.txt")).
 			Confirm()
 
 		commits.IsFocused().SelectedLines(Contains("d1"))

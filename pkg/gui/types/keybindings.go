@@ -111,6 +111,9 @@ type Guard func(func() error) func() error
 type KeybindingGuards struct {
 	OutsideFilterMode Guard
 	NoPopupPanel      Guard
+
+	// Fork: OutsideFilterModeFor is OutsideFilterMode with the reason the command needs the whole log.
+	OutsideFilterModeFor func(reason string, f func() error) func() error
 }
 
 type ErrKeybindingNotHandled struct {

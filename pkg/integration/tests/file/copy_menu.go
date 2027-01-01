@@ -62,10 +62,10 @@ var CopyMenu = NewIntegrationTest(NewIntegrationTestArgs{
 				t.ExpectPopup().Menu().
 					Title(Equals("Copy to clipboard")).
 					Select(Contains("Diff of selected file")).
-					Tooltip(Contains("Disabled: Nothing to copy")).
+					Tooltip(Contains("Disabled: An untracked file has no diff.")).
 					Confirm().
 					Tap(func() {
-						t.ExpectToast(Equals("Disabled: Nothing to copy"))
+						t.ExpectToast(Equals("Disabled: An untracked file has no diff."))
 					}).
 					Cancel()
 			}).
@@ -74,10 +74,10 @@ var CopyMenu = NewIntegrationTest(NewIntegrationTestArgs{
 				t.ExpectPopup().Menu().
 					Title(Equals("Copy to clipboard")).
 					Select(Contains("Diff of all files")).
-					Tooltip(Contains("Disabled: Nothing to copy")).
+					Tooltip(Contains("Disabled: All the changed files are untracked, so there is no diff.")).
 					Confirm().
 					Tap(func() {
-						t.ExpectToast(Equals("Disabled: Nothing to copy"))
+						t.ExpectToast(Equals("Disabled: All the changed files are untracked, so there is no diff."))
 					}).
 					Cancel()
 			})
@@ -148,10 +148,10 @@ var CopyMenu = NewIntegrationTest(NewIntegrationTestArgs{
 				t.ExpectPopup().Menu().
 					Title(Equals("Copy to clipboard")).
 					Select(Contains("Diff of selected file")).
-					Tooltip(Equals("If there are staged items, this command considers only them. Otherwise, it considers all the unstaged ones.")).
+					Tooltip(Equals("Copies the staged changes if there are any, otherwise the unstaged ones.")).
 					Confirm()
 
-				t.ExpectToast(Equals("File diff copied to clipboard"))
+				t.ExpectToast(Equals("Unstaged diff of 1-unstaged_file copied"))
 
 				expectClipboard(t, Contains("+unstaged content (new)"))
 			})
@@ -169,10 +169,10 @@ var CopyMenu = NewIntegrationTest(NewIntegrationTestArgs{
 				t.ExpectPopup().Menu().
 					Title(Equals("Copy to clipboard")).
 					Select(Contains("Diff of selected file")).
-					Tooltip(Equals("If there are staged items, this command considers only them. Otherwise, it considers all the unstaged ones.")).
+					Tooltip(Equals("Copies the staged changes if there are any, otherwise the unstaged ones.")).
 					Confirm()
 
-				t.ExpectToast(Equals("File diff copied to clipboard"))
+				t.ExpectToast(Equals("Staged diff of dir copied"))
 
 				expectClipboard(t, Contains("+staged content (new)"))
 			})
@@ -184,10 +184,10 @@ var CopyMenu = NewIntegrationTest(NewIntegrationTestArgs{
 				t.ExpectPopup().Menu().
 					Title(Equals("Copy to clipboard")).
 					Select(Contains("Diff of all files")).
-					Tooltip(Equals("If there are staged items, this command considers only them. Otherwise, it considers all the unstaged ones.")).
+					Tooltip(Equals("Copies the staged changes if there are any, otherwise the unstaged ones.")).
 					Confirm()
 
-				t.ExpectToast(Equals("All files diff copied to clipboard"))
+				t.ExpectToast(Equals("Staged diff of all files copied"))
 
 				expectClipboard(t, Contains("+staged content (new)"))
 			})
@@ -207,10 +207,10 @@ var CopyMenu = NewIntegrationTest(NewIntegrationTestArgs{
 				t.ExpectPopup().Menu().
 					Title(Equals("Copy to clipboard")).
 					Select(Contains("Diff of all files")).
-					Tooltip(Equals("If there are staged items, this command considers only them. Otherwise, it considers all the unstaged ones.")).
+					Tooltip(Equals("Copies the staged changes if there are any, otherwise the unstaged ones.")).
 					Confirm()
 
-				t.ExpectToast(Equals("All files diff copied to clipboard"))
+				t.ExpectToast(Equals("Unstaged diff of all files copied"))
 
 				expectClipboard(t, Contains("+staged content (new)").Contains("+unstaged content (new)"))
 			})

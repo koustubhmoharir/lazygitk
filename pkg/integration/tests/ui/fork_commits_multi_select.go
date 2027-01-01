@@ -97,7 +97,7 @@ var ForkCommitsMultiSelect = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"a"})
 		commits.Lines(Contains("echo"), Contains("delta"), Contains("charlie"), Contains("bravo"), Contains("alpha"), Contains("base"))
 		commits.ExplicitSelection(Contains("echo"), Contains("delta"))
-		t.Views().Information().Content(Contains("ancestors of 2 selected commits"))
+		t.Views().Information().Content(Contains("Showing 2 commits and their ancestors"))
 
 		// Escape clears the filter first: every commit is back and the set is kept.
 		commits.Press(config.Keybinding{"<esc>"})

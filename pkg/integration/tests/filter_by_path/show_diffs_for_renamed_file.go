@@ -46,7 +46,7 @@ var ShowDiffsForRenamedFile = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem().
 			Press(keys.Universal.FilteringMenu)
 
-		t.ExpectPopup().Menu().Title(Equals("Filtering")).
+		t.ExpectPopup().Menu().Title(Equals("Filter the log")).
 			Select(Contains("Filter by newFile")).Confirm()
 
 		t.Views().Commits().

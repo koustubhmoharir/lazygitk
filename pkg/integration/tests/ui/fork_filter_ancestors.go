@@ -47,7 +47,7 @@ var ForkFilterAncestors = NewIntegrationTest(NewIntegrationTestArgs{
 		// f1 has the ancestors m1 and base. f2 (its descendant), m2 and o1 are hidden.
 		commits.Lines(Contains("f1"), Contains("m1"), Contains("base")).
 			SelectedLines(Contains("f1"))
-		t.Views().Information().Content(Contains("ancestors of 1 selected commit"))
+		t.Views().Information().Content(Contains("Showing 1 commit and its ancestors"))
 
 		// Escape clears the filter: every commit is back, and the cursor stays on f1.
 		commits.Press(config.Keybinding{"<esc>"})

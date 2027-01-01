@@ -31,7 +31,7 @@ var StagingFolderStagesOnlyTrackedFilesInTrackedOnlyFilter = NewIntegrationTest(
 			Press(keys.Files.OpenStatusFilter).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Filtering")).
+					Title(Equals("Show which files?")).
 					Select(Contains("Show only tracked files")).
 					Confirm()
 			}).
@@ -43,8 +43,8 @@ var StagingFolderStagesOnlyTrackedFilesInTrackedOnlyFilter = NewIntegrationTest(
 			Press(keys.Files.OpenStatusFilter).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Filtering")).
-					Select(Contains("No filter")).
+					Title(Equals("Show which files?")).
+					Select(Contains("Show all files")).
 					Confirm()
 			}).
 			Lines(

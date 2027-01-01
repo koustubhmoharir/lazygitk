@@ -79,7 +79,7 @@ func (self *ModeHelper) showCommitInCommitsStep(hash string, reach CommitReach, 
 func (self *ModeHelper) AskCreateBranchForCommit(hash string, create func() error) error {
 	return showInCommitsMenu(self.c,
 		fmt.Sprintf(self.c.Tr.ShowInCommitsCreateBranchPrompt, promptmark.Hash(utils.ShortHash(hash))),
-		"show-in-commits.create-branch", self.c.Tr.ShowInCommitsCreateBranch, create)
+		"show-in-commits.create-branch", fmt.Sprintf(self.c.Tr.ShowInCommitsCreateBranch, utils.ShortHash(hash)), create)
 }
 
 // askShowAllBranchesForCommit asks whether to show all branches, which reach the commit
@@ -88,9 +88,13 @@ func (self *ModeHelper) AskCreateBranchForCommit(hash string, create func() erro
 // hides the commit is asked about next.
 func (self *ModeHelper) askShowAllBranchesForCommit(hash string, reach CommitReach, checkRepository func() error) error {
 	commits := self.c.Contexts().LocalCommits
+	prompt := self.c.Tr.ShowInCommitsAllBranchesPrompt
+	if headDetached(self.c.Model().Branches) {
+		prompt = self.c.Tr.ShowInCommitsAllBranchesDetachedPrompt
+	}
 	return showInCommitsMenu(self.c,
-		fmt.Sprintf(self.c.Tr.ShowInCommitsAllBranchesPrompt, promptmark.Hash(utils.ShortHash(hash))),
-		"show-in-commits.show-all-branches", self.c.Tr.ShowInCommitsAllBranches,
+		fmt.Sprintf(prompt, promptmark.Hash(utils.ShortHash(hash))),
+		"show-in-commits.show-all-branches", fmt.Sprintf(self.c.Tr.ShowInCommitsAllBranches, utils.ShortHash(hash)),
 		func() error {
 			if err := checkRepository(); err != nil {
 				return err
@@ -109,7 +113,7 @@ func (self *ModeHelper) askShowAllBranchesForCommit(hash string, reach CommitRea
 func (self *ModeHelper) askClearFilterForCommit(hash string, reach CommitReach, checkRepository func() error) error {
 	return showInCommitsMenu(self.c,
 		fmt.Sprintf(self.c.Tr.ShowInCommitsFilterPrompt, promptmark.Hash(utils.ShortHash(hash)), self.filterDescription(true)),
-		"show-in-commits.remove-filter", self.c.Tr.ShowInCommitsRemoveFilter,
+		"show-in-commits.remove-filter", fmt.Sprintf(self.c.Tr.ShowInCommitsRemoveFilter, utils.ShortHash(hash)),
 		func() error {
 			if err := checkRepository(); err != nil {
 				return err
@@ -130,6 +134,12 @@ func (self *ModeHelper) endRunsBeforeFilterChange() {
 	contexts.LocalCommits.CancelRangeSelect()
 	contexts.SubCommits.CancelRangeSelect()
 	contexts.ReflogCommits.CancelRangeSelect()
+}
+
+// headDetached reports whether HEAD is detached, so that Commits shows HEAD's commits and not
+// those of a branch.
+func headDetached(branches []*models.Branch) bool {
+	return lo.ContainsBy(branches, func(branch *models.Branch) bool { return branch.Head && branch.DetachedHead })
 }
 
 // showInCommitsMenu asks a question about a change that showing a commit needs. The change

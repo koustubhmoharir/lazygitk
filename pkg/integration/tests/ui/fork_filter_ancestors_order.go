@@ -61,6 +61,6 @@ var ForkFilterAncestorsOrder = NewIntegrationTest(NewIntegrationTestArgs{
 		// branch, and f2 is hidden because it is not an ancestor of either.
 		commits.Lines(Contains("s1"), Contains("m1"), Contains("f1"), Contains("base")).
 			SelectedLines(Contains("m1"))
-		t.Views().Information().Content(Contains("ancestors of 2 selected commits"))
+		t.Views().Information().Content(Contains("Showing 2 commits and their ancestors"))
 	},
 })

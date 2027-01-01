@@ -6,6 +6,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/filtering"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/samber/lo"
 )
 
@@ -35,8 +36,11 @@ func (self *LocalCommitsController) commitRefScopeFilterBinding() *types.Binding
 		Handler:     self.applyRefScopeFilterFromCommit,
 		GetDisabledReason: func() *types.DisabledReason {
 			commit := self.context().GetSelected()
-			if commit == nil || !isFullSelectedCommitOID(commit.Hash()) {
-				return &types.DisabledReason{Text: self.c.Tr.CommitScopeSelectCommits, Inapplicable: true}
+			if commit == nil {
+				return &types.DisabledReason{Text: self.c.Tr.NoCommitsSelected, Inapplicable: true}
+			}
+			if !isFullSelectedCommitOID(commit.Hash()) {
+				return &types.DisabledReason{Text: self.c.Tr.RefScopeNotCommit, Inapplicable: true}
 			}
 			if !commitHasRefScope(commit, self.c.Model().Branches, self.c.Model().Remotes) {
 				return &types.DisabledReason{Text: self.c.Tr.CommitScopeNoRef, Inapplicable: true}
@@ -81,8 +85,9 @@ func (self *LocalCommitsController) commitScopeFilterBinding(commandID string, d
 		Description: description,
 		Handler:     func() error { return self.applyCommitScopeFilter(descendants) },
 		GetDisabledReason: func() *types.DisabledReason {
-			if _, ok := forkCommitScopeHashes(forkSelectionHashes(self.context())); !ok {
-				return &types.DisabledReason{Text: self.c.Tr.CommitScopeSelectCommits, Inapplicable: true}
+			hashes := forkSelectionHashes(self.context())
+			if _, ok := forkCommitScopeHashes(hashes); !ok {
+				return &types.DisabledReason{Text: commitScopeNotCommitReason(self.c.Tr, hashes), Inapplicable: true}
 			}
 			return nil
 		},
@@ -95,6 +100,15 @@ func (self *LocalCommitsController) applyCommitScopeFilter(descendants bool) err
 		return nil
 	}
 	return self.c.Helpers().Mode.SetCommitScopeFilter(filtering.CommitScope{Hashes: hashes, Descendants: descendants}, self.context().GetSelectedCommitHash())
+}
+
+// commitScopeNotCommitReason is why w a and w d cannot act on hashes: nothing is selected, or
+// a selected line is not a commit.
+func commitScopeNotCommitReason(tr *i18n.TranslationSet, hashes []string) string {
+	if lo.EveryBy(hashes, func(hash string) bool { return hash == "" }) {
+		return tr.NoCommitsSelected
+	}
+	return tr.CommitScopeNotCommit
 }
 
 // forkCommitScopeHashes returns the hashes, or false when there are none or one of them

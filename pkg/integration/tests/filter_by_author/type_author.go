@@ -20,12 +20,12 @@ var TypeAuthor = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.FilteringMenu)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtering")).
+			Title(Equals("Filter the log")).
 			Select(Contains("Enter author to filter by")).
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("Enter author:")).
+			Title(Equals("Author to filter by (part of the name or email):")).
 			Type("Yang").
 			SuggestionLines(Equals("Yang Wen-li <yang.wen-li@email.com>")).
 			ConfirmFirstSuggestion()
@@ -45,12 +45,12 @@ var TypeAuthor = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.FilteringMenu)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtering")).
+			Title(Equals("Filter the log")).
 			Select(Contains("Enter author to filter by")).
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("Enter author:")).
+			Title(Equals("Author to filter by (part of the name or email):")).
 			Type("Siegfried").
 			SuggestionLines(Equals("Siegfried Kircheis <siegfried.kircheis@email.com>")).
 			ConfirmFirstSuggestion()

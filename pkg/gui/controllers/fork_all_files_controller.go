@@ -259,7 +259,7 @@ func (self *AllFilesController) isInTreeMode() *types.DisabledReason {
 func (self *AllFilesController) handleStatusFilterPressed() error {
 	currentFilter := self.context().GetStatusFilter()
 	return self.c.Menu(types.CreateMenuOptions{
-		Title: self.c.Tr.FilteringMenuTitle,
+		Title: self.c.Tr.FileStatusMenuTitle,
 		Items: []*types.MenuItem{
 			{
 				Label:     self.c.Tr.FilterTrackedFiles,

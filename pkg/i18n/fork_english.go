@@ -352,7 +352,6 @@ type ForkTranslationSet struct {
 	FilterCommitDescendants                  string
 	FilterRefAncestors                       string
 	FilterRefDescendants                     string
-	CommitScopeSelectCommits                 string
 	ShowingCommitAncestorsOne                string
 	ShowingCommitAncestorsMany               string
 	ShowingCommitDescendantsOne              string
@@ -386,7 +385,6 @@ type ForkTranslationSet struct {
 	CommitSetMissingNotice                   string
 	CommitSetRewrittenNotice                 string
 	CommitScopeNoRef                         string
-	CommitScopeSelectBranch                  string
 	ShowingBranchWithUpstream                string
 	ShowingBranchNoUpstream                  string
 	ShowingRemoteBranchHistory               string
@@ -1590,6 +1588,26 @@ type ForkTranslationSet struct {
 	BranchTrackingRemoteQuestion           string
 	BranchTrackingRemoteOther              string
 	BranchTrackingDetached                 string
+
+	// Wording of the commands that need the whole log (see fork_filter_guard.go).
+	FilteredLogBisect            string
+	FilteredLogInteractiveRebase string
+	FilteredLogMoveCommits       string
+
+	// Wording of the log filters, searches and copies (see "Wording of messages" in the tracker).
+	CommitScopeNotCommit                   string
+	RefScopeNotCommit                      string
+	RefScopeDetachedHead                   string
+	FileStatusMenuTitle                    string
+	ShowInCommitsAllBranchesDetachedPrompt string
+	StagedFileDiffCopied                   string
+	UnstagedFileDiffCopied                 string
+	StagedAllFilesDiffCopied               string
+	UnstagedAllFilesDiffCopied             string
+	UntrackedFileNoDiff                    string
+	UntrackedAllNoDiff                     string
+	UntrackedFolderNoDiff                  string
+	NoChangedFiles                         string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -1688,8 +1706,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CherryPickMainlinePrompt:                 "Parent 1 is usually the branch that was merged into.",
 		CherryPickMainlineChoice:                 "Parent " + promptmark.Count("%d") + " of each merge",
 		CherryPickMergeParentDetail:              " (its changes relative to parent %d, %s)",
-		FilteredLogNeedsWholeLog:                 "This needs the whole log.",
-		FilteredLogSelectRangeAgain:              "Select the range again afterwards.",
+		FilteredLogNeedsWholeLog:                 "This command needs the whole log.",
+		FilteredLogSelectRangeAgain:              "You will have to select the range again.",
 		FilteredLogRemoveAndContinue:             "Remove the filter and continue",
 		FilteredLogRemove:                        "Remove the filter",
 		CollapseTreeNode:                         "Collapse directory or select parent",
@@ -1834,30 +1852,29 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		TagDeleteRemoteTitleMany:                 "Delete %d tags on which remote?",
 		TagDeletedOnRemote:                       "Deleted %s on %s",
 		TagDeletedOnRemoteMany:                   "Deleted %d tags on %s",
-		FilterCommitAncestors:                    "Show selected commits and their ancestors",
-		FilterCommitDescendants:                  "Show selected commits and their descendants",
+		FilterCommitAncestors:                    "Show only the selected commits and their ancestors",
+		FilterCommitDescendants:                  "Show only the selected commits and their descendants",
 		FilterRefAncestors:                       "Show selected refs and their ancestors",
 		FilterRefDescendants:                     "Show selected refs and their descendants",
-		CommitScopeSelectCommits:                 "Select only commits to filter by their ancestors or descendants.",
-		ShowingCommitAncestorsOne:                "Showing ancestors of %d selected commit",
-		ShowingCommitAncestorsMany:               "Showing ancestors of %d selected commits",
-		ShowingCommitDescendantsOne:              "Showing descendants of %d selected commit",
-		ShowingCommitDescendantsMany:             "Showing descendants of %d selected commits",
+		ShowingCommitAncestorsOne:                "Showing %d commit and its ancestors",
+		ShowingCommitAncestorsMany:               "Showing %d commits and their ancestors",
+		ShowingCommitDescendantsOne:              "Showing %d commit and its descendants",
+		ShowingCommitDescendantsMany:             "Showing %d commits and their descendants",
 		FilterRef:                                "Show branch / tag",
 		ShowInCommits:                            "Show in Commits",
-		CommitNotInCommitsLog:                    "%s is not in the Commits log: no branch, tag or HEAD reaches it.",
-		ShowInCommitsFilterPrompt:                "A log filter hides %s: %s.",
-		ShowInCommitsRemoveFilter:                "Remove the filter and show it",
-		ShowInCommitsAllBranchesPrompt:           "Commits shows only the current branch, which does not reach %s.",
-		ShowInCommitsAllBranches:                 "Show all branches and show it",
-		ShowInCommitsRepositoryChanged:           "The repository changed. Start the show in Commits again.",
-		ShowInCommitsCreateBranchPrompt:          "No branch, tag or HEAD reaches %s.",
-		ShowInCommitsCreateBranch:                "Create a branch here and show it",
+		CommitNotInCommitsLog:                    "%s is not on any branch or tag, so Commits can't show it.",
+		ShowInCommitsFilterPrompt:                "The log filter hides %s: %s.",
+		ShowInCommitsRemoveFilter:                "Remove the filter and show %s",
+		ShowInCommitsAllBranchesPrompt:           "Commits shows only the current branch, which doesn't contain %s.",
+		ShowInCommitsAllBranches:                 "Show all branches and go to %s",
+		ShowInCommitsRepositoryChanged:           "lazygitk switched to another repository, so the commit was not shown.",
+		ShowInCommitsCreateBranchPrompt:          "%s is not on any branch or tag, so Commits can't show it.",
+		ShowInCommitsCreateBranch:                "Create a branch at %s and show it",
 		GoToRef:                                  "Go to branch, tag or commit",
 		GoToRefPrompt:                            "Go to branch, tag or commit",
 		GoToRefNotFound:                          "%s is not a branch, tag or commit.",
 		GoToRefEmpty:                             "Enter a branch, tag or commit.",
-		GoToRefRepositoryChanged:                 "The repository changed. Start the go-to again.",
+		GoToRefRepositoryChanged:                 "lazygitk switched to another repository, so the commit was not shown.",
 		FilterByPath:                             "Filter by path",
 		FilterByAuthor:                           "Filter by author",
 		ClearLogFilter:                           "Clear the log filter",
@@ -1872,14 +1889,13 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CommitSetMissingNotice:                   "These selected commits no longer exist, so they were removed from the selection: %s",
 		CommitSetRewrittenNotice:                 "No branch, tag or HEAD reaches these selected commits any more, as if they were rewritten outside the selection. They stay selected: %s",
 		CommitScopeNoRef:                         "No branch or tag points at this commit.",
-		CommitScopeSelectBranch:                  "Select a local branch to show it with its upstream.",
 		ShowingBranchWithUpstream:                "Showing %s and %s",
-		ShowingBranchNoUpstream:                  "Showing %s (no tracking branch)",
+		ShowingBranchNoUpstream:                  "Showing %s, without a tracking branch",
 		ShowingRemoteBranchHistory:               "Showing %s and its history",
 		ShowingTagHistory:                        "Showing tag %s and its history",
 		RefScopeLocalWithUpstream:                promptmark.Branch("%s") + " and " + promptmark.RemoteBranch("%s"),
 		RefScopeTagLabel:                         "tag " + promptmark.Tag("%s"),
-		CommitScopeSelectRefs:                    "Select a branch, remote branch or tag to filter by its ancestors or descendants.",
+		CommitScopeSelectRefs:                    "No branch or tag is selected.",
 		ShowingRefAncestorsOne:                   "Showing %s and its ancestors",
 		ShowingRefDescendantsOne:                 "Showing %s and its descendants",
 		ShowingRefAncestorsMany:                  "Showing %s and their ancestors",
@@ -1997,7 +2013,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		NamedCheckoutRepositoryChanged:           "The repository changed, so nothing was checked out.",
 		BranchCheckedOutOnlyOnce:                 "A branch can be checked out in only one worktree at a time.",
 		CheckoutByNameEmpty:                      "Enter a branch, tag or commit.",
-		CheckoutByNameAmbiguous:                  "%s is ambiguous: it can mean %s. Enter the full name, such as %s.",
+		CheckoutByNameAmbiguous:                  "%s can mean %s. Enter the one you want.",
 		CheckoutByNameNoRef:                      "%s doesn't exist.",
 		CheckoutByNameRemoteNotLoaded:            "%s is not in the list yet. Refresh and try again.",
 		CheckoutByNameRemoteNotLoadedWithKey:     "%s is not in the list yet. Refresh (%s) and try again.",
@@ -2934,12 +2950,32 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchTrackingRemoteQuestion:           "Make " + promptmark.Branch("%s") + " track %s?",
 		BranchTrackingRemoteOther:              "It tracks %s now.",
 		BranchTrackingDetached:                 "HEAD is detached, so there is no current branch to set it for.",
+
+		// Wording of the commands that need the whole log (see fork_filter_guard.go).
+		FilteredLogBisect:            "Bisecting needs the whole log.",
+		FilteredLogInteractiveRebase: "An interactive rebase needs the whole log.",
+		FilteredLogMoveCommits:       "Moving commits needs the whole log.",
+
+		// Wording of the log filters, searches and copies (see "Wording of messages" in the tracker).
+		CommitScopeNotCommit:                   "Only commits have ancestors and descendants. Other lines of a rebase are selected.",
+		RefScopeNotCommit:                      "Only a commit can have a branch or tag.",
+		RefScopeDetachedHead:                   "HEAD is detached, so there is no branch to show.",
+		FileStatusMenuTitle:                    "Show which files?",
+		ShowInCommitsAllBranchesDetachedPrompt: "Commits shows only the commits of HEAD, which don't include %s.",
+		StagedFileDiffCopied:                   "Staged diff of %s copied",
+		UnstagedFileDiffCopied:                 "Unstaged diff of %s copied",
+		StagedAllFilesDiffCopied:               "Staged diff of all files copied",
+		UnstagedAllFilesDiffCopied:             "Unstaged diff of all files copied",
+		UntrackedFileNoDiff:                    "An untracked file has no diff.",
+		UntrackedAllNoDiff:                     "All the changed files are untracked, so there is no diff.",
+		UntrackedFolderNoDiff:                  "All the changed files in the folder are untracked, so there is no diff.",
+		NoChangedFiles:                         "There are no changed files.",
 	}
 	// Fork: the message and text filters, and the history search.
 	set.FilterByMessage = "Filter by message"
 	set.FilterByText = "Filter by added or removed text"
-	set.FilterMessagePrompt = "Commits whose message contains:"
-	set.FilterTextPrompt = "Commits that add or remove:"
+	set.FilterMessagePrompt = "Text to find in commit messages:"
+	set.FilterTextPrompt = "Added or removed text to find:"
 	set.FilterMessageLabel = "Message: %s"
 	set.FilterTextLabel = "Text: %s"
 	set.FilterPathLabel = "Path: %s"
@@ -2956,7 +2992,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.PreviousOccurrence = "Previous occurrence"
 	set.NoOccurrences = "No occurrence of a text filter (w t) is shown"
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
-	set.MustExitFilterModeTitle = "Filtered log"
+	set.MustExitFilterModeTitle = "Remove the log filter?"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"
 	// "Nuke working tree" stashes in submodules and updates them without force.
 	set.AndResetSubmodules = "And update submodules"
@@ -3192,6 +3228,20 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.SetAsUpstream = "Track with the current branch"
 	set.SetAsUpstreamTooltip = "Make the current branch track the selected remote branch."
 	set.SetUpstreamTitle = "Tracking branch"
+	// Wording of the log filters, searches and copies (see "Wording of messages" in the tracker).
+	set.EnterFileName = "File or folder to filter by:"
+	set.EnterAuthor = "Author to filter by (part of the name or email):"
+	set.FilteringMenuTitle = "Filter the log"
+	set.NoFilter = "Show all files"
+	set.WillCancelExistingFilterTooltip = "This replaces the current filter."
+	set.ExitTextFilterMode = "%s: Remove the filter"
+	set.StartFilter = "Filter this list"
+	set.StartSearch = "Search in this view"
+	set.CopyFileDiffTooltip = "Copies the staged changes if there are any, otherwise the unstaged ones."
+	set.ErrCannotCopyContentOfDirectory = "Only the content of a file can be copied, not of a folder."
+	set.CommitHasNoMessageBody = "The commit message has only a subject."
+	set.CommitHasNoTags = "The commit has no tags."
+
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)
 }

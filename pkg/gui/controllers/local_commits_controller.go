@@ -569,7 +569,7 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Verb:      "interactive-rebase",
 			// Fork: opens a menu of the two starts; see quickStartInteractiveRebase in
 			// fork_interactive_rebase_menu.go, which replaces the direct start of upstream.
-			Handler:           opts.Guards.OutsideFilterMode(self.quickStartInteractiveRebase),
+			Handler:           opts.Guards.OutsideFilterModeFor(self.c.Tr.FilteredLogInteractiveRebase, self.quickStartInteractiveRebase),
 			GetDisabledReason: self.require(self.notMidRebase(self.c.Tr.AlreadyRebasing)),
 			Description:       self.c.Tr.QuickStartInteractiveRebase,
 			Tooltip:           self.c.Tr.QuickStartInteractiveRebaseTooltip,
@@ -592,7 +592,7 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Keys:      opts.GetKeys(opts.Config.Commits.MoveDownCommit),
 			CommandID: "commit.move-down",
 			Verb:      "move-down",
-			Handler:   opts.Guards.OutsideFilterMode(self.withItemsRange(self.moveDown)),
+			Handler:   opts.Guards.OutsideFilterModeFor(self.c.Tr.FilteredLogMoveCommits, self.withItemsRange(self.moveDown)),
 			// Fork: outside a rebase, the menu of g i starts one instead.
 			GetDisabledReason: self.require(self.startInteractiveRebaseFirstReason, self.itemRangeSelected(
 				self.midRebaseMoveCommandEnabled,
@@ -604,7 +604,7 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Keys:      opts.GetKeys(opts.Config.Commits.MoveUpCommit),
 			CommandID: "commit.move-up",
 			Verb:      "move-up",
-			Handler:   opts.Guards.OutsideFilterMode(self.withItemsRange(self.moveUp)),
+			Handler:   opts.Guards.OutsideFilterModeFor(self.c.Tr.FilteredLogMoveCommits, self.withItemsRange(self.moveUp)),
 			// Fork: outside a rebase, the menu of g i starts one instead.
 			GetDisabledReason: self.require(self.startInteractiveRebaseFirstReason, self.itemRangeSelected(
 				self.midRebaseMoveCommandEnabled,

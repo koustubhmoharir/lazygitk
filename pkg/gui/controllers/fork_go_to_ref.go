@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
@@ -92,7 +93,7 @@ func (self *LocalCommitsController) goToRefCommit(git *commands.GitCommand, inpu
 	case git_commands.CheckoutByNameCommit:
 		return target.OID, nil
 	case git_commands.CheckoutByNameAmbiguous:
-		return "", fmt.Errorf(self.c.Tr.CheckoutByNameAmbiguous, input, strings.Join(target.Refs, ", "))
+		return "", fmt.Errorf(self.c.Tr.CheckoutByNameAmbiguous, input, helpers.JoinAlternatives(target.Refs))
 	}
 	// Not found, or "-", which is the previous checkout and not a commit to go to.
 	return "", fmt.Errorf(self.c.Tr.GoToRefNotFound, input)

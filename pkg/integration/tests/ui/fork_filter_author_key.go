@@ -42,7 +42,7 @@ var ForkFilterAuthorKey = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"u"})
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("Enter author:")).
+			Title(Equals("Author to filter by (part of the name or email):")).
 			InitialText(Equals("Alice Author <alice@example.com>")).
 			Confirm()
 

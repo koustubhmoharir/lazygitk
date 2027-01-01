@@ -23,7 +23,7 @@ var FindAddedAndRemoved = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"t"})
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("Commits that add or remove:")).
+			Title(Equals("Added or removed text to find:")).
 			Clear().
 			Type("needle").
 			Confirm()
@@ -41,7 +41,7 @@ var FindAddedAndRemoved = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(config.Keybinding{"w"})
 		t.Views().Menu().Press(config.Keybinding{"t"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Commits that add or remove:")).
+			Title(Equals("Added or removed text to find:")).
 			InitialText(Equals("needle")).
 			Clear().
 			Type("no such text").

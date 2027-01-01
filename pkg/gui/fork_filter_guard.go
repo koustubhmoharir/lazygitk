@@ -17,8 +17,9 @@ import (
 // a collapsed row of the simplified graph is a range in this sense. An explicit selection with
 // Space is not a range, and continues normally.
 
-// askRemoveFilterAndRun is the guard's question. run is the guarded handler.
-func (gui *Gui) askRemoveFilterAndRun(run func() error) error {
+// askRemoveFilterAndRun is the guard's question. reason says why the command needs the whole log,
+// and run is the guarded handler.
+func (gui *Gui) askRemoveFilterAndRun(reason string, run func() error) error {
 	commits := gui.State.Contexts.LocalCommits
 	hash := commits.GetSelectedCommitHash()
 	if hash == "" {
@@ -28,7 +29,7 @@ func (gui *Gui) askRemoveFilterAndRun(run func() error) error {
 	start, end := commits.GetSelectionRange()
 	ranged := start != end
 
-	prompt := gui.c.Tr.FilteredLogNeedsWholeLog
+	prompt := reason
 	label := gui.c.Tr.FilteredLogRemoveAndContinue
 	if ranged {
 		prompt += " " + gui.c.Tr.FilteredLogSelectRangeAgain

@@ -98,7 +98,7 @@ func (flow *CheckoutByNameFlow) dispatch(input string, target git_commands.Check
 	case git_commands.CheckoutByNameCommit:
 		return flow.refs.CheckoutCommitDetached(target.OID)
 	case git_commands.CheckoutByNameAmbiguous:
-		return fmt.Errorf(c.Tr.CheckoutByNameAmbiguous, input, joinAlternatives(target.Refs), target.Refs[0])
+		return fmt.Errorf(c.Tr.CheckoutByNameAmbiguous, input, JoinAlternatives(target.Refs))
 	}
 	// Not found. A full ref is never offered as a new branch name.
 	if strings.HasPrefix(input, "refs/") {
@@ -127,8 +127,9 @@ func (flow *CheckoutByNameFlow) confirmCreate(name string) error {
 	return nil
 }
 
-// joinAlternatives lists the alternatives as "a", "a or b" or "a, b or c".
-func joinAlternatives(items []string) string {
+// JoinAlternatives lists the alternatives as "a", "a or b" or "a, b or c". It is the list of
+// an ambiguous name's refs, in the messages of # and checkout by name.
+func JoinAlternatives(items []string) string {
 	if len(items) <= 1 {
 		return strings.Join(items, "")
 	}

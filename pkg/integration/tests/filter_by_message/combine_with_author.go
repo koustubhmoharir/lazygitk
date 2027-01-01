@@ -23,7 +23,7 @@ var CombineWithAuthor = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"u"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Enter author:")).
+			Title(Equals("Author to filter by (part of the name or email):")).
 			Clear().
 			Type("Ann").
 			SuggestionLines(Equals("Ann <ann@email.com>")).
@@ -40,7 +40,7 @@ var CombineWithAuthor = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"m"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Commits whose message contains:")).
+			Title(Equals("Text to find in commit messages:")).
 			Clear().
 			Type("retry").
 			Confirm()
@@ -58,7 +58,7 @@ var CombineWithAuthor = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"m"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Commits whose message contains:")).
+			Title(Equals("Text to find in commit messages:")).
 			Clear().
 			Type("unrelated").
 			Confirm()
@@ -76,7 +76,7 @@ var CombineWithAuthor = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"u"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Enter author:")).
+			Title(Equals("Author to filter by (part of the name or email):")).
 			Clear().
 			Confirm()
 

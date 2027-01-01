@@ -78,7 +78,7 @@ var ForkFilterBranch = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.IsFocused().
 			Lines(Contains("o1"), Contains("base")).
 			SelectedLines(Contains("o1"))
-		t.Views().Information().Content(Contains("Showing other (no tracking branch)"))
+		t.Views().Information().Content(Contains("Showing other, without a tracking branch"))
 		commits.Press(config.Keybinding{"<esc>"})
 
 		// Case 3: m1 has two local branches, master and side, so w b opens a menu.
@@ -99,7 +99,7 @@ var ForkFilterBranch = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.IsFocused().
 			Lines(Contains("m1"), Contains("base")).
 			SelectedLines(Contains("m1"))
-		t.Views().Information().Content(Contains("Showing side (no tracking branch)"))
+		t.Views().Information().Content(Contains("Showing side, without a tracking branch"))
 		commits.Press(config.Keybinding{"<esc>"})
 
 		// Case 4: base has no local branch at its tip, so w b is not offered in the
@@ -108,7 +108,7 @@ var ForkFilterBranch = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().
 			Title(Equals("w")).
-			ContainsLines(Contains("Show selected commits and their ancestors")).
+			ContainsLines(Contains("Show only the selected commits and their ancestors")).
 			Content(DoesNotContain("Show branch / tag")).
 			Cancel()
 	},

@@ -23,7 +23,7 @@ var TypeMessage = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"m"})
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("Commits whose message contains:")).
+			Title(Equals("Text to find in commit messages:")).
 			Clear().
 			Type("retry").
 			Confirm()

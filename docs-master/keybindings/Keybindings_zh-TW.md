@@ -275,8 +275,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e p v `` | 在瀏覽器中開啟拉取請求 |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
-| `` w a `` | Show selected commits and their ancestors |  |
-| `` w d `` | Show selected commits and their descendants |  |
+| `` w a `` | Show only the selected commits and their ancestors |  |
+| `` w d `` | Show only the selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
 | `` # `` | Go to branch, tag or commit |  |
 | `` <right> `` | Expand collapsed commits |  |

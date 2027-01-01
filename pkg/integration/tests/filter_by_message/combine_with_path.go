@@ -40,7 +40,7 @@ var CombineWithPath = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Enter path:")).
+			Title(Equals("File or folder to filter by:")).
 			Clear().
 			Type("src/a.go").
 			Confirm()
@@ -49,7 +49,7 @@ var CombineWithPath = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"u"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Enter author:")).
+			Title(Equals("Author to filter by (part of the name or email):")).
 			Clear().
 			Type("Ann").
 			SuggestionLines(Equals("Ann <ann@email.com>")).
@@ -59,7 +59,7 @@ var CombineWithPath = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"m"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Commits whose message contains:")).
+			Title(Equals("Text to find in commit messages:")).
 			Clear().
 			Type("RETRY").
 			Confirm()

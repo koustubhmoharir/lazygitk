@@ -36,7 +36,7 @@ var FilterByFileStatus = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Files.OpenStatusFilter).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Filtering")).
+					Title(Equals("Show which files?")).
 					Select(Contains("Show only untracked files")).
 					Confirm()
 			}).
@@ -46,7 +46,7 @@ var FilterByFileStatus = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Files.OpenStatusFilter).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Filtering")).
+					Title(Equals("Show which files?")).
 					Select(Contains("Show only tracked files")).
 					Confirm()
 			}).
@@ -58,8 +58,8 @@ var FilterByFileStatus = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Files.OpenStatusFilter).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Filtering")).
-					Select(Contains("No filter")).
+					Title(Equals("Show which files?")).
+					Select(Contains("Show all files")).
 					Confirm()
 			}).
 			Lines(

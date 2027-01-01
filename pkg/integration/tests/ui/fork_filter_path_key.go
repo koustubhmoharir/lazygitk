@@ -50,7 +50,7 @@ var ForkFilterPathKey = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"p"})
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("Enter path:")).
+			Title(Equals("File or folder to filter by:")).
 			InitialText(Equals("filterFile")).
 			Confirm()
 

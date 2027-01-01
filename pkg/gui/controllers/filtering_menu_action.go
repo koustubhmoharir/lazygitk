@@ -66,7 +66,7 @@ func (self *FilteringMenuAction) Call() error {
 
 	if author != "" {
 		menuItems = append(menuItems, &types.MenuItem{
-			Label:     fmt.Sprintf("%s '%s'", self.c.Tr.FilterBy, author),
+			Label:     fmt.Sprintf("%s %s", self.c.Tr.FilterByAuthor, author),
 			CommandID: "filter.by-selected-author",
 			Verb:      "filter",
 			OnPress: func() error {

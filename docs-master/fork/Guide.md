@@ -1717,8 +1717,8 @@ in any order. With only exclusions, all files start included.
   prompt prefilled from the selected file or the selected commit's author;
   `w c` clears whichever log filter is active. Upstream's filtering menu has
   no key; it is still in the palette.
-- `w m` asks "Commits whose message contains:". It ignores case. `w t` asks
-  "Commits that add or remove:" and shows the commits that changed how often
+- `w m` asks "Text to find in commit messages:". It ignores case. `w t` asks
+  "Added or removed text to find:" and shows the commits that changed how often
   the text occurs in a file. It is case-sensitive, and it ignores merges. Both
   take the text literally (no regular expressions), and search the whole
   history of the log, also commits that are not loaded yet.
@@ -1755,14 +1755,14 @@ in any order. With only exclusions, all files start included.
   change the log is asked first, with the change selected and Cancel beside
   it; Cancel changes nothing:
   - When Commits shows only the current branch (`t l o`) and only the
-    all-branch log reaches the commit, "Show all branches and show it" turns
+    all-branch log reaches the commit, "Show all branches and go to <hash>" turns
     the whole graph on, as `t l o` does.
-  - When a log filter hides the commit, "Remove the filter and show it" names
+  - When a log filter hides the commit, "Remove the filter and show <hash>" names
     the filter and removes it. A filter that shows the commit stays. Both
     questions can follow each other.
   - When no branch, tag, or the ref the log walks reaches the commit (as with
     some reflog entries, or a dangling hash typed into `#`), "Create a branch
-    here and show it" opens `n b`'s name prompt for the commit: a new name
+    at <hash> and show it" opens `n b`'s name prompt for the commit: a new name
     creates the branch without checking out, and an existing one is moved
     there after `n b`'s warning. Once the branch exists the commit is shown,
     and the all-branches question follows if Commits shows only the current

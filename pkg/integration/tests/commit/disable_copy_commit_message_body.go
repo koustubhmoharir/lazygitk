@@ -28,6 +28,6 @@ var DisableCopyCommitMessageBody = NewIntegrationTest(NewIntegrationTestArgs{
 			Select(Contains("Commit message body")).
 			Confirm()
 
-		t.ExpectToast(Equals("Disabled: Commit has no message body"))
+		t.ExpectToast(Equals("Disabled: The commit message has only a subject."))
 	},
 })

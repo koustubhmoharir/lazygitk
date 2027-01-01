@@ -36,7 +36,7 @@ var AllFilesFilter = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"s"})
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtering")).
+			Title(Equals("Show which files?")).
 			Select(Contains("Show only ignored files")).
 			Confirm()
 
@@ -50,7 +50,7 @@ var AllFilesFilter = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"s"})
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtering")).
+			Title(Equals("Show which files?")).
 			Select(Contains("Show only tracked files")).
 			Confirm()
 

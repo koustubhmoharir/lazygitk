@@ -40,7 +40,7 @@ var ForkShowInCommitsClearsHidingFilter = NewIntegrationTest(NewIntegrationTestA
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("m2.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("m2.txt").Confirm()
 		commits.IsFocused().Lines(Contains("m2"))
 		t.ExpectScreenMode(types.SCREEN_NORMAL, types.SCREEN_AREA_SIDE)
 
@@ -52,7 +52,7 @@ var ForkShowInCommitsClearsHidingFilter = NewIntegrationTest(NewIntegrationTestA
 		// The filter hides m1, so the user is asked, and the first item removes it.
 		t.ExpectPopup().Menu().
 			Title(Equals("Show in Commits")).
-			Content(Contains("A log filter hides").Contains("Filtering by m2.txt")).
+			Content(Contains("The log filter hides").Contains("Filtering by m2.txt")).
 			Confirm()
 
 		// The path filter is gone, so the whole log is back, and m1 is the only

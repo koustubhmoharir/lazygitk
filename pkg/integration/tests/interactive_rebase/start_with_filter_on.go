@@ -30,7 +30,7 @@ var StartWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("shared.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("shared.txt").Confirm()
 		commits.Lines(
 			Contains("feature three").IsSelected(),
 			Contains("feature one"),
@@ -40,8 +40,8 @@ var StartWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.NavigateToLine(Contains("feature one"))
 		startInteractiveRebase(commits)
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtered log")).
-			Content(Contains("This needs the whole log.").
+			Title(Equals("Remove the log filter?")).
+			Content(Contains("An interactive rebase needs the whole log.").
 				Contains("Remove the filter and continue").
 				Contains("Cancel")).
 			Cancel()
@@ -55,7 +55,7 @@ var StartWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		// count is the commits above feature one: feature two and feature three.
 		startInteractiveRebase(commits)
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtered log")).
+			Title(Equals("Remove the log filter?")).
 			Content(Contains("Remove the filter and continue"))
 		t.Views().Menu().Press(config.Keybinding{"r"})
 		t.ExpectPopup().Menu().
@@ -79,7 +79,7 @@ var StartWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Focus().Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("shared.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("shared.txt").Confirm()
 		commits.Lines(
 			Contains("feature three").IsSelected(),
 			Contains("feature one"),
@@ -87,8 +87,8 @@ var StartWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(keys.Universal.RangeSelectDown)
 		startInteractiveRebase(commits)
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtered log")).
-			Content(Contains("This needs the whole log. Select the range again afterwards.").
+			Title(Equals("Remove the log filter?")).
+			Content(Contains("An interactive rebase needs the whole log. You will have to select the range again.").
 				Contains("Remove the filter").
 				DoesNotContain("Remove the filter and continue")).
 			Confirm()

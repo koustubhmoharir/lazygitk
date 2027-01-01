@@ -57,7 +57,7 @@ func TestFilterGuardTakesACollapsedRowForARange(t *testing.T) {
 
 	for _, index := range []int{0, 1} {
 		commits.SetSelection(index)
-		assert.NoError(t, gui.askRemoveFilterAndRun(func() error { return nil }))
+		assert.NoError(t, gui.askRemoveFilterAndRun(cmn.Tr.FilteredLogNeedsWholeLog, func() error { return nil }))
 	}
 
 	assert.Equal(t, cmn.Tr.FilteredLogRemoveAndContinue, ui.menus[0].Items[0].Label)

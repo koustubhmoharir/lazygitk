@@ -53,7 +53,7 @@ var ForkFilterDescendants = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.ContainsLines(MatchesRegexp(` f1$`))
 		commits.ContainsLines(MatchesRegexp(` m1$`))
 		commits.SelectedLines(MatchesRegexp(` m1$`))
-		t.Views().Information().Content(Contains("descendants of 1 selected commit"))
+		t.Views().Information().Content(Contains("Showing 1 commit and its descendants"))
 
 		// Escape clears the filter. Then f1 and m2, which are on neighbouring lines,
 		// are selected as a Shift range; w d shows the union of their descendants.
@@ -70,6 +70,6 @@ var ForkFilterDescendants = NewIntegrationTest(NewIntegrationTestArgs{
 		// The cursor stays on m2, the commit it was on; the Shift range collapses to it.
 		commits.Lines(Contains("Merge branch"), MatchesRegexp(` f2$`), MatchesRegexp(` f1$`), MatchesRegexp(` m2$`)).
 			SelectedLines(MatchesRegexp(` m2$`))
-		t.Views().Information().Content(Contains("descendants of 2 selected commits"))
+		t.Views().Information().Content(Contains("Showing 2 commits and their descendants"))
 	},
 })

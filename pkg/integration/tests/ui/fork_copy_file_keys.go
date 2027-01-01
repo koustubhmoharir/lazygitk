@@ -76,13 +76,13 @@ var ForkCopyFileKeys = NewIntegrationTest(NewIntegrationTestArgs{
 		files.Press(config.Keybinding{"y"})
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Press(config.Keybinding{"d"})
-		t.ExpectToast(Equals("File diff copied to clipboard"))
+		t.ExpectToast(Equals("Unstaged diff of file1 copied"))
 		t.FileSystem().FileContent("clipboard", Contains("+3rd line"))
 
 		files.Press(config.Keybinding{"y"})
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Press(config.Keybinding{"w"})
-		t.ExpectToast(Equals("All files diff copied to clipboard"))
+		t.ExpectToast(Equals("Unstaged diff of all files copied"))
 		t.FileSystem().FileContent("clipboard", Contains("+3rd line"))
 
 		// Commit files: the same y keys copy the file as it is at that commit.

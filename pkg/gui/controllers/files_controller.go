@@ -1265,7 +1265,7 @@ func (self *FilesController) handleAmendCommitPress() error {
 func (self *FilesController) handleStatusFilterPressed() error {
 	currentFilter := self.context().GetStatusFilter()
 	return self.c.Menu(types.CreateMenuOptions{
-		Title: self.c.Tr.FilteringMenuTitle,
+		Title: self.c.Tr.FileStatusMenuTitle,
 		Items: []*types.MenuItem{
 			{
 				Label:     self.c.Tr.FilterStagedFiles,

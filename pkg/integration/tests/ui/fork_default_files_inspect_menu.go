@@ -77,7 +77,7 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 		// file and the submodule entry are listed.
 		t.Views().Files().IsFocused().Press(config.Keybinding{"w"})
 		t.Views().Menu().Press(config.Keybinding{"s"})
-		t.ExpectPopup().Menu().Title(Equals("Filtering")).Select(Contains("No filter")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Show which files?")).Select(Contains("Show all files")).Confirm()
 		t.Views().Files().IsFocused()
 
 		// c. On a plain file, v lists show diff, and blame, which is crossed out for a file not yet in a

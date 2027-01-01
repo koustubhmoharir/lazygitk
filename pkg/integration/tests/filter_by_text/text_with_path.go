@@ -22,7 +22,7 @@ var TextWithPath = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Enter path:")).
+			Title(Equals("File or folder to filter by:")).
 			Clear().
 			Type("c.txt").
 			Confirm()
@@ -31,7 +31,7 @@ var TextWithPath = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"t"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Commits that add or remove:")).
+			Title(Equals("Added or removed text to find:")).
 			Clear().
 			Type("Needle").
 			Confirm()

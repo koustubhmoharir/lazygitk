@@ -61,7 +61,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t h r `` | Toggle range select |  |
 | `` <shift+down>, J `` | Range select down |  |
 | `` <shift+up>, K `` | Range select up |  |
-| `` / `` | Search the current view by text |  |
+| `` / `` | Search in this view |  |
 | `` , `` | Previous page |  |
 | `` . `` | Next page |  |
 | `` <, <home> `` | Scroll to top |  |
@@ -75,7 +75,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 | `` 0 `` | Focus main view |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Toggle staged for selected file. |
@@ -109,7 +109,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y d `` | Copy the selected line |  |
 | `` e e `` | Edit the working file at this line |  |
 | `` <esc> `` | Return to files panel |  |
-| `` / `` | Search the current view by text |  |
+| `` / `` | Search in this view |  |
 
 ## Commit files
 
@@ -148,7 +148,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` d r `` | Reverse comparison |  |
 | `` x `` | Take whole files into Working |  |
 | `` 0 `` | Focus main view |  |
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 
 ## Commit summary
 
@@ -186,8 +186,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e p v `` | Open pull request in browser |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
-| `` w a `` | Show selected commits and their ancestors |  |
-| `` w d `` | Show selected commits and their descendants |  |
+| `` w a `` | Show only the selected commits and their ancestors |  |
+| `` w d `` | Show only the selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
 | `` # `` | Go to branch, tag or commit |  |
 | `` <right> `` | Expand collapsed commits |  |
@@ -230,13 +230,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <enter> `` | Changed files |  |
 | `` v d `` | Changed files |  |
 | `` v f `` | All files |  |
-| `` / `` | Search the current view by text |  |
+| `` / `` | Search in this view |  |
 
 ## Compared directories
 
 | Key | Action | Info |
 |-----|--------|-------------|
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 | `` 0 `` | Focus main view |  |
 | `` w g `` | Filter files by glob |  |
 | `` <enter> `` | Open folder or go to diff |  |
@@ -311,7 +311,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <right> `` | Expand directory or select first child |  |
 | `` <enter> `` | Inspect file | Focus the selected file's diff. A conflicted file opens its resolution, and a submodule entry enters the submodule. |
 | `` 0 `` | Focus main view |  |
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 
 ## Input prompt
 
@@ -368,7 +368,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w d `` | Show selected refs and their descendants |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | View commits |  |
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 
 ## Main panel (normal)
 
@@ -404,13 +404,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
-| `` / `` | Search the current view by text |  |
+| `` / `` | Search in this view |  |
 
 ## Menu
 
 | Key | Action | Info |
 |-----|--------|-------------|
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 | `` <enter> `` | Execute |  |
 | `` <esc> `` | Close/Cancel |  |
 
@@ -455,7 +455,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` 0 `` | Focus main view |  |
 | `` <enter>, v d `` | Changed files |  |
 | `` v f `` | All files |  |
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 
 ## Remote branches
 
@@ -494,7 +494,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w d `` | Show selected refs and their descendants |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | View commits |  |
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 
 ## Remotes
 
@@ -507,7 +507,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` f `` | Fetch | Fetch updates from the remote repository. This retrieves new commits and branches without merging them into your local branches. |
 | `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
 | `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 
 ## Secondary
 
@@ -541,7 +541,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
-| `` / `` | Search the current view by text |  |
+| `` / `` | Search in this view |  |
 
 ## Stash
 
@@ -555,7 +555,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` 0 `` | Focus main view |  |
 | `` <enter>, v d `` | Changed files |  |
 | `` v f `` | All files |  |
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 
 ## Status
 
@@ -615,7 +615,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` 0 `` | Focus main view |  |
 | `` <enter>, v d `` | Changed files |  |
 | `` v f `` | All files |  |
-| `` / `` | Search the current view by text |  |
+| `` / `` | Search in this view |  |
 
 ## Submodules
 
@@ -630,7 +630,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g u i `` | Initialize | Initialize the selected submodule to prepare for fetching. You probably want to follow this up by invoking the 'update' action to fetch the submodule. |
 | `` g u b `` | View bulk submodule options |  |
 | `` t a g `` | Easter egg |  |
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 
 ## Tags
 
@@ -666,7 +666,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w d `` | Show selected refs and their descendants |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | View commits |  |
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |
 
 ## Worktrees
 
@@ -678,4 +678,4 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | Remove | Remove the selected worktree. This will both delete the worktree's directory, as well as metadata about the worktree in the .git directory. |
 | `` <f2> `` | Edit | Move, lock or unlock, or repair the selected worktree. |
 | `` <enter> `` | View commits |  |
-| `` / `` | Filter the current view by text |  |
+| `` / `` | Filter this list |  |

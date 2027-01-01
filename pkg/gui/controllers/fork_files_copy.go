@@ -1,10 +1,13 @@
 package controllers
 
 import (
+	"fmt"
 	"path/filepath"
 
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 )
 
 // Fork: the flat `y` copy menu's file actions (see the copy table in
@@ -91,13 +94,13 @@ func (self *FilesController) copyMenuItems() []*types.MenuItem {
 			if err := self.c.OS().CopyToClipboard(diff); err != nil {
 				return err
 			}
-			self.c.Toast(self.c.Tr.FileDiffCopiedToast)
+			self.c.Toast(fileDiffCopiedText(self.c.Tr, node, hasStaged))
 			return nil
 		},
 		DisabledReason: self.require(self.singleItemSelected(
 			func(file *filetree.FileNode) *types.DisabledReason {
 				if !node.GetHasStagedOrTrackedChanges() {
-					return &types.DisabledReason{Text: self.c.Tr.NoContentToCopyError}
+					return &types.DisabledReason{Text: self.untrackedDiffReason(node)}
 				}
 				return nil
 			},
@@ -118,13 +121,20 @@ func (self *FilesController) copyMenuItems() []*types.MenuItem {
 			if err := self.c.OS().CopyToClipboard(diff); err != nil {
 				return err
 			}
-			self.c.Toast(self.c.Tr.AllFilesDiffCopiedToast)
+			toast := self.c.Tr.UnstagedAllFilesDiffCopied
+			if hasStaged {
+				toast = self.c.Tr.StagedAllFilesDiffCopied
+			}
+			self.c.Toast(toast)
 			return nil
 		},
 		DisabledReason: self.require(
 			func() *types.DisabledReason {
 				if !self.anyStagedOrTrackedFile() {
-					return &types.DisabledReason{Text: self.c.Tr.NoContentToCopyError}
+					if len(self.c.Model().Files) == 0 {
+						return &types.DisabledReason{Text: self.c.Tr.NoChangedFiles}
+					}
+					return &types.DisabledReason{Text: self.c.Tr.UntrackedAllNoDiff}
 				}
 				return nil
 			},
@@ -138,5 +148,28 @@ func (self *FilesController) copyMenuItems() []*types.MenuItem {
 		copyAbsolutePathItem,
 		copyFileDiffItem,
 		copyAllDiff,
+	}
+}
+
+// untrackedDiffReason is why a file or folder that has only untracked changes has no diff.
+func (self *FilesController) untrackedDiffReason(node *filetree.FileNode) string {
+	if node.File != nil && node.File.DirectoryKind == models.NotADirectory {
+		return self.c.Tr.UntrackedFileNoDiff
+	}
+	return self.c.Tr.UntrackedFolderNoDiff
+}
+
+// fileDiffCopiedText names the file or folder whose diff was copied. The root of the tree has no
+// name of its own; its diff is that of all files.
+func fileDiffCopiedText(tr *i18n.TranslationSet, node *filetree.FileNode, staged bool) string {
+	switch {
+	case node.GetPath() == "." && staged:
+		return tr.StagedAllFilesDiffCopied
+	case node.GetPath() == ".":
+		return tr.UnstagedAllFilesDiffCopied
+	case staged:
+		return fmt.Sprintf(tr.StagedFileDiffCopied, node.Name())
+	default:
+		return fmt.Sprintf(tr.UnstagedFileDiffCopied, node.Name())
 	}
 }

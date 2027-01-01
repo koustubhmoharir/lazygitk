@@ -33,7 +33,7 @@ var SelectionHiddenByFilterNamedInReview = NewIntegrationTest(NewIntegrationTest
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("s1.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("s1.txt").Confirm()
 		commits.Lines(Contains("s1"))
 		commits.Subtitle(Equals("2 selected, 1 not shown"))
 

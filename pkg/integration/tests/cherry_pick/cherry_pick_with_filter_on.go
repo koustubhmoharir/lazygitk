@@ -27,7 +27,7 @@ var CherryPickWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("feature.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("feature.txt").Confirm()
 		commits.Lines(Contains("feature commit"))
 
 		// The review names the picked commit and does not say it is hidden: the view shows it.

@@ -45,7 +45,7 @@ var ForkShowInCommitsUnreachableHashAllBranches = NewIntegrationTest(NewIntegrat
 
 		t.ExpectPopup().Menu().
 			Title(Equals("Show in Commits")).
-			Content(Contains("No branch, tag or HEAD reaches")).
+			Content(Contains("is not on any branch or tag, so Commits can't show it.")).
 			Confirm()
 
 		t.ExpectPopup().Prompt().
@@ -56,7 +56,7 @@ var ForkShowInCommitsUnreachableHashAllBranches = NewIntegrationTest(NewIntegrat
 		// The current branch does not reach the commit, the new branch does.
 		t.ExpectPopup().Menu().
 			Title(Equals("Show in Commits")).
-			Content(Contains("Commits shows only the current branch, which does not reach")).
+			Content(Contains("Commits shows only the current branch, which doesn't contain")).
 			Confirm()
 
 		t.Views().Commits().IsFocused().SelectedLines(Contains("m2"))

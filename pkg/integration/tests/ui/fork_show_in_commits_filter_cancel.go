@@ -40,7 +40,7 @@ var ForkShowInCommitsFilterCancel = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("m2.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("m2.txt").Confirm()
 		commits.IsFocused().Lines(Contains("m2"))
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("old"))
@@ -50,7 +50,7 @@ var ForkShowInCommitsFilterCancel = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Menu().
 			Title(Equals("Show in Commits")).
-			Content(Contains("A log filter hides").Contains("Filtering by m2.txt")).
+			Content(Contains("The log filter hides").Contains("Filtering by m2.txt")).
 			Cancel()
 
 		// Nothing changed: the filter still shows only m2, Branches still has the

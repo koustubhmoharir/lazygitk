@@ -29,8 +29,8 @@ var MergeToolNotConflicted = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"w"})
 		t.GlobalPress(config.Keybinding{"s"})
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtering")).
-			Select(Contains("No filter")).
+			Title(Equals("Show which files?")).
+			Select(Contains("Show all files")).
 			Confirm()
 
 		t.Views().Files().

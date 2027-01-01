@@ -43,7 +43,7 @@ var ForkGoToRefAmbiguous = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Contains("is ambiguous")).
+			Content(Contains("can mean")).
 			Confirm()
 
 		t.Views().Commits().IsFocused().

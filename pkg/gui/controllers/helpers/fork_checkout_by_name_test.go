@@ -177,8 +177,7 @@ func TestCheckoutByNameAmbiguousRemoteAndTagRefuses(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected an ambiguity refusal")
 	}
-	assert.Contains(t, err.Error(), "refs/remotes/origin/topic")
-	assert.Contains(t, err.Error(), "refs/tags/origin/topic")
+	assert.Equal(t, "origin/topic can mean refs/remotes/origin/topic or refs/tags/origin/topic. Enter the one you want.", err.Error())
 	_, head := checkoutByNameHead(t, f)
 	assert.Equal(t, f.oid, head)
 	assert.Empty(t, ui.confirms)

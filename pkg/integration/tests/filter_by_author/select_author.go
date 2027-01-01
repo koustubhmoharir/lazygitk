@@ -22,8 +22,8 @@ var SelectAuthor = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.FilteringMenu)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtering")).
-			Select(Contains("Filter by 'Paul Oberstein <paul.oberstein@email.com>'")).
+			Title(Equals("Filter the log")).
+			Select(Contains("Filter by author Paul Oberstein <paul.oberstein@email.com>")).
 			Confirm()
 
 		t.Views().Commits().
@@ -45,7 +45,7 @@ var SelectAuthor = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.FilteringMenu)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtering")).
+			Title(Equals("Filter the log")).
 			Select(Contains("Stop filtering")).
 			Confirm()
 
@@ -55,8 +55,8 @@ var SelectAuthor = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.FilteringMenu)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Filtering")).
-			Select(Contains("Filter by 'Siegfried Kircheis <siegfried.kircheis@email.com>'")).
+			Title(Equals("Filter the log")).
+			Select(Contains("Filter by author Siegfried Kircheis <siegfried.kircheis@email.com>")).
 			Confirm()
 
 		t.Views().Commits().
