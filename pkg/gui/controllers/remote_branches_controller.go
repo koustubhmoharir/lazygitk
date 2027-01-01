@@ -7,7 +7,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 type RemoteBranchesController struct {
@@ -115,7 +114,7 @@ func (self *RemoteBranchesController) GetKeybindings(opts types.KeybindingsOpts)
 			Verb:              "set-upstream",
 			Keys:              opts.GetKeys(opts.Config.Branches.SetUpstream),
 			Handler:           self.withItem(self.setAsUpstream),
-			GetDisabledReason: self.require(self.singleItemSelected()),
+			GetDisabledReason: self.require(self.singleItemSelected(), self.trackingReason),
 			Description:       self.c.Tr.SetAsUpstream,
 			Tooltip:           self.c.Tr.SetAsUpstreamTooltip,
 			DisplayOnScreen:   true,
@@ -224,32 +223,16 @@ func (self *RemoteBranchesController) createResetMenu(selectedBranch *models.Rem
 	return self.c.Helpers().Refs.CreateGitResetMenu(selectedBranch.FullName(), selectedBranch.FullRefName())
 }
 
+// setAsUpstream makes the checked-out branch track the selected remote branch.
+// See trackRemoteBranch, which is shared with the tracking branch menu.
 func (self *RemoteBranchesController) setAsUpstream(selectedBranch *models.RemoteBranch) error {
-	checkedOutBranch := self.c.Helpers().Refs.GetCheckedOutRef()
+	return trackRemoteBranch(self.c, selectedBranch)
+}
 
-	message := utils.ResolvePlaceholderString(
-		self.c.Tr.SetUpstreamMessage,
-		map[string]string{
-			"checkedOut": checkedOutBranch.Name,
-			"selected":   selectedBranch.FullName(),
-		},
-	)
-
-	self.c.Confirm(types.ConfirmOpts{
-		Title:  self.c.Tr.SetUpstreamTitle,
-		Prompt: message,
-		HandleConfirm: func() error {
-			self.c.LogAction(self.c.Tr.Actions.SetBranchUpstream)
-			if err := self.c.Git().Branch.SetUpstream(selectedBranch.RemoteName, selectedBranch.Name, checkedOutBranch.Name); err != nil {
-				return err
-			}
-
-			self.c.Refresh(types.RefreshOptions{Scope: []types.RefreshableView{types.BRANCHES, types.REMOTES}})
-			return nil
-		},
-	})
-
-	return nil
+// trackingReason disables the track action when there is no current branch.
+func (self *RemoteBranchesController) trackingReason() *types.DisabledReason {
+	_, reason := trackingCheckedOut(self.c)
+	return reason
 }
 
 func (self *RemoteBranchesController) newLocalBranch(selectedBranch *models.RemoteBranch) error {

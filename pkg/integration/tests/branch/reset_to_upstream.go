@@ -42,12 +42,12 @@ var ResetToUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.SetUpstream).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Upstream options")).
-					Select(Contains("Reset checked-out branch onto upstream of selected branch")).
-					Tooltip(Contains("Disabled: The selected branch has no upstream (or the upstream is not stored locally)")).
+					Title(Equals("Tracking branch of base")).
+					Select(Contains("Reset the current branch to the tracking branch…")).
+					Tooltip(Contains("Disabled: base has no tracking branch.")).
 					Confirm().
 					Tap(func() {
-						t.ExpectToast(Equals("Disabled: The selected branch has no upstream (or the upstream is not stored locally)"))
+						t.ExpectToast(Equals("Disabled: base has no tracking branch."))
 					}).
 					Cancel()
 			}).
@@ -60,8 +60,8 @@ var ResetToUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.SetUpstream).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Upstream options")).
-					Select(Contains("Reset checked-out branch onto origin/soft-branch...")).
+					Title(Equals("Tracking branch of soft-branch-local")).
+					Select(Contains("Reset the current branch to origin/soft-branch…")).
 					Confirm()
 
 				t.ExpectPopup().Menu().
@@ -91,8 +91,8 @@ var ResetToUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.SetUpstream).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Upstream options")).
-					Select(Contains("Reset checked-out branch onto origin/hard-branch...")).
+					Title(Equals("Tracking branch of hard-branch")).
+					Select(Contains("Reset the current branch to origin/hard-branch…")).
 					Confirm()
 
 				t.ExpectPopup().Menu().

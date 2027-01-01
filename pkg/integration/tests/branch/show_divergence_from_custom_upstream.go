@@ -28,9 +28,9 @@ var ShowDivergenceFromCustomUpstream = NewIntegrationTest(NewIntegrationTestArgs
 		head := t.Git().GetCommitHash("HEAD")
 		branches := t.Views().Branches()
 		branches.Focus().NavigateToLine(Contains("feature")).Press(keys.Branches.SetUpstream)
-		menu := t.ExpectPopup().Menu().Title(Equals("Upstream options"))
+		menu := t.ExpectPopup().Menu().Title(Equals("Tracking branch of feature"))
 		t.Views().Menu().Content(Contains("feature").Contains("refs/company/review/upstream"))
-		menu.Select(Contains("View divergence from upstream")).Confirm()
+		menu.Select(Contains("Show how it differs from refs/company/review/upstream")).Confirm()
 		t.Views().SubCommits().IsFocused().Title(Contains("feature <-> refs/company/review/upstream")).
 			EventuallyContent(Contains("feature-only").Contains("upstream-only")).
 			ContainsLines(Contains("↓").Contains("upstream-only")).

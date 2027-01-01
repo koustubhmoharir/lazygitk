@@ -440,10 +440,6 @@ type ForkTranslationSet struct {
 	BranchRenameExists                       string
 	BranchRenameConfigured                   string
 	BranchUpstreamRefPrompt                  string
-	BranchUpstreamMenuPrompt                 string
-	BranchUpstreamReviewTitle                string
-	BranchUpstreamSetReviewPrompt            string
-	BranchUpstreamUnsetReviewPrompt          string
 	BranchUpstreamStatus                     string
 	BranchSyncStackReviewStatus              string
 	BranchSyncStackPreparePush               string
@@ -466,7 +462,6 @@ type ForkTranslationSet struct {
 	BranchSyncFastForwardTooltip             string
 	BranchSyncFastForwardSkippedTitle        string
 	BranchSyncFastForwardNoUpstream          string
-	BranchSyncFastForwardMissingRef          string
 	BranchSyncFastForwardDiverged            string
 	BranchSyncFastForwardIgnoredPrompt       string
 	OpenMergeToolSelected                    string
@@ -1555,6 +1550,46 @@ type ForkTranslationSet struct {
 	MoveNotDuringCherryPickOrRevert    string
 	MoveLineAn                         string
 	MoveLineA                          string
+
+	// Wording of b f and b t (see "Wording of messages" in the tracker).
+	BranchSyncFastForwardNothing           string
+	BranchSyncFastForwardSymbolic          string
+	BranchSyncRepositoryChangedFastForward string
+	BranchTrackingRepositoryChanged        string
+	BranchTrackingMenuTitle                string
+	BranchTrackingPromptNone               string
+	BranchTrackingPromptMissing            string
+	BranchTrackingPromptTracks             string
+	BranchTrackingViewUpstream             string
+	BranchTrackingViewUpstreamNone         string
+	BranchTrackingViewBase                 string
+	BranchTrackingViewBaseNone             string
+	BranchTrackingStop                     string
+	BranchTrackingStopNone                 string
+	BranchTrackingChange                   string
+	BranchTrackingSetNone                  string
+	BranchTrackingReset                    string
+	BranchTrackingResetNone                string
+	BranchTrackingRebase                   string
+	BranchTrackingRebaseNone               string
+	BranchTrackingResetTooltip             string
+	BranchTrackingRebaseTooltip            string
+	BranchTrackingNoCopy                   string
+	BranchTrackingNoneReason               string
+	BranchTrackingMissing                  string
+	BranchTrackingNotCommit                string
+	BranchTrackingEmpty                    string
+	BranchTrackingNotFound                 string
+	BranchTrackingBoth                     string
+	BranchTrackingItself                   string
+	BranchTrackingSymbolic                 string
+	BranchTrackingAmbiguous                string
+	BranchTrackingNowTracks                string
+	BranchTrackingNowNone                  string
+	BranchTrackingAlready                  string
+	BranchTrackingRemoteQuestion           string
+	BranchTrackingRemoteOther              string
+	BranchTrackingDetached                 string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -1890,12 +1925,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchRenamedTracking:                    "Renamed to %s. It still tracks %s.",
 		BranchRenameExists:                       "A branch named %s already exists.",
 		BranchRenameConfigured:                   "Git's configuration already has settings for a branch named %s. Remove the [branch \"%s\"] section first.",
-		BranchUpstreamRefPrompt:                  "Full upstream tracking ref (e.g. refs/remotes/origin/main or refs/heads/main):",
-		BranchUpstreamMenuPrompt:                 promptmark.Label("Selected branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream:") + " %s",
-		BranchUpstreamReviewTitle:                "Review selected branch upstream",
-		BranchUpstreamSetReviewPrompt:            "Set upstream of local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " to " + promptmark.RemoteBranch("%q") + " at " + promptmark.Hash("%s") + "?\n\n" + promptmark.Label("Previous upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Previous merge refs:") + " " + promptmark.RemoteBranch("%s") + "\n\nOnly saved tracking metadata changes. No fetch, push, checkout, integration or tip change will run. Existing rebase preferences stay unchanged.",
-		BranchUpstreamUnsetReviewPrompt:          "Unset upstream of local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "?\n\n" + promptmark.Label("Previous upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Previous merge refs:") + " " + promptmark.RemoteBranch("%s") + "\n\nOnly saved tracking metadata changes. Branch tips, index and files stay in place. Existing rebase preferences stay unchanged.",
-		BranchUpstreamStatus:                     "Updating upstream metadata for branch %q",
+		BranchUpstreamRefPrompt:                  "Which branch should %s track?",
+		BranchUpstreamStatus:                     "Changing the tracking branch of %s",
 		BranchSyncStackReviewStatus:              "Reviewing push for branch %q",
 		BranchSyncStackPreparePush:               "Review this branch's push",
 		BranchSyncStackContinue:                  "Continue reviewing remaining branches",
@@ -1913,13 +1944,12 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncStackUpdateCurrentLabel:        promptmark.Branch("%s") + ": integrate " + promptmark.Hash("%s") + " into " + promptmark.Hash("%s"),
 		BranchSyncStackUpdateNoopLabel:           promptmark.Branch("%s") + ": keep " + promptmark.Hash("%s") + " (already contains " + promptmark.Hash("%s") + ")",
 		BranchSyncStackUpdateChoice:              "Review updates for this branch and branches stacked below…",
-		BranchSyncFastForwardSelected:            "Fast-forward selected branches to upstreams (without fetch)",
-		BranchSyncFastForwardTooltip:             "Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end.",
+		BranchSyncFastForwardSelected:            "Fast-forward to the tracking branch (without fetching)",
+		BranchSyncFastForwardTooltip:             "Move each selected branch to its tracking branch as it exists locally, without fetching. Your uncommitted changes are kept, and you are asked before ignored files are overwritten. Branches that could not be moved are listed at the end, with the reason.",
 		BranchSyncFastForwardSkippedTitle:        "Not fast-forwarded",
-		BranchSyncFastForwardNoUpstream:          "no upstream",
-		BranchSyncFastForwardMissingRef:          "%s does not exist locally; fetch first",
+		BranchSyncFastForwardNoUpstream:          "has no tracking branch",
 		BranchSyncFastForwardDiverged:            "has diverged from %s",
-		BranchSyncFastForwardIgnoredPrompt:       "Fast-forward checked-out branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to " + promptmark.Hash("%s") + ".",
+		BranchSyncFastForwardIgnoredPrompt:       "Fast-forward " + promptmark.Branch("%s") + " even if ignored files are overwritten?",
 		OpenMergeToolSelected:                    "Open merge tool",
 		StageConflictsRangeDisabledNoKey:         "The selection includes files with conflicts. Resolve them one by one first.",
 		CreateMoveBranchHere:                     "Create/move branch here…",
@@ -1990,7 +2020,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		PlaceBranchRepositoryChanged:             "The repository changed, so no branch was created or moved.",
 		PlaceBranchCurrentBranch:                 "%s is the current branch. Use the s commands to move it.",
 		PlaceBranchCheckedOut:                    "%s is checked out in the worktree at %s, so it can only be moved there.",
-		BranchSyncRepositoryChanged:              "The repository changed. Start this action again.",
+		BranchSyncRepositoryChanged:              "lazygitk switched to another repository. Start this action again.",
 		BranchSyncRepositoryChangedPush:          "%s was not pushed, because lazygitk switched to another repository.",
 		BranchSyncRepositoryChangedUpdate:        "%s was not updated, because lazygitk switched to another repository.",
 		BranchSyncRepositoryChangedAfterGit:      "lazygitk switched to another repository before it could check the result of updating %s. Look at %s there for conflicts.",
@@ -2864,6 +2894,46 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		MoveNotDuringCherryPickOrRevert:    "Commits can't be moved during a cherry-pick or revert.",
 		MoveLineAn:                         "An %s line can't be moved.",
 		MoveLineA:                          "A %s line can't be moved.",
+
+		// Wording of b f and b t (see "Wording of messages" in the tracker).
+		BranchSyncFastForwardNothing:           "Nothing to fast-forward.",
+		BranchSyncFastForwardSymbolic:          "its tracking branch %s is a symbolic ref, which can't be used here",
+		BranchSyncRepositoryChangedFastForward: "lazygitk switched to another repository, so the fast-forward was stopped.",
+		BranchTrackingRepositoryChanged:        "lazygitk switched to another repository, so the tracking branch of %s was not changed.",
+		BranchTrackingMenuTitle:                "Tracking branch of %s",
+		BranchTrackingPromptNone:               promptmark.Branch("%s") + " has no tracking branch.",
+		BranchTrackingPromptMissing:            promptmark.Branch("%s") + " tracks %s, which does not exist here. It was deleted, or not fetched yet.",
+		BranchTrackingPromptTracks:             promptmark.Branch("%s") + " tracks %s.",
+		BranchTrackingViewUpstream:             "Show how it differs from %s",
+		BranchTrackingViewUpstreamNone:         "Show how it differs from the tracking branch",
+		BranchTrackingViewBase:                 "Show how it differs from the base branch %s",
+		BranchTrackingViewBaseNone:             "Show how it differs from the base branch",
+		BranchTrackingStop:                     "Stop tracking %s",
+		BranchTrackingStopNone:                 "Stop tracking",
+		BranchTrackingChange:                   "Change the tracking branch…",
+		BranchTrackingSetNone:                  "Set the tracking branch…",
+		BranchTrackingReset:                    "Reset the current branch to %s…",
+		BranchTrackingResetNone:                "Reset the current branch to the tracking branch…",
+		BranchTrackingRebase:                   "Rebase the current branch onto %s…",
+		BranchTrackingRebaseNone:               "Rebase the current branch onto the tracking branch…",
+		BranchTrackingResetTooltip:             "This resets the current branch, not %s.",
+		BranchTrackingRebaseTooltip:            "This rebases the current branch, not %s.",
+		BranchTrackingNoCopy:                   "tracks %s of %s, which has no copy in this repository",
+		BranchTrackingNoneReason:               "%s has no tracking branch.",
+		BranchTrackingMissing:                  "%s does not exist here. It was deleted, or not fetched yet.",
+		BranchTrackingNotCommit:                "%s does not point to a commit",
+		BranchTrackingEmpty:                    "Enter the branch to track.",
+		BranchTrackingNotFound:                 "There is no branch %s here. Fetch first if it is new.",
+		BranchTrackingBoth:                     "%[1]s is both a local and a remote branch. Enter refs/heads/%[1]s or refs/remotes/%[1]s.",
+		BranchTrackingItself:                   "A branch can't track itself.",
+		BranchTrackingSymbolic:                 "%s is a symbolic ref. Enter the branch it points to.",
+		BranchTrackingAmbiguous:                "The tracking branch of %s is set more than once, or outside this repository's own configuration, so lazygitk can't change it.",
+		BranchTrackingNowTracks:                "%s now tracks %s.",
+		BranchTrackingNowNone:                  "%s has no tracking branch now.",
+		BranchTrackingAlready:                  "%s already tracks %s.",
+		BranchTrackingRemoteQuestion:           "Make " + promptmark.Branch("%s") + " track %s?",
+		BranchTrackingRemoteOther:              "It tracks %s now.",
+		BranchTrackingDetached:                 "HEAD is detached, so there is no current branch to set it for.",
 	}
 	// Fork: the message and text filters, and the history search.
 	set.FilterByMessage = "Filter by message"
@@ -3114,6 +3184,14 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.MergeHintSave = "Save"
 	set.MergeHintReview = "Review"
 	// Fork: mark values and warnings in upstream prompts without changing their text.
+	// Wording of b t and the remote branch's track action (see "Wording of messages" in the tracker).
+	set.ViewBranchUpstreamOptions = "Tracking branch"
+	set.ViewBranchUpstreamOptionsTooltip = "Show, set, change or remove the tracking branch of the selected branch, or reset or rebase the current branch onto it."
+	set.UpstreamNotSetError = "The selected branch has no tracking branch (or the tracking branch is not stored locally)"
+	set.Upstream = "Tracking branch"
+	set.SetAsUpstream = "Track with the current branch"
+	set.SetAsUpstreamTooltip = "Make the current branch track the selected remote branch."
+	set.SetUpstreamTitle = "Tracking branch"
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)
 }

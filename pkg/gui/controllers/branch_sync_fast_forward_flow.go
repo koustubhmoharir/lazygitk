@@ -25,6 +25,9 @@ type fastForwardRun struct {
 	expectedOID string
 	// follow is set once the checked-out branch is about to move.
 	follow *helpers.SubmoduleFollow
+	// moved is set when a branch moved; declined when the user refused the
+	// ignored-file approval for the current branch.
+	moved, declined bool
 }
 
 type fastForwardSkip struct{ name, reason string }
@@ -40,6 +43,7 @@ func (self *BranchesController) fastForwardCapturedBranches(names []string) erro
 }
 
 func fastForwardCapturedTarget(target *branchSyncTarget, names []string, expectedOID string) error {
+	target.action = branchSyncActionFastForward
 	names = slices.Clone(names)
 	if err := target.checkRepository(); err != nil {
 		return err
@@ -115,7 +119,7 @@ func (run *fastForwardRun) execute(task gocui.Task, names []string, release func
 		}
 		state, err := target.git.Sync.InspectUpstreamFastForward(name)
 		if err != nil {
-			run.skip(name, err.Error())
+			run.skip(name, run.reasonFor(err))
 			continue
 		}
 		if run.expectedOID != "" && state.Info.OID != run.expectedOID {
@@ -125,11 +129,17 @@ func (run *fastForwardRun) execute(task gocui.Task, names []string, release func
 		switch state.State {
 		case git_commands.UpstreamFastForwardUpToDate:
 		case git_commands.UpstreamFastForwardNoUpstream:
-			run.skip(name, target.c.Tr.BranchSyncFastForwardNoUpstream)
+			reason := target.c.Tr.BranchSyncFastForwardNoUpstream
+			if text, err := trackingWithoutCopy(target, state.Info); err != nil {
+				reason = err.Error()
+			} else if text != "" {
+				reason = text
+			}
+			run.skip(name, reason)
 		case git_commands.UpstreamFastForwardMissingTrackingRef:
-			run.skip(name, fmt.Sprintf(target.c.Tr.BranchSyncFastForwardMissingRef, state.Info.UpstreamTrackingRef))
+			run.skip(name, fmt.Sprintf(target.c.Tr.BranchTrackingMissing, helpers.ShortBranchName(state.Info.UpstreamTrackingRef)))
 		case git_commands.UpstreamFastForwardDiverged:
-			run.skip(name, fmt.Sprintf(target.c.Tr.BranchSyncFastForwardDiverged, state.Info.UpstreamTrackingRef))
+			run.skip(name, fmt.Sprintf(target.c.Tr.BranchSyncFastForwardDiverged, helpers.ShortBranchName(state.Info.UpstreamTrackingRef)))
 		case git_commands.UpstreamFastForwardBehind:
 			if state.Current() {
 				current = &state
@@ -169,7 +179,9 @@ func (run *fastForwardRun) moveOffBranch(state git_commands.UpstreamFastForward)
 	}
 	if err := target.git.Sync.ApplyBranchFastForward(plan); err != nil {
 		run.skip(name, helpers.BranchReservedRefusal(target.c.HelperCommon, "fast-forward", err).Error())
+		return nil
 	}
+	run.moved = run.moved || plan.NeedsUpdate()
 	return nil
 }
 
@@ -228,6 +240,8 @@ func (run *fastForwardRun) executeCurrent(task gocui.Task, plan git_commands.Cur
 	err = cmd.Run()
 	if err != nil {
 		run.skip(plan.Name(), err.Error())
+	} else {
+		run.moved = true
 	}
 	run.follow.Follow(task, err)
 	return nil
@@ -238,8 +252,15 @@ func (run *fastForwardRun) reviewIgnored(plan git_commands.CurrentPullIntegratio
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
-	prompt := fmt.Sprintf(target.c.Tr.BranchSyncFastForwardIgnoredPrompt, plan.Name(), plan.SourceOID(), plan.TargetOID())
-	return target.reviewIgnoredApproval(plan, prompt, run.approveCurrent, run.finishUI)
+	prompt := fmt.Sprintf(target.c.Tr.BranchSyncFastForwardIgnoredPrompt, plan.Name())
+	return target.reviewIgnoredApproval(plan, prompt, run.approveCurrent, run.declineCurrent)
+}
+
+// declineCurrent is the refusal of the ignored-file approval. Nothing moves for
+// the current branch, and the summary is shown as for any other run.
+func (run *fastForwardRun) declineCurrent() error {
+	run.declined = true
+	return run.finishUI()
 }
 
 // approveCurrent runs on the UI thread after approval. It reserves the branch
@@ -286,6 +307,9 @@ func (run *fastForwardRun) finishUI() error {
 	}
 	if len(run.skipped) == 0 {
 		run.follow.Show()
+		if !run.moved && !run.declined {
+			run.target.c.Toast(run.target.c.Tr.BranchSyncFastForwardNothing)
+		}
 		return nil
 	}
 	lines := make([]string, 0, len(run.skipped))
@@ -297,6 +321,23 @@ func (run *fastForwardRun) finishUI() error {
 	run.target.c.Alert(run.target.c.Tr.BranchSyncFastForwardSkippedTitle, strings.Join(lines, "\n"))
 	run.follow.ToastLeftAlone()
 	return nil
+}
+
+// reasonFor says why a branch was skipped for an error from Git. A tracking
+// branch that is a symbolic ref or points to no commit has its own wording;
+// other Git errors are shown as Git gave them.
+func (run *fastForwardRun) reasonFor(err error) string {
+	var trackingErr *git_commands.TrackingTargetError
+	if errors.As(err, &trackingErr) {
+		ref := helpers.ShortBranchName(trackingErr.Ref)
+		switch trackingErr.Kind {
+		case git_commands.TrackingTargetSymbolic:
+			return fmt.Sprintf(run.target.c.Tr.BranchSyncFastForwardSymbolic, ref)
+		case git_commands.TrackingTargetNotCommit:
+			return fmt.Sprintf(run.target.c.Tr.BranchTrackingNotCommit, ref)
+		}
+	}
+	return err.Error()
 }
 
 // skip records why a branch did not move. Git's error text can span several

@@ -1,7 +1,6 @@
 package git_commands
 
 import (
-	"fmt"
 	"strings"
 )
 
@@ -46,14 +45,14 @@ func (self *SyncCommands) InspectUpstreamFastForward(name string) (UpstreamFastF
 		return UpstreamFastForward{}, err
 	}
 	if upstream.symbolic != "" {
-		return UpstreamFastForward{}, fmt.Errorf("upstream ref %q is a symbolic alias; configure a direct tracking ref", info.UpstreamTrackingRef)
+		return UpstreamFastForward{}, &TrackingTargetError{Kind: TrackingTargetSymbolic, Ref: info.UpstreamTrackingRef}
 	}
 	if !upstream.exists {
 		result.State = UpstreamFastForwardMissingTrackingRef
 		return result, nil
 	}
 	if err := branches.validateLiteralCommitOID(upstream.oid); err != nil {
-		return UpstreamFastForward{}, fmt.Errorf("upstream ref %q does not point to a commit: %w", info.UpstreamTrackingRef, err)
+		return UpstreamFastForward{}, errTrackingNotCommit(info.UpstreamTrackingRef, err)
 	}
 	result.UpstreamOID = strings.ToLower(upstream.oid)
 	if result.UpstreamOID == info.OID {

@@ -6,7 +6,7 @@ import (
 )
 
 var UnsetUpstream = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Unset upstream of selected branch, both when it exists and when it doesn't",
+	Description:  "Stop tracking the selected branch's tracking branch, both when it exists and when it doesn't",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -31,13 +31,10 @@ var UnsetUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.SetUpstream).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Upstream options")).
-					Select(Contains("Unset upstream of selected branch")).
+					Title(Equals("Tracking branch of master")).
+					Select(Contains("Stop tracking origin/master")).
 					Confirm()
-				t.ExpectPopup().Confirmation().
-					Title(Equals("Review selected branch upstream")).
-					Content(Contains("master").Contains("refs/heads/master")).
-					Confirm()
+				t.ExpectToast(Equals("master has no tracking branch now."))
 			}).
 			SelectedLines(
 				Contains("master").DoesNotContain("origin master"),
@@ -52,13 +49,10 @@ var UnsetUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.SetUpstream).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Upstream options")).
-					Select(Contains("Unset upstream of selected branch")).
+					Title(Equals("Tracking branch of branch_to_remove")).
+					Select(Contains("Stop tracking origin/branch_to_remove")).
 					Confirm()
-				t.ExpectPopup().Confirmation().
-					Title(Equals("Review selected branch upstream")).
-					Content(Contains("branch_to_remove").Contains("refs/heads/branch_to_remove")).
-					Confirm()
+				t.ExpectToast(Equals("branch_to_remove has no tracking branch now."))
 			}).
 			SelectedLines(
 				Contains("branch_to_remove").DoesNotContain("origin branch_to_remove").DoesNotContain("upstream gone"),

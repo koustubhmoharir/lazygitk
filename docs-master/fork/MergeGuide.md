@@ -1122,6 +1122,9 @@ re-apply it if upstream changes that code.
   `CheckoutRemoteBranch` are not reached from it.
 - `controllers/remote_branches_controller.go` (replacement): delete, merge,
   rebase and new local branch go through captured flows; adds placement.
+  `setAsUpstream` calls `trackRemoteBranch` (`controllers/branch_upstream_flow.go`),
+  so upstream's `SetUpstreamMessage` and `Branch.SetUpstream` are not reached
+  from it.
 - Branch deletion: `helpers/captured_branch_delete.go` (flow and menu),
   `helpers/captured_branch_delete_text.go` (menu, prompt and reason text),
   `helpers/captured_branch_delete_execution.go` (execution and stale-lease

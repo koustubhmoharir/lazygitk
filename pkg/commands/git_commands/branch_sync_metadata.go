@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // BranchUpstreamOptions describes an explicit upstream metadata change.
@@ -44,13 +45,13 @@ var ErrBranchUpstreamAmbiguous = errors.New("the selected branch has ambiguous o
 
 func (self *SyncCommands) PrepareBranchUpstream(name, expectedOID string, opts BranchUpstreamOptions) (BranchUpstreamPlan, error) {
 	if opts.Unset && opts.TrackingRef != "" {
-		return BranchUpstreamPlan{}, fmt.Errorf("unset upstream cannot include a tracking reference")
+		return BranchUpstreamPlan{}, utils.BugError("unset upstream cannot include a tracking reference")
 	}
 	if !opts.Unset && opts.TrackingRef == "" {
-		return BranchUpstreamPlan{}, fmt.Errorf("choose a full tracking reference")
+		return BranchUpstreamPlan{}, utils.BugError("set upstream needs a tracking reference")
 	}
 	if err := validateObjectID(expectedOID); err != nil {
-		return BranchUpstreamPlan{}, err
+		return BranchUpstreamPlan{}, utils.BugError("the expected commit is not an object ID: %v", err)
 	}
 	info, err := self.InspectBranchSync(name)
 	if err != nil {
@@ -63,23 +64,26 @@ func (self *SyncCommands) PrepareBranchUpstream(name, expectedOID string, opts B
 	var targetOID string
 	if !opts.Unset {
 		if !strings.HasPrefix(opts.TrackingRef, "refs/") || opts.TrackingRef == "refs/" {
-			return BranchUpstreamPlan{}, fmt.Errorf("choose a full tracking ref")
+			return BranchUpstreamPlan{}, utils.BugError("the tracking ref %q is not a full ref", opts.TrackingRef)
 		}
 		if err := self.cmd.New(NewGitCmd("check-ref-format").Arg(opts.TrackingRef).ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().Run(); err != nil {
-			return BranchUpstreamPlan{}, fmt.Errorf("invalid tracking ref: %w", err)
+			return BranchUpstreamPlan{}, &TrackingTargetError{Kind: TrackingTargetNotFound, Ref: opts.TrackingRef, Err: err}
 		}
 		if opts.TrackingRef == info.FullRef {
-			return BranchUpstreamPlan{}, fmt.Errorf("a branch cannot track itself")
+			return BranchUpstreamPlan{}, &TrackingTargetError{Kind: TrackingTargetItself, Ref: opts.TrackingRef}
 		}
 		state, err := NewBranchCommands(self.GitCommon).readPlacementRef(opts.TrackingRef)
 		if err != nil {
 			return BranchUpstreamPlan{}, err
 		}
-		if !state.exists || state.symbolic != "" {
-			return BranchUpstreamPlan{}, fmt.Errorf("tracking ref must exist as a direct ref")
+		if !state.exists {
+			return BranchUpstreamPlan{}, &TrackingTargetError{Kind: TrackingTargetNotFound, Ref: opts.TrackingRef}
+		}
+		if state.symbolic != "" {
+			return BranchUpstreamPlan{}, &TrackingTargetError{Kind: TrackingTargetSymbolic, Ref: opts.TrackingRef}
 		}
 		if err := NewBranchCommands(self.GitCommon).validateLiteralCommitOID(state.oid); err != nil {
-			return BranchUpstreamPlan{}, fmt.Errorf("tracking ref must point directly to a commit: %w", err)
+			return BranchUpstreamPlan{}, errTrackingNotCommit(opts.TrackingRef, err)
 		}
 		targetOID = strings.ToLower(state.oid)
 	}
@@ -88,7 +92,7 @@ func (self *SyncCommands) PrepareBranchUpstream(name, expectedOID string, opts B
 		return BranchUpstreamPlan{}, err
 	}
 	if opts.Unset && previousRemote == "" && previousMerge == "" {
-		return BranchUpstreamPlan{}, fmt.Errorf("branch has no upstream configuration to unset")
+		return BranchUpstreamPlan{}, &TrackingTargetError{Kind: TrackingTargetNoTracking, Name: name}
 	}
 	profile, err := self.branchUpstreamRemoteProfile()
 	if err != nil {
@@ -103,7 +107,7 @@ func (self *SyncCommands) PrepareBranchUpstream(name, expectedOID string, opts B
 
 func (self *SyncCommands) BranchUpstreamCommand(plan BranchUpstreamPlan) (*oscommands.CmdObj, error) {
 	if !plan.prepared || plan.owner != self.GitCommon {
-		return nil, fmt.Errorf("upstream plan was not prepared by this repository instance")
+		return nil, utils.BugError("the upstream plan was not prepared by this repository instance")
 	}
 	opts := BranchUpstreamOptions{TrackingRef: plan.trackingRef, Unset: plan.trackingRef == ""}
 	fresh, err := self.PrepareBranchUpstream(plan.branchName, plan.sourceOID, opts)

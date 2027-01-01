@@ -764,7 +764,7 @@ Commits only:
 | `g e a` | Commit attribute options (author, co-author) |
 | `g v c` | Revert |
 | `g v n` | Revert without committing: the changes are staged, and Files gets the focus |
-| `b f` | Fast-forward the local branch at this tip to its upstream. Choose one if several share the tip. On a commit without a local branch, the `b` menu shows why it is unavailable |
+| `b f` | Fast-forward the local branch at this tip to its tracking branch. Choose one if several share the tip. On a commit without a local branch, the `b` menu shows why it is unavailable |
 | `g m n` | Move unpushed commits to a new branch |
 | `g b` | Bisect options |
 | `e p v` | Open the pull request |
@@ -814,10 +814,10 @@ Commits only:
 | `w b` | Show only this branch or tag and its history, in Commits; a local branch with its tracking branch |
 | `w v` | Show its commit in Commits |
 
-Branches also: F2 rename; `b f` fast-forward the selected branches to their upstreams; `b t` upstream options; `n t` new tag; `e p c`, `e p o`,
+Branches also: F2 rename; `b f` fast-forward the selected branches to their tracking branches; `b t` tracking branch menu; `n t` new tag; `e p c`, `e p o`,
 `e p v` create pull request, its options, open it; `y r` copy its URL; `g m n`
 move commits to a new branch; `g y` git-flow; `t s o` sort order. Remote
-branches: `b t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
+branches: `b t` track with the current branch, `t s o` sort order. Tags: `p` push the tag,
 `n t` new tag.
 
 Deleting tags offers local, remote or both, as for a range. The menu's title
@@ -859,7 +859,7 @@ asks first.
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `n` cherry-pick without committing, `c` continue |
 | `z` undo | `z u` undo, `z r` redo, for the edits in a working file's built-in view; `z u` also takes back a pick in a merge conflict |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
-| `b` branch | `f` fast-forward to upstream, `t` upstream options (Remote branches: set as upstream) |
+| `b` branch | `f` fast-forward to the tracking branch, `t` tracking branch menu (Remote branches: track with the current branch) |
 | `g` Git | `c` combine, `l` advanced pull, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c`/`v n` restore file, revert commit, revert without committing; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
 | `t` view and tools | `d` diff display: `w` whitespace, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists; `[` and `]` previous, next tab or comparison |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files), `g` file globs (Files and Commit files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `m` by message, `t` by added or removed text, `c` clear the log filter (while one is active) |
@@ -2252,14 +2252,30 @@ above it. Once the values are set, the commit is started again by hand.
   return. Other merges and rebases return by themselves on success or when they
   stop on conflicts, which the app then shows. Any other failure waits for
   Enter, so Git's output can be read.
-- **Fast-forward to upstream** (`b f`) moves each selected local branch to
-  its configured upstream as it exists locally, without fetching or switching
-  branches. In Commits, select a local branch tip and choose the branch if
-  several share it. On a commit without a local branch, the `b` menu shows why
-  it is unavailable. Branches that are ahead or up to date stay put. The
-  checked-out branch moves last and asks before overwriting ignored files.
-  One alert lists any branches skipped because of divergence, a missing
-  upstream or tracking ref, another worktree or a Git error.
+- **Fast-forward to the tracking branch** (`b f`) moves each selected local
+  branch to its tracking branch as it exists locally, without fetching or
+  switching branches. In Commits, select a local branch tip and choose the
+  branch if several share it. On a commit without a local branch, the `b` menu
+  shows why it is unavailable. Branches that are ahead or up to date stay put.
+  The current branch moves last, as a fast-forward-only merge, and the app asks
+  before overwriting ignored files. When nothing moves, a toast says
+  "Nothing to fast-forward." Branches that are skipped are listed in one alert,
+  with the reason for each: for example, the branch has no tracking branch or has
+  diverged from it, or another worktree uses it.
+- **Tracking branch menu** (`b t`) is titled "Tracking branch of" the selected
+  branch. Its items name the tracking branch they act on: show how the branch
+  differs from it, stop tracking it, change it, or reset or rebase the current
+  branch onto it. For a branch with no tracking branch, the items that need one
+  are unavailable. Stopping tracking and setting a tracking branch run
+  straight away, with a toast saying what changed. The input for
+  a new one suggests remote and local branches, and takes a name such as
+  `origin/main`. When the selected
+  branch is not checked out, the reset and rebase items say in their tooltip
+  that they act on the current branch, not on the selected one.
+- **Track with the current branch** (Remote branches, `b t`) makes the current
+  branch track the selected remote branch. It asks once and names the tracking
+  branch it replaces, if any. A branch that already tracks it gets a toast and
+  no question.
 - **Advanced pull** (`g l`) fetches first, then shows exactly what came in and the
   integration choice before changing files. When the configured default cannot
   be used, such as an unsupported `pull.rebase` or `branch.<name>.rebase` value

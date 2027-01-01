@@ -52,6 +52,7 @@ type branchSyncPushTestUI struct {
 	workers   []func(gocui.Task) error
 	ui        []func() error
 	refreshes int
+	toasts    []string
 }
 
 func (ui *branchSyncPushTestUI) Git() *commands.GitCommand   { return ui.git }
@@ -73,6 +74,10 @@ func (ui *branchSyncPushTestUI) WithWaitingStatus(_ string, f func(gocui.Task) e
 	return nil
 }
 func (ui *branchSyncPushTestUI) RefreshFromWorker(types.RefreshOptions) { ui.refreshes++ }
+
+func (ui *branchSyncPushTestUI) Toast(message string) { ui.toasts = append(ui.toasts, message) }
+
+func (ui *branchSyncPushTestUI) LogAction(string) {}
 
 func (ui *branchSyncPushTestUI) runWorker(t *testing.T) error {
 	t.Helper()

@@ -20,6 +20,8 @@ const (
 	branchSyncActionUnspecified branchSyncAction = iota
 	branchSyncActionPush
 	branchSyncActionUpdate
+	branchSyncActionFastForward
+	branchSyncActionTrack
 )
 
 type branchSyncTarget struct {
@@ -58,6 +60,10 @@ func (target *branchSyncTarget) repositoryChangedError() error {
 		return fmt.Errorf(target.c.Tr.BranchSyncRepositoryChangedPush, target.source.name)
 	case branchSyncActionUpdate:
 		return fmt.Errorf(target.c.Tr.BranchSyncRepositoryChangedUpdate, target.source.name)
+	case branchSyncActionFastForward:
+		return errors.New(target.c.Tr.BranchSyncRepositoryChangedFastForward)
+	case branchSyncActionTrack:
+		return fmt.Errorf(target.c.Tr.BranchTrackingRepositoryChanged, target.source.name)
 	default:
 		return errors.New(target.c.Tr.BranchSyncRepositoryChanged)
 	}

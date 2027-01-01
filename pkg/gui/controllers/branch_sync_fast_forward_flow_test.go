@@ -22,6 +22,11 @@ import (
 type branchSyncFastForwardUI struct {
 	*branchSyncCurrentPullUI
 	alerts []branchSyncFastForwardAlert
+	toasts []string
+}
+
+func (ui *branchSyncFastForwardUI) Toast(message string) {
+	ui.toasts = append(ui.toasts, message)
 }
 
 type branchSyncFastForwardAlert struct{ title, message string }
@@ -76,11 +81,23 @@ func branchSyncFastForwardStart(t *testing.T, f *branchSyncPushFixture, controll
 
 func branchSyncFastForwardAssertSilent(t *testing.T, f *branchSyncPushFixture, ui *branchSyncFastForwardUI) {
 	t.Helper()
-	if len(f.ui.menus) != 0 || len(f.ui.confirms) != 0 || len(f.ui.prompts) != 0 || len(ui.alerts) != 0 {
-		t.Fatalf("fast-forward prompted or reported: menus=%d confirms=%d prompts=%d alerts=%+v", len(f.ui.menus), len(f.ui.confirms), len(f.ui.prompts), ui.alerts)
+	if len(f.ui.menus) != 0 || len(f.ui.confirms) != 0 || len(f.ui.prompts) != 0 || len(ui.alerts) != 0 || len(ui.toasts) != 0 {
+		t.Fatalf("fast-forward prompted or reported: menus=%d confirms=%d prompts=%d alerts=%+v toasts=%q", len(f.ui.menus), len(f.ui.confirms), len(f.ui.prompts), ui.alerts, ui.toasts)
 	}
 	if ui.subprocessCalls != 0 {
 		t.Fatalf("fast-forward started a terminal subprocess: %d", ui.subprocessCalls)
+	}
+}
+
+// branchSyncFastForwardAssertNothingToDo checks that nothing was asked, nothing
+// moved and nothing was skipped, and that the toast says so.
+func branchSyncFastForwardAssertNothingToDo(t *testing.T, f *branchSyncPushFixture, ui *branchSyncFastForwardUI) {
+	t.Helper()
+	if len(f.ui.menus) != 0 || len(f.ui.confirms) != 0 || len(f.ui.prompts) != 0 || len(ui.alerts) != 0 {
+		t.Fatalf("fast-forward prompted or reported: menus=%d confirms=%d prompts=%d alerts=%+v", len(f.ui.menus), len(f.ui.confirms), len(f.ui.prompts), ui.alerts)
+	}
+	if want := []string{"Nothing to fast-forward."}; !slices.Equal(ui.toasts, want) {
+		t.Fatalf("toasts %q, want %q", ui.toasts, want)
 	}
 }
 
@@ -164,6 +181,24 @@ func TestBranchSyncFastForwardCurrentBehindFastForwardsInProcessWithoutPrompt(t 
 	}
 }
 
+func TestBranchSyncFastForwardSymbolicTrackingBranchSkipsWithItsWording(t *testing.T) {
+	f, ui, controller := newBranchSyncFastForwardFixture(t)
+	branchSyncPushGit(t, f.root, "branch", "plain", "topic")
+	branchSyncPushGit(t, f.root, "update-ref", "refs/remotes/origin/plain", "topic")
+	branchSyncPushGit(t, f.root, "symbolic-ref", "refs/remotes/origin/alias", "refs/remotes/origin/plain")
+	branchSyncPushGit(t, f.root, "config", "branch.plain.remote", "origin")
+	branchSyncPushGit(t, f.root, "config", "branch.plain.merge", "refs/heads/alias")
+	branchSyncPushGit(t, f.root, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")
+
+	branchSyncFastForwardStart(t, f, controller, "plain")
+
+	lines := branchSyncFastForwardSingleAlert(t, f, ui)
+	want := []string{"plain: " + fmt.Sprintf(f.sync.c.Tr.BranchSyncFastForwardSymbolic, "origin/alias")}
+	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("alert lines %q, want %q", lines, want)
+	}
+}
+
 func TestBranchSyncFastForwardUpToDateAndAheadAreSilent(t *testing.T) {
 	f, ui, controller := newBranchSyncFastForwardFixture(t)
 	branchSyncPushGit(t, f.root, "branch", "equal", "topic")
@@ -178,7 +213,7 @@ func TestBranchSyncFastForwardUpToDateAndAheadAreSilent(t *testing.T) {
 
 	branchSyncFastForwardStart(t, f, controller, "equal", "ahead")
 
-	branchSyncFastForwardAssertSilent(t, f, ui)
+	branchSyncFastForwardAssertNothingToDo(t, f, ui)
 	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/equal"); got != equal {
 		t.Fatal("up-to-date branch moved")
 	}
@@ -203,9 +238,9 @@ func TestBranchSyncFastForwardSkippedBranchesShareOneAlert(t *testing.T) {
 
 	lines := branchSyncFastForwardSingleAlert(t, f, ui)
 	want := []string{
-		"diverged: " + fmt.Sprintf(f.sync.c.Tr.BranchSyncFastForwardDiverged, "refs/heads/topic"),
+		"diverged: " + fmt.Sprintf(f.sync.c.Tr.BranchSyncFastForwardDiverged, "topic"),
 		"plain: " + f.sync.c.Tr.BranchSyncFastForwardNoUpstream,
-		"orphan: " + fmt.Sprintf(f.sync.c.Tr.BranchSyncFastForwardMissingRef, "refs/remotes/origin/gone"),
+		"orphan: " + fmt.Sprintf(f.sync.c.Tr.BranchTrackingMissing, "origin/gone"),
 	}
 	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("alert lines %q, want %q", lines, want)
@@ -334,6 +369,10 @@ func TestBranchSyncFastForwardIgnoredFileCancelRecordsNothing(t *testing.T) {
 
 	if len(f.ui.menus) != 1 || len(f.ui.confirms) != 0 || len(ui.alerts) != 0 {
 		t.Fatalf("cancel prompted again or reported: menus=%d confirms=%d alerts=%+v", len(f.ui.menus), len(f.ui.confirms), ui.alerts)
+	}
+	// The branch was behind and was not moved, so "Nothing to fast-forward." would be false: the cancel says nothing.
+	if len(ui.toasts) != 0 {
+		t.Fatalf("cancel reported %q", ui.toasts)
 	}
 	if got := branchSyncPushGit(t, f.root, "rev-parse", "HEAD"); got != head {
 		t.Fatal("cancelled ignored-file review moved HEAD")

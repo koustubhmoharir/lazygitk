@@ -16,13 +16,12 @@ var SetUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 		shell.CloneIntoRemote("origin")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		headOID := t.Git().GetCommitHash("HEAD")
-		// The remote version offers the selected ref as upstream for the checkout.
+		// The remote branch's track action asks once, then tracks it.
 		t.Views().Remotes().Focus().PressEnter()
 		t.Views().RemoteBranches().NavigateToLine(Contains("master")).Press(config.Keybinding{"b"})
 		t.GlobalPress(config.Keybinding{"t"})
-		t.ExpectPopup().Confirmation().Title(Equals("Set upstream branch")).
-			Content(Contains("master").Contains("origin/master")).Cancel()
+		t.ExpectPopup().Confirmation().Title(Equals("Tracking branch")).
+			Content(Contains("Make master track origin/master?")).Cancel()
 		t.Views().RemoteBranches().PressEscape()
 
 		t.Views().Branches().
@@ -34,18 +33,16 @@ var SetUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"b"})
 		t.GlobalPress(config.Keybinding{"t"})
 		t.ExpectPopup().Menu().
-			Title(Equals("Upstream options")).
-			Select(Contains(" Set upstream of selected branch")). // using leading space to disambiguate from the 'reset' option
+			Title(Equals("Tracking branch of master")).
+			Select(Contains("Set the tracking branch…")).
 			Confirm()
 
+		// A short remote name is enough, and setting it asks nothing more.
 		t.ExpectPopup().Prompt().
-			Title(Contains("Full upstream tracking ref")).
-			Type("refs/remotes/origin/master").
+			Title(Equals("Which branch should master track?")).
+			Type("origin/master").
 			Confirm()
-		t.ExpectPopup().Confirmation().
-			Title(Equals("Review selected branch upstream")).
-			Content(Contains("master").Contains(headOID).Contains("refs/remotes/origin/master")).
-			Confirm()
+		t.ExpectToast(Equals("master now tracks origin/master."))
 		t.Views().Branches().EventuallyContent(Contains("origin master")).Lines(
 			Contains("master").Contains("origin master").IsSelected(),
 		)

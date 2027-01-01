@@ -77,8 +77,8 @@ var FastForwardMixedSelection = NewIntegrationTest(NewIntegrationTestArgs{
 		t.GlobalPress(config.Keybinding{"f"})
 
 		t.ExpectPopup().Alert().Title(Equals("Not fast-forwarded")).
-			Content(Contains("f-diverged: ").Contains("has diverged").
-				Contains("f-no-upstream: ").Contains("no upstream").
+			Content(Contains("f-diverged: has diverged from origin/f-diverged").
+				Contains("f-no-upstream: has no tracking branch").
 				DoesNotContain("f-behind").DoesNotContain("f-up-to-date")).
 			Confirm()
 

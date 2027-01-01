@@ -3,6 +3,7 @@ package controllers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -60,8 +61,8 @@ func TestBranchUpstreamMenuUsesNativeRefAndCapturedSelection(t *testing.T) {
 				t.Fatal(err)
 			}
 			menu := f.ui.menus[0]
-			if !strings.Contains(menu.Prompt, "topic") || !strings.Contains(menu.Prompt, ref) || !strings.Contains(menu.Prompt, f.sourceOID) {
-				t.Fatalf("menu omitted captured native identities: %q", menu.Prompt)
+			if want := "topic tracks " + strings.TrimPrefix(ref, "refs/heads/") + "."; promptmark.Strip(menu.Prompt) != want {
+				t.Fatalf("menu prompt %q, want %q", promptmark.Strip(menu.Prompt), want)
 			}
 			if len(menu.Items) != 6 {
 				t.Fatalf("upstream menu has %d rows", len(menu.Items))
@@ -129,10 +130,14 @@ func TestBranchUpstreamMenuAbsentAndGoneUpstreamsRetainMetadataChoices(t *testin
 				branchSyncPushGit(t, f.root, "config", "branch.topic.merge", "refs/heads/gone")
 			}
 			menu := branchUpstreamMenuOpen(t, f, ui, controller)
+			want := fmt.Sprintf(f.sync.c.Tr.BranchTrackingNoneReason, "topic")
+			if gone {
+				want = fmt.Sprintf(f.sync.c.Tr.BranchTrackingMissing, "origin/gone")
+			}
 			for _, id := range []string{"branch.view-upstream-divergence", "branch.reset-selected-upstream-menu", "branch.rebase-current-onto-selected-upstream"} {
 				item := menuItem(t, menu, id)
-				if item.DisabledReason == nil || item.DisabledReason.Text != f.sync.c.Tr.UpstreamNotSetError {
-					t.Fatalf("%s missing absent-upstream reason: %+v", id, item.DisabledReason)
+				if item.DisabledReason == nil || item.DisabledReason.Text != want {
+					t.Fatalf("%s reason %+v, want %q", id, item.DisabledReason, want)
 				}
 			}
 			if menuItem(t, menu, "branch.set-upstream").DisabledReason != nil {
@@ -145,14 +150,32 @@ func TestBranchUpstreamMenuAbsentAndGoneUpstreamsRetainMetadataChoices(t *testin
 	}
 }
 
+func TestBranchUpstreamMenuNamesATrackingBranchWithoutACopyHere(t *testing.T) {
+	f, ui, controller := branchActionResetFixture(t)
+	branchSyncPushGit(t, f.root, "config", "branch.topic.remote", "https://user:secret@example.com/repo.git")
+	branchSyncPushGit(t, f.root, "config", "branch.topic.merge", "refs/heads/main")
+	menu := branchUpstreamMenuOpen(t, f, ui, controller)
+	prompt := promptmark.Strip(menu.Prompt)
+	if !strings.HasPrefix(prompt, "topic tracks main of ") || !strings.HasSuffix(prompt, ", which has no copy in this repository.") || strings.Contains(prompt, "secret") {
+		t.Fatalf("prompt %q", prompt)
+	}
+	if reason := menuItem(t, menu, "branch.reset-selected-upstream-menu").DisabledReason; reason == nil || reason.Text != prompt {
+		t.Fatalf("reset reason %+v, want the prompt's text", reason)
+	}
+	stop := menuItem(t, menu, "branch.unset-upstream")
+	if stop.DisabledReason != nil || strings.Join(stop.LabelColumns, " ") != "Stop tracking" {
+		t.Fatalf("stop tracking: %+v", stop)
+	}
+}
+
 func TestBranchUpstreamMenuLabelsRemappedRemoteNamespace(t *testing.T) {
 	f, ui, controller, _ := branchUpstreamMenuSetup(t, false)
 	ref := "refs/remotes/review/base"
 	branchSyncPushGit(t, f.root, "config", "--replace-all", "remote.origin.fetch", "+refs/heads/*:refs/remotes/review/*")
 	branchSyncPushGit(t, f.root, "update-ref", ref, f.sourceOID)
 	menu := branchUpstreamMenuOpen(t, f, ui, controller)
-	if !strings.Contains(menu.Prompt, ref) {
-		t.Fatalf("review omitted native ref: %q", menu.Prompt)
+	if want := "topic tracks review/base."; promptmark.Strip(menu.Prompt) != want {
+		t.Fatalf("prompt %q, want %q (ref %s)", promptmark.Strip(menu.Prompt), want, ref)
 	}
 	for _, id := range []string{"branch.reset-selected-upstream-menu", "branch.rebase-current-onto-selected-upstream"} {
 		label := strings.Join(menuItem(t, menu, id).LabelColumns, " ")

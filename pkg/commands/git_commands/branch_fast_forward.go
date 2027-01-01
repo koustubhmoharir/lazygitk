@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // ErrBranchSyncChanged asks callers to review the source branch again.
@@ -28,10 +30,10 @@ func (self *SyncCommands) PrepareBranchFastForward(name, expectedOID, targetOID 
 		return BranchFastForwardPlan{}, ErrBranchSyncChanged
 	}
 	if err := validateObjectID(targetOID); err != nil {
-		return BranchFastForwardPlan{}, fmt.Errorf("target must be a full object ID: %w", err)
+		return BranchFastForwardPlan{}, utils.BugError("the fast-forward target is not an object ID: %v", err)
 	}
 	if err := NewBranchCommands(self.GitCommon).validateLiteralCommitOID(targetOID); err != nil {
-		return BranchFastForwardPlan{}, fmt.Errorf("invalid fast-forward target: %w", err)
+		return BranchFastForwardPlan{}, utils.BugError("the fast-forward target is not a commit: %v", err)
 	}
 	info, err := self.InspectBranchSync(name)
 	if err != nil {
@@ -79,10 +81,10 @@ func (self *SyncCommands) PrepareBranchFastForward(name, expectedOID, targetOID 
 // expected-old guarded placement transaction.
 func (self *SyncCommands) CheckBranchFastForward(plan BranchFastForwardPlan) error {
 	if !plan.prepared {
-		return fmt.Errorf("branch fast-forward plan was not prepared")
+		return utils.BugError("the branch fast-forward plan was not prepared")
 	}
 	if plan.owner != self.GitCommon {
-		return fmt.Errorf("branch fast-forward plan belongs to a different repository instance")
+		return utils.BugError("the branch fast-forward plan belongs to a different repository instance")
 	}
 	fresh, err := self.PrepareBranchFastForward(plan.name, plan.oldOID, plan.targetOID)
 	if err != nil {

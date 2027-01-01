@@ -32,12 +32,11 @@ var PullAndSetUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 		// Tracking setup is a separate, explicit metadata action, never a side
 		// effect of fetching or integrating a branch with no saved upstream.
 		t.Views().Branches().Focus().Press(keys.Branches.SetUpstream)
-		t.ExpectPopup().Menu().Title(Equals("Upstream options")).
-			Select(Contains(" Set upstream of selected branch")).Confirm()
-		t.ExpectPopup().Prompt().Title(Contains("Full upstream tracking ref")).
-			Type("refs/remotes/origin/master").Confirm()
-		t.ExpectPopup().Confirmation().Title(Equals("Review selected branch upstream")).
-			Content(Contains(sourceOID).Contains(targetOID).Contains("refs/remotes/origin/master")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Tracking branch of master")).
+			Select(Contains("Set the tracking branch…")).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Which branch should master track?")).
+			Type("origin/master").Confirm()
+		t.ExpectToast(Equals("master now tracks origin/master."))
 		t.Views().Status().Content(Equals("↓1 repo → master"))
 		if t.Git().GetCommitHash("HEAD") != sourceOID {
 			t.Fail("Setting upstream moved HEAD")

@@ -193,11 +193,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | Apagar | Ver opções de exclusão para a branch local/remoto. |
 | `` r `` | Rebase current onto selected branch… | Refazer a branch checada na branch selecionada |
 | `` m `` | Merge selected branch into current… | Ver opções para mesclar o item selecionado no branch atual (mesclar regularmente, mesclar squash) |
-| `` b f `` | Fast-forward selected branches to upstreams (without fetch) | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
+| `` b f `` | Fast-forward to the tracking branch (without fetching) | Move each selected branch to its tracking branch as it exists locally, without fetching. Your uncommitted changes are kept, and you are asked before ignored files are overwritten. Branches that could not be moved are listed at the end, with the reason. |
 | `` n t `` | Nova etiqueta |  |
 | `` t s o `` | Sort order |  |
 | `` <f2> `` | Renomear branch |  |
-| `` b t `` | View upstream options | View options relating to the branch's upstream e.g. setting/unsetting the upstream and resetting to the upstream. |
+| `` b t `` | Tracking branch | Show, set, change or remove the tracking branch of the selected branch, or reset or rebase the current branch onto it. |
 | `` e d d `` | Abrir ferramenta de diff externa (git difftool) |  |
 | `` d w `` | Compare with the working files |  |
 | `` d b `` | Changes since it split from the current branch |  |
@@ -296,7 +296,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` g b `` | Ver opções de bissecção |  |
 | `` m `` | Merge selected branch into current… | Ver opções para mesclar o item selecionado no branch atual (mesclar regularmente, mesclar squash) |
-| `` b f `` | Fast-forward selected branches to upstreams (without fetch) | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
+| `` b f `` | Fast-forward to the tracking branch (without fetching) | Move each selected branch to its tracking branch as it exists locally, without fetching. Your uncommitted changes are kept, and you are asked before ignored files are overwritten. Branches that could not be moved are listed at the end, with the reason. |
 | `` <f2> `` | Reword | Repetir a mensagem de submissão selecionada. |
 | `` e r `` | Republicar com o editor |  |
 | `` <delete> `` | Descartar | Solte o commit selecionado. Isso irá remover o commit do branch através de uma rebase. Se o commit faz com que as alterações em commits posteriores dependem, você pode precisar resolver conflitos de merge. |

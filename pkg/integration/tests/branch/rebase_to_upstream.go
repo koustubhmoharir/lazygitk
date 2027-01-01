@@ -46,12 +46,12 @@ var RebaseToUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.SetUpstream).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Upstream options")).
-					Select(Contains("Rebase checked-out branch onto upstream of selected branch")).
-					Tooltip(Contains("Disabled: The selected branch has no upstream (or the upstream is not stored locally)")).
+					Title(Equals("Tracking branch of base-branch")).
+					Select(Contains("Rebase the current branch onto the tracking branch…")).
+					Tooltip(Contains("Disabled: base-branch has no tracking branch.")).
 					Confirm().
 					Tap(func() {
-						t.ExpectToast(Equals("Disabled: The selected branch has no upstream (or the upstream is not stored locally)"))
+						t.ExpectToast(Equals("Disabled: base-branch has no tracking branch."))
 					}).
 					Cancel()
 			}).
@@ -64,8 +64,8 @@ var RebaseToUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.SetUpstream).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Upstream options")).
-					Select(Contains("Rebase checked-out branch onto origin/master...")).
+					Title(Equals("Tracking branch of master-local")).
+					Select(Contains("Rebase the current branch onto origin/master…")).
 					Confirm()
 				t.ExpectPopup().Menu().
 					Title(Equals("Rebase")).

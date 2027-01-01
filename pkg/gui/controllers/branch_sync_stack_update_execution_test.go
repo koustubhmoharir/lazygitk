@@ -86,7 +86,7 @@ func TestBranchSyncStackUpdateExecutionLateCurrentChanges(t *testing.T) {
 	f.ui.state.generation++
 	branchSyncPushGit(t, f.root, "commit", "--allow-empty", "-qm", "late current tip")
 	err := ui.runBlockingWorker(t)
-	if err == nil || !strings.Contains(err.Error(), "repository changed") {
+	if err == nil || !strings.Contains(err.Error(), "switched to another repository") {
 		t.Fatalf("validation error=%v", err)
 	}
 	if ui.subprocessCalls != 0 {

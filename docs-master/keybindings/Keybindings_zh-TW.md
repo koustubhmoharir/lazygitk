@@ -255,7 +255,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` g b `` | 查看二分選項 |  |
 | `` m `` | Merge selected branch into current… | 檢視將選中項合併到目前分支的選項(正常合併，壓縮合並) |
-| `` b f `` | Fast-forward selected branches to upstreams (without fetch) | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
+| `` b f `` | Fast-forward to the tracking branch (without fetching) | Move each selected branch to its tracking branch as it exists locally, without fetching. Your uncommitted changes are kept, and you are asked before ignored files are overwritten. Branches that could not be moved are listed at the end, with the reason. |
 | `` <f2> `` | 改寫提交 | 改寫選中的提交訊息 |
 | `` e r `` | 使用編輯器改寫提交 |  |
 | `` <delete> `` | 刪除提交 | 刪除選中的提交。這將透過變基從分支中刪除該提交，如果該提交修改的內容依賴於後續的提交，則需要解決合併衝突。 |
@@ -458,7 +458,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 刪除 | 檢視本地/遠端分支的刪除選項。 |
 | `` r `` | Rebase current onto selected branch… | 將檢出的分支變基到所選的分支上。 |
 | `` m `` | Merge selected branch into current… | 檢視將選中項合併到目前分支的選項(正常合併，壓縮合並) |
-| `` b f `` | Fast-forward selected branches to upstreams (without fetch) | Move each selected branch to its upstream as it exists locally, without fetching. A branch behind its upstream fast-forwards with no prompt; a checked-out branch uses a fast-forward-only merge that keeps your uncommitted changes. You are asked only before overwriting ignored files. Diverged branches, branches without an upstream or with a missing tracking ref, and branches another worktree occupies are listed in one alert at the end. |
+| `` b f `` | Fast-forward to the tracking branch (without fetching) | Move each selected branch to its tracking branch as it exists locally, without fetching. Your uncommitted changes are kept, and you are asked before ignored files are overwritten. Branches that could not be moved are listed at the end, with the reason. |
 | `` n t `` | 建立標籤 |  |
 | `` t s o `` | 排序規則 |  |
 | `` <f2> `` | 重新命名分支 |  |

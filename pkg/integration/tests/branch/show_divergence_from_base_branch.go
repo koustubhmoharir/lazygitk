@@ -30,8 +30,8 @@ var ShowDivergenceFromBaseBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.Branches.SetUpstream)
 
-		t.ExpectPopup().Menu().Title(Contains("Upstream")).
-			Select(Contains("View divergence from base branch (master)")).Confirm()
+		t.ExpectPopup().Menu().Title(Contains("Tracking branch of")).
+			Select(Contains("Show how it differs from the base branch master")).Confirm()
 
 		t.Views().SubCommits().
 			IsFocused().

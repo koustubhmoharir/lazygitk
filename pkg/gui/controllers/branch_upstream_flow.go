@@ -6,12 +6,17 @@ import (
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
-// branchUpstreamFlow reviews an exact native tracking ref for one captured
-// branch and repository. It deliberately makes no remote/ref mapping guesses.
+// branchUpstreamFlow changes the tracking branch of one captured branch in one
+// captured repository. The typed name or the chosen remote branch is resolved
+// on the worker against Git's refs, and the change runs at once: it is not
+// asked for again. Stopping tracking runs at once too.
 type branchUpstreamFlow struct {
 	target *branchSyncTarget
 }
@@ -19,9 +24,13 @@ type branchUpstreamFlow struct {
 // Capture repository identity when the upstream-options menu is created, not
 // when one of its later callbacks is invoked.
 func newBranchUpstreamFlow(c *ControllerCommon, name string) *branchUpstreamFlow {
-	return &branchUpstreamFlow{target: newBranchSyncTarget(c, branchSyncSource{name: name, selected: true})}
+	target := newBranchSyncTarget(c, branchSyncSource{name: name, selected: true})
+	target.action = branchSyncActionTrack
+	return &branchUpstreamFlow{target: target}
 }
 
+// set asks which branch to track. The input starts from the present tracking
+// branch and is suggested from the remote and local branches.
 func (flow *branchUpstreamFlow) set() error {
 	if err := flow.target.checkRepository(); err != nil {
 		return err
@@ -30,106 +39,202 @@ func (flow *branchUpstreamFlow) set() error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
+		initial := ""
+		if info.UpstreamTrackingRef != "" {
+			initial = helpers.ShortBranchName(info.UpstreamTrackingRef)
+		}
 		flow.target.c.Prompt(types.PromptOpts{
-			Title:               flow.target.c.Tr.BranchUpstreamRefPrompt,
-			InitialContent:      info.UpstreamTrackingRef,
+			Title:               fmt.Sprintf(flow.target.c.Tr.BranchUpstreamRefPrompt, info.Name),
+			InitialContent:      initial,
 			PreserveWhitespace:  true,
+			AllowEmptyInput:     true,
 			AllowEditSuggestion: true,
+			FindSuggestionsFunc: helpers.NewSuggestionsHelper(flow.target.c.HelperCommon).GetTrackingBranchSuggestionsFunc(info.Name),
 			HandleClose:         flow.target.checkRepository,
-			HandleConfirm: func(ref string) error {
+			HandleConfirm: func(input string) error {
 				if err := flow.target.checkRepository(); err != nil {
 					return err
 				}
-				return flow.prepare(git_commands.BranchUpstreamOptions{TrackingRef: ref}, info.Name, info.OID)
+				input = strings.TrimSpace(input)
+				if input == "" {
+					return errors.New(flow.target.c.Tr.BranchTrackingEmpty)
+				}
+				return flow.run(info.Name, info.OID, func(sync *git_commands.SyncCommands) (git_commands.BranchUpstreamOptions, error) {
+					ref, err := sync.ResolveTrackingTarget(info.Name, input)
+					return git_commands.BranchUpstreamOptions{TrackingRef: ref}, err
+				})
 			},
 		})
 		return nil
 	})
 }
 
+// unset stops tracking, for a configured tracking branch that exists here or not.
 func (flow *branchUpstreamFlow) unset() error {
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}
 	return flow.target.inspect(func(info git_commands.BranchSyncInfo) error {
-		return flow.prepare(git_commands.BranchUpstreamOptions{Unset: true}, info.Name, info.OID)
+		return flow.run(info.Name, info.OID, func(*git_commands.SyncCommands) (git_commands.BranchUpstreamOptions, error) {
+			return git_commands.BranchUpstreamOptions{Unset: true}, nil
+		})
 	})
 }
 
-func (flow *branchUpstreamFlow) prepare(opts git_commands.BranchUpstreamOptions, name, sourceOID string) error {
-	if err := flow.target.checkRepository(); err != nil {
+// run resolves the change, prepares it against the captured commit and runs it,
+// all on the worker. Git's refs are checked again when the change is prepared.
+func (flow *branchUpstreamFlow) run(name, sourceOID string, resolve func(*git_commands.SyncCommands) (git_commands.BranchUpstreamOptions, error)) error {
+	target := flow.target
+	if err := target.checkRepository(); err != nil {
 		return err
 	}
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
-		if err := flow.target.checkRepository(); err != nil {
-			return err
-		}
-		plan, err := flow.target.git.Sync.PrepareBranchUpstream(name, sourceOID, opts)
-		if err != nil {
-			return err
-		}
-		flow.target.c.OnUIThread(func() error {
-			if err := flow.target.checkRepository(); err != nil {
-				return err
+	return target.c.WithWaitingStatus(fmt.Sprintf(target.c.Tr.BranchUpstreamStatus, name), func(gocui.Task) (runErr error) {
+		// Once Git has run, the change may have been made, so a switch to another repository
+		// is no reason to say that it was not.
+		ran := false
+		defer func() {
+			if target.c.Git() == target.git && target.c.State().GetRepoGeneration() == target.generation {
+				target.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.BRANCHES, types.COMMITS}})
+			} else if !ran {
+				runErr = errors.Join(runErr, target.checkRepository())
 			}
-			return flow.review(plan)
+		}()
+		if err := target.checkRepository(); err != nil {
+			return err
+		}
+		opts, err := resolve(target.git.Sync)
+		if err != nil {
+			return trackingMessageError(target.c, name, err)
+		}
+		if err := target.checkRepository(); err != nil {
+			return err
+		}
+		plan, err := target.git.Sync.PrepareBranchUpstream(name, sourceOID, opts)
+		if err != nil {
+			return trackingMessageError(target.c, name, err)
+		}
+		if err := target.checkRepository(); err != nil {
+			return err
+		}
+		cmd, err := target.git.Sync.BranchUpstreamCommand(plan)
+		if err != nil {
+			return trackingMessageError(target.c, name, err)
+		}
+		if err := target.checkRepository(); err != nil {
+			return err
+		}
+		ran = true
+		if err := cmd.Run(); err != nil {
+			return err
+		}
+		message := fmt.Sprintf(target.c.Tr.BranchTrackingNowNone, name)
+		if !plan.Unset() {
+			message = fmt.Sprintf(target.c.Tr.BranchTrackingNowTracks, name, helpers.ShortBranchName(plan.TrackingRef()))
+		}
+		target.c.OnUIThread(func() error {
+			target.c.Toast(message)
+			return nil
 		})
 		return nil
 	})
 }
 
-func (flow *branchUpstreamFlow) review(plan git_commands.BranchUpstreamPlan) error {
-	if err := flow.target.checkRepository(); err != nil {
-		return err
+// trackingWithoutCopy describes a configured tracking branch that no ref of this repository
+// stands for, such as one of a remote given by its URL, without naming the branch that tracks
+// it. It is "" for any other branch. It runs Git, so it is called on a worker.
+func trackingWithoutCopy(target *branchSyncTarget, info git_commands.BranchSyncInfo) (string, error) {
+	if info.UpstreamTrackingRef != "" {
+		return "", nil
 	}
-	var prompt string
-	previousRemote := fmt.Sprintf("%q", plan.PreviousRemote())
-	if strings.ContainsRune(previousRemote, ':') {
-		previousRemote = safeBranchSyncURL(plan.PreviousRemote())
+	remote, ref, err := target.git.Sync.ConfiguredTracking(info.Name)
+	if err != nil || remote == "" {
+		return "", err
 	}
-	if plan.Unset() {
-		prompt = fmt.Sprintf(flow.target.c.Tr.BranchUpstreamUnsetReviewPrompt,
-			plan.Name(), plan.SourceOID(), previousRemote, plan.PreviousMergeRefs())
-	} else {
-		prompt = fmt.Sprintf(flow.target.c.Tr.BranchUpstreamSetReviewPrompt,
-			plan.Name(), plan.SourceOID(), plan.TrackingRef(), plan.TargetOID(), previousRemote, plan.PreviousMergeRefs())
+	if strings.ContainsAny(remote, ":/\\") {
+		remote = safeBranchSyncURL(remote)
 	}
-	flow.target.c.Confirm(types.ConfirmOpts{
-		Title:  flow.target.c.Tr.BranchUpstreamReviewTitle,
-		Prompt: prompt,
-		HandleConfirm: func() error {
-			if err := flow.target.checkRepository(); err != nil {
-				return err
-			}
-			return flow.execute(plan)
-		},
-		HandleClose: flow.target.checkRepository,
-	})
-	return nil
+	return fmt.Sprintf(target.c.Tr.BranchTrackingNoCopy, helpers.ShortBranchName(ref), remote), nil
 }
 
-func (flow *branchUpstreamFlow) execute(plan git_commands.BranchUpstreamPlan) error {
-	if err := flow.target.checkRepository(); err != nil {
+// trackingMessageError turns the errors about a tracking change into their
+// wording. Other errors, such as Git's own, are returned as they are.
+func trackingMessageError(c *ControllerCommon, name string, err error) error {
+	if errors.Is(err, git_commands.ErrBranchUpstreamAmbiguous) {
+		return fmt.Errorf(c.Tr.BranchTrackingAmbiguous, name)
+	}
+	var trackingErr *git_commands.TrackingTargetError
+	if !errors.As(err, &trackingErr) {
 		return err
 	}
-	return flow.target.c.WithWaitingStatus(fmt.Sprintf(flow.target.c.Tr.BranchUpstreamStatus, plan.Name()), func(gocui.Task) (runErr error) {
-		defer func() {
-			if flow.target.c.Git() == flow.target.git && flow.target.c.State().GetRepoGeneration() == flow.target.generation {
-				flow.target.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.BRANCHES, types.COMMITS}})
-			} else {
-				runErr = errors.Join(runErr, flow.target.checkRepository())
-			}
-		}()
-		if err := flow.target.checkRepository(); err != nil {
+	shown := trackingErr.Name
+	if shown == "" {
+		shown = helpers.ShortBranchName(trackingErr.Ref)
+	}
+	switch trackingErr.Kind {
+	case git_commands.TrackingTargetNotFound:
+		return fmt.Errorf(c.Tr.BranchTrackingNotFound, shown)
+	case git_commands.TrackingTargetBoth:
+		return fmt.Errorf(c.Tr.BranchTrackingBoth, shown)
+	case git_commands.TrackingTargetItself:
+		return errors.New(c.Tr.BranchTrackingItself)
+	case git_commands.TrackingTargetSymbolic:
+		return fmt.Errorf(c.Tr.BranchTrackingSymbolic, shown)
+	case git_commands.TrackingTargetNotCommit:
+		return fmt.Errorf(c.Tr.BranchTrackingNotCommit, shown)
+	case git_commands.TrackingTargetNoTracking:
+		return fmt.Errorf(c.Tr.BranchTrackingNoneReason, name)
+	}
+	return err
+}
+
+// trackingCheckedOut returns the checked-out branch that a remote branch would be
+// tracked by, or why there is none.
+func trackingCheckedOut(c *ControllerCommon) (*models.Branch, *types.DisabledReason) {
+	// The checked-out branch is the first branch in the model, as in RefsHelper.GetCheckedOutRef.
+	var current *models.Branch
+	if branches := c.Model().Branches; len(branches) > 0 {
+		current = branches[0]
+	}
+	if current == nil || current.DetachedHead {
+		return nil, &types.DisabledReason{Text: c.Tr.BranchTrackingDetached}
+	}
+	return current, nil
+}
+
+// trackRemoteBranch makes the checked-out branch track the selected remote branch.
+// It asks once, unless the branch already tracks it. The question names the
+// tracking branch that is replaced, if there is one.
+func trackRemoteBranch(c *ControllerCommon, selected *models.RemoteBranch) error {
+	current, reason := trackingCheckedOut(c)
+	if reason != nil {
+		return errors.New(reason.Text)
+	}
+	flow := newBranchUpstreamFlow(c, current.Name)
+	target := flow.target
+	remoteRef := selected.FullRefName()
+	return target.inspect(func(info git_commands.BranchSyncInfo) error {
+		if err := target.checkRepository(); err != nil {
 			return err
 		}
-		cmd, err := flow.target.git.Sync.BranchUpstreamCommand(plan)
-		if err != nil {
-			return err
+		if info.UpstreamTrackingRef == remoteRef {
+			c.Toast(fmt.Sprintf(c.Tr.BranchTrackingAlready, info.Name, helpers.ShortBranchName(remoteRef)))
+			return nil
 		}
-		if err := flow.target.checkRepository(); err != nil {
-			return err
+		question := fmt.Sprintf(c.Tr.BranchTrackingRemoteQuestion, info.Name, promptmark.RefAs(remoteRef, selected.RefName()))
+		if info.UpstreamTrackingRef != "" {
+			question += "\n\n" + fmt.Sprintf(c.Tr.BranchTrackingRemoteOther, promptmark.RefAs(info.UpstreamTrackingRef, helpers.ShortBranchName(info.UpstreamTrackingRef)))
 		}
-		return cmd.Run()
+		c.Confirm(types.ConfirmOpts{
+			Title:  c.Tr.SetUpstreamTitle,
+			Prompt: question,
+			HandleConfirm: func() error {
+				c.LogAction(c.Tr.Actions.SetBranchUpstream)
+				return flow.run(info.Name, info.OID, func(*git_commands.SyncCommands) (git_commands.BranchUpstreamOptions, error) {
+					return git_commands.BranchUpstreamOptions{TrackingRef: remoteRef}, nil
+				})
+			},
+			HandleClose: target.checkRepository,
+		})
+		return nil
 	})
 }

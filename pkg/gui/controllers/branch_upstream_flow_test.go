@@ -8,7 +8,9 @@ import (
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/commands"
+	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 type branchUpstreamSwitchUI struct {
@@ -28,27 +30,10 @@ func (ui *branchUpstreamSwitchUI) RefreshFromWorker(types.RefreshOptions) {
 	}
 }
 
-func TestBranchUpstreamFlowSetUsesExactNativeRefAndPreservesCheckout(t *testing.T) {
-	f := newBranchSyncPushFixture(t)
-	branchSyncPushGit(t, f.root, "update-ref", "refs/cache/review/topic", f.sourceOID)
-	if err := os.WriteFile(filepath.Join(f.root, "tracked"), []byte("staged then dirty"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	branchSyncPushGit(t, f.root, "add", "tracked")
-	if err := os.WriteFile(filepath.Join(f.root, "tracked"), []byte("unstaged"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	branchSyncPushGit(t, f.root, "config", "branch.topic.remote", "origin")
-	branchSyncPushGit(t, f.root, "config", "branch.topic.merge", "refs/heads/old")
-	branchSyncPushGit(t, f.root, "config", "remote.origin.fetch", "+refs/heads/*:refs/cache/review/*")
-	indexBefore, err := os.ReadFile(filepath.Join(f.root, ".git", "index"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	headBefore := branchSyncPushGit(t, f.root, "rev-parse", "HEAD")
-	refBefore := branchSyncPushGit(t, f.root, "show-ref", "--hash", "refs/cache/review/topic")
-	flow := newBranchUpstreamFlow(f.sync.c, "topic")
-	if err := flow.set(); err != nil {
+// branchUpstreamOpenSet opens the set prompt of the topic branch and runs its inspection.
+func branchUpstreamOpenSet(t *testing.T, f *branchSyncPushFixture) {
+	t.Helper()
+	if err := newBranchUpstreamFlow(f.sync.c, "topic").set(); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.ui.runWorker(t); err != nil {
@@ -57,66 +42,98 @@ func TestBranchUpstreamFlowSetUsesExactNativeRefAndPreservesCheckout(t *testing.
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.ui.prompts) != 1 || f.ui.prompts[0].InitialContent != "refs/cache/review/old" {
-		t.Fatalf("prompt did not use fresh native upstream info: %+v", f.ui.prompts)
-	}
-	if !f.ui.prompts[0].PreserveWhitespace {
-		t.Fatal("full ref prompt must preserve whitespace")
-	}
-	if err := f.ui.prompts[0].HandleConfirm("refs/cache/review/topic"); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
-	if len(f.ui.confirms) != 1 {
-		t.Fatalf("reviews=%d", len(f.ui.confirms))
-	}
-	for _, expected := range []string{"refs/cache/review/topic", refBefore, "origin", "refs/heads/old"} {
-		if !strings.Contains(f.ui.confirms[0].Prompt, expected) {
-			t.Errorf("review missing %q: %s", expected, f.ui.confirms[0].Prompt)
-		}
-	}
-	if err := f.ui.confirms[0].HandleConfirm(); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if got := branchSyncPushGit(t, f.root, "config", "--get", "branch.topic.merge"); got != "refs/heads/topic" {
-		t.Fatalf("merge=%q", got)
-	}
-	if got := branchSyncPushGit(t, f.root, "config", "--get", "branch.topic.remote"); got != "origin" {
-		t.Fatalf("remote=%q", got)
-	}
-	if got := branchSyncPushGit(t, f.root, "rev-parse", "HEAD"); got != headBefore {
-		t.Fatal("HEAD changed")
-	}
-	indexAfter, err := os.ReadFile(filepath.Join(f.root, ".git", "index"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(indexBefore, indexAfter) {
-		t.Fatal("index changed")
-	}
-	contents, err := os.ReadFile(filepath.Join(f.root, "tracked"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(contents) != "unstaged" {
-		t.Fatalf("worktree=%q", contents)
+	if len(f.ui.prompts) != 1 {
+		t.Fatalf("prompts=%d, want 1", len(f.ui.prompts))
 	}
 }
 
-func TestBranchUpstreamFlowUnsetReviewsThenUnsets(t *testing.T) {
+// branchUpstreamSubmit submits the set prompt and runs the change on the worker.
+func branchUpstreamSubmit(t *testing.T, f *branchSyncPushFixture, input string) error {
+	t.Helper()
+	if err := f.ui.prompts[0].HandleConfirm(input); err != nil {
+		return err
+	}
+	if err := f.ui.runWorker(t); err != nil {
+		return err
+	}
+	return f.ui.runUI(t)
+}
+
+func branchUpstreamConfig(t *testing.T, f *branchSyncPushFixture) string {
+	t.Helper()
+	return branchSyncPushGit(t, f.root, "config", "--local", "--list")
+}
+
+func TestBranchUpstreamFlowSetByShortRemoteNameRunsWithoutQuestion(t *testing.T) {
 	f := newBranchSyncPushFixture(t)
-	branchSyncPushGit(t, f.root, "config", "branch.topic.remote", "origin")
-	branchSyncPushGit(t, f.root, "config", "branch.topic.merge", "refs/heads/topic")
-	flow := newBranchUpstreamFlow(f.sync.c, "topic")
-	if err := flow.unset(); err != nil {
+	branchSyncPushGit(t, f.root, "update-ref", "refs/remotes/origin/other", f.sourceOID)
+	f.ui.model.Remotes = []*models.Remote{{Name: "origin", Branches: []*models.RemoteBranch{{Name: "other", RemoteName: "origin"}}}}
+	branchUpstreamOpenSet(t, f)
+	if got := f.ui.prompts[0].Title; got != "Which branch should topic track?" {
+		t.Fatalf("title %q", got)
+	}
+	if suggestions := f.ui.prompts[0].FindSuggestionsFunc(""); len(suggestions) == 0 || suggestions[0].Value != "origin/other" {
+		t.Fatalf("remote branch is not suggested first: %+v", suggestions)
+	}
+	if err := branchUpstreamSubmit(t, f, "origin/other"); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.ui.confirms) != 0 {
+		t.Fatalf("set asked %d questions", len(f.ui.confirms))
+	}
+	if got := branchSyncPushGit(t, f.root, "config", "branch.topic.remote"); got != "origin" {
+		t.Fatalf("remote %q", got)
+	}
+	if got := branchSyncPushGit(t, f.root, "config", "branch.topic.merge"); got != "refs/heads/other" {
+		t.Fatalf("merge %q", got)
+	}
+	if want := []string{"topic now tracks origin/other."}; strings.Join(f.ui.toasts, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("toasts %q, want %q", f.ui.toasts, want)
+	}
+}
+
+func TestBranchUpstreamFlowSetRefusesWithTheWording(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		setup func(*testing.T, *branchSyncPushFixture)
+		input string
+		want  string
+	}{
+		{"empty", nil, "", "Enter the branch to track."},
+		{"itself by name", nil, "topic", "A branch can't track itself."},
+		{"itself by full ref", nil, "refs/heads/topic", "A branch can't track itself."},
+		{"missing remote", nil, "origin/gone", "There is no branch origin/gone here. Fetch first if it is new."},
+		{"missing full ref", nil, "refs/heads/gone", "There is no branch refs/heads/gone here. Fetch first if it is new."},
+		{"both local and remote", func(t *testing.T, f *branchSyncPushFixture) {
+			branchSyncPushGit(t, f.root, "update-ref", "refs/heads/origin/both", f.sourceOID)
+			branchSyncPushGit(t, f.root, "update-ref", "refs/remotes/origin/both", f.sourceOID)
+		}, "origin/both", "origin/both is both a local and a remote branch. Enter refs/heads/origin/both or refs/remotes/origin/both."},
+		{"symbolic alias", func(t *testing.T, f *branchSyncPushFixture) {
+			branchSyncPushGit(t, f.root, "update-ref", "refs/remotes/origin/other", f.sourceOID)
+			branchSyncPushGit(t, f.root, "symbolic-ref", "refs/remotes/origin/alias", "refs/remotes/origin/other")
+		}, "origin/alias", "origin/alias is a symbolic ref. Enter the branch it points to."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newBranchSyncPushFixture(t)
+			if tc.setup != nil {
+				tc.setup(t, f)
+			}
+			branchUpstreamOpenSet(t, f)
+			err := branchUpstreamSubmit(t, f, tc.input)
+			if err == nil || err.Error() != tc.want {
+				t.Fatalf("error %v, want %q", err, tc.want)
+			}
+			if strings.Contains(branchUpstreamConfig(t, f), "branch.topic.merge") {
+				t.Fatal("refused input changed the tracking branch")
+			}
+		})
+	}
+}
+
+// runUnset stops tracking: the inspection, then the change, which it queues.
+func runUnset(t *testing.T, f *branchSyncPushFixture) error {
+	t.Helper()
+	if err := newBranchUpstreamFlow(f.sync.c, "topic").unset(); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.ui.runWorker(t); err != nil {
@@ -126,73 +143,59 @@ func TestBranchUpstreamFlowUnsetReviewsThenUnsets(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
+		return err
 	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
-	if len(f.ui.confirms) != 1 || !strings.Contains(f.ui.confirms[0].Prompt, "refs/heads/topic") {
-		t.Fatalf("missing unset review: %+v", f.ui.confirms)
-	}
-	if err := f.ui.confirms[0].HandleConfirm(); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(f.root, ".git", "config")); err != nil {
-		t.Fatal(err)
-	}
-	if got := branchSyncPushGit(t, f.root, "config", "--local", "--list"); strings.Contains(got, "branch.topic.remote") || strings.Contains(got, "branch.topic.merge") {
-		t.Fatalf("upstream config remains: %s", got)
+	return f.ui.runUI(t)
+}
+
+func TestBranchUpstreamFlowUnsetRunsWithoutQuestion(t *testing.T) {
+	for _, tracking := range []string{"refs/heads/topic", "refs/heads/gone"} {
+		t.Run(tracking, func(t *testing.T) {
+			f := newBranchSyncPushFixture(t)
+			branchSyncPushGit(t, f.root, "config", "branch.topic.remote", "origin")
+			branchSyncPushGit(t, f.root, "config", "branch.topic.merge", tracking)
+			runUnset(t, f)
+			if len(f.ui.confirms) != 0 {
+				t.Fatalf("stop tracking asked %d questions", len(f.ui.confirms))
+			}
+			if config := branchUpstreamConfig(t, f); strings.Contains(config, "branch.topic.remote") || strings.Contains(config, "branch.topic.merge") {
+				t.Fatalf("upstream config remains: %s", config)
+			}
+			if want := []string{"topic has no tracking branch now."}; strings.Join(f.ui.toasts, "\n") != strings.Join(want, "\n") {
+				t.Fatalf("toasts %q, want %q", f.ui.toasts, want)
+			}
+		})
 	}
 }
 
 func TestBranchUpstreamFlowCancelAndRepositoryGuards(t *testing.T) {
 	f := newBranchSyncPushFixture(t)
-	flow := newBranchUpstreamFlow(f.sync.c, "topic")
-	if err := flow.set(); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
+	branchSyncPushGit(t, f.root, "update-ref", "refs/remotes/origin/other", f.sourceOID)
+	branchUpstreamOpenSet(t, f)
 	if err := f.ui.prompts[0].HandleClose(); err != nil {
 		t.Fatal(err)
 	}
 	if len(f.ui.workers) != 0 {
 		t.Fatal("prompt cancel queued a write")
 	}
-	if err := f.ui.prompts[0].HandleConfirm("refs/heads/main"); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
 	f.ui.state.generation++
-	if err := f.ui.confirms[0].HandleClose(); err == nil {
-		t.Fatal("stale confirm close was accepted")
-	}
-	if err := f.ui.confirms[0].HandleConfirm(); err == nil {
-		t.Fatal("stale confirmation was accepted")
+	if err := f.ui.prompts[0].HandleConfirm("origin/other"); err == nil {
+		t.Fatal("stale prompt confirmation was accepted")
 	}
 	if len(f.ui.workers) != 0 {
-		t.Fatal("stale confirmation queued a worker")
+		t.Fatal("stale prompt confirmation queued a worker")
+	}
+	if strings.Contains(branchUpstreamConfig(t, f), "branch.topic.merge") {
+		t.Fatal("stale prompt changed the tracking branch")
 	}
 }
 
 func TestBranchUpstreamFlowRejectsStaleCallbacksAtEveryBoundary(t *testing.T) {
-	stages := []string{"constructor-action", "inspect-worker-ui", "prompt-prepare-worker", "review-final", "queued-execute-worker"}
-	for _, stage := range stages {
+	for _, stage := range []string{"constructor-action", "inspect-worker-ui", "confirm-worker"} {
 		for _, change := range []string{"pointer", "generation"} {
 			t.Run(stage+"/"+change, func(t *testing.T) {
 				f := newBranchSyncPushFixture(t)
+				branchSyncPushGit(t, f.root, "update-ref", "refs/remotes/origin/other", f.sourceOID)
 				replacement := newBranchSyncPushFixture(t)
 				switchUI := &branchUpstreamSwitchUI{branchSyncPushTestUI: f.ui, activeGit: f.git, oldGit: f.git, newGit: replacement.git}
 				f.sync.c.HelperCommon.IGuiCommon = switchUI
@@ -202,32 +205,6 @@ func TestBranchUpstreamFlowRejectsStaleCallbacksAtEveryBoundary(t *testing.T) {
 						switchUI.activeGit = replacement.git
 					} else {
 						f.ui.state.generation++
-					}
-				}
-				advanceToReview := func() {
-					if err := flow.set(); err != nil {
-						t.Fatal(err)
-					}
-					if err := f.ui.runWorker(t); err != nil {
-						t.Fatal(err)
-					}
-					if err := f.ui.runUI(t); err != nil {
-						t.Fatal(err)
-					}
-					if len(f.ui.prompts) != 1 {
-						t.Fatalf("prompts=%d", len(f.ui.prompts))
-					}
-					if err := f.ui.prompts[0].HandleConfirm("refs/heads/main"); err != nil {
-						t.Fatal(err)
-					}
-					if err := f.ui.runWorker(t); err != nil {
-						t.Fatal(err)
-					}
-					if err := f.ui.runUI(t); err != nil {
-						t.Fatal(err)
-					}
-					if len(f.ui.confirms) != 1 {
-						t.Fatalf("reviews=%d", len(f.ui.confirms))
 					}
 				}
 				switch stage {
@@ -247,47 +224,21 @@ func TestBranchUpstreamFlowRejectsStaleCallbacksAtEveryBoundary(t *testing.T) {
 					if err := f.ui.runUI(t); err == nil {
 						t.Fatal("stale inspection callback accepted")
 					}
-				case "prompt-prepare-worker":
-					if err := flow.set(); err != nil {
-						t.Fatal(err)
-					}
-					if err := f.ui.runWorker(t); err != nil {
-						t.Fatal(err)
-					}
-					if err := f.ui.runUI(t); err != nil {
-						t.Fatal(err)
-					}
-					if err := f.ui.prompts[0].HandleConfirm("refs/heads/main"); err != nil {
+				case "confirm-worker":
+					branchUpstreamOpenSet(t, f)
+					if err := f.ui.prompts[0].HandleConfirm("origin/other"); err != nil {
 						t.Fatal(err)
 					}
 					makeStale()
 					if err := f.ui.runWorker(t); err == nil {
-						t.Fatal("stale preparation worker accepted")
-					}
-				case "review-final":
-					advanceToReview()
-					makeStale()
-					if err := f.ui.confirms[0].HandleConfirm(); err == nil {
-						t.Fatal("stale final callback accepted")
-					}
-				case "queued-execute-worker":
-					advanceToReview()
-					if err := f.ui.confirms[0].HandleConfirm(); err != nil {
-						t.Fatal(err)
-					}
-					makeStale()
-					if err := f.ui.runWorker(t); err == nil {
-						t.Fatal("stale execute worker accepted")
+						t.Fatal("stale change worker accepted")
 					}
 				}
 				if switchUI.oldRefreshes != 0 || switchUI.newRefreshes != 0 {
 					t.Fatalf("stale flow refreshed old=%d replacement=%d", switchUI.oldRefreshes, switchUI.newRefreshes)
 				}
-				if len(f.ui.confirms) > 0 && change == "generation" && stage != "constructor-action" {
-					config := branchSyncPushGit(t, f.root, "config", "--local", "--list")
-					if strings.Contains(config, "branch.topic.merge") || strings.Contains(config, "branch.topic.remote") {
-						t.Fatalf("stale flow wrote tracking config: %s", config)
-					}
+				if strings.Contains(branchUpstreamConfig(t, f), "branch.topic.merge") {
+					t.Fatal("stale flow wrote tracking config")
 				}
 			})
 		}
@@ -297,32 +248,19 @@ func TestBranchUpstreamFlowRejectsStaleCallbacksAtEveryBoundary(t *testing.T) {
 func TestBranchUpstreamFlowCapturedBranchAndMutableModelDoNotRetarget(t *testing.T) {
 	f := newBranchSyncPushFixture(t)
 	branchSyncPushGit(t, f.root, "update-ref", "refs/heads/other", f.sourceOID)
-	flow := newBranchUpstreamFlow(f.sync.c, "topic")
-	if err := flow.set(); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
+	branchUpstreamOpenSet(t, f)
 	f.ui.model.Branches = nil
-	if err := f.ui.prompts[0].HandleConfirm("refs/heads/other"); err != nil {
+	if err := branchUpstreamSubmit(t, f, "refs/heads/other"); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(f.ui.confirms[0].Prompt, "topic") || !strings.Contains(f.ui.confirms[0].Prompt, "refs/heads/other") {
-		t.Fatalf("review retargeted: %s", f.ui.confirms[0].Prompt)
+	if got := branchSyncPushGit(t, f.root, "config", "branch.topic.merge"); got != "refs/heads/other" {
+		t.Fatalf("change retargeted: merge %q", got)
 	}
 }
 
-func TestBranchUpstreamFlowRefusesStaleReviewedInputs(t *testing.T) {
+// The name and the tracking target are read when the change runs, so only the
+// branch's own commit, which the prompt was opened at, can have gone stale.
+func TestBranchUpstreamFlowRefusesChangedSourceAfterPrompt(t *testing.T) {
 	for _, mutate := range []struct {
 		name string
 		fn   func(*testing.T, *branchSyncPushFixture)
@@ -332,58 +270,24 @@ func TestBranchUpstreamFlowRefusesStaleReviewedInputs(t *testing.T) {
 			branchSyncPushGit(t, f.root, "commit", "--allow-empty", "-m", "move topic")
 			branchSyncPushGit(t, f.root, "branch", "-f", "topic", "HEAD")
 		}},
-		{"tracking tip", func(t *testing.T, f *branchSyncPushFixture) {
-			t.Helper()
-			mainOID := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/main")
-			branchSyncPushGit(t, f.root, "update-ref", "refs/heads/other", mainOID)
-		}},
-		{"remote profile", func(t *testing.T, f *branchSyncPushFixture) {
-			t.Helper()
-			branchSyncPushGit(t, f.root, "remote", "add", "other", filepath.Join(t.TempDir(), "other.git"))
-		}},
-		{"configuration", func(t *testing.T, f *branchSyncPushFixture) {
-			t.Helper()
-			branchSyncPushGit(t, f.root, "config", "branch.topic.remote", "origin")
-		}},
 	} {
 		t.Run(mutate.name, func(t *testing.T) {
 			f := newBranchSyncPushFixture(t)
 			branchSyncPushGit(t, f.root, "update-ref", "refs/heads/other", f.sourceOID)
-			flow := newBranchUpstreamFlow(f.sync.c, "topic")
-			if err := flow.set(); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runWorker(t); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runUI(t); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.prompts[0].HandleConfirm("refs/heads/other"); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runWorker(t); err != nil {
-				t.Fatal(err)
-			}
-			if err := f.ui.runUI(t); err != nil {
-				t.Fatal(err)
-			}
+			branchUpstreamOpenSet(t, f)
 			mutate.fn(t, f)
-			if err := f.ui.confirms[0].HandleConfirm(); err != nil {
-				t.Fatal(err)
+			if err := branchUpstreamSubmit(t, f, "refs/heads/other"); err == nil {
+				t.Fatal("changed source was used")
 			}
-			if err := f.ui.runWorker(t); err == nil {
-				t.Fatal("stale reviewed plan executed")
-			}
-			config := branchSyncPushGit(t, f.root, "config", "--local", "--list")
-			if strings.Contains(config, "branch.topic.merge") {
-				t.Fatalf("tracking config changed: %s", config)
+			if strings.Contains(branchUpstreamConfig(t, f), "branch.topic.merge") {
+				t.Fatal("tracking config changed")
 			}
 		})
 	}
 }
 
 func TestBranchUpstreamFlowAmbiguousConfigurationIsNotRepaired(t *testing.T) {
+	const want = "The tracking branch of topic is set more than once, or outside this repository's own configuration, so lazygitk can't change it."
 	for _, kind := range []string{"global", "include", "multiple-merge"} {
 		for _, operation := range []string{"set", "unset"} {
 			t.Run(kind+"/"+operation, func(t *testing.T) {
@@ -416,32 +320,15 @@ func TestBranchUpstreamFlowAmbiguousConfigurationIsNotRepaired(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				flow := newBranchUpstreamFlow(f.sync.c, "topic")
-				var callErr error
+				var runErr error
 				if operation == "unset" {
-					callErr = flow.unset()
+					runErr = runUnset(t, f)
 				} else {
-					callErr = flow.set()
+					branchUpstreamOpenSet(t, f)
+					runErr = branchUpstreamSubmit(t, f, "refs/heads/main")
 				}
-				if callErr != nil {
-					t.Fatal(callErr)
-				}
-				if err := f.ui.runWorker(t); err != nil {
-					t.Fatal(err)
-				}
-				if err := f.ui.runUI(t); err != nil {
-					t.Fatal(err)
-				}
-				if operation == "set" {
-					if err := f.ui.prompts[0].HandleConfirm("refs/heads/main"); err != nil {
-						t.Fatal(err)
-					}
-				}
-				if err := f.ui.runWorker(t); err == nil {
-					t.Fatal("ambiguous/inherited upstream was accepted")
-				}
-				if len(f.ui.confirms) != 0 {
-					t.Fatal("ambiguous upstream reached review")
+				if runErr == nil || runErr.Error() != want {
+					t.Fatalf("error %v, want %q", runErr, want)
 				}
 				after, err := os.ReadFile(filepath.Join(f.root, ".git", "config"))
 				if err != nil {
@@ -457,31 +344,19 @@ func TestBranchUpstreamFlowAmbiguousConfigurationIsNotRepaired(t *testing.T) {
 
 func TestBranchUpstreamFlowSetAcceptsDirectLocalTarget(t *testing.T) {
 	f := newBranchSyncPushFixture(t)
-	flow := newBranchUpstreamFlow(f.sync.c, "topic")
-	if err := flow.set(); err != nil {
+	branchUpstreamOpenSet(t, f)
+	if err := branchUpstreamSubmit(t, f, "refs/heads/main"); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
+	if got := branchSyncPushGit(t, f.root, "config", "branch.topic.merge"); got != "refs/heads/main" {
+		t.Fatalf("merge %q", got)
 	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.prompts[0].HandleConfirm("refs/heads/main"); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(f.ui.confirms[0].Prompt, "refs/heads/main") {
-		t.Fatalf("local full ref absent: %s", f.ui.confirms[0].Prompt)
+	if want := []string{"topic now tracks main."}; strings.Join(f.ui.toasts, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("toasts %q, want %q", f.ui.toasts, want)
 	}
 }
 
-func TestBranchUpstreamFlowReviewRedactsPriorRemoteWithoutChangingConfig(t *testing.T) {
+func TestBranchUpstreamFlowPromptDoesNotShowPriorRemoteURL(t *testing.T) {
 	f := newBranchSyncPushFixture(t)
 	raw := "https://user:secret@example.com/r?token=secret#private"
 	branchSyncPushGit(t, f.root, "config", "branch.topic.remote", raw)
@@ -490,29 +365,10 @@ func TestBranchUpstreamFlowReviewRedactsPriorRemoteWithoutChangingConfig(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	flow := newBranchUpstreamFlow(f.sync.c, "topic")
-	if err := flow.set(); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.prompts[0].HandleConfirm("refs/heads/main"); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runWorker(t); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.ui.runUI(t); err != nil {
-		t.Fatal(err)
-	}
-	prompt := f.ui.confirms[0].Prompt
+	branchUpstreamOpenSet(t, f)
 	for _, secret := range []string{"secret", "token=", "private", "user:"} {
-		if strings.Contains(prompt, secret) {
-			t.Fatalf("review exposed %q: %s", secret, prompt)
+		if strings.Contains(f.ui.prompts[0].InitialContent, secret) {
+			t.Fatalf("prompt exposed %q: %q", secret, f.ui.prompts[0].InitialContent)
 		}
 	}
 	after, err := os.ReadFile(filepath.Join(f.root, ".git", "config"))
@@ -520,6 +376,84 @@ func TestBranchUpstreamFlowReviewRedactsPriorRemoteWithoutChangingConfig(t *test
 		t.Fatal(err)
 	}
 	if !bytes.Equal(before, after) {
-		t.Fatal("review modified native config")
+		t.Fatal("opening the prompt modified native config")
+	}
+}
+
+func TestTrackRemoteBranchAsksOnceAndNamesThePreviousTrackingBranch(t *testing.T) {
+	f := newBranchSyncPushFixture(t)
+	branchSyncPushGit(t, f.root, "update-ref", "refs/remotes/origin/other", f.sourceOID)
+	branchSyncPushGit(t, f.root, "update-ref", "refs/remotes/origin/dev", f.sourceOID)
+	f.ui.model.Branches = []*models.Branch{{Name: "topic", Head: true}}
+	remote := &models.RemoteBranch{Name: "other", RemoteName: "origin"}
+	if err := trackRemoteBranch(f.sync.c, remote); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.ui.confirms) != 1 || promptmark.Strip(f.ui.confirms[0].Prompt) != "Make topic track origin/other?" {
+		t.Fatalf("question %+v", f.ui.confirms)
+	}
+	if err := f.ui.confirms[0].HandleConfirm(); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := branchSyncPushGit(t, f.root, "config", "branch.topic.merge"); got != "refs/heads/other" {
+		t.Fatalf("merge %q", got)
+	}
+
+	// Tracking the dev branch now replaces the other one, and the question says so.
+	remote = &models.RemoteBranch{Name: "dev", RemoteName: "origin"}
+	if err := trackRemoteBranch(f.sync.c, remote); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := promptmark.Strip(f.ui.confirms[len(f.ui.confirms)-1].Prompt); got != "Make topic track origin/dev?\n\nIt tracks origin/other now." {
+		t.Fatalf("question %q", got)
+	}
+
+	if err := f.ui.confirms[len(f.ui.confirms)-1].HandleConfirm(); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := branchSyncPushGit(t, f.root, "config", "branch.topic.merge"); got != "refs/heads/dev" {
+		t.Fatalf("merge %q", got)
+	}
+
+	// Tracking what it already tracks asks nothing.
+	confirms := len(f.ui.confirms)
+	if err := trackRemoteBranch(f.sync.c, remote); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runWorker(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ui.runUI(t); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.ui.confirms) != confirms {
+		t.Fatal("tracking the same branch asked again")
+	}
+	if got := f.ui.toasts[len(f.ui.toasts)-1]; got != "topic already tracks origin/dev." {
+		t.Fatalf("toast %q", got)
 	}
 }

@@ -21,7 +21,7 @@ var ShowDivergenceFromUpstreamNoDivergence = NewIntegrationTest(NewIntegrationTe
 			Lines(Contains("master")).
 			Press(keys.Branches.SetUpstream)
 
-		t.ExpectPopup().Menu().Title(Contains("Upstream")).Select(Contains("View divergence from upstream")).Confirm()
+		t.ExpectPopup().Menu().Title(Contains("Tracking branch of")).Select(Contains("Show how it differs from origin/master")).Confirm()
 
 		t.Views().SubCommits().
 			IsFocused().

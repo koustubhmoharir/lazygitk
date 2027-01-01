@@ -48,7 +48,7 @@ var RemoveWorktreeAndBranch = NewIntegrationTest(NewIntegrationTestArgs{
 				t.ExpectPopup().Menu().
 					Title(Equals("Remove worktree 'linked-worktree'?")).
 					Select(Contains("Remove worktree and delete local and remote branch")).
-					Tooltip(Contains("The selected branch has no upstream")).
+					Tooltip(Contains("The selected branch has no tracking branch")).
 					Select(Contains("Remove worktree and delete branch")).
 					Confirm()
 
