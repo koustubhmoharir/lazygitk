@@ -23,7 +23,22 @@ The folder page is built (Guide, "The folder page"), and so are the same pages f
 a stash entry, for folders in a commit's files and for comparisons (Guide, "The
 stash page" and "Folders of a commit's files"). The renderers are removed
 (MergeGuide, "Removed, and to stay removed on merge"), and the scenarios read the
-built-in views. Task: Diffing mode, whose replacement waits for the user's answers.
+built-in views.
+
+Task: these comparison keys on a branch, remote branch, tag or commit, in this menu
+order, after which Diffing mode (`t d c`) is removed:
+
+- `d w`: the selected one against the working files.
+- `d b`: "Changes since it split from the current branch", from the common base to the
+  selected one. It says so when the current branch already contains it, when it is the
+  current branch, and when there is no common history.
+- `d c`: with a hash, branch or tag that is typed, with suggestions. It always previews.
+- `d d`: the two ends of a Shift range, or exactly two items picked with Space. Related
+  commits open at once. Diverged ones are previewed first, where `s` swaps the sides.
+- In all of them a descendant is on the right.
+
+Task: Space picks several rows in Branches, as in Commits, for `w a`, `w d` and `d d`.
+The design waits for the user's answer.
 
 ## Slow and frozen operations
 
