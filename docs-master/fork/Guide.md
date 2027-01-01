@@ -524,10 +524,21 @@ select its lines and press `x i` or `x a`.
 
 Each take is one unsaved edit. Resolve a placeholder before replacing just
 part of it. If marker boundaries cannot be matched safely, the editor
-reports the problem. It also refuses to save over a changed file or index
-entry. Saving the last resolution leaves the editor open. Stage in Files
-and continue the operation separately. The existing automatic staging
-setting still applies if explicitly enabled.
+reports the problem at the line where they break. If the working file changed
+on disk since the editor read it, Ctrl+S asks **File changed**: Overwrite it
+with your edits, Reload it and lose your edits, or Keep editing, as Escape
+does. Leaving with unsaved edits and Save asks the same
+question, and Overwrite then leaves the editor. Reload keeps the editor open
+on the file from disk. A save is refused, with the reason in an error toast,
+when the file's entries in the index changed outside the editor. Saving with no unsaved changes
+says so. Saving the last resolution leaves the editor open.
+Stage in Files and continue the operation separately. The existing automatic
+staging setting still applies if explicitly enabled.
+
+Some files cannot be opened in the editor, and the reason is shown instead:
+a conflict that is a symlink or a submodule, a binary file, or a file whose
+conflict markers are damaged. Symlink and submodule conflicts are resolved in
+Files, where `x` takes one side.
 
 #### Layout and comparison
 
@@ -571,7 +582,9 @@ Commit files. The picker shows each hash, branch and subject on one line,
 shortening long subjects with an ellipsis. Choose
 `m` for the recorded result, `c` for another commit hash or `w` for Work.
 J and K are the first and second parents. Historical review requires a
-single merge base. It treats marker-looking text literally.
+single merge base. It treats marker-looking text literally. A commit that is
+not a merge, or has more than two parents, and a merge with no common history
+or several merge bases, cannot be reviewed, and the reason is shown.
 
 From Commits, the merge file tree replaces the commit list. Selecting a
 file previews it in pane 0. Enter opens it in Full. Escape returns to the

@@ -5,10 +5,13 @@ import (
 	"testing"
 
 	"github.com/alecthomas/chroma/v2"
+	"github.com/jesseduffield/lazygit/pkg/common"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
@@ -29,13 +32,13 @@ func mergeTrial(t *testing.T) *Gui {
 	}
 	m.readers[3] = m.session.Editor
 	m.selectConflict(0)
-	return &Gui{merge: m, mergePrefs: mergePreferences{layout: 'h', proportions: m.opt.Proportions}}
+	return &Gui{merge: m, mergePrefs: mergePreferences{layout: 'h', proportions: m.opt.Proportions}, c: &helpers.HelperCommon{Common: common.NewDummyCommon()}}
 }
 
 func TestMergeWorkspaceFocusAndMouse(t *testing.T) {
 	gui := mergeTrial(t)
 	m := gui.merge
-	m.drawFile(120, 30)
+	m.drawFile(gui.c.Tr, 120, 30)
 	// Drag the upper horizontal divider, then select J by clicking its text.
 	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 25, Y: 7}, 0); err != nil {
 		t.Fatal(err)
@@ -46,7 +49,7 @@ func TestMergeWorkspaceFocusAndMouse(t *testing.T) {
 	if p := m.opt.Proportions['h']; p[0] != 30 {
 		t.Fatalf("resize %v", p)
 	}
-	m.drawFile(120, 30)
+	m.drawFile(gui.c.Tr, 120, 30)
 	if err := gui.mergeMouse(gocui.ViewMouseBindingOpts{Key: gocui.MouseLeft, X: 9, Y: 11}, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +93,7 @@ func TestMergeWorkspaceLayoutsKeepWork(t *testing.T) {
 		if err := gui.applyMergeChoice(m, "layout", string(layout)); err != nil {
 			t.Fatal(err)
 		}
-		m.drawFile(100, 35)
+		m.drawFile(gui.c.Tr, 100, 35)
 		if m.opt.Layout != mergeview.Layout(layout) || m.opt.Reference != 1 || m.row != 1 || !m.session.Buffer.Modified() {
 			t.Fatalf("lost state on %c", layout)
 		}
@@ -110,12 +113,13 @@ func TestMergeWorkspaceLayoutsKeepWork(t *testing.T) {
 }
 
 func TestMergeUsesDiffPaletteAndKeepsBlankEOFEditable(t *testing.T) {
-	m := mergeTrial(t).merge
+	gui := mergeTrial(t)
+	m := gui.merge
 	m.path = m.file.Path
 	m.opt.Layout = 'H'
 	m.opt.Viewport = &m.viewport
 	m.setColors(darkTrueColor, (&fakeClock{}).hooks())
-	rendered := m.drawFile(100, 22)
+	rendered := m.drawFile(gui.c.Tr, 100, 22)
 	removed := forkDiffBackgrounds(darkTrueColor).removed
 	if !strings.Contains(rendered, strings.TrimPrefix(removed, "\x1b[")) {
 		t.Fatal("inline deletion missing diff background")
@@ -126,7 +130,7 @@ func TestMergeUsesDiffPaletteAndKeepsBlankEOFEditable(t *testing.T) {
 	m.edit = true
 	m.session.Editor.MoveTo(filediff.Position{Line: len(m.session.Model.Docs[3].Lines)}, false)
 	m.followCursor()
-	m.drawFile(100, 22)
+	m.drawFile(gui.c.Tr, 100, 22)
 	if !m.frame.HasCursor {
 		t.Fatal("missing editable EOF cursor")
 	}
@@ -138,7 +142,7 @@ func TestMergeFinalPromptFitsSubject(t *testing.T) {
 		m.set.Versions[i] = mergegit.Version{Hash: "123456789", Branch: "topic", Details: "hash\n" + strings.Repeat("界", 60) + "\nAuthor"}
 	}
 	for _, width := range []int{32, 64, 88} {
-		lines := strings.Split(promptmark.Strip(m.finalPrompt(width)), "\n")
+		lines := strings.Split(promptmark.Strip(m.finalPrompt(i18n.EnglishTranslationSet(), width)), "\n")
 		if len(lines) != 4 {
 			t.Fatal(lines)
 		}
@@ -153,7 +157,7 @@ func TestMergeFinalPromptFitsSubject(t *testing.T) {
 func TestMergeTabKeepsReferenceAndResizeMovesDivider(t *testing.T) {
 	gui := mergeTrial(t)
 	m := gui.merge
-	m.drawFile(120, 30)
+	m.drawFile(gui.c.Tr, 120, 30)
 	reference := m.opt.Reference
 	for _, k := range []gocui.Key{gocui.NewKeyName(gocui.KeyTab), gocui.NewKeyName(gocui.KeyBacktab)} {
 		if err := gui.mergeKey(k); err != nil {
@@ -187,7 +191,7 @@ func TestMergeTabKeepsReferenceAndResizeMovesDivider(t *testing.T) {
 func TestMergeCtrlPageKeysDoNothingWhileReading(t *testing.T) {
 	gui := mergeTrial(t)
 	m := gui.merge
-	m.drawFile(120, 30)
+	m.drawFile(gui.c.Tr, 120, 30)
 	m.text = true
 	editor := m.readers[m.opt.Focus]
 	start := editor.Caret().Cursor

@@ -1,10 +1,10 @@
 package mergeview
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // Session keeps the editor's normal, grouped text history. Only conflict
@@ -57,14 +57,17 @@ func (s *Session) Take(first, end int, sources ...int) error {
 }
 
 func (s *Session) Insert(at int, lines []filediff.Line) error {
-	if at < 0 || at > len(s.Model.Docs[3].Lines) || len(lines) == 0 {
-		return fmt.Errorf("choose input lines and a Final destination")
+	if len(lines) == 0 {
+		return Refusal{Reason: NoLinesToInsert}
+	}
+	if at < 0 || at > len(s.Model.Docs[3].Lines) {
+		return utils.BugError("inserting at line %d of %d", at, len(s.Model.Docs[3].Lines))
 	}
 	id := -1
 	for i, c := range s.Model.Conflicts {
 		if at > c.from[3] && at < c.to[3] {
 			if c.Unresolved {
-				return fmt.Errorf("take a starting version first")
+				return Refusal{Reason: InsertIntoConflict}
 			}
 			id = i
 		}

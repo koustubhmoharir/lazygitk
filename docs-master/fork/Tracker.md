@@ -77,8 +77,6 @@ The work goes operation by operation, the most used first. For each one, every
 message on its paths is traced in the code, checked against the condition that
 shows it, and reviewed with the user as before and after. Batches:
 
-4. Diffs and conflicts: the merge editor (its texts are in the code, and are to move to
-   `fork_english.go`); the rest is done
 5. History: `c p`, `g c`, `g i`, `<`, `>`, `b f`, `b t`
 6. Finding and filtering: `/`, `#`, `w …`, `y …`
 7. Creating and switching: `n …`, `s r`, `s n`, `s w`

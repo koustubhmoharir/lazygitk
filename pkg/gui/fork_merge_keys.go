@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -12,75 +13,78 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
-func (m *mergeWorkspace) choices(menu string) []string {
+// mergeChoice is an item of a merge editor menu, with the key that picks it.
+type mergeChoice struct{ key, label string }
+
+func (m *mergeWorkspace) choices(tr *i18n.TranslationSet, menu string) []mergeChoice {
 	switch menu {
 	case "external":
-		return []string{"m   Open external merge tool"}
+		return []mergeChoice{{"m", tr.MergeChoiceOpenExternal}}
 	case "final":
-		return []string{"m   Merge commit", "c   Another commit…", "w   Working tree"}
+		return []mergeChoice{{"m", tr.MergeChoiceMergeCommit}, {"c", tr.MergeChoiceAnotherCommit}, {"w", tr.MergeChoiceWorkingTree}}
 	case "leave":
-		return []string{"c   Cancel", "s   Save and leave", "d   Discard unsaved edits"}
+		return []mergeChoice{{"s", tr.WorkingUnsavedSave}, {"d", tr.WorkingUnsavedDiscard}, {"k", tr.WorkingUnsavedCancel}}
 	case "take":
 		if m.opt.Layout == '7' {
-			return []string{"m   Take original merge", "d   Delete region"}
+			return []mergeChoice{{"m", tr.MergeChoiceTakeOriginal}, {"d", tr.MergeChoiceDeleteRegion}}
 		}
-		items := []string{"j   Take J", "k   Take K", "b   Restore Base", "J   J followed by K", "K   K followed by J", "d   Delete region"}
-		if m.opt.Focus != 3 {
-			items = append(items, "i   Insert before Final cursor", "a   Insert after Final cursor")
+		// Insert is offered with Final focused as well, where it says which input to focus (see take).
+		return []mergeChoice{
+			{"j", tr.MergeChoiceTakeJ}, {"k", tr.MergeChoiceTakeK}, {"b", tr.MergeChoiceRestoreBase},
+			{"J", tr.MergeChoiceJThenK}, {"K", tr.MergeChoiceKThenJ}, {"d", tr.MergeChoiceDeleteRegion},
+			{"i", tr.MergeChoiceInsertBefore}, {"a", tr.MergeChoiceInsertAfter},
 		}
-		return items
 	case "reference":
-		items := []string{"b   Base", "j   J", "k   K"}
+		items := []mergeChoice{{"b", tr.MergeChoiceBase}, {"j", tr.MergeChoiceJ}, {"k", tr.MergeChoiceK}}
 		if m.file.Merge != nil {
-			items = append(items, "m   Original merge")
+			items = append(items, mergeChoice{"m", tr.MergeChoiceOriginalMerge})
 		}
 		return items
 	case "layout":
-		items := []string{
-			"h   Horizontal    B / J K / F",
-			"H   Horizontal    J K / F",
-			"v   Vertical      B | J over K | F",
-			"V   Vertical      J over K | F",
-			"j   Quadrants     B J / K F",
-			"k   Quadrants     B K / J F",
-			"t   Three inputs  J B K / F",
-			"1   Base vs J", "2   Base vs K", "3   Base vs Final",
-			"4   J vs K", "5   J vs Final", "6   K vs Final",
+		items := []mergeChoice{
+			{"h", tr.MergeLayoutHorizontal}, {"H", tr.MergeLayoutHorizontalJK}, {"v", tr.MergeLayoutVertical},
+			{"V", tr.MergeLayoutVerticalJK}, {"j", tr.MergeLayoutQuadrants}, {"k", tr.MergeLayoutQuadrantsK},
+			{"t", tr.MergeLayoutThreeInputs},
+			{"1", tr.MergeLayoutBaseVsJ}, {"2", tr.MergeLayoutBaseVsK}, {"3", tr.MergeLayoutBaseVsFinal},
+			{"4", tr.MergeLayoutJVsK}, {"5", tr.MergeLayoutJVsFinal}, {"6", tr.MergeLayoutKVsFinal},
 		}
 		if m.file.Merge != nil {
-			items = append(items, "7   Merge vs Final")
+			items = append(items, mergeChoice{"7", tr.MergeLayoutMergeVsFinal})
 		}
-		return append(items, "r   Resize", "0   Restore proportions")
+		return append(items, mergeChoice{"r", tr.MergeLayoutResize}, mergeChoice{"0", tr.MergeLayoutRestoreProportions})
 	}
 	return nil
 }
 
-func (m *mergeWorkspace) finalPrompt(width int) string {
+func (m *mergeWorkspace) finalPrompt(tr *i18n.TranslationSet, width int) string {
+	names := []string{tr.MergeVersionBase, tr.MergeVersionJ, tr.MergeVersionK, tr.MergeVersionMerge}
 	lines := make([]string, 0, len(m.set.Versions))
 	for i, v := range m.set.Versions {
-		role := []string{"Base  ", "J     ", "K     ", "Merge "}[i]
+		role := fmt.Sprintf("%-6s", names[i])
 		lines = append(lines, presentation.MergePromptRow(role, v, width))
 	}
 	return strings.Join(lines, "\n")
 }
 
 func (gui *Gui) openMergeMenu(m *mergeWorkspace, menu string) error {
+	tr := gui.c.Tr
 	var lines []string
-	title := "Merge tool"
+	title := tr.MergeToolTitle
 	selected := ""
 	switch menu {
 	case "final":
-		title = "Choose Final"
+		title = tr.MergeCompareTitle
 	case "details":
 		v := m.file.Versions[m.opt.Focus]
 		if m.opt.Layout == '7' && m.opt.Focus == 0 {
 			v = m.set.Merge
 		}
 		if v.Details == "" {
-			v.Details = "No commit for this version"
+			v.Details = tr.MergeNoCommit
 		}
 		details := strings.Split(v.Details, "\n")
 		for i := range details {
@@ -90,7 +94,7 @@ func (gui *Gui) openMergeMenu(m *mergeWorkspace, menu string) error {
 		return nil
 	case "take":
 		a, b := m.bounds()
-		title = fmt.Sprintf("Take into Work   %d selected rows", b-a)
+		title = fmt.Sprintf(tr.MergeTakeTitle, b-a)
 		for i := range 3 {
 			if m.opt.Layout == '7' && i > 0 {
 				break
@@ -101,40 +105,39 @@ func (gui *Gui) openMergeMenu(m *mergeWorkspace, menu string) error {
 					n++
 				}
 			}
-			lines = append(lines, fmt.Sprintf("%4d lines   %s", n, m.opt.Titles[i]))
+			lines = append(lines, fmt.Sprintf(tr.MergeTakeLines, n, m.opt.Titles[i]))
 		}
 	case "leave":
-		title = "Unsaved edits"
-		lines = []string{"Leave " + promptmark.Path(presentation.MergeSafe(m.file.Path)) + "?"}
+		title = tr.WorkingUnsavedTitle
+		lines = []string{fmt.Sprintf(tr.WorkingUnsavedPrompt, promptmark.Path(presentation.MergeSafe(m.file.Path)))}
 	case "layout":
-		title = "Choose a layout"
+		title = tr.MergeLayoutTitle
 		selected = string(m.opt.Layout)
 	case "reference":
-		title = "Compare Final against"
+		title = tr.MergeReferenceTitle
 		selected = []string{"b", "j", "k", "", "m"}[m.opt.Reference]
 	}
 	opts := types.CreateMenuOptions{Title: title, Prompt: strings.Join(lines, "\n"), HideCancel: menu == "leave"}
 
 	if menu == "final" {
-		opts.PromptForWidth = m.finalPrompt
+		opts.PromptForWidth = func(width int) string { return m.finalPrompt(tr, width) }
 	}
 	if menu == "layout" {
 		opts.SideTooltipWidth = 19
 	}
-	for i, choice := range m.choices(menu) {
-		key := choice[:1]
-		if selected == key {
+	for i, choice := range m.choices(tr, menu) {
+		if selected == choice.key {
 			opts.InitialIndex = i
 		}
 		var diagram string
 		if menu == "layout" {
-			diagram = mergeLayoutDiagram(mergeview.Layout(key[0]))
+			diagram = mergeLayoutDiagram(mergeview.Layout(choice.key[0]))
 		}
 		opts.Items = append(opts.Items, &types.MenuItem{
 			Tooltip: diagram,
-			Label:   strings.TrimSpace(choice[1:]),
-			Keys:    []gocui.Key{gocui.NewKeyRune(rune(key[0]))},
-			OnPress: func() error { return gui.applyMergeChoice(m, menu, key) },
+			Label:   choice.label,
+			Keys:    []gocui.Key{gocui.NewKeyRune(rune(choice.key[0]))},
+			OnPress: func() error { return mergeError(tr, gui.applyMergeChoice(m, menu, choice.key)) },
 		})
 	}
 	return gui.c.Menu(opts)
@@ -178,20 +181,21 @@ func (gui *Gui) resizeMerge(k gocui.Key) error {
 		o.Width, o.Height = 100, 100
 		o.Proportions[o.Layout] = mergeview.Resize(o, m.divider, value, value)
 	}
-	m.msg = fmt.Sprintf("Divider %d   Tab Next   Arrows Resize   Enter Done", m.divider)
+	m.msg = fmt.Sprintf(gui.c.Tr.MergeDividerHint, m.divider)
 	return nil
 }
 
 func (gui *Gui) applyMergeChoice(m *mergeWorkspace, menu, key string) error {
+	tr := gui.c.Tr
 	if menu == "final" {
 		switch key {
 		case "c":
-			gui.c.Prompt(types.PromptOpts{Title: "Final commit hash", HandleClose: func() error { return gui.openMergeMenu(m, "final") }, HandleConfirm: func(value string) error {
+			gui.c.Prompt(types.PromptOpts{Title: tr.MergeCompareCommitTitle, HandleClose: func() error { return gui.openMergeMenu(m, "final") }, HandleConfirm: func(value string) error {
 				value = strings.TrimSpace(value)
 				if value == "" {
-					return fmt.Errorf("enter a commit hash")
+					return mergeError(tr, mergegit.Refusal{Reason: mergegit.NotHash})
 				}
-				return gui.chooseFinal(m, value)
+				return mergeError(tr, gui.chooseFinal(m, value))
 			}})
 			return nil
 		case "w":
@@ -203,20 +207,17 @@ func (gui *Gui) applyMergeChoice(m *mergeWorkspace, menu, key string) error {
 	switch menu {
 	case "external":
 		if m.session.Buffer.Modified() {
-			return fmt.Errorf("save or discard your edits before opening the external tool")
+			return mergeview.Refusal{Reason: mergeview.ExternalWithEdits}
 		}
 		gui.exitMerge()
 		return gui.helpers.WorkingTree.OpenMergeTool([]string{m.file.Path})
 	case "leave":
-		if key == "c" {
-			return nil
+		switch key {
+		case "s":
+			return gui.saveMerge(m, gui.exitMerge)
+		case "d":
+			gui.exitMerge()
 		}
-		if key == "s" {
-			if err := m.save(); err != nil {
-				return err
-			}
-		}
-		gui.exitMerge()
 		return nil
 	case "take":
 		return m.take(key)
@@ -227,7 +228,7 @@ func (gui *Gui) applyMergeChoice(m *mergeWorkspace, menu, key string) error {
 		case "r":
 			m.show("resize")
 			m.divider = 1
-			m.msg = "Divider 1   Tab Next   Arrows Resize   Enter Done"
+			m.msg = fmt.Sprintf(tr.MergeDividerHint, m.divider)
 		case "0":
 			delete(m.opt.Proportions, m.opt.Layout)
 		default:
@@ -284,26 +285,91 @@ func (m *mergeWorkspace) layout(l mergeview.Layout) {
 	}
 }
 
-func (m *mergeWorkspace) save() error {
+// saveMerge writes Work, and then calls then. A file that changed on disk is asked about first (see
+// askMergeChanged), and then is called only when the edits were written.
+func (gui *Gui) saveMerge(m *mergeWorkspace, then func()) error {
 	if !m.file.Work {
-		return fmt.Errorf("only Work is editable")
+		return mergeview.Refusal{Reason: mergeview.FinalCommitEdit}
 	}
 	if !m.session.Buffer.Modified() {
-		m.msg = "No unsaved changes"
+		return mergeview.Refusal{Reason: mergeview.NothingToSave}
+	}
+	return gui.writeMerge(m, false, then)
+}
+
+// writeMerge writes Work. overwrite skips the comparison with the file on disk, which the user chose
+// to overwrite. The index is compared either way.
+func (gui *Gui) writeMerge(m *mergeWorkspace, overwrite bool, then func()) error {
+	doc := m.session.Buffer.Document()
+	save := m.file.Save
+	if overwrite {
+		save = m.file.SaveOverwriting
+	}
+	err := save(doc)
+	var changed mergegit.Refusal
+	if errors.As(err, &changed) && changed.Reason == mergegit.WorkingChanged {
+		gui.askMergeChanged(m, then)
 		return nil
 	}
-	if err := m.file.Save(m.session.Buffer.Document()); err != nil {
+	if err != nil {
 		return err
 	}
 	m.session.Buffer.MarkSaved()
 	m.refresh = true
-	m.msg = "Saved Work   Stage explicitly in Files"
+	m.msg = gui.c.Tr.MergeSaved
+	then()
+	return nil
+}
+
+// askMergeChanged asks what to do when the working file changed on disk since it was read, as the
+// built-in view does (see askSideChanged in controllers/fork_working_file_edit.go): overwrite it with
+// the edits, reload it and lose the edits, or keep editing. Escape keeps editing too.
+func (gui *Gui) askMergeChanged(m *mergeWorkspace, then func()) {
+	tr := gui.c.Tr
+	err := gui.c.Menu(types.CreateMenuOptions{
+		Title:  tr.WorkingChangedTitle,
+		Prompt: fmt.Sprintf(tr.WorkingChangedPrompt, sentence(tr.WorkingSideWorkingFile)),
+		Items: []*types.MenuItem{
+			{Label: tr.WorkingChangedOverwrite, OnPress: func() error {
+				return mergeError(tr, gui.writeMerge(m, true, then))
+			}},
+			{Label: tr.WorkingChangedReload, OnPress: func() error {
+				gui.reloadMerge(m)
+				return nil
+			}},
+			{Label: tr.WorkingChangedCancel, OnPress: func() error { return nil }},
+		},
+	})
+	if err != nil {
+		gui.c.Log.Error(err)
+	}
+}
+
+// takeRefusal is why changes can't be taken now, or nil when they can.
+func (m *mergeWorkspace) takeRefusal() error {
+	switch {
+	case !m.file.Work:
+		return mergeview.Refusal{Reason: mergeview.FinalCommitTake}
+	case m.text && !m.edit:
+		return mergeview.Refusal{Reason: mergeview.TakeInText}
+	case !slices.Contains(mergeview.Panes(m.opt.Layout), 3):
+		return mergeview.Refusal{Reason: mergeview.NoFinalPane}
+	}
+	return nil
+}
+
+// showTake opens the menu that takes changes, or says why they can't be taken.
+func (m *mergeWorkspace) showTake() error {
+	if err := m.takeRefusal(); err != nil {
+		return err
+	}
+	m.show("take")
 	return nil
 }
 
 func (m *mergeWorkspace) take(key string) error {
-	if !m.file.Work || m.text && !m.edit || !slices.Contains(mergeview.Panes(m.opt.Layout), 3) {
-		return fmt.Errorf("take changes in Row or Edit on Work")
+	if err := m.takeRefusal(); err != nil {
+		return err
 	}
 	a, b := m.bounds()
 	s := m.session
@@ -311,7 +377,7 @@ func (m *mergeWorkspace) take(key string) error {
 		start, end, selected := s.Editor.Caret().Range()
 		if selected {
 			if start.Offset != 0 || end.Offset != 0 {
-				return fmt.Errorf("select whole lines to take")
+				return mergeview.Refusal{Reason: mergeview.PartialLine}
 			}
 			a = s.Model.RowForLine(3, start.Line)
 			b = s.Model.RowForLine(3, end.Line-1) + 1
@@ -320,7 +386,7 @@ func (m *mergeWorkspace) take(key string) error {
 	id := s.Model.Rows[a].Conflict
 	if key == "i" || key == "a" {
 		if m.opt.Focus == 3 {
-			return fmt.Errorf("focus an input to insert its lines")
+			return mergeview.Refusal{Reason: mergeview.FocusToInsert}
 		}
 		at := s.Editor.Caret().Cursor.Line
 		if key == "a" {
@@ -340,7 +406,7 @@ func (m *mergeWorkspace) take(key string) error {
 		return nil
 	}
 	if m.opt.Layout == '7' && key != "m" && key != "d" {
-		return fmt.Errorf("use x m to take the original merge")
+		return mergeview.Refusal{Reason: mergeview.OnlyMergeTake}
 	}
 	sources := map[string][]int{"m": {0}, "j": {1}, "k": {2}, "b": {0}, "J": {1, 2}, "K": {2, 1}, "d": {}}
 	if err := s.Take(a, b, sources[key]...); err != nil {
@@ -388,7 +454,7 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 	if mod&gocui.ModCtrl != 0 {
 		switch key {
 		case "s":
-			return m.save()
+			return gui.saveMerge(m, func() {})
 		case "z", "y":
 			if !m.file.Work || m.text && !m.edit || !slices.Contains(mergeview.Panes(m.opt.Layout), 3) {
 				return nil
@@ -410,7 +476,7 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 	if mod&gocui.ModAlt != 0 {
 		switch key {
 		case "[", "]":
-			m.navigate(map[string]int{"[": -1, "]": 1}[key], "")
+			gui.navigateMerge(m, map[string]int{"[": -1, "]": 1}[key], "")
 			return nil
 		case "b":
 			m.block()
@@ -418,10 +484,7 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 		case "j", "k":
 			return m.take(key)
 		case "x":
-			if m.file.Work && (!m.text || m.edit) && slices.Contains(mergeview.Panes(m.opt.Layout), 3) {
-				m.show("take")
-			}
-			return nil
+			return m.showTake()
 		}
 	}
 	if !m.edit {
@@ -434,12 +497,14 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 				m.show("details")
 				return nil
 			}
-			if m.opt.Focus != 3 || !m.file.Work {
-				return fmt.Errorf("only Work is editable")
+			if m.opt.Focus != 3 {
+				return mergeview.Refusal{Reason: mergeview.OnlyFinalEditable}
+			}
+			if !m.file.Work {
+				return mergeview.Refusal{Reason: mergeview.FinalCommitEdit}
 			}
 			if id := m.session.Model.Rows[m.row].Conflict; id >= 0 && m.session.Model.Conflicts[id].Unresolved {
-				m.show("take")
-				return nil
+				return m.showTake()
 			}
 			m.edit = true
 			if !m.text {
@@ -456,6 +521,8 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 			case "r":
 				m.show("reference")
 				return nil
+			case "x":
+				return m.showTake()
 			case " ":
 				m.text = !m.text
 				if m.text {
@@ -474,7 +541,7 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 				if strings.Contains("()", key) {
 					scope = "changes"
 				}
-				m.navigate(dir, scope)
+				gui.navigateMerge(m, dir, scope)
 				return nil
 			}
 		}
@@ -507,8 +574,6 @@ func (gui *Gui) mergeKey(k gocui.Key) error {
 		m.block()
 	case key == "e" && m.file.Live:
 		m.show("external")
-	case key == "x" && m.file.Work && slices.Contains(mergeview.Panes(m.opt.Layout), 3):
-		m.show("take")
 	}
 	return nil
 }

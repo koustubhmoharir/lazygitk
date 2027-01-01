@@ -13,6 +13,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/mergeview"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 )
 
 const mergeViewName = "forkMerge"
@@ -53,7 +54,7 @@ func (gui *Gui) OpenMergeWorkspace(merge, path string) error {
 	}
 	set, err := mergegit.PrepareReview(merge, "")
 	if err != nil {
-		return err
+		return mergeError(gui.c.Tr, err)
 	}
 	return gui.openMergeMenu(&mergeWorkspace{merge: merge, path: path, set: set}, "final")
 }
@@ -98,7 +99,7 @@ func (gui *Gui) PreviewMerge(set *mergegit.ReviewSet, path string) {
 	m := &mergeWorkspace{set: set, path: path, loading: path != "", filter: filter}
 	gui.setMerge(m)
 	if path == "" {
-		m.msg = "Select a file"
+		m.msg = gui.c.Tr.MergeSelectFilePreview
 		return
 	}
 	// A late result must never replace a newer selection or a focused buffer.
@@ -110,7 +111,7 @@ func (gui *Gui) PreviewMerge(set *mergegit.ReviewSet, path string) {
 			}
 			m.loading = false
 			if err != nil {
-				m.msg = err.Error()
+				m.msg = mergeMessage(gui.c.Tr, err)
 				return nil
 			}
 			gui.startMergeFile(m, f, model)
@@ -121,8 +122,30 @@ func (gui *Gui) PreviewMerge(set *mergegit.ReviewSet, path string) {
 }
 
 func (gui *Gui) FocusMerge(set *mergegit.ReviewSet, path string) error {
-	gui.openMergeFile(set, path, true, func(err error) error { return err })
+	gui.openMergeFile(set, path, true, func(err error) error { return mergeError(gui.c.Tr, err) })
 	return nil
+}
+
+// reloadMerge reads the file again, from disk and the index, and shows it from the start. Its edits
+// are lost. Loading is done on a worker, as openMergeFile does, and keys are held back meanwhile.
+func (gui *Gui) reloadMerge(m *mergeWorkspace) {
+	gui.g.BeginBlockingEvents()
+	gui.c.OnWorker(func(gocui.Task) error {
+		f, model, err := m.load()
+		gui.c.OnUIThread(func() error {
+			defer gui.g.EndBlockingEvents()
+			if gui.merge != m {
+				return nil
+			}
+			if err != nil {
+				gui.c.ErrorToast(mergeMessage(gui.c.Tr, err))
+				return nil
+			}
+			gui.startMergeFile(m, f, model)
+			return nil
+		})
+		return nil
+	})
 }
 
 // openMergeFile focuses a file of the merge, once it is loaded. Loading reads and matches four whole files, so
@@ -166,7 +189,7 @@ func (gui *Gui) FocusMergePreview() bool {
 	}
 	if gui.merge.path != "" {
 		gui.openMergeFile(gui.merge.set, gui.merge.path, false, func(err error) error {
-			gui.c.ErrorToast(err.Error())
+			gui.c.ErrorToast(mergeMessage(gui.c.Tr, err))
 			return nil
 		})
 	}
@@ -251,7 +274,7 @@ func mergeVersion(v mergegit.Version) string {
 	return strings.TrimSpace(v.Hash[:min(8, len(v.Hash))] + " " + v.Branch)
 }
 
-func (m *mergeWorkspace) drawFile(w, h int) string {
+func (m *mergeWorkspace) drawFile(tr *i18n.TranslationSet, w, h int) string {
 	o := &m.opt
 	if m.colors != nil {
 		m.colors.sync(m.session.Model)
@@ -268,10 +291,11 @@ func (m *mergeWorkspace) drawFile(w, h int) string {
 
 	}
 
+	names := []string{tr.MergeVersionBase, tr.MergeVersionJ, tr.MergeVersionK, tr.MergeVersionFinal}
 	for i, v := range m.file.Versions {
-		o.Titles[i] = strings.TrimSpace([]string{"Base", "J", "K", "Final"}[i] + " " + mergeVersion(v))
+		o.Titles[i] = strings.TrimSpace(names[i] + " " + mergeVersion(v))
 		if !m.session.Model.Docs[i].Exists {
-			o.Titles[i] += " (absent)"
+			o.Titles[i] += " " + tr.MergeAbsent
 		}
 	}
 	if m.session.Buffer.Modified() {
@@ -279,7 +303,7 @@ func (m *mergeWorkspace) drawFile(w, h int) string {
 	}
 	ref := o.Reference
 	if o.Layout == '7' {
-		o.Titles[0] = "Merge " + mergeVersion(m.set.Merge)
+		o.Titles[0] = tr.MergeVersionMerge + " " + mergeVersion(m.set.Merge)
 		ref = 4
 	}
 	if o.Layout == '3' {
@@ -291,7 +315,8 @@ func (m *mergeWorkspace) drawFile(w, h int) string {
 	if o.Layout == '6' {
 		ref = 2
 	}
-	o.Titles[3] += " vs " + []string{"Base", "J", "K", "", "Merge"}[ref]
+	o.Unresolved = tr.MergeUnresolvedMarker
+	o.Titles[3] += " " + tr.MergeVs + " " + []string{tr.MergeVersionBase, tr.MergeVersionJ, tr.MergeVersionK, "", tr.MergeVersionMerge}[ref]
 	model := m.session.Model
 	remaining := 0
 	for _, c := range model.Conflicts {
@@ -299,61 +324,61 @@ func (m *mergeWorkspace) drawFile(w, h int) string {
 			remaining++
 		}
 	}
-	state := "Review"
+	state := tr.MergeStateReview
 	if m.file.Live {
-		state = fmt.Sprintf("%d unresolved / %d", remaining, len(model.Conflicts))
+		state = fmt.Sprintf(tr.MergeStateUnresolved, remaining, len(model.Conflicts))
 	}
 	if id := model.Rows[m.row].Conflict; id >= 0 {
-		state += fmt.Sprintf("   Conflict %d", id+1)
+		state += "   " + fmt.Sprintf(tr.MergeStateConflict, id+1)
 	}
 	if m.anchor != m.row {
-		state += fmt.Sprintf("   %d rows", o.SelectionEnd-o.SelectionStart)
+		state += "   " + fmt.Sprintf(tr.MergeStateRows, o.SelectionEnd-o.SelectionStart)
 	}
 	m.title = presentation.MergeSafe(m.file.Path) + "   " + state
 	m.frame = mergeview.Render(model, *o)
 	return m.frame.Text
 }
 
-func (m *mergeWorkspace) hints() (string, []bindingInfo) {
+func (m *mergeWorkspace) hints(tr *i18n.TranslationSet) (string, []bindingInfo) {
 	if m.msg != "" {
 		return presentation.MergeSafe(m.msg), nil
 	}
 	if m.edit {
-		return "EDIT", []bindingInfo{
-			reviewHint("<a-j>", "Take J"),
-			reviewHint("<a-k>", "Take K"),
-			reviewHint("<a-x>", "Choices"),
-			reviewHint("<a-b>", "Block"),
-			reviewHint("<a-[>", "Previous"),
-			reviewHint("<a-]>", "Next"),
-			reviewHint("<c-s>", "Save"),
-			reviewHint("<esc>", "Review"),
+		return tr.MergeModeEdit, []bindingInfo{
+			reviewHint("<a-j>", tr.MergeHintTakeJ),
+			reviewHint("<a-k>", tr.MergeHintTakeK),
+			reviewHint("<a-x>", tr.MergeHintChoices),
+			reviewHint("<a-b>", tr.MergeHintBlock),
+			reviewHint("<a-[>", tr.MergeHintPrevious),
+			reviewHint("<a-]>", tr.MergeHintNext),
+			reviewHint("<c-s>", tr.MergeHintSave),
+			reviewHint("<esc>", tr.MergeHintReview),
 		}
 	}
-	mode := "ROW"
+	mode := tr.MergeModeRow
 	hints := make([]bindingInfo, 0, 12)
-	hints = append(hints, reviewHint("<space>", "Text"))
+	hints = append(hints, reviewHint("<space>", tr.MergeHintText))
 	if m.text {
-		mode = "TEXT"
-		hints = []bindingInfo{reviewHint("<space>", "Row"), reviewHint("<c-c>", "Copy")}
+		mode = tr.MergeModeText
+		hints = []bindingInfo{reviewHint("<space>", tr.MergeHintRow), reviewHint("<c-c>", tr.MergeHintCopy)}
 	} else if m.file.Work && slices.Contains(mergeview.Panes(m.opt.Layout), 3) {
 		hints = []bindingInfo{
-			reviewHint("x", "Take"),
-			reviewHint("b", "Block"),
-			reviewHint("c", "Conflict"),
-			reviewHint("<enter>", "Edit"),
-			reviewHint("<c-s>", "Save"),
-			reviewHint("<space>", "Text"),
+			reviewHint("x", tr.MergeHintTake),
+			reviewHint("b", tr.MergeHintBlock),
+			reviewHint("c", tr.MergeHintConflict),
+			reviewHint("<enter>", tr.MergeHintEdit),
+			reviewHint("<c-s>", tr.MergeHintSave),
+			reviewHint("<space>", tr.MergeHintText),
 		}
 	}
 	return mode, append(hints,
-		reviewHint("[", "Previous"),
-		reviewHint("]", "Next"),
-		reviewHint("<f6>", "Focus"),
-		reviewHint("\\", "Layout"),
-		reviewHint("r", "Reference"),
-		reviewHint("<shift+enter>", "Details"),
-		reviewHint("<esc>", "Back"),
+		reviewHint("[", tr.MergeHintPrevious),
+		reviewHint("]", tr.MergeHintNext),
+		reviewHint("<f6>", tr.MergeHintFocus),
+		reviewHint("\\", tr.MergeHintLayout),
+		reviewHint("r", tr.MergeHintReference),
+		reviewHint("<shift+enter>", tr.MergeHintDetails),
+		reviewHint("<esc>", tr.MergeHintBack),
 	)
 }
 
@@ -366,7 +391,7 @@ func (gui *Gui) drawMerge() {
 	if m.session == nil {
 		v.Title = presentation.MergeSafe(m.path)
 		if m.loading {
-			v.SetContent("Loading…")
+			v.SetContent(gui.c.Tr.MergeLoading)
 		} else {
 			v.SetContent(presentation.MergeSafe(m.msg))
 		}
@@ -375,7 +400,7 @@ func (gui *Gui) drawMerge() {
 	v.ReviewKey = gui.handleMergeKey
 	v.SetOrigin(0, 0)
 	v.SetCursor(-1, -1)
-	v.SetContent(m.drawFile(v.InnerWidth(), v.InnerHeight()))
+	v.SetContent(m.drawFile(gui.c.Tr, v.InnerWidth(), v.InnerHeight()))
 	v.Title = m.title
 	if gui.g.CurrentView() == v {
 		gui.g.Cursor = (m.text || m.edit) && m.frame.HasCursor
@@ -405,7 +430,7 @@ func (gui *Gui) handleMergeKey(k gocui.Key) bool {
 		err = gui.openMergeMenu(m, menu)
 	}
 	if err != nil {
-		m.msg = err.Error()
+		gui.c.ErrorToast(mergeMessage(gui.c.Tr, err))
 	}
 	return true
 }
@@ -415,7 +440,7 @@ func (gui *Gui) finishMergePaste() error {
 	s := m.paste.take()
 	if m.edit {
 		if err := m.session.Edit(func(e *filediff.TextEditor) bool { return e.Paste(s) }); err != nil {
-			m.msg = err.Error()
+			gui.c.ErrorToast(mergeMessage(gui.c.Tr, err))
 		}
 		m.followCursor()
 	}
@@ -483,7 +508,8 @@ func (m *mergeWorkspace) block() {
 	m.placeCursor()
 }
 
-func (m *mergeWorkspace) navigate(step int, scope string) {
+// navigate moves to the next or previous region of the scope, and reports whether there was one.
+func (m *mergeWorkspace) navigate(step int, scope string) bool {
 	m.viewport.Center()
 	model := m.session.Model
 	if len(model.Conflicts) == 0 {
@@ -496,17 +522,29 @@ func (m *mergeWorkspace) navigate(step int, scope string) {
 		if scope == "changes" {
 			if r.Changed && (i == 0 || !model.Rows[i-1].Changed || model.Rows[i-1].Conflict != r.Conflict) {
 				m.selectRow(i, false)
-				return
+				return true
 			}
 		} else if r.Conflict >= 0 {
 			c := model.Conflicts[r.Conflict]
 			if i == c.Start && (scope == "all" || c.Unresolved) && r.Conflict != model.Rows[m.row].Conflict {
 				m.selectConflict(r.Conflict)
-				return
+				return true
 			}
 		}
 	}
-	m.msg = "No other matching region"
+	return false
+}
+
+// navigateMerge is navigate, and says which kind of region there was none of.
+func (gui *Gui) navigateMerge(m *mergeWorkspace, step int, scope string) {
+	if m.navigate(step, scope) {
+		return
+	}
+	if scope == "changes" || len(m.session.Model.Conflicts) == 0 {
+		m.msg = gui.c.Tr.MergeNoOtherChanges
+	} else {
+		m.msg = gui.c.Tr.MergeNoOtherConflicts
+	}
 }
 
 func (m *mergeWorkspace) focusNext(reverse bool) {
@@ -553,7 +591,7 @@ func (gui *Gui) bindMergeMouse() {
 					}
 					gui.merge.msg = ""
 					if err := gui.mergeMouse(ev, mod); err != nil && gui.merge != nil {
-						gui.merge.msg = err.Error()
+						gui.c.ErrorToast(mergeMessage(gui.c.Tr, err))
 					}
 				}
 				return nil
@@ -600,7 +638,7 @@ func (gui *Gui) mergeMouse(ev gocui.ViewMouseBindingOpts, mod gocui.Modifier) er
 		return nil
 	}
 	if m.edit && hit.Pane != 3 {
-		return fmt.Errorf("press Esc before inspecting an input")
+		return mergeview.Refusal{Reason: mergeview.PressEscFirst}
 	}
 	m.opt.Focus = hit.Pane
 	if (m.edit || m.text) && hit.Column >= 0 {

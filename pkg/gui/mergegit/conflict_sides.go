@@ -81,7 +81,7 @@ func ConflictSides(paths []string) ([]FileSides, error) {
 		parts := strings.SplitN(string(entry), "\t", 2)
 		fields := strings.Fields(parts[0])
 		if len(parts) != 2 || len(fields) != 3 || len(fields[2]) != 1 {
-			return nil, fmt.Errorf("invalid index entry")
+			return nil, utils.BugError("invalid index entry %q", entry)
 		}
 		if !wanted.Includes(parts[1]) {
 			continue
@@ -218,7 +218,7 @@ func candidateBlobs(root string, refs []string, paths []string) ([][]string, err
 	}
 	lines := strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
 	if len(lines) != len(refs)*len(paths) {
-		return nil, fmt.Errorf("unexpected output from git cat-file")
+		return nil, utils.BugError("unexpected output from git cat-file")
 	}
 	out := make([][]string, len(refs))
 	for r := range refs {
@@ -402,7 +402,7 @@ func WorkingBlobs(paths []string) ([]string, error) {
 	}
 	hashes := strings.Fields(string(b))
 	if len(hashes) != len(files) {
-		return nil, fmt.Errorf("unexpected output from git hash-object")
+		return nil, utils.BugError("unexpected output from git hash-object")
 	}
 	for k, i := range fileIndex {
 		out[i] = hashes[k]

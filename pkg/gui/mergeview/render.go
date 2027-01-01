@@ -23,13 +23,15 @@ type RenderOptions struct {
 	Focus                                   int
 	ActiveRow, SelectionStart, SelectionEnd int
 	Titles                                  [4]string
-	Reference                               int
-	Proportions                             map[Layout][3]int
-	Caret                                   *filediff.Caret
-	Edit                                    bool
-	TabWidth                                int
-	Merge                                   *filediff.Document
-	mergeReference                          *Model
+	// Unresolved is the text on the first row of an unresolved conflict, with %d for its number.
+	Unresolved     string
+	Reference      int
+	Proportions    map[Layout][3]int
+	Caret          *filediff.Caret
+	Edit           bool
+	TabWidth       int
+	Merge          *filediff.Document
+	mergeReference *Model
 }
 
 func semantic(o RenderOptions, name, fallback string) string {
@@ -219,7 +221,7 @@ func (m *Model) fragments(o RenderOptions, r rect, row, width int) fragments {
 	if r.p == 3 && rr.Conflict >= 0 && m.Conflicts[rr.Conflict].Unresolved {
 		msg := "┊"
 		if row == m.Conflicts[rr.Conflict].Start {
-			msg = fmt.Sprintf("◆ Unresolved %d   x Take", rr.Conflict+1)
+			msg = fmt.Sprintf(o.Unresolved, rr.Conflict+1)
 		}
 		return plainText(msg, width, o, semantic(o, "unresolved", "1;33"))
 	}

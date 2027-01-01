@@ -1104,6 +1104,127 @@ type ForkTranslationSet struct {
 	LockFileTitle              string
 	LockFilePrompt             string
 	LockFileChangedToast       string
+
+	// The merge editor (see gui/fork_merge_messages.go and gui/fork_merge_keys.go).
+	MergeNoConflicts         string
+	MergeBinary              string
+	MergeSymlink             string
+	MergeSymlinkInConflict   string
+	MergeSubmodule           string
+	MergeSubmoduleInConflict string
+	MergeNotRegular          string
+	MergeFolderNotInRepo     string
+	MergeNotHash             string
+	MergeNotMerge            string
+	MergeTooManyParents      string
+	MergeNoCommonHistory     string
+	MergeMergeBases          string
+	MergeIndexStaged         string
+	MergeIndexRemoved        string
+	MergeIndexChanged        string
+	MergeMarkersDamaged      string
+	MergeMixedConflict       string
+	MergePartialConflict     string
+	MergeEditAcrossConflicts string
+	MergeNoLinesToInsert     string
+	MergeInsertIntoConflict  string
+	MergeOnlyFinalEditable   string
+	MergeFinalCommitEdit     string
+	MergeFinalCommitTake     string
+	MergeNoFinalPane         string
+	MergeTakeInText          string
+	MergePartialLine         string
+	MergeFocusToInsert       string
+	MergeOnlyMergeTake       string
+	MergePressEscFirst       string
+	MergeExternalWithEdits   string
+	// Information in the bottom line of the merge editor.
+	MergeSaved             string
+	MergeNoOtherConflicts  string
+	MergeNoOtherChanges    string
+	MergeDividerHint       string
+	MergeSelectFilePreview string
+	MergeLoading           string
+	// Titles, prompts and disabled reasons of the merge editor and its review.
+	MergeToolTitle          string
+	MergeCompareTitle       string
+	MergeCompareCommitTitle string
+	MergeSelectFile         string
+	MergeTakeTitle          string
+	MergeTakeLines          string
+	MergeLayoutTitle        string
+	MergeReferenceTitle     string
+	MergeNoCommit           string
+	// The names of the versions, and the words of the titles and of the status.
+	MergeVersionBase      string
+	MergeVersionJ         string
+	MergeVersionK         string
+	MergeVersionFinal     string
+	MergeVersionMerge     string
+	MergeAbsent           string
+	MergeVs               string
+	MergeStateReview      string
+	MergeStateUnresolved  string
+	MergeStateConflict    string
+	MergeStateRows        string
+	MergeUnresolvedMarker string
+	MergeModeEdit         string
+	MergeModeRow          string
+	MergeModeText         string
+	// Labels of menu items.
+	MergeChoiceOpenExternal       string
+	MergeChoiceMergeCommit        string
+	MergeChoiceAnotherCommit      string
+	MergeChoiceWorkingTree        string
+	MergeChoiceTakeOriginal       string
+	MergeChoiceDeleteRegion       string
+	MergeChoiceTakeJ              string
+	MergeChoiceTakeK              string
+	MergeChoiceRestoreBase        string
+	MergeChoiceJThenK             string
+	MergeChoiceKThenJ             string
+	MergeChoiceInsertBefore       string
+	MergeChoiceInsertAfter        string
+	MergeChoiceBase               string
+	MergeChoiceJ                  string
+	MergeChoiceK                  string
+	MergeChoiceOriginalMerge      string
+	MergeLayoutHorizontal         string
+	MergeLayoutHorizontalJK       string
+	MergeLayoutVertical           string
+	MergeLayoutVerticalJK         string
+	MergeLayoutQuadrants          string
+	MergeLayoutQuadrantsK         string
+	MergeLayoutThreeInputs        string
+	MergeLayoutBaseVsJ            string
+	MergeLayoutBaseVsK            string
+	MergeLayoutBaseVsFinal        string
+	MergeLayoutJVsK               string
+	MergeLayoutJVsFinal           string
+	MergeLayoutKVsFinal           string
+	MergeLayoutMergeVsFinal       string
+	MergeLayoutResize             string
+	MergeLayoutRestoreProportions string
+	// Labels of the hints at the bottom.
+	MergeHintText      string
+	MergeHintRow       string
+	MergeHintCopy      string
+	MergeHintTake      string
+	MergeHintTakeJ     string
+	MergeHintTakeK     string
+	MergeHintBlock     string
+	MergeHintConflict  string
+	MergeHintEdit      string
+	MergeHintPrevious  string
+	MergeHintNext      string
+	MergeHintFocus     string
+	MergeHintLayout    string
+	MergeHintReference string
+	MergeHintDetails   string
+	MergeHintBack      string
+	MergeHintChoices   string
+	MergeHintSave      string
+	MergeHintReview    string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2228,6 +2349,126 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.DiscardManyConflictedDeleted = promptmark.Warn("%d conflicted files will be deleted, since the current side does not have them.")
 	// Fork: the title of discarding files from a commit (commits_files_controller.go).
 	set.DiscardFileChangesTitle = "Remove from commit"
+	// The merge editor (see gui/fork_merge_messages.go and gui/fork_merge_keys.go).
+	set.MergeNoConflicts = "%s has no conflicts."
+	set.MergeBinary = "%s is a binary file, so the merge editor can't show it."
+	set.MergeSymlink = "%s is a symbolic link in at least one version, so it can't be merged line by line."
+	set.MergeSymlinkInConflict = "%s is a symbolic link in at least one version, so it can't be merged line by line. Press x in Files to take one side's version."
+	set.MergeSubmodule = "%s is a submodule."
+	set.MergeSubmoduleInConflict = "%s is a submodule. Press x in Files to choose which commit to use."
+	set.MergeNotRegular = "%s is not a regular file, so the merge editor can't show it."
+	set.MergeFolderNotInRepo = "%s is not a folder inside the repository, so %s can't be opened."
+	set.MergeNotHash = "Enter a commit hash."
+	set.MergeNotMerge = "This is not a merge commit."
+	set.MergeTooManyParents = "Only merges with two parents are supported by this program. This merge commit has %d parents."
+	set.MergeNoCommonHistory = "The two parents of this merge have no common history, so it can't be reviewed."
+	set.MergeMergeBases = "Only merges with one merge base are supported by this program. This merge has %d merge bases."
+	set.MergeIndexStaged = "Not saved: %s was staged outside this editor, so Git no longer lists it as conflicted."
+	set.MergeIndexRemoved = "Not saved: %s was removed from the index outside this editor."
+	set.MergeIndexChanged = "Not saved: the base, current or incoming version of %s in the index is no longer the one you opened."
+	set.MergeMarkersDamaged = "The conflict markers at line %d are incomplete or damaged."
+	set.MergeMixedConflict = "The selection includes lines inside and outside a conflict. Select one or the other."
+	set.MergePartialConflict = "Select the whole conflict. Once it is resolved, you can take single lines."
+	set.MergeEditAcrossConflicts = "This edit reaches into another conflict. Edit one at a time."
+	set.MergeNoLinesToInsert = "There are no lines to insert."
+	set.MergeInsertIntoConflict = "Take J, K or Base first, then insert lines."
+	set.MergeOnlyFinalEditable = "Only Final can be edited."
+	set.MergeFinalCommitEdit = "Final is a commit here, so it can't be edited."
+	set.MergeFinalCommitTake = "Final is a commit here, so it can't be changed."
+	set.MergeNoFinalPane = "This layout doesn't show Final. Choose another layout with \\ to take changes."
+	set.MergeTakeInText = "Press Space to go back to selecting rows, then take changes."
+	set.MergePartialLine = "Select whole lines to take changes."
+	set.MergeFocusToInsert = "Focus J, K or Base to insert lines from it."
+	set.MergeOnlyMergeTake = "Only the merge commit's lines can be taken here (x m)."
+	set.MergePressEscFirst = "Press Esc to stop editing first."
+	set.MergeExternalWithEdits = "Save or discard your edits before you open the merge tool."
+	// Information in the bottom line of the merge editor.
+	set.MergeSaved = "Saved. Stage the file in Files when it is resolved."
+	set.MergeNoOtherConflicts = "No other conflicts."
+	set.MergeNoOtherChanges = "No other changes."
+	set.MergeDividerHint = "Divider %d   Tab Next   Arrows Resize   Enter Done"
+	set.MergeSelectFilePreview = "Select a file"
+	set.MergeLoading = "Loading…"
+	// Titles, prompts and disabled reasons of the merge editor and its review.
+	set.MergeToolTitle = "Merge tool"
+	set.MergeCompareTitle = "Compare the merge with"
+	set.MergeCompareCommitTitle = "Compare the merge with commit:"
+	set.MergeSelectFile = "Select a file."
+	set.MergeTakeTitle = "Take into Work   %d selected rows"
+	set.MergeTakeLines = "%4d lines   %s"
+	set.MergeLayoutTitle = "Choose a layout"
+	set.MergeReferenceTitle = "Compare Final against"
+	set.MergeNoCommit = "No commit for this version"
+	// The names of the versions, and the words of the titles and of the status.
+	set.MergeVersionBase = "Base"
+	set.MergeVersionJ = "J"
+	set.MergeVersionK = "K"
+	set.MergeVersionFinal = "Final"
+	set.MergeVersionMerge = "Merge"
+	set.MergeAbsent = "(absent)"
+	set.MergeVs = "vs"
+	set.MergeStateReview = "Review"
+	set.MergeStateUnresolved = "%d unresolved / %d"
+	set.MergeStateConflict = "Conflict %d"
+	set.MergeStateRows = "%d rows"
+	set.MergeUnresolvedMarker = "◆ Unresolved %d   x Take"
+	set.MergeModeEdit = "EDIT"
+	set.MergeModeRow = "ROW"
+	set.MergeModeText = "TEXT"
+	// Labels of menu items.
+	set.MergeChoiceOpenExternal = "Open external merge tool"
+	set.MergeChoiceMergeCommit = "Merge commit"
+	set.MergeChoiceAnotherCommit = "Another commit…"
+	set.MergeChoiceWorkingTree = "Working tree"
+	set.MergeChoiceTakeOriginal = "Take original merge"
+	set.MergeChoiceDeleteRegion = "Delete region"
+	set.MergeChoiceTakeJ = "Take J"
+	set.MergeChoiceTakeK = "Take K"
+	set.MergeChoiceRestoreBase = "Restore Base"
+	set.MergeChoiceJThenK = "J followed by K"
+	set.MergeChoiceKThenJ = "K followed by J"
+	set.MergeChoiceInsertBefore = "Insert before Final cursor"
+	set.MergeChoiceInsertAfter = "Insert after Final cursor"
+	set.MergeChoiceBase = "Base"
+	set.MergeChoiceJ = "J"
+	set.MergeChoiceK = "K"
+	set.MergeChoiceOriginalMerge = "Original merge"
+	set.MergeLayoutHorizontal = "Horizontal    B / J K / F"
+	set.MergeLayoutHorizontalJK = "Horizontal    J K / F"
+	set.MergeLayoutVertical = "Vertical      B | J over K | F"
+	set.MergeLayoutVerticalJK = "Vertical      J over K | F"
+	set.MergeLayoutQuadrants = "Quadrants     B J / K F"
+	set.MergeLayoutQuadrantsK = "Quadrants     B K / J F"
+	set.MergeLayoutThreeInputs = "Three inputs  J B K / F"
+	set.MergeLayoutBaseVsJ = "Base vs J"
+	set.MergeLayoutBaseVsK = "Base vs K"
+	set.MergeLayoutBaseVsFinal = "Base vs Final"
+	set.MergeLayoutJVsK = "J vs K"
+	set.MergeLayoutJVsFinal = "J vs Final"
+	set.MergeLayoutKVsFinal = "K vs Final"
+	set.MergeLayoutMergeVsFinal = "Merge vs Final"
+	set.MergeLayoutResize = "Resize"
+	set.MergeLayoutRestoreProportions = "Restore proportions"
+	// Labels of the hints at the bottom.
+	set.MergeHintText = "Text"
+	set.MergeHintRow = "Row"
+	set.MergeHintCopy = "Copy"
+	set.MergeHintTake = "Take"
+	set.MergeHintTakeJ = "Take J"
+	set.MergeHintTakeK = "Take K"
+	set.MergeHintBlock = "Block"
+	set.MergeHintConflict = "Conflict"
+	set.MergeHintEdit = "Edit"
+	set.MergeHintPrevious = "Previous"
+	set.MergeHintNext = "Next"
+	set.MergeHintFocus = "Focus"
+	set.MergeHintLayout = "Layout"
+	set.MergeHintReference = "Reference"
+	set.MergeHintDetails = "Details"
+	set.MergeHintBack = "Back"
+	set.MergeHintChoices = "Choices"
+	set.MergeHintSave = "Save"
+	set.MergeHintReview = "Review"
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)

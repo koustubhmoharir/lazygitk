@@ -36,7 +36,7 @@ func (gui *Gui) renderContextOptionsMap() {
 		return
 	}
 	if gui.merge != nil && gui.merge.session != nil && gui.c.Context().Current() == gui.State.Contexts.MergeWorkspace {
-		mgr.renderReviewHints(gui.merge.hints())
+		mgr.renderReviewHints(gui.merge.hints(gui.c.Tr))
 		return
 	}
 	mgr.renderContextOptionsMap()

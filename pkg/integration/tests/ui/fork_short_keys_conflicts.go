@@ -41,6 +41,8 @@ var ForkShortKeysConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 		press("<space>")
 		t.Views().Options().Content(Contains("TEXT"))
 		press("x")
+		// Text mode cannot take a side, and says why
+		t.ExpectToast(Equals("Press Space to go back to selecting rows, then take changes."))
 		view.Title(Contains("2 unresolved"))
 		press("<space>", "<alt+k>")
 		view.Title(Contains("1 unresolved"))

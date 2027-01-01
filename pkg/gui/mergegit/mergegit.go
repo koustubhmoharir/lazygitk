@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 type (
@@ -66,7 +67,7 @@ func rootDir() (string, error) {
 
 func version(root, rev string) (Version, error) {
 	if strings.HasPrefix(rev, "-") {
-		return Version{}, fmt.Errorf("invalid revision")
+		return Version{}, utils.BugError("invalid revision %q", rev)
 	}
 	b, e := git(root, "rev-parse", "--verify", "--end-of-options", rev+"^{commit}")
 	if e != nil {
@@ -100,27 +101,38 @@ func blob(root, rev, path string) (filediff.Document, error) {
 	}
 	parts := strings.SplitN(string(b), "\t", 2)
 	if len(parts) != 2 || strings.TrimSuffix(parts[1], "\x00") != path {
-		return filediff.Document{}, fmt.Errorf("unexpected tree entry for %q", path)
+		return filediff.Document{}, utils.BugError("unexpected tree entry for %q", path)
 	}
 	fields := strings.Fields(parts[0])
-	if len(fields) != 3 || fields[1] != "blob" || fields[0] == "120000" {
-		return filediff.Document{}, fmt.Errorf("unsupported tree entry %q", path)
+	if len(fields) != 3 {
+		return filediff.Document{}, utils.BugError("unexpected tree entry for %q", path)
+	}
+	switch {
+	case fields[0] == "120000":
+		return filediff.Document{}, Refusal{Reason: Symlink, Path: path}
+	case fields[0] == "160000" || fields[1] == "commit":
+		return filediff.Document{}, Refusal{Reason: Submodule, Path: path}
+	case fields[1] != "blob":
+		return filediff.Document{}, utils.BugError("unsupported tree entry %q of type %s", path, fields[1])
 	}
 	data, e := git(root, "cat-file", "blob", fields[2])
 	if e != nil {
 		return filediff.Document{}, e
 	}
 	if bytes.IndexByte(data, 0) >= 0 {
-		return filediff.Document{}, fmt.Errorf("binary file %q", path)
+		return filediff.Document{}, Refusal{Reason: Binary, Path: path}
 	}
 	return filediff.NewDocument(string(data)), nil
 }
 
+// checkParents refuses a path whose folders above it are not folders of the repository: a
+// symbolic link there would lead the file out of it.
 func checkParents(root, path string) error {
 	parent := filepath.Dir(path)
 	if parent != "." {
+		parts := strings.Split(parent, string(filepath.Separator))
 		cur := root
-		for _, part := range strings.Split(parent, string(filepath.Separator)) {
+		for i, part := range parts {
 			cur = filepath.Join(cur, part)
 			info, err := os.Lstat(cur)
 			if os.IsNotExist(err) {
@@ -130,14 +142,26 @@ func checkParents(root, path string) error {
 				return err
 			}
 			if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-				return fmt.Errorf("unsafe parent directory %s", cur)
+				return Refusal{Reason: FolderNotInRepo, Path: path, Folder: filepath.Join(parts[:i+1]...)}
 			}
 		}
 	}
 	return nil
 }
 
-func work(root, path string) (filediff.Document, error) {
+// notRegular refuses a working file that is neither a regular file nor a symbolic link.
+// A symbolic link is named as such, and live tells whether the file is conflicted.
+func notRegular(path string, mode os.FileMode, live bool) error {
+	if mode&os.ModeSymlink == 0 {
+		return Refusal{Reason: NotRegular, Path: path}
+	}
+	if live {
+		return Refusal{Reason: SymlinkInConflict, Path: path}
+	}
+	return Refusal{Reason: Symlink, Path: path}
+}
+
+func work(root, path string, live bool) (filediff.Document, error) {
 	if err := checkParents(root, path); err != nil {
 		return filediff.Document{}, err
 	}
@@ -150,14 +174,14 @@ func work(root, path string) (filediff.Document, error) {
 		return filediff.Document{}, e
 	}
 	if !info.Mode().IsRegular() {
-		return filediff.Document{}, fmt.Errorf("not a regular file: %s", path)
+		return filediff.Document{}, notRegular(path, info.Mode(), live)
 	}
 	b, e := os.ReadFile(p)
 	if e != nil {
 		return filediff.Document{}, e
 	}
 	if bytes.IndexByte(b, 0) >= 0 {
-		return filediff.Document{}, fmt.Errorf("binary file %q", path)
+		return filediff.Document{}, Refusal{Reason: Binary, Path: path}
 	}
 	return filediff.NewDocument(string(b)), nil
 }
@@ -172,7 +196,7 @@ func index(root, path string) ([]byte, error) {
 
 func Live(path string) (*File, error) {
 	if !valid(path) {
-		return nil, fmt.Errorf("invalid path %q", path)
+		return nil, utils.BugError("invalid path %q", path)
 	}
 	root, e := rootDir()
 	if e != nil {
@@ -201,69 +225,99 @@ func Live(path string) (*File, error) {
 		p := strings.SplitN(string(entry), "\t", 2)
 		fields := strings.Fields(p[0])
 		if len(p) != 2 || len(fields) != 3 || p[1] != path {
-			return nil, fmt.Errorf("invalid index entry")
+			return nil, utils.BugError("invalid index entry for %q", path)
 		}
 		if fields[2] == "0" {
-			return nil, fmt.Errorf("file is not conflicted")
+			return nil, Refusal{Reason: NoConflicts, Path: path}
 		}
-		if fields[0] == "120000" || fields[0] == "160000" {
-			return nil, fmt.Errorf("unsupported index entry")
+		switch fields[0] {
+		case "120000":
+			return nil, Refusal{Reason: SymlinkInConflict, Path: path}
+		case "160000":
+			return nil, Refusal{Reason: SubmoduleInConflict, Path: path}
 		}
 		stage := int(fields[2][0] - '0')
 		if stage < 1 || stage > 3 {
-			return nil, fmt.Errorf("invalid stage")
+			return nil, utils.BugError("invalid stage %q for %q", fields[2], path)
 		}
 		b, err := git(root, "cat-file", "blob", fields[1])
 		if err != nil {
 			return nil, err
 		}
 		if bytes.IndexByte(b, 0) >= 0 {
-			return nil, fmt.Errorf("binary conflict stage for %q", path)
+			return nil, Refusal{Reason: Binary, Path: path}
 		}
 		stageOIDs[stage-1] = fields[1]
 		f.Docs[stage-1] = filediff.NewDocument(string(b))
 	}
 	if len(idx) == 0 {
-		return nil, fmt.Errorf("file is not conflicted")
+		return nil, Refusal{Reason: NoConflicts, Path: path}
 	}
 	f.Versions, err = liveVersions(root, path, stageOIDs)
 	if err != nil {
 		return nil, err
 	}
-	f.Docs[3], e = work(root, path)
+	f.Docs[3], e = work(root, path, true)
 	f.original = f.Docs[3]
 	return f, e
 }
 
-func (f *File) checkSave() error {
+func (f *File) checkSave(overwrite bool) error {
 	if !f.Work {
-		return fmt.Errorf("read-only version")
+		return Refusal{Reason: ReadOnly, Path: f.Path}
 	}
-	current, e := work(f.root, f.Path)
+	current, e := work(f.root, f.Path, f.Live)
 	if e != nil {
 		return e
 	}
-	if !current.Equal(f.original) {
-		return fmt.Errorf("working file changed since loading")
+	if !overwrite && !current.Equal(f.original) {
+		return Refusal{Reason: WorkingChanged, Path: f.Path}
 	}
 	idx, e := index(f.root, f.Path)
 	if e != nil {
 		return e
 	}
 	if !bytes.Equal(idx, f.index) {
-		return fmt.Errorf("index changed since loading")
+		return indexChanged(f.Path, idx)
 	}
 	return nil
+}
+
+// indexChanged names how the index now differs from the one the editor opened: the file is
+// staged (a stage 0 entry), removed, or has other conflicting versions.
+func indexChanged(path string, idx []byte) error {
+	reason := IndexChanged
+	if len(idx) == 0 {
+		reason = IndexRemoved
+	}
+	for _, entry := range bytes.Split(idx, []byte{0}) {
+		p := strings.SplitN(string(entry), "\t", 2)
+		if fields := strings.Fields(p[0]); len(fields) == 3 && fields[2] == "0" {
+			reason = IndexStaged
+		}
+	}
+	return Refusal{Reason: reason, Path: path}
 }
 
 // Save checks Work and the unmerged stages again immediately before
 // replacing the file. An unrelated program need not honor Git locks.
 func (f *File) Save(doc filediff.Document) error {
-	if err := f.checkSave(); err != nil {
+	return f.save(doc, false)
+}
+
+// SaveOverwriting is Save without comparing the working file with the one that was opened, for
+// a change the user chose to overwrite. The index is still compared, and the file is still
+// replaced as a whole.
+func (f *File) SaveOverwriting(doc filediff.Document) error {
+	return f.save(doc, true)
+}
+
+func (f *File) save(doc filediff.Document, overwrite bool) error {
+	if err := f.checkSave(overwrite); err != nil {
 		return err
 	}
 	if !doc.Exists {
-		return fmt.Errorf("saving deletion is unsupported")
+		return utils.BugError("saving a deleted file %q", f.Path)
 	}
 	p := filepath.Join(f.root, f.Path)
 	dir := filepath.Dir(p)
@@ -276,7 +330,7 @@ func (f *File) Save(doc filediff.Document) error {
 	if e == nil {
 		if !info.Mode().IsRegular() {
 			tmp.Close()
-			return fmt.Errorf("working file type changed")
+			return notRegular(f.Path, info.Mode(), f.Live)
 		}
 		if e = tmp.Chmod(info.Mode().Perm()); e != nil {
 			tmp.Close()
@@ -293,7 +347,7 @@ func (f *File) Save(doc filediff.Document) error {
 	if e = tmp.Close(); e != nil {
 		return e
 	}
-	if err := f.checkSave(); err != nil {
+	if err := f.checkSave(overwrite); err != nil {
 		return err
 	}
 	if e = os.Rename(tmp.Name(), p); e != nil {
@@ -318,16 +372,24 @@ func PrepareReview(merge, final string) (*ReviewSet, error) {
 		return nil, e
 	}
 	p := strings.Fields(string(parents))
-	if len(p) != 3 {
-		return nil, fmt.Errorf("merge must have exactly two parents")
+	if len(p) < 3 {
+		return nil, Refusal{Reason: NotMerge}
 	}
+	if len(p) > 3 {
+		return nil, Refusal{Reason: TooManyParents, Count: len(p) - 1}
+	}
+	// Git exits with 1 when the two parents have no merge base.
 	bases, e := git(root, "merge-base", "--all", p[1], p[2])
-	if e != nil {
+	var exit *exec.ExitError
+	if e != nil && !(errors.As(e, &exit) && exit.ExitCode() == 1) {
 		return nil, e
 	}
 	bs := strings.Fields(string(bases))
-	if len(bs) != 1 {
-		return nil, fmt.Errorf("review requires a single merge base, found %d", len(bs))
+	switch {
+	case len(bs) == 0:
+		return nil, Refusal{Reason: NoCommonHistory}
+	case len(bs) > 1:
+		return nil, Refusal{Reason: MergeBases, Count: len(bs)}
 	}
 	r := &ReviewSet{root: root, merge: mv.Hash, Merge: mv}
 	for i, rev := range []string{bs[0], p[1], p[2]} {
@@ -342,11 +404,11 @@ func PrepareReview(merge, final string) (*ReviewSet, error) {
 	r.final = final
 	if final != "Work" {
 		if len(final) < 4 || len(final) > 64 {
-			return nil, fmt.Errorf("final must be a commit hash")
+			return nil, Refusal{Reason: NotHash}
 		}
 		for _, c := range final {
 			if !strings.ContainsRune("0123456789abcdefABCDEF", c) {
-				return nil, fmt.Errorf("final must be a commit hash")
+				return nil, Refusal{Reason: NotHash}
 			}
 		}
 	}
@@ -501,7 +563,7 @@ func (r *ReviewSet) ListFiles() error {
 
 func (r *ReviewSet) Load(path string) (*File, error) {
 	if !valid(path) {
-		return nil, fmt.Errorf("invalid path")
+		return nil, utils.BugError("invalid path %q", path)
 	}
 	f := &File{Path: path, root: r.root, Versions: r.Versions, Work: r.final == "Work", MarkerSize: 7}
 	var e error
@@ -512,7 +574,7 @@ func (r *ReviewSet) Load(path string) (*File, error) {
 		}
 	}
 	if f.Work {
-		f.Docs[3], e = work(r.root, path)
+		f.Docs[3], e = work(r.root, path, false)
 		if e != nil {
 			return nil, e
 		}
@@ -546,11 +608,11 @@ func tree(root, rev string) (map[string]string, error) {
 		}
 		parts := bytes.SplitN(entry, []byte{'\t'}, 2)
 		if len(parts) != 2 {
-			return nil, fmt.Errorf("invalid tree entry")
+			return nil, utils.BugError("invalid tree entry in %s", rev)
 		}
 		fields := strings.Fields(string(parts[0]))
 		if len(fields) != 3 {
-			return nil, fmt.Errorf("invalid tree entry")
+			return nil, utils.BugError("invalid tree entry in %s", rev)
 		}
 		m[string(parts[1])] = fields[2]
 	}

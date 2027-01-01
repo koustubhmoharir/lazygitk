@@ -2,11 +2,11 @@
 package mergeview
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 type Row struct {
@@ -69,11 +69,11 @@ func markers(lines []filediff.Line, n int) ([]marker, error) {
 			out = append(out, m)
 			open = false
 		default:
-			return nil, fmt.Errorf("ambiguous conflict markers at line %d", i+1)
+			return nil, Refusal{Reason: MarkersDamaged, Line: i + 1}
 		}
 	}
 	if open {
-		return nil, fmt.Errorf("incomplete conflict at line %d", m.start+1)
+		return nil, Refusal{Reason: MarkersDamaged, Line: m.start + 1}
 	}
 	return out, nil
 }
@@ -106,44 +106,47 @@ func (m *Model) locate(ms []marker, side int) error {
 	target := m.Docs[side].Lines
 	blocks := (filediff.LineMatcher{}).Match(projection, target)
 	// A boundary inside an unrelated replacement cannot be located safely.
-	boundary := func(p int, end bool) (int, error) {
+	boundary := func(p int, end bool) (int, bool) {
 		delta := 0
 		for _, b := range blocks {
 			if p < b.OldStart {
 				break
 			}
 			if p == b.OldStart && (b.OldEnd > p || !end) {
-				return b.NewStart, nil
+				return b.NewStart, true
 			}
 			if p < b.OldEnd {
-				return 0, fmt.Errorf("ambiguous conflict boundary in %s", []string{"Base", "J", "K"}[side])
+				return 0, false
 			}
 			delta = b.NewEnd - b.OldEnd
 		}
-		return p + delta, nil
+		return p + delta, true
 	}
 	last := 0
 	for i := range m.Conflicts {
 		c := &m.Conflicts[i]
 		a, b := c.from[side], c.to[side]
-		x, err := boundary(a, false)
-		if err != nil {
-			return err
+		// Every problem of a conflict is reported at its start marker, which is where the user
+		// looks for the conflict.
+		damaged := Refusal{Reason: MarkersDamaged, Line: ms[i].start + 1}
+		x, ok := boundary(a, false)
+		if !ok {
+			return damaged
 		}
-		y, err := boundary(b, true)
-		if err != nil {
-			return err
+		y, ok := boundary(b, true)
+		if !ok {
+			return damaged
 		}
 		if x < last || y < x || y > len(target) {
-			return fmt.Errorf("overlapping conflict %d", i+1)
+			return utils.BugError("overlapping conflict %d in %s", i+1, []string{"Base", "J", "K", "Final"}[side])
 		}
 		if side != 0 || ms[i].base >= 0 {
 			if y-x != b-a {
-				return fmt.Errorf("conflict %d no longer matches input %d", i+1, side)
+				return damaged
 			}
 			for j := range b - a {
 				if projection[a+j].Text != target[x+j].Text {
-					return fmt.Errorf("conflict %d was edited inside its markers", i+1)
+					return damaged
 				}
 			}
 		}
@@ -294,12 +297,12 @@ func (m *Model) FinalLine(row int) int {
 
 func (m *Model) Replace(first, end int, sources ...int) error {
 	if first < 0 || first >= end || end > len(m.Rows) {
-		return fmt.Errorf("select whole rows")
+		return utils.BugError("taking rows %d to %d of %d", first, end, len(m.Rows))
 	}
 	id := m.Rows[first].Conflict
 	for _, r := range m.Rows[first:end] {
 		if r.Conflict != id {
-			return fmt.Errorf("select a single conflict or rows outside conflicts")
+			return Refusal{Reason: MixedConflict}
 		}
 	}
 	a, b := m.FinalLine(first), m.FinalLine(end)
@@ -308,7 +311,7 @@ func (m *Model) Replace(first, end int, sources ...int) error {
 		if first == c.Start && end == c.End {
 			a, b = c.from[3], c.to[3]
 		} else if c.Unresolved {
-			return fmt.Errorf("take the whole conflict first")
+			return Refusal{Reason: PartialConflict}
 		}
 	}
 	var lines []filediff.Line
@@ -368,7 +371,7 @@ func (m *Model) Update(doc filediff.Document) error {
 			continue
 		}
 		if c.Unresolved || a < c.from[3] || b > c.to[3] {
-			return fmt.Errorf("edit one resolved region at a time")
+			return Refusal{Reason: EditAcrossConflicts}
 		}
 		id = i
 	}
