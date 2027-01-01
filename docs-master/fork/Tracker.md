@@ -104,13 +104,6 @@ design is shown to the user before it is built. They follow the comparison keys.
    - After a commit or fetch, only new commits are checked.
    - Opening a commit after `w t` goes to the first occurrence; `n` and `N` go to the next
      and previous.
-6. Stop tracking a file without ignoring it. Agreed: "Stop tracking" in the `i` menu. It asks
-   "Stop tracking config.local? It stays on your disk, but anyone who pulls the commit loses
-   their copy."
-7. Cherry-pick or revert without committing. Agreed: `c n` and `g v n`. The list of commits is
-   shown as for `c p`, with "The changes will be staged, not committed." Files gets the focus.
-   After a conflict there is nothing to continue: it is resolved and committed as usual, and
-   the message says so.
 9. Show every file of the working tree. Agreed: `v f` in Files opens a list in place of
    Files in pane 2, titled "All files", and Escape returns.
    - Git's own codes mark the files: `!!` ignored, `??` untracked, blank for unchanged.

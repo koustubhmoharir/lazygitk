@@ -28,6 +28,8 @@ type CherryPickPlan struct {
 	ignoredFingerprint        string
 	mainline                  int
 	ignoredApproved, prepared bool
+	// Fork: noCommit stages the changes instead of committing them (see fork_no_commit.go).
+	noCommit bool
 }
 
 func (plan CherryPickPlan) HeadRef() string { return plan.headRef }
@@ -63,6 +65,12 @@ func (plan CherryPickPlan) WithMainline(n int) (CherryPickPlan, error) {
 	}
 	plan.mainline = n
 	return plan, nil
+}
+
+// WithoutCommit makes the pick stage its changes without committing them (--no-commit).
+func (plan CherryPickPlan) WithoutCommit() CherryPickPlan {
+	plan.noCommit = true
+	return plan
 }
 
 func (plan CherryPickPlan) WithIgnoredFilesApproved() CherryPickPlan {
@@ -208,7 +216,14 @@ func (self *RebaseCommands) CherryPickCommand(plan CherryPickPlan) (*oscommands.
 	if len(fresh.ignoredPaths) > 0 && !plan.ignoredApproved {
 		return nil, ErrRebaseIgnoredApprovalRequired
 	}
-	args := NewGitCmd("cherry-pick").Arg("--allow-empty").ArgIf(self.version.IsAtLeast(2, 45, 0), "--empty=keep")
+	args := NewGitCmd("cherry-pick")
+	// Fork: --allow-empty and --empty=keep keep commits that become empty; a pick without
+	// committing makes none.
+	if plan.noCommit {
+		args.Arg("--no-commit")
+	} else {
+		args.Arg("--allow-empty").ArgIf(self.version.IsAtLeast(2, 45, 0), "--empty=keep")
+	}
 	if hasMerge {
 		args.Arg(fmt.Sprintf("-m%d", plan.mainline))
 	}

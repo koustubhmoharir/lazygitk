@@ -21,6 +21,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d l `` | Syntax language | Choose the language that this file is coloured as. The choice applies to every file with the same extension in this repository, or to every file with the same name if it has no extension. |
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | 揀選 (Cherry-pick) |  |
+| `` c n `` | Cherry-pick without committing |  |
 | `` c c `` | Continue the operation in progress |  |
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | 擷取 | 同步遠端異動 |
@@ -237,6 +238,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` a `` | 修改 | 使用已預存的更改修正提交 |
 | `` g e a `` | 設定/重設提交作者 | 設定或重置提交的作者，或新增其他作者。 |
 | `` g v c `` | 還原 | 為所選提交建立還原提交，這會反向應用所選提交的更改。 |
+| `` g v n `` | Revert without committing |  |
 | `` n t `` | 打標籤到提交 | 建立一個新標籤指向所選提交。您可以在彈窗中輸入標籤名稱和描述(可選)。 |
 | `` t l o `` | 開啟記錄選單 | 檢視提交日誌的選項，例如更改排序順序、隱藏 git graph、顯示整個 git graph。 |
 | `` e p v `` | 在瀏覽器中開啟拉取請求 |  |

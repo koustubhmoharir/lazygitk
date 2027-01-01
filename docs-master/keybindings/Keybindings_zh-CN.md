@@ -21,6 +21,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d l `` | Syntax language | Choose the language that this file is coloured as. The choice applies to every file with the same extension in this repository, or to every file with the same name if it has no extension. |
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | 拣选(Cherry-Pick) |  |
+| `` c n `` | Cherry-pick without committing |  |
 | `` c c `` | Continue the operation in progress |  |
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | 抓取 | 从远程获取变更 |
@@ -238,6 +239,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` a `` | 修补(Amend) | 用已暂存的变更来修补提交 |
 | `` g e a `` | 修补提交属性 | 设置或重置提交的作者，或添加其他作者。 |
 | `` g v c `` | 撤销(Revert) | 为所选提交创建还原提交，这会反向应用所选提交的更改。 |
+| `` g v n `` | Revert without committing |  |
 | `` n t `` | 标签提交 | 创建一个新标签指向所选提交。您可以在弹窗中输入标签名称和描述(可选)。 |
 | `` t l o `` | 打开日志菜单 | 查看提交日志的选项，例如更改排序顺序、隐藏 git graph、显示整个 git graph。 |
 | `` e p v `` | 在浏览器中打开拉取请求 |  |

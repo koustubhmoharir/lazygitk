@@ -45,8 +45,8 @@ func forkSelectionHashes(source ContainsCommits) []string {
 //
 // Disabled: the y copy actions of a commit, s d, s c, s h/s m/s s, n b, r, g r b, d w,
 // d b, d p, d c, the external diff key, n (new branch), w b, n t, and the single-commit and
-// range edits (reword, drop, edit, pick, move, amend, attributes, revert, mark rebase
-// base), and the bisect options.
+// range edits (reword, drop, edit, pick, move, amend, attributes, revert, revert without
+// committing, mark rebase base), and the bisect options.
 //
 // The bisect options (g b) are guarded from BisectController, and y i, which is bound in
 // gui/keybindings.go, from getCopySelectedSideContextItemToClipboardDisabledReason. v
@@ -66,6 +66,7 @@ var commitSelectionScoped = map[string]bool{
 	"commit.amend-selected":              true,
 	"commit.edit-attributes-menu":        true,
 	"commit.revert":                      true,
+	"commit.revert-no-commit":            true,
 	"commit.mark-rebase-base":            true,
 	"tag.create-at-selection":            true,
 	"filter.ref":                         true,

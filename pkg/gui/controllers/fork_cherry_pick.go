@@ -67,16 +67,23 @@ type forkCherryPickFlow struct {
 	oids            []string        // the selection when c p began, sorted by hash
 	ignoredApproved bool
 	started         bool
+	// noCommit stages the changes instead of committing them (fork_no_commit.go).
+	noCommit bool
 }
 
 func beginForkCherryPick(c *ControllerCommon) error {
+	return beginForkCherryPickMode(c, false)
+}
+
+// beginForkCherryPickMode starts the flow of c p, or of c n when noCommit is set.
+func beginForkCherryPickMode(c *ControllerCommon, noCommit bool) error {
 	source, hashes, ok := forkCherryPickSource(c)
 	oids := forkCherryCommitIDs(hashes)
 	if !ok || len(oids) == 0 {
 		return nil
 	}
 	slices.Sort(oids)
-	flow := &forkCherryPickFlow{c: c, git: c.Git(), generation: c.State().GetRepoGeneration(), source: source, oids: oids}
+	flow := &forkCherryPickFlow{c: c, git: c.Git(), generation: c.State().GetRepoGeneration(), source: source, oids: oids, noCommit: noCommit}
 	return flow.prepare(false)
 }
 
@@ -99,6 +106,9 @@ func (flow *forkCherryPickFlow) prepare(changed bool) error {
 		plan, err := flow.git.Rebase.PrepareCherryPickPlan(flow.oids)
 		if err != nil {
 			return err
+		}
+		if flow.noCommit {
+			plan = plan.WithoutCommit()
 		}
 		flow.c.OnUIThread(func() error { return flow.review(plan, changed) })
 		return nil
@@ -169,14 +179,18 @@ func (flow *forkCherryPickFlow) review(plan git_commands.CherryPickPlan, changed
 		}
 		lines = append(lines, line)
 	}
-	prompt := fmt.Sprintf(flow.c.Tr.CherryPickReviewPrompt, destination, head, strings.Join(lines, "\n"))
+	title, template := flow.c.Tr.CherryPick, flow.c.Tr.CherryPickReviewPrompt
+	if flow.noCommit {
+		title, template = flow.c.Tr.CherryPickNoCommitTitle, flow.c.Tr.CherryPickNoCommitReviewPrompt
+	}
+	prompt := fmt.Sprintf(template, destination, head, strings.Join(lines, "\n"))
 	if notShown > 0 {
 		prompt = flow.notInCurrentViewNotice(notShown) + "\n\n" + prompt
 	}
 	if changed {
 		prompt = flow.c.Tr.CherryPickChangedNote + "\n\n" + prompt
 	}
-	flow.c.Confirm(types.ConfirmOpts{Title: flow.c.Tr.CherryPick, Prompt: prompt, HandleClose: flow.checkRepository, HandleConfirm: func() error { return flow.apply(plan) }})
+	flow.c.Confirm(types.ConfirmOpts{Title: title, Prompt: prompt, HandleClose: flow.checkRepository, HandleConfirm: func() error { return flow.apply(plan) }})
 	return nil
 }
 
@@ -218,6 +232,9 @@ func (flow *forkCherryPickFlow) apply(plan git_commands.CherryPickPlan) error {
 		}
 		if err != nil {
 			return err
+		}
+		if flow.noCommit {
+			return flow.runWithoutCommit(cmd, plan)
 		}
 		flow.c.LogAction(flow.c.Tr.Actions.CherryPick)
 		result := cmd.Run()
@@ -269,16 +286,24 @@ func (flow *forkCherryPickFlow) clearPickedSelection() error {
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
-	current := forkCherryCommitIDs(forkSelectionHashes(flow.source))
+	clearCommitSelectionIfUnchanged(flow.c, flow.source, flow.oids)
+	return nil
+}
+
+// clearCommitSelectionIfUnchanged clears the selection of source when it is still the commits
+// oids, in any order. A selection that is no longer them is left alone.
+func clearCommitSelectionIfUnchanged(c *ControllerCommon, source ContainsCommits, oids []string) {
+	current := forkCherryCommitIDs(forkSelectionHashes(source))
 	slices.Sort(current)
-	if !slices.Equal(current, flow.oids) {
-		return nil
+	want := slices.Clone(oids)
+	slices.Sort(want)
+	if !slices.Equal(current, want) {
+		return
 	}
-	if commits, ok := flow.source.(*context.LocalCommitsContext); ok {
+	if commits, ok := source.(*context.LocalCommitsContext); ok {
 		commits.ClearMultiSelection()
 	} else {
-		flow.source.GetList().CancelRangeSelect()
+		source.GetList().CancelRangeSelect()
 	}
-	flow.c.PostRefreshUpdate(flow.source)
-	return nil
+	c.PostRefreshUpdate(source)
 }

@@ -1224,6 +1224,8 @@ func (self *FilesController) ignoreOrExcludeMenu(node *filetree.FileNode) error 
 				},
 				Keys: menuKey('e'),
 			},
+			// Fork: stopping the tracking of a file keeps it on disk (fork_stop_tracking.go).
+			self.stopTrackingMenuItem(node),
 		},
 	})
 }

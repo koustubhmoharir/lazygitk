@@ -32,6 +32,37 @@ type ForkTranslationSet struct {
 	ExpandCommitRow              string
 	CollapseCommitRow            string
 
+	// Cherry-pick and revert without committing (fork_no_commit.go).
+	CherryPickNoCommitTitle        string
+	CherryPickNoCommitReviewPrompt string
+	RevertNoCommitTitle            string
+	RevertNoCommitPrompt           string
+	NoCommitNotDuringOperation     string
+	ResolveConflictsFirst          string
+	NoCommitStaged                 string
+	NoCommitNothingChanged         string
+	NoCommitConflictTitle          string
+	NoCommitConflict               string
+	NoCommitNotApplied             string
+	NoCommitRefusedFirst           string
+	NoCommitRefusedLater           string
+
+	// Stop tracking a file (fork_stop_tracking.go).
+	StopTracking                     string
+	StopTrackingPrompt               string
+	StopTrackingNoHeadPrompt         string
+	StopTrackingFolderPrompt         string
+	StopTrackingFolderNoHeadPrompt   string
+	StopTrackingFilteredPrompt       string
+	StopTrackingFilteredNoHeadPrompt string
+	StopTrackingLostOne              string
+	StopTrackingLostFolderOne        string
+	StopTrackingLostMany             string
+	StopTrackingNotTracked           string
+	StopTrackingNoTrackedInFolder    string
+	StopTrackingSubmodule            string
+	StopTrackingFolderSubmodule      string
+
 	// The built-in view's page of a commit (see gui/fork_commit_view_task.go).
 	CommitViewTitle             string
 	CommitViewDate              string
@@ -2481,6 +2512,37 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		URLRefusalNoUser:                         "The SSH address has no user name, so its HTTPS form isn't known.",
 		URLRefusalPath:                           "An absolute path, or one starting with ~, means something else in the other protocol, so the URL can't be converted.",
 		URLRefusalUnsupported:                    "This is not an HTTP(S) or SSH address of a repository, so it has no other form.",
+
+		// Stop tracking a file (fork_stop_tracking.go).
+		StopTracking:                     "Stop tracking",
+		StopTrackingPrompt:               "Stop tracking {{.path}}? It stays on your disk, but anyone who pulls the commit loses their copy.",
+		StopTrackingNoHeadPrompt:         "Stop tracking {{.path}}? It stays on your disk.",
+		StopTrackingFolderPrompt:         "Stop tracking the {{.count}} files in {{.path}}? They stay on your disk, but anyone who pulls the commit loses their copies.",
+		StopTrackingFolderNoHeadPrompt:   "Stop tracking the {{.count}} files in {{.path}}? They stay on your disk.",
+		StopTrackingFilteredPrompt:       "Stop tracking the {{.count}} matching files in {{.path}}? They stay on your disk, but anyone who pulls the commit loses their copies.",
+		StopTrackingFilteredNoHeadPrompt: "Stop tracking the {{.count}} matching files in {{.path}}? They stay on your disk.",
+		StopTrackingLostOne:              "Its staged version differs from the file on your disk and is lost.",
+		StopTrackingLostFolderOne:        "The staged version of 1 file differs from the one on your disk and is lost.",
+		StopTrackingLostMany:             "The staged versions of {{.count}} files differ from those on your disk and are lost.",
+		StopTrackingNotTracked:           "It isn't tracked.",
+		StopTrackingNoTrackedInFolder:    "No file in it is tracked.",
+		StopTrackingSubmodule:            "It is a submodule. Remove it in the Submodules tab.",
+		StopTrackingFolderSubmodule:      "It contains a submodule. Remove that in the Submodules tab first.",
+
+		// Cherry-pick and revert without committing (fork_no_commit.go).
+		CherryPickNoCommitTitle:        "Cherry-pick without committing",
+		CherryPickNoCommitReviewPrompt: promptmark.Label("Current destination:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\nCherry-pick these commits in this order:\n%s\n\nThe changes will be staged, not committed.",
+		RevertNoCommitTitle:            "Revert without committing",
+		RevertNoCommitPrompt:           "Revert these commits in this order:\n%s\n\nThe changes will be staged, not committed.",
+		NoCommitNotDuringOperation:     "Finish or abort the %s first.",
+		ResolveConflictsFirst:          "Resolve the conflicts first.",
+		NoCommitStaged:                 "The changes are staged",
+		NoCommitNothingChanged:         "These commits change nothing here",
+		NoCommitConflictTitle:          "Conflict",
+		NoCommitConflict:               "%s %s has conflicts. Resolve them and commit as usual.",
+		NoCommitNotApplied:             "These commits were not applied:",
+		NoCommitRefusedFirst:           "Nothing was changed. Git said: %s",
+		NoCommitRefusedLater:           "%s %s was not applied. Git said: %s",
 
 		// Fork: n c and n r.
 		CloneRepository:              "Clone repository",

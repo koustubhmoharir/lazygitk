@@ -843,6 +843,17 @@ re-apply it if upstream changes that code.
   Git's submodule sync picks, and the submodule's own remote URL. Upstream's
   `UpdateUrl` ("Everyone, in .gitmodules") is unchanged.
 
+- `git_commands/captured_cherry_pick.go`: `CherryPickPlan.WithoutCommit` and the
+  `--no-commit` branch of `CherryPickCommand` (c n). Without committing, the
+  command has neither `--allow-empty` nor `--empty=keep`.
+- `git_commands/fork_no_commit.go` is new: `RunWithoutCommit` runs either command,
+  reads the sequencer and the unmerged files, and removes the state with `--quit`
+  before it returns, so nothing is left to continue. `RevertWithoutCommit`
+  builds `git revert --no-commit`.
+- `git_commands/fork_stop_tracking.go` is new: `StagedVersionsLost` asks Git
+  twice (diff-index and diff-files), and `StopTracking` runs `git rm --cached
+  --force` with the paths on stdin.
+
 ### Keys and dispatch
 
 - Built-in review uses `fork_diff_review*.go` in gui, context and controllers.
@@ -975,6 +986,13 @@ re-apply it if upstream changes that code.
 - Hints that used to read upstream key fields now ask `CommandKeyLabel`
   (`commit_diff_actions.go`, `helpers/gpg_helper.go`). Do the same for new
   upstream hints that name a key.
+
+- `keymap/default_paths.go`: `c n` (`commit.cherry-pick-no-commit`) follows
+  `c p`, and `g v n` (`commit.revert-no-commit`) follows `g v c`.
+  `fork_commit_multi_select.go` lists `commit.revert-no-commit` with
+  `commit.revert`, so it is disabled while a selection set exists; `c n` is not
+  listed, as `c p` is not. The cheatsheets are generated (`go generate
+  ./pkg/cheatsheet/...`).
 
 ### Palette
 
@@ -1429,6 +1447,18 @@ re-apply it if upstream changes that code.
   replaces upstream's URL prompt. Its "Everyone, in .gitmodules" item is that
   prompt's change, `UpdateUrl`. `GetOnRenderToMain` adds the line "This clone
   uses" through `submoduleCloneURLLine`, which reads the configuration quietly.
+
+- `controllers/files_controller.go`: `ignoreOrExcludeMenu` appends
+  `stopTrackingMenuItem` (`fork_stop_tracking.go`), after ignore and exclude.
+  Upstream's title of that menu, "Ignore or exclude file", is kept.
+- `controllers/global_controller.go`: adds `forkCherryPickNoCommitBinding`
+  beside `forkCherryPickBinding`.
+- `controllers/local_commits_controller.go`: adds `revertWithoutCommitBinding`
+  after the revert binding (`fork_no_commit.go`).
+- `controllers/fork_cherry_pick.go`: the c p flow takes a `noCommit` mode, which
+  changes the title and review, the plan and the run (`runWithoutCommit`). The
+  clearing of the picked selection is `clearCommitSelectionIfUnchanged`, which
+  g v n also uses.
 
 ### Difftool launches
 

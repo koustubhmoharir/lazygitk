@@ -21,6 +21,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d l `` | Syntax language | Choose the language that this file is coloured as. The choice applies to every file with the same extension in this repository, or to every file with the same name if it has no extension. |
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | Cherry-pick |  |
+| `` c n `` | Cherry-pick without committing |  |
 | `` c c `` | Continue the operation in progress |  |
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | Pobierz | Pobierz zmiany ze zdalnego serwera. |
@@ -103,6 +104,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` a `` | Popraw | Popraw commit ze zmianami zatwierdzonymi. Jeśli wybrany commit jest commit HEAD, to wykona `git commit --amend`. W przeciwnym razie commit zostanie poprawiony za pomocą przebazowania. |
 | `` g e a `` | Popraw atrybut commita | Ustaw/Resetuj autora commita lub ustaw współautora. |
 | `` g v c `` | Cofnij | Utwórz commit cofający dla wybranego commita, który stosuje zmiany wybranego commita w odwrotnej kolejności. |
+| `` g v n `` | Revert without committing |  |
 | `` n t `` | Otaguj commit | Utwórz nowy tag wskazujący na wybrany commit. Zostaniesz poproszony o wprowadzenie nazwy tagu i opcjonalnego opisu. |
 | `` t l o `` | Zobacz opcje logów | Zobacz opcje dla logów commitów, np. zmiana kolejności sortowania, ukrywanie grafu gita, pokazywanie całego grafu gita. |
 | `` e p v `` | Otwórz żądanie ściągnięcia w przeglądarce |  |

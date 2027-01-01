@@ -91,6 +91,7 @@ in the [design principles](Design.md). The generated per-pane reference is
 | `g n` | [Name and email](#name-and-email) for commits: a menu shows the values in effect and where they come from |
 | F5 | Reload all repository state and redraw every pane, drawing the commit graph again; never fetches |
 | `c p` | Cherry-pick the selected commits, after reviewing the list; a successful pick clears the selection, and one that stops on conflicts keeps it |
+| `c n` | Cherry-pick the selected commits without committing, after reviewing the list: the changes are staged, and Files gets the focus |
 | `c c` | Continue the cherry-pick, rebase, merge or revert in progress, from any pane but Files (where `c` does it); refuses while files are unmerged |
 | `:` | Run a shell command |
 | `=` or `+`, `-` | Next, previous screen mode (normal, half, full) of the focused area: the side panels, or the main views |
@@ -199,7 +200,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | Left, Right | Collapse the directory or select its parent; expand it or select its first child |
 | `x` | Discard changes, always with confirmation; on conflicted files only, the resolve menu (see below); on a submodule, a menu |
 | `g u s` | Update the selected submodule (not a conflicted one) |
-| `i` | Ignore or exclude |
+| `i` | Ignore, exclude, or stop tracking |
 | `e e`, `e o` | Edit, open |
 | `d w`, `d s`, `d c` | Built-in comparison with HEAD, the staged version, or a typed commit, branch or tag |
 | `e m` | Merge tool for the selected conflicted files |
@@ -264,6 +265,15 @@ file or folder is first taken out of the repository's index, and the question
 says whether its deletion from the repository will be staged: it is when HEAD
 has the file. A file that is only staged as new is just unstaged. The files
 stay on disk either way. `.gitignore` itself can't be ignored or excluded.
+
+`s` in the same menu, Stop tracking, removes the files from the index and keeps
+them on disk, without ignoring them. It is offered for a file, for a folder with
+tracked files, and for the matching files of a folder under a glob filter. It is
+not offered for a folder with no tracked file, a submodule, or a file with
+conflicts. The question says whether anyone who pulls the commit loses their
+copy, which is so when HEAD has the file. If a file's staged version differs from
+both HEAD and the file on disk, the question says that it is lost, because
+nothing else has it.
 
 ### Diff views
 
@@ -670,6 +680,7 @@ Commits only:
 | `g r p`, `g r b` | Mark as pick; mark as rebase base |
 | `g e a` | Commit attribute options (author, co-author) |
 | `g v c` | Revert |
+| `g v n` | Revert without committing: the changes are staged, and Files gets the focus |
 | `b f` | Fast-forward the local branch at this tip to its upstream. Choose one if several share the tip. On a commit without a local branch, the `b` menu shows why it is unavailable |
 | `g m n` | Move unpushed commits to a new branch |
 | `g b` | Bisect options |
@@ -762,11 +773,11 @@ asks first.
 | `d` diff and merge | `w` working files (HEAD in Files), `b` changes since split from the current branch, `c` another commit, branch or tag, `d` the two selected commits, `p` previous commit, `s` staged version (Files), `r` reverse two commits, `m` review a merge |
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
 | `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `c` clone a repository, `r` create one, `d` compare directories, `f` compare two files and `s` compare typed text |
-| `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
+| `c` cherry-pick and continue | `p` cherry-pick the selection, `n` cherry-pick without committing, `c` continue |
 | `z` undo | `z u` undo, `z r` redo, for the edits in a working file's built-in view; `z u` also takes back a pick in a merge conflict |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
 | `b` branch | `f` fast-forward to upstream, `t` upstream options (Remote branches: set as upstream) |
-| `g` Git | `c` combine, `l` advanced pull, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
+| `g` Git | `c` combine, `l` advanced pull, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c`/`v n` restore file, revert commit, revert without committing; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
 | `t` view and tools | `d` diff display: `w` whitespace, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists; `[` and `]` previous, next tab or comparison |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files), `g` file globs (Files and Commit files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
@@ -1933,6 +1944,15 @@ that way.
   operation ends outside lazygitk, the selection is kept and a notice says so.
   Finishing the last pick with Enter does not clear it: `t c` or Escape does.
   There is no separate copy step.
+- `c n` cherry-picks in the same way, with the same review and selection, but
+  without committing: the review says that the changes will be staged, and the
+  picked commits are not committed. A successful pick stages the changes and
+  clears the selection. A pick that conflicts or is refused leaves nothing to
+  continue: the conflicts are resolved and committed as usual, and the message
+  names the commit that stopped and the commits that were not applied. Nothing
+  is stashed. `g v n` reverts the selection without committing, in the same way,
+  and its question lists the commits in the order they are reverted. Neither
+  starts while a merge, rebase, cherry-pick or revert is in progress.
 - `a` in Commits puts the staged changes into the selected commit, also an older
   one; the commits above it are then rewritten. It refuses an older commit while
   tracked files have other, unstaged changes. This replaces `fixup!` commits.

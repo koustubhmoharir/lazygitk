@@ -26,6 +26,8 @@ func (self *GlobalController) GetKeybindings(opts types.KeybindingsOpts) []*type
 		blameToggleMovesBinding(self.c),
 		// Fork: captured cherry-pick is available for marks or focused history.
 		forkCherryPickBinding(self.c),
+		// Fork: c n is c p without committing (fork_no_commit.go).
+		forkCherryPickNoCommitBinding(self.c),
 		// Fork: c c continues the operation in progress from any pane.
 		forkContinueOperationBinding(self.c, opts),
 		// Fork: g n sets the name and email of commits from any pane (fork_identity.go).

@@ -21,6 +21,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d l `` | Syntax language | Choose the language that this file is coloured as. The choice applies to every file with the same extension in this repository, or to every file with the same name if it has no extension. |
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | 체리픽 |  |
+| `` c n `` | Cherry-pick without committing |  |
 | `` c c `` | Continue the operation in progress |  |
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | Fetch | Fetch changes from remote. |
@@ -452,6 +453,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` a `` | Amend | Amend commit with staged changes |
 | `` g e a `` | Amend commit attribute | Set/Reset commit author or set co-author. |
 | `` g v c `` | Revert | Create a revert commit for the selected commit, which applies the selected commit's changes in reverse. |
+| `` g v n `` | Revert without committing |  |
 | `` n t `` | Tag commit | Create a new tag pointing at the selected commit. You'll be prompted to enter a tag name and optional description. |
 | `` t l o `` | 로그 메뉴 열기 | View options for commit log e.g. changing sort order, hiding the git graph, showing the whole git graph. |
 | `` e p v `` | Open pull request in browser |  |

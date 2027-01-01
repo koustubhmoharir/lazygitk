@@ -21,6 +21,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d l `` | Syntax language | Choose the language that this file is coloured as. The choice applies to every file with the same extension in this repository, or to every file with the same name if it has no extension. |
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | チェリーピック |  |
+| `` c n `` | Cherry-pick without committing |  |
 | `` c c `` | Continue the operation in progress |  |
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | フェッチ | リモートから変更をフェッチします。 |
@@ -133,6 +134,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` a `` | 修正 | ステージされた変更でコミットを修正します。選択したコミットがHEADコミットの場合、これは `git commit --amend` を実行します。それ以外の場合、コミットはリベースを通じて修正されます。 |
 | `` g e a `` | コミット属性を修正 | コミット作者の設定/リセットまたは共同作者の設定を行います。 |
 | `` g v c `` | リバート | 選択したコミットの変更を逆に適用する、リバートコミットを作成します。 |
+| `` g v n `` | Revert without committing |  |
 | `` n t `` | コミットにタグを付ける | 選択したコミットを指すタグを新規作成します。タグ名とオプションの説明を入力するよう促されます。 |
 | `` t l o `` | ログオプションを表示 | コミットログのオプションを表示します（例：並び順の変更、Gitグラフの非表示、Gitグラフ全体の表示）。 |
 | `` e p v `` | Open pull request in browser |  |

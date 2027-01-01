@@ -124,6 +124,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// / filters in panes without search; no pane offers both. It replaces t f t.
 	add("filter.open", "/")
 	add("commit.cherry-pick", "c p")
+	// Fork: c n picks without committing, so that the changes are staged (fork_no_commit.go).
+	add("commit.cherry-pick-no-commit", "c n")
 	// Fork: c c continues from any pane, but c is Files' commit-or-continue key
 	// (file.commit-or-continue), so the command tree hides c c in Files.
 	add("operation.continue-in-progress", "c c")
@@ -164,6 +166,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("commit.rebase-interactive", "g i")
 	add("bisect.options-menu", "g b")
 	add("commit.revert", "g v c")
+	// Fork: g v n reverts without committing (fork_no_commit.go).
+	add("commit.revert-no-commit", "g v n")
 	add("branch.merge-rebase-menu", "g o")
 	add("branch.git-flow-menu", "g y")
 	add("commit.mark-rebase-base", "g r b")

@@ -668,6 +668,8 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Description:       self.c.Tr.Revert,
 			Tooltip:           self.c.Tr.RevertCommitTooltip,
 		},
+		// Fork: g v n reverts without committing (fork_no_commit.go).
+		self.revertWithoutCommitBinding(),
 		{
 			Keys:              opts.GetKeys(opts.Config.Commits.CreateTag),
 			CommandID:         "tag.create-at-selection",
