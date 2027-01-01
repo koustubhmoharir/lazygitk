@@ -46,6 +46,15 @@ func TestStopQuestion(t *testing.T) {
 		stopQuestion(tr, command("git rebase main", "git", "rebase", "main"), 2))
 }
 
+func TestCommandLockPath(t *testing.T) {
+	gitDir := filepath.Join("repo", ".git")
+	assert.Equal(t, filepath.Join(gitDir, "index.lock"), commandLockPath([]string{"git", "fetch"}, gitDir))
+	assert.Equal(t, filepath.Join(gitDir, "index.lock"), commandLockPath([]string{"git", "rebase", "main"}, gitDir))
+	assert.Equal(t, "", commandLockPath([]string{"git", "clone", "--", "url", "dir"}, gitDir),
+		"a clone's lock is never the open repository's")
+	assert.Equal(t, "", commandLockPath([]string{"git", "fetch"}, ""), "no open repository, no lock")
+}
+
 func TestLockLeftBy(t *testing.T) {
 	started := time.Now().Add(-time.Minute)
 	dir := t.TempDir()

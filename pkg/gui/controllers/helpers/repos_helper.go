@@ -30,6 +30,9 @@ type ReposHelper struct {
 	recordDirectoryHelper *RecordDirectoryHelper
 	onNewRepo             onNewRepoFn
 	repoPathSeq           uint64 // Fork: see repoPathTab (fork_open_repo_path.go)
+	// Fork: how many clones run (fork_clone.go), so that a switch is refused even before a
+	// repository is open, where the busy check below does not look. UI thread only.
+	clonesRunning int
 }
 
 func NewRecentReposHelper(
@@ -377,8 +380,8 @@ func (self *ReposHelper) afterLeavingWorkingFile(switchTo func() error) error {
 func (self *ReposHelper) switchRefusedBecauseBusy() bool {
 	// Fork: before the first open, directory suggestions can still be running
 	// when Enter arrives. They use captured absolute paths and there is no
-	// repository operation to interrupt.
-	if self.c.GocuiGui().Busy() && self.c.Git() != nil {
+	// repository operation to interrupt. A running clone is checked by its own count.
+	if self.clonesRunning > 0 || (self.c.GocuiGui().Busy() && self.c.Git() != nil) {
 		self.c.ErrorToast(self.c.Tr.CantSwitchWhileOperationInProgress)
 		return true
 	}

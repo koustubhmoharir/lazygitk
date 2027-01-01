@@ -103,13 +103,15 @@ func Subcommand(args []string) string {
 }
 
 // StopsWithoutAsking reports whether lazygitk may stop the command at once.
-// That is so for commands that only read, and for fetch and push.
+// That is so for commands that only read, and for fetch, push and clone. A
+// clone writes only into the folder it creates, so stopping it cannot leave a
+// repository half-changed, and Git removes that folder when it stops.
 func StopsWithoutAsking(args []string) bool {
 	if ReadsOnly(args) {
 		return true
 	}
 	name, _, ok := gitSubcommand(args)
-	return ok && (name == "fetch" || name == "push")
+	return ok && (name == "fetch" || name == "push" || name == "clone")
 }
 
 var (

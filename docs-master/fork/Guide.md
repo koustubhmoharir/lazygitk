@@ -131,8 +131,8 @@ a layer, mode or menu first, and at the top level it stops the command instead
 of quitting. Escape also stops the command while the operation blocks the keys,
 and the keys pressed before it are still applied afterwards.
 
-- A fetch, a push, and a command that only reads (such as `git log`) stop at once
-  when no other operation runs. A message then names the command that was stopped,
+- A fetch, a push, a clone, and a command that only reads (such as `git log`) stop
+  at once when no other operation runs. A message then names the command that was stopped,
   and says of a push that it may already have reached the remote.
 - Other commands ask first, since they may stop halfway and leave a rebase or
   merge to abort or continue: "Stop `git rebase`? It may stop halfway, and
@@ -743,7 +743,7 @@ are deleted after the remote ones.
 | Stash | Enter files; `v d`, `v f` changed or all files; `g s a` apply; `g s p` pop; Delete drop; F2 rename; `n w` new worktree |
 | Worktrees | Enter its commits; `s w` switch to it; `n w` new; `e w` open in editor; Delete remove |
 | Submodules | Enter enters it; `n s` new; F2 edit URL ([Submodules](#submodules)); Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
-| Status | `s r` recent repositories; `s n` open a repository by path; `n d` [compare directories](#comparing-directories), `n f` [compare two files](#comparing-two-files), `n s` [compare typed text](#comparing-typed-text); Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
+| Status | `s r` recent repositories; `s n` open a repository by path; `n c` [clone](#repositories), `n r` create a repository; `n d` [compare directories](#comparing-directories), `n f` [compare two files](#comparing-two-files), `n s` [compare typed text](#comparing-typed-text); Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
 
 `g u s`, here and in Files, checks out the commit that the parent's index
 records, in the submodule and those below it, initializing it if needed. It
@@ -760,7 +760,7 @@ asks first.
 | `e` external applications | `e` edit, `o` open, `b` browser, `w` worktree, `a` edit config, `m` merge tool, `d` difftool (`d` current diff, `f` chosen file, `w`/`p`/`s`/`c` like built-in comparisons), `c` commit, `r` reword, `p c`/`p o`/`p v` create, manage or open pull request |
 | `d` diff and merge | `w` working files (HEAD in Files), `b` changes since split from the current branch, `c` another commit, branch or tag, `d` the two selected commits, `p` previous commit, `s` staged version (Files), `r` reverse two commits, `m` review a merge |
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
-| `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `d` compare directories, `f` compare two files and `s` compare typed text |
+| `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `c` clone a repository, `r` create one, `d` compare directories, `f` compare two files and `s` compare typed text |
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
 | `z` undo | `z u` undo, `z r` redo, for the edits in a working file's built-in view; `z u` also takes back a pick in a merge conflict |
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
@@ -2125,9 +2125,23 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   type. Tab completes their common prefix and Down focuses the suggestions.
   `~` and relative paths work. An invalid path stays editable. Escape
   returns to Status. In a repository, `s r` lists recent repositories.
-- `i` in an empty workspace asks whether to initialize the launch directory,
-  then prompts for the initial branch. Leave it blank for Git's default. It isn't
-  offered in a bare repository.
+- `n c` clones a repository, with or without one open. It asks for the URL, where
+  `~` and relative paths work, and then for the folder to clone into. That is
+  prefilled with a folder named after the repository, beside the current
+  repository (or in the launch directory). A folder that exists and isn't empty,
+  and a file, are refused: the prompt stays open with the text. The clone runs in
+  the background, and the status line shows it. Escape stops it, and a stopped
+  clone removes what it wrote; if some of it is left, the message says where. The
+  submodules are checked out afterwards. When one fails, the repository still
+  opens, and an error names the submodules that are not checked out. A switch of
+  repository is refused while the clone runs.
+- `n r` creates a repository. It asks "Create a repository in:", prefilled with
+  the launch directory or the current repository's parent, and creates a missing
+  folder. Then it asks for the initial branch, prefilled with Git's configured
+  default; blank means Git's default, and an invalid name is refused. A folder
+  that is the top folder of a repository is offered to be opened. A folder inside
+  another repository is asked about, naming it. A bare repository, or a `.git`
+  folder, is refused. The new repository then opens.
 - `notARepository` is `skip` by default, which is the above, and `prompt` means
   the same. `create` initializes the launch directory without asking (in a bare
   repository it does what `skip` does), and `quit` exits.

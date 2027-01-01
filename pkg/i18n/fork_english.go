@@ -1315,6 +1315,29 @@ type ForkTranslationSet struct {
 	URLRefusalNoUser      string
 	URLRefusalPath        string
 	URLRefusalUnsupported string
+
+	// Fork: n c and n r (controllers/helpers/fork_clone.go, fork_create_repo.go). Prompts mark
+	// folders; toasts, alerts and titles do not.
+	CloneRepository              string
+	CreateRepository             string
+	OpenRepository               string
+	CloneURLPrompt               string
+	CloneIntoPrompt              string
+	CreateRepoPrompt             string
+	InitialBranchPrompt          string
+	CloningStatus                string
+	ClonedToast                  string
+	CreatedRepoToast             string
+	CloneFolderNotEmpty          string
+	FolderIsFile                 string
+	CloneSubmodulesFailed        string
+	CloneSubmodulesFailedUnnamed string
+	CloneIncompleteStill         string
+	CreateOpenRepoPrompt         string
+	CreateInBareRepo             string
+	CreateInGitDir               string
+	CreateInsideRepoPrompt       string
+	InvalidBranchName            string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2417,6 +2440,28 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		URLRefusalNoUser:                         "The SSH address has no user name, so its HTTPS form isn't known.",
 		URLRefusalPath:                           "An absolute path, or one starting with ~, means something else in the other protocol, so the URL can't be converted.",
 		URLRefusalUnsupported:                    "This is not an HTTP(S) or SSH address of a repository, so it has no other form.",
+
+		// Fork: n c and n r.
+		CloneRepository:              "Clone repository",
+		CreateRepository:             "Create repository",
+		OpenRepository:               "Open repository",
+		CloneURLPrompt:               "URL to clone:",
+		CloneIntoPrompt:              "Clone into:",
+		CreateRepoPrompt:             "Create a repository in:",
+		InitialBranchPrompt:          "Initial branch:",
+		CloningStatus:                "Cloning {{.name}}",
+		ClonedToast:                  "Cloned into {{.path}}",
+		CreatedRepoToast:             "Created a repository in {{.path}}",
+		CloneFolderNotEmpty:          "{{.path}} already exists and isn't empty.",
+		FolderIsFile:                 "{{.path}} is a file.",
+		CloneSubmodulesFailed:        "Cloned into {{.path}}, but these submodules were not checked out:",
+		CloneSubmodulesFailedUnnamed: "Cloned into {{.path}}, but its submodules could not all be checked out.",
+		CloneIncompleteStill:         "The incomplete clone is still in {{.path}}.",
+		CreateOpenRepoPrompt:         "{{.path}} is already a repository. Open it?",
+		CreateInBareRepo:             "{{.path}} is a bare repository, or is inside one.",
+		CreateInGitDir:               "{{.path}} is inside a .git folder.",
+		CreateInsideRepoPrompt:       "{{.path}} is inside the repository {{.top}}. Create a separate repository there?",
+		InvalidBranchName:            "{{.name}} isn't a valid branch name.",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"

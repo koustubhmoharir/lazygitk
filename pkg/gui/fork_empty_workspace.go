@@ -6,16 +6,14 @@ import (
 
 	appTypes "github.com/jesseduffield/lazygit/pkg/app/types"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
-	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/theme"
-	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
-// StartEmpty defers repository setup until the first successful s n or init.
-// A bare launch directory can't be initialized.
+// StartEmpty defers repository setup until the first successful s n, n c or n r.
+// A bare launch directory is where n r creates its repository in the parent.
 func (gui *Gui) StartEmpty(bare bool) {
 	gui.emptyStart = true
 	gui.emptyStartInBare = bare
@@ -55,6 +53,8 @@ func (gui *Gui) emptyActions() []*types.Binding {
 	status := gui.Views.Status.Name()
 	actions := []*types.Binding{
 		{ViewName: status, CommandID: "repo.open-path", Verb: "switch-repository", Description: "Open repository", DisplayOnScreen: true, Handler: gui.helpers.Repos.OpenRepoPathPrompt},
+		{ViewName: status, CommandID: "repo.clone", Verb: "clone", Description: gui.Tr.CloneRepository, DisplayOnScreen: true, Handler: func() error { return gui.helpers.Repos.OpenCloneRepoPrompt(gui.InitialDir) }},
+		{ViewName: status, CommandID: "repo.create", Verb: "create-repository", Description: gui.Tr.CreateRepository, DisplayOnScreen: true, Handler: func() error { return gui.helpers.Repos.OpenCreateRepoPrompt(gui.InitialDir, gui.emptyStartInBare) }},
 		{ViewName: status, CommandID: "diff.compare-directories", Verb: "compare-directories", Description: gui.Tr.CompareDirectories, DisplayOnScreen: true, Handler: gui.promptForDirComparison},
 		{ViewName: status, CommandID: "diff.compare-files", Verb: "compare-files", Description: gui.Tr.CompareFiles, DisplayOnScreen: true, Handler: gui.promptForFileComparison},
 		{ViewName: status, CommandID: "diff.scratch", Verb: "compare-text", Description: gui.Tr.CompareScratch, DisplayOnScreen: true, Handler: gui.openScratchComparison},
@@ -65,12 +65,6 @@ func (gui *Gui) emptyActions() []*types.Binding {
 	projected, err := gui.projectForkBindings(actions)
 	if err != nil {
 		panic(err)
-	}
-	if !gui.emptyStartInBare {
-		projected = append(projected, &types.Binding{
-			ViewName: status, CommandID: "repo.initialize", Verb: "initialize", Description: "Initialize here",
-			Keys: []gocui.Key{gocui.NewKeyRune('i')}, DisplayOnScreen: true, Handler: gui.confirmEmptyInit,
-		})
 	}
 	return projected
 }
@@ -144,29 +138,4 @@ func (gui *Gui) emptyWorkspaceText() string {
 		}
 	}
 	return text.String()
-}
-
-func (gui *Gui) confirmEmptyInit() error {
-	gui.c.Confirm(types.ConfirmOpts{
-		Title:  "Initialize repository",
-		Prompt: "Create a Git repository in " + promptmark.Folder(gui.InitialDir) + "?",
-		HandleConfirm: func() error {
-			gui.c.Prompt(types.PromptOpts{
-				Title:           "Initial branch (blank for Git default)",
-				AllowEmptyInput: true,
-				HandleConfirm: func(branch string) error {
-					args := []string{"git", "init"}
-					if branch = strings.TrimSpace(branch); branch != "" {
-						args = append(args, "--initial-branch="+branch)
-					}
-					if err := gui.os.Cmd.New(args).Run(); err != nil {
-						return err
-					}
-					return gui.helpers.Repos.DispatchSwitchTo(gui.InitialDir, gui.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
-				},
-			})
-			return nil
-		},
-	})
-	return nil
 }

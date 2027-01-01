@@ -151,6 +151,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("tag.create-at-selection tag.create-at-current", "n t")
 	add("worktree.create worktree.create-menu", "n w")
 	add("remote.create", "n r")
+	// Fork: n c clones and n r creates a repository (controllers/helpers/fork_clone.go, fork_create_repo.go).
+	// Both are also in the empty workspace, where n r is the same key as in Status.
+	add("repo.clone", "n c")
+	add("repo.create", "n r")
 	add("remote.add-fork", "n f")
 	add("submodule.create", "n s")
 	add("history-file.checkout", "g v f")

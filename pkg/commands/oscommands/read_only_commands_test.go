@@ -75,6 +75,7 @@ func TestStopsWithoutAsking(t *testing.T) {
 		{[]string{"git", "status"}, true},
 		{[]string{"git", "fetch", "origin"}, true},
 		{[]string{"git", "-C", "/x", "push", "origin", "main"}, true},
+		{[]string{"git", "clone", "--progress", "--", "url", "dir"}, true},
 		{[]string{"git", "rebase", "main"}, false},
 		{[]string{"git", "merge", "main"}, false},
 		{[]string{"git", "commit"}, false},

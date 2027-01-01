@@ -91,16 +91,6 @@ The gaps in common operations are listed below ("Missing operations").
 Chosen by the user from a survey of common tasks that still need a Git command. Each
 design is shown to the user before it is built. They follow the comparison keys.
 
-2. Clone a repository; create one in any folder. Agreed, both in Status and with no
-   repository open:
-   - `n c` asks "URL to clone:" and "Clone into:" (a folder named after the repository, next
-     to the current one; one that exists and isn't empty is refused and can be changed). The
-     status line shows the progress and Escape stops it. Submodules are always cloned. If one
-     fails, the repository still opens and the message names the submodule.
-   - `n r` asks "Create a repository in:" (the folder is created if missing) and "Initial
-     branch:" (with Git's configured default). A folder that is a repository is offered to be
-     opened; one inside another repository is asked about, naming that one. It replaces `i`.
-   - The new repository opens.
 3. Prune remote-tracking branches that are gone on the server. Agreed: `g p` in Remotes and
    Remote branches.
    - It asks the server first ("Checking origin" in the status line), then "Remove 4

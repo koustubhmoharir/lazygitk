@@ -57,14 +57,18 @@ func TestEmptyWorkspace(t *testing.T) {
 			commands = append(commands, b.CommandID)
 		}
 	}
-	assert.ElementsMatch(t, []string{"repo.open-path", "repo.initialize", "app.quit", "diff.compare-directories", "diff.compare-files", "diff.scratch"}, commands)
+	assert.ElementsMatch(t, []string{"repo.open-path", "repo.clone", "repo.create", "app.quit", "diff.compare-directories", "diff.compare-files", "diff.scratch"}, commands)
 }
 
-func TestEmptyWorkspaceFromABareRepositoryDoesNotOfferInit(t *testing.T) {
+func TestEmptyWorkspaceFromABareRepositoryOffersCreateButNotInit(t *testing.T) {
 	gui := newEmptyWorkspaceForTest(t)
 	defer gui.g.Close()
 	gui.StartEmpty(true)
+	var commands []string
 	for _, action := range gui.emptyActions() {
-		assert.NotEqual(t, "repo.initialize", action.CommandID)
+		commands = append(commands, action.CommandID)
 	}
+	assert.Contains(t, commands, "repo.create")
+	assert.Contains(t, commands, "repo.clone")
+	assert.NotContains(t, commands, "repo.initialize")
 }

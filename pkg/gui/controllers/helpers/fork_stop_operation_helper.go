@@ -135,14 +135,25 @@ func stopConsequence(tr *i18n.TranslationSet, args []string) string {
 // thread, and what follows the command's end is done after it.
 func (self *StopOperationHelper) stop(command oscommands.RunningCommand) {
 	self.statusMgr().MarkStopping(command.Id)
-	lockPath := ""
+	gitDir := ""
 	if git := self.c.Git(); git != nil {
-		lockPath = filepath.Join(git.RepoPaths.WorktreeGitDirPath(), "index.lock")
+		gitDir = git.RepoPaths.WorktreeGitDirPath()
 	}
+	lockPath := commandLockPath(command.Args, gitDir)
 	go utils.Safe(func() {
 		self.c.OS().RunningCommands().Stop(command.Id)
 		self.afterStop(command, lockPath)
 	})
+}
+
+// commandLockPath is the index.lock of the open repository, which a stopped command may have
+// left, or "" when there is none to ask about. A clone writes a new repository, so a lock in
+// the open one is never its doing: that lock is left alone, whatever the clone touched.
+func commandLockPath(args []string, gitDir string) string {
+	if gitDir == "" || oscommands.Subcommand(args) == "clone" {
+		return ""
+	}
+	return filepath.Join(gitDir, "index.lock")
 }
 
 // afterStop runs when a stopped command has ended: a command that wrote may have

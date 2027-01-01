@@ -88,6 +88,23 @@ func (gui *Gui) GetInitialKeybindings() ([]*types.Binding, []*gocui.ViewMouseBin
 			Description: gui.c.Tr.OpenRepoByPath,
 		},
 		{
+			// Fork: n c clones a repository, and n r creates one, from Status and with none open (see
+			// controllers/helpers/fork_clone.go and fork_create_repo.go). Before a repository is open, the
+			// empty workspace has them (fork_empty_workspace.go).
+			ViewName:    "status",
+			CommandID:   "repo.clone",
+			Verb:        "clone",
+			Handler:     opts.Guards.NoPopupPanel(func() error { return gui.helpers.Repos.OpenCloneRepoPrompt(gui.InitialDir) }),
+			Description: gui.c.Tr.CloneRepository,
+		},
+		{
+			ViewName:    "status",
+			CommandID:   "repo.create",
+			Verb:        "create-repository",
+			Handler:     opts.Guards.NoPopupPanel(func() error { return gui.helpers.Repos.OpenCreateRepoPrompt(gui.InitialDir, gui.emptyStartInBare) }),
+			Description: gui.c.Tr.CreateRepository,
+		},
+		{
 			// Fork: n d compares two directories (see controllers/fork_dir_comparison.go).
 			ViewName:    "status",
 			CommandID:   "diff.compare-directories",

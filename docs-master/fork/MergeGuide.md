@@ -2538,7 +2538,9 @@ The commit view (the built-in view's page of a whole commit):
 - `oscommands/read_only_commands.go` (new): `ReadsOnly`, `StopsWithoutAsking`
   and `Subcommand` classify git commands by subcommand. Add a subcommand
   there only after checking that it never writes. Global options are skipped
-  by `gitSubcommand`; an unknown one makes the command not read-only.
+  by `gitSubcommand`; an unknown one makes the command not read-only. `clone`
+  is in `StopsWithoutAsking` although it writes: it writes only the new folder,
+  which Git removes when it stops.
 
 ### Stopping a running command
 
@@ -2583,6 +2585,8 @@ three seconds, and this is the fork's code for it.
   `index.lock` (`fork_stop_index_lock.go`) after it has ended.
 - `controllers/helpers/helpers.go`, `controllers.go`: the `StopOperation`
   helper; `InlineStatus` takes `AppStatus`.
+- `controllers/helpers/fork_stop_operation_helper.go` `commandLockPath`: a clone
+  never asks about the open repository's `index.lock`. Keep that when merging.
 - `controllers/quit_actions.go`: `Escape` stops a command where it would do
   nothing else, before `QuitOnTopLevelReturn` and at its end; `EscapeEnabled`
   and `EscapeDescription` say so.
@@ -2670,6 +2674,22 @@ three seconds, and this is the fork's code for it.
   before. The not-a-repo VerifyInGitRepo failure returns `notAGitRepoError`,
   which the `s n` prompt checks with `errors.As` (`fork_open_repo_path.go`).
   The `ReposHelper.repoPathSeq` field belongs to `s n`.
+- `helpers/repos_helper.go` `switchRefusedBecauseBusy`: also refuses while
+  `ReposHelper.cloneRunning` is set (`n c`), because before the first open the
+  busy check does not look. `n c` and `n r` (`fork_clone.go`,
+  `fork_create_repo.go`, `fork_create_repo_checks.go`, `fork_repo_folders.go`,
+  all new) open their folders with `openFolderPrompt` in `fork_open_repo_path.go`,
+  which shares the suggestions and Tab completion of `s n`. Their Git work runs
+  on a worker, and the switch after it goes through `afterOperation`
+  (`fork_clone.go`): a switch is refused while a task runs, so the worker's own
+  task ends first.
+- `gocui/gui.go` `Busy` also ignores `drainedTask`, the task of an event that
+  `processRemainingEvents` runs (`hasBusyForegroundTaskExcept` takes several
+  tasks). Upstream calls `Busy` only from key handlers; the fork also switches
+  repositories from callbacks, which would count themselves as busy.
+- `keybindings.go` (Status with a repository open) and `fork_empty_workspace.go`
+  (no repository): `repo.clone` and `repo.create`. `repo.initialize` and
+  `confirmEmptyInit` were removed with `i`. Keys are in `keymap/default_paths.go`.
 - `pkg/gui/gui.go` `loadNewRepo`: a switch's refresh sets
   `ThenIfRepoUnchanged` to the "Opened <repo>" toast (`fork_repo_switch.go`).
   Integration tests that switch repos must expect that toast.

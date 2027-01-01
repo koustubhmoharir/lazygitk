@@ -238,6 +238,10 @@ type Gui struct {
 	// busy?" doesn't count itself.
 	currentTask Task
 
+	// Fork: the task of the event that processRemainingEvents is running, while currentTask is
+	// still that of the event before it, whose handler has returned. Main goroutine only.
+	drainedTask Task
+
 	lastHoverView        *View
 	mouseCapture         *View
 	mouseGestureCanceled bool
@@ -415,7 +419,7 @@ func (g *Gui) ReplayFocusEvent(ev *TcellFocusEventWrapper) {
 // routines (auto-fetch etc.) don't count. It's used to decide whether it's safe
 // to switch repos. Must be called on the main goroutine.
 func (g *Gui) Busy() bool {
-	return g.taskManager.hasBusyForegroundTaskExcept(g.currentTask)
+	return g.taskManager.hasBusyForegroundTaskExcept(g.currentTask, g.drainedTask)
 }
 
 // WaitUntilIdle blocks until the program is idle (no busy tasks). This is
@@ -1229,9 +1233,9 @@ func (g *Gui) processEvent() error {
 	// currentTask is the task of the event we're about to handle; recording it
 	// lets Busy() ignore it, so a handler asking "is anything else busy?" (the
 	// repo-switch guard does) doesn't count itself. Handlers of the remaining
-	// events drained below run with currentTask still set to this primary event;
-	// that's fine because the only Busy() callers are keybinding handlers, which
-	// are always the primary event here.
+	// events drained below run with currentTask still set to this primary event.
+	// Fork: their own task is in drainedTask, which Busy() ignores too, since the
+	// fork also switches repositories from callbacks.
 	select {
 	case ev := <-g.gEvents:
 		// Replayed test events already carry their task (see ReplayKeyEvent);
@@ -1290,7 +1294,9 @@ func (g *Gui) processRemainingEvents() (bool, error) {
 		select {
 		case ev := <-g.gEvents:
 			contentOnly = false
+			g.drainedTask = ev.task
 			err := g.handleError(g.handleEvent(&ev))
+			g.drainedTask = nil
 			if ev.task != nil {
 				ev.task.Done()
 			}
@@ -1306,7 +1312,9 @@ func (g *Gui) processRemainingEvents() (bool, error) {
 				return contentOnly, nil
 			}
 			contentOnly = ev.contentOnly && contentOnly
+			g.drainedTask = ev.task
 			err := g.handleError(ev.f(g))
+			g.drainedTask = nil
 			ev.task.Done()
 			if err != nil {
 				return false, err

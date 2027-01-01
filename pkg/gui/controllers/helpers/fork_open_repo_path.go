@@ -47,12 +47,20 @@ func (self *ReposHelper) OpenRepoPathPrompt() error {
 }
 
 func (self *ReposHelper) openRepoPathPrompt(repoRoot string, initialContent string) {
+	self.openFolderPrompt(self.c.Tr.RepoPathPrompt, repoRoot, initialContent,
+		func(input string) error { return self.confirmRepoPath(repoRoot, input) })
+}
+
+// openFolderPrompt opens a prompt for a folder. Its suggestions and Tab completion are those of the
+// repository path prompt, and relative input is resolved against repoRoot. Fork: the clone and create
+// prompts use it too (fork_clone.go, fork_create_repo.go).
+func (self *ReposHelper) openFolderPrompt(title string, repoRoot string, initialContent string, handleConfirm func(string) error) {
 	self.repoPathSeq++ // Fork: a Tab completion from an earlier opening is dropped (see repoPathTab)
 	self.c.Prompt(types.PromptOpts{
-		Title:               self.c.Tr.RepoPathPrompt,
+		Title:               title,
 		InitialContent:      initialContent,
 		FindSuggestionsFunc: repoPathSuggestionsFunc(repoRoot, initialContent),
-		HandleConfirm:       func(input string) error { return self.confirmRepoPath(repoRoot, input) },
+		HandleConfirm:       handleConfirm,
 		HandleTab:           func() (bool, error) { return self.completeRepoPathInput(repoRoot, initialContent) },
 	})
 }
@@ -60,10 +68,16 @@ func (self *ReposHelper) openRepoPathPrompt(repoRoot string, initialContent stri
 // reopenRepoPathPrompt shows errMsg (when set) and reopens the prompt with the
 // text the user typed, so they can correct it.
 func (self *ReposHelper) reopenRepoPathPrompt(repoRoot string, input string, errMsg string) error {
+	return self.reopenFolderPrompt(self.c.Tr.RepoPathPrompt, repoRoot, input, errMsg,
+		func(input string) error { return self.confirmRepoPath(repoRoot, input) })
+}
+
+// reopenFolderPrompt is reopenRepoPathPrompt for a folder prompt with the given title and confirm.
+func (self *ReposHelper) reopenFolderPrompt(title string, repoRoot string, input string, errMsg string, handleConfirm func(string) error) error {
 	if errMsg != "" {
 		self.c.ErrorToast(errMsg)
 	}
-	self.openRepoPathPrompt(repoRoot, input)
+	self.openFolderPrompt(title, repoRoot, input, handleConfirm)
 	return nil
 }
 
