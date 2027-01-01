@@ -191,6 +191,8 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
 	)...)
 	// Fork: the flat y copy menu's commit file actions (see fork_commit_files_copy.go).
 	bindings = self.addFlatCopyBindings(bindings)
+	// Fork: F3 and Shift+F3 go to the occurrences of the text filter in the file's diff.
+	bindings = append(bindings, occurrenceKeyBindings(self.c, pageViewOfCommits(self.c))...)
 	// Fork: the comparison keys and the merge review are added to the other bindings.
 	historical := append(self.historicalDiffBindings(opts), self.reviewMergeBinding())
 	return self.comparisonBindings(append(historical, bindings...))

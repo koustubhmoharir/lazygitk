@@ -158,6 +158,8 @@ func (self *SearchHelper) ConfirmSearch() {
 
 	self.c.Context().Pop()
 
+	// Fork: a search replaces the occurrences of the text filter in the view, which F3 then goes to.
+	context.GetView().ClearOccurrences()
 	context.GetView().Search(searchString, modelSearchResults(context))
 }
 

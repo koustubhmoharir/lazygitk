@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jesseduffield/generics/set"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
@@ -51,9 +52,14 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 	if pane != nil {
 		place, scroll = gui.commitViewPlaceToRestore(view, pane, identity)
 	}
+	if pane != nil {
+		shown := pane.Review != nil && pane.Review.Place != nil && pane.Review.Comparison == identity
+		pane.PlanLanding(identity, task.Text != "" && place == nil, shown)
+	}
 	run := func(spec renderSpec) (startRender, onCloseRender) {
 		layout.width = spec.width
 		page := &commitViewPage{task: task, layout: layout, appearance: appearance, escapes: newEscapeMemo(), offset: scroll}
+		page.report = func(err error) { gui.c.Log.Error(err) }
 		reader, onClose := page.output(gui.syntaxWork(spec))
 		// A folder's comparisons are the view's tabs, shown once they are listed (see folderTop).
 		page.showTabs = func(tabs []string) {
@@ -69,6 +75,7 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 		if pane != nil {
 			split := types.SplitDiff(task.Options.Layout, spec.width, task.Options.WrapLines)
 			review = newPageReview(gui, pane, view, identity, split, scroll)
+			review.text = task.Text
 			page.add = func(b *pageBlock) {
 				if err := gui.g.OnUIThreadAndWaitBackground(func() { review.add(b) }); err != nil {
 					gui.c.Log.Error(err)
@@ -85,7 +92,10 @@ func (gui *Gui) newCommitViewTask(view *gocui.View, task *types.CommitViewTask) 
 				if !spec.superseded() {
 					gui.showFreshLines(view, task.Key, page.diffs.fresh)
 					if review != nil {
-						gui.getManager(view).AddPaintHookForNextTask(task.Key, func() { gui.installPageReview(view, review) }, func() {})
+						gui.getManager(view).AddPaintHookForNextTask(task.Key, func() {
+							gui.installPageReview(view, review)
+							gui.landOnOccurrence(view, pane, identity)
+						}, func() {})
 					}
 				}
 			})
@@ -201,6 +211,11 @@ type commitViewPage struct {
 	found   int
 	reached atomic.Int64
 
+	// counted are the files that Git names for the text filter, whose changed lines are the page's
+	// occurrences. report gets what the page cannot show, such as a failed git command.
+	counted *set.Set[string]
+	report  func(error)
+
 	// folder is what the page's files are, when the page is one of a folder (see types.CommitViewFolder).
 	folder *types.CommitViewFiles
 	// showTabs shows the comparisons of a folder's page in the view, once they are listed.
@@ -255,7 +270,12 @@ func (p *commitViewPage) next() (pagePart, bool) {
 	body, drawn := p.fileLines(file)
 	key := pageKey{path: file.Path}
 	part := pagePart{lines: slices.Concat(heading, body)}
-	p.addBlock(&pageBlock{key: key, file: &file}, part.lines, nil)
+	headingBlock := &pageBlock{key: key, file: &file}
+	// Fork: when the file's diff is not shown, its heading is the occurrence of the file.
+	if drawn == nil && p.counts(file.Path) {
+		headingBlock.stops = []reviewStop{{offset: 1}}
+	}
+	p.addBlock(headingBlock, part.lines, nil)
 	if drawn != nil {
 		part.diff = drawn.lines
 		p.diffs.add(p.lines, drawn.lines)
@@ -282,6 +302,9 @@ func (p *commitViewPage) addBlock(b *pageBlock, lines []string, drawn *drawnRows
 		b.review = newTextReview(state, lines, p.layout.width, p.layout.tabWidth, p.layout.wrapLines)
 	} else {
 		b.review = newDiffReview(state, *drawn, p.task.Options, p.layout.width)
+		if b.file != nil && p.counts(b.file.Path) {
+			b.stops = b.review.occurrenceStops(p.task.Text)
+		}
 	}
 	b.review.first = first
 	p.wanted = slices.DeleteFunc(p.wanted, func(ref pageRowRef) bool {

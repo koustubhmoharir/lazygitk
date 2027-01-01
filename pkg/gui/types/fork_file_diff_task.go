@@ -46,6 +46,9 @@ type FileDiffTask struct {
 	// Loaded, when set, is called on the render's goroutine with the sides it read, so that the
 	// view can keep the documents its rows were drawn from. It must not touch the UI's state.
 	Loaded func(FileDiffLoad)
+	// Text, when set, is the text of the text filter. Prepare clears it for a file that Git does not
+	// name for it, and the diff then shows no occurrences.
+	Text string
 	// ReviewPaint runs on the UI thread with the exact reading whose review
 	// is being installed. A failed read has no documents.
 	ReviewPaint func(*FileDiffLoad)

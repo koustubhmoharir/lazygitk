@@ -38,7 +38,7 @@ func NewDiffHelper(c *HelperCommon, diffLineHelper *DiffLineHelper, filesHelper 
 // to fall back to rendering the diff for the single commit.
 func (self *DiffHelper) GetUpdateTaskForRenderingCommitsDiff(commit *models.Commit, refRange *types.RefRange) types.UpdateTask {
 	// Fork: the built-in view shows a page of its own in place of the patch.
-	if task := self.commitViewTask(commit, refRange); task != nil {
+	if task := self.commitViewTask(commit, refRange, ""); task != nil {
 		return task
 	}
 

@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
@@ -31,8 +32,14 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 	options := builtinDiffOptions(self.c)
 	var oldHash, newHash string
 	var workerOldHash, workerNewHash string
+	// Fork: the file's changed lines show the occurrences of the text filter, when the files of a commit
+	// that the Commits panel entered are listed (see ShowsOccurrences).
+	var text string
+	if self.context().ShowsOccurrences() {
+		text = self.c.Modes().Filtering.GetText()
+	}
 	task := &types.FileDiffTask{
-		Key:        fmt.Sprintf("builtin\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t", oldSide.Rev, oldSide.Path, newSide.Rev, newSide.Path, options.Context, options.IgnoreWhitespace),
+		Key:        fmt.Sprintf("builtin\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t\x00%s", oldSide.Rev, oldSide.Path, newSide.Rev, newSide.Path, options.Context, options.IgnoreWhitespace, text),
 		Path:       newSide.Path,
 		HeaderPath: titlePathOf(oldSide, newSide),
 		Old:        oldSide,
@@ -40,6 +47,7 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 		Reader:     newFileSideReader(self.c),
 		Fallback:   cmdObj.GetCmd(),
 		Options:    options,
+		Text:       text,
 		Prepare: func(task *types.FileDiffTask) error {
 			for _, pair := range []struct {
 				side *types.FileRevision
@@ -60,6 +68,17 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 				}
 				pair.side.Rev = hash
 				*pair.hash = hash[:min(8, len(hash))]
+			}
+			if task.Text != "" {
+				// The file's occurrences are its changed lines, and only a file that Git names for the text
+				// has any. Its old path is asked too, so that a rename is found as it is listed.
+				counted, err := self.c.Git().Commit.FilesWithTextChange(from, to, task.Text, []string{newSide.Path, oldSide.Path})
+				if err != nil {
+					self.c.Log.Error(err)
+				}
+				if !slices.Contains(counted, newSide.Path) {
+					task.Text = ""
+				}
 			}
 			return nil
 		},

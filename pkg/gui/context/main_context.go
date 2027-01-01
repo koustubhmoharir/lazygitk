@@ -14,6 +14,9 @@ type MainContext struct {
 	// RestorePlace while the page is being shown again where it was left.
 	CommitViewReturn *CommitViewReturn
 	RestorePlace     CommitViewPlace
+
+	// Fork: what the pane is still to show at its first occurrence, or empty (see PlanLanding).
+	landing string
 	// Fork: JumpPlace is where the page was left by the last jump from its file list, which Escape
 	// goes back to. It is nil once the pane has lost the focus or shows other content.
 	JumpPlace CommitViewPlace

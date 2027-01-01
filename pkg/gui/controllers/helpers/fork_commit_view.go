@@ -50,9 +50,19 @@ func (self *DiffHelper) CommitViewOptions() types.FileDiffOptions {
 	return options
 }
 
+// GetUpdateTaskForCommitsPanel is GetUpdateTaskForRenderingCommitsDiff for the Commits panel. Its
+// page shows the occurrences of the text filter, which the other panels' pages do not.
+func (self *DiffHelper) GetUpdateTaskForCommitsPanel(commit *models.Commit, refRange *types.RefRange) types.UpdateTask {
+	if task := self.commitViewTask(commit, refRange, self.c.Modes().Filtering.GetText()); task != nil {
+		return task
+	}
+	return self.GetUpdateTaskForRenderingCommitsDiff(commit, refRange)
+}
+
 // commitViewTask returns the page of the commit, or of the range when there is one, or nil when
-// the main view shows the commit as a patch.
-func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.RefRange) types.UpdateTask {
+// the main view shows the commit as a patch. A text, when given, is the text whose occurrences the
+// page shows (see types.CommitViewTask.Text).
+func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.RefRange, text string) types.UpdateTask {
 	if !context.ShowsCommitView(commit) {
 		return nil
 	}
@@ -60,6 +70,7 @@ func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.Re
 	task := &types.CommitViewTask{
 		Source:  self.c.Git().Commit,
 		Options: options,
+		Text:    text,
 	}
 	if refRange != nil {
 		from, to := refRange.From, refRange.To
@@ -70,10 +81,14 @@ func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.Re
 		task.Commit = commit.Hash()
 		task.Paths = self.FilterPathsForCommit(commit)
 	}
-	// The identity is the page without its options, which a change of them keeps.
+	// The identity is the page without its options, which a change of them keeps. A text is part of
+	// it, so that a page with another text is shown from its first occurrence.
 	task.Identity = strings.Join(append([]string{task.Commit, task.From, task.To}, task.Paths...), "\x00")
-	task.Key = fmt.Sprintf("commit-view\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t",
-		task.Commit, task.From, task.To, strings.Join(task.Paths, "\x00"), options.Context, options.IgnoreWhitespace)
+	if text != "" {
+		task.Identity += "\x00text\x00" + text
+	}
+	task.Key = fmt.Sprintf("commit-view\x00%s\x00%s\x00%s\x00%s\x00%d\x00%t\x00%s",
+		task.Commit, task.From, task.To, strings.Join(task.Paths, "\x00"), options.Context, options.IgnoreWhitespace, text)
 	return task
 }
 

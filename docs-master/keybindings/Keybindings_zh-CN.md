@@ -272,6 +272,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n t `` | 标签提交 | 创建一个新标签指向所选提交。您可以在弹窗中输入标签名称和描述(可选)。 |
 | `` t l o `` | 打开日志菜单 | 查看提交日志的选项，例如更改排序顺序、隐藏 git graph、显示整个 git graph。 |
 | `` e p v `` | 在浏览器中打开拉取请求 |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
@@ -358,6 +360,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y f `` | Copy absolute path |  |
 | `` y d `` | Copy file diff |  |
 | `` y c `` | Copy file content |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` w s `` | Filter merge files |  |
 | `` d r `` | Reverse comparison |  |
 | `` x `` | Take whole files into Working |  |
@@ -529,6 +533,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | 开始搜索 |  |
 
@@ -563,6 +569,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | 开始搜索 |  |
 

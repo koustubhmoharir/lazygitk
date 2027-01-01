@@ -3,6 +3,7 @@ package gui
 import (
 	"fmt"
 
+	"github.com/jesseduffield/generics/set"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -41,6 +42,13 @@ func (p *commitViewPage) askAboutFiles() {
 		return
 	}
 	p.sizes, p.sizesErr = p.task.Source.ObjectSizes(objects)
+	if p.task.Text != "" && p.task.Folder == nil {
+		counted, err := p.task.Source.FilesWithTextChange(p.from, p.to, p.task.Text, p.task.Paths)
+		if err != nil && p.report != nil {
+			p.report(err)
+		}
+		p.counted = set.NewFromSlice(counted)
+	}
 }
 
 // commitFileReader is the types.FileReader of one file of the page, so that what to show of it is

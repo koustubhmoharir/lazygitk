@@ -476,6 +476,18 @@ re-apply it if upstream changes that code.
   search runs waits for it. `mode_helper.go` `changeFilteringWithLayout` ends the
   search before the filter changes. In Commits, `quit_actions.go` gives Escape to
   a running search first.
+- Occurrences of the text filter: the stops of a file are its changed rows with the
+  text (`gui/fork_commit_view_occurrences.go`), in the files that `git diff -S`
+  names (`git_commands/fork_commit_occurrences.go`). `gocui/fork_occurrences.go`
+  keeps them apart from the view's search, and `gocui/view.go` uses them in
+  `updateSearchPositions`, `isPatternMatchedRune` and `refreshViewLinesIfNeeded`
+  while no search is active. `context/fork_occurrence_landing.go` keeps whether a
+  pane is still to be shown at its first occurrence, as a page is often rendered
+  again while it is read. `EstablishSelection` starts at the occurrence on screen.
+  `LocalCommitsController` asks for its page with `GetUpdateTaskForCommitsPanel`;
+  `enterListing` calls `selectFirstOccurrenceFile`; `SearchHelper.ConfirmSearch`
+  clears the occurrences. The keys have no config entry, as upstream's `n` and `N`
+  mean other things in Commits.
 - `controllers.go` attaches the popup controllers first. `keybindings.go`
   limits commands to startup actions and popup controls until a repository
   opens, except during a [comparison of two files](#comparing-two-files).

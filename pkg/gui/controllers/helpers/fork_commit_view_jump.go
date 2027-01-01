@@ -16,6 +16,17 @@ import (
 // which putting it at the top of the view takes, or until the content ends, and calls then with
 // the target if there is one. It gives up when the view is given other content.
 func (self *DiffLineHelper) ReadOnToFind(view *gocui.View, find func() (int, bool), then func(target int)) {
+	self.readOnToFind(view, find, func(target int, found bool) {
+		if found {
+			then(target)
+		}
+	})
+}
+
+// readOnToFind is ReadOnToFind, which also calls then when the content is read to its end and find
+// has no target, with found false. Fork: that is how Next and Previous occurrence go on to the
+// first or the last one (see GotoOccurrence).
+func (self *DiffLineHelper) readOnToFind(view *gocui.View, find func() (int, bool), then func(target int, found bool)) {
 	manager := self.c.GetViewBufferManagerForView(view)
 	if manager == nil {
 		return
@@ -29,10 +40,11 @@ func (self *DiffLineHelper) ReadOnToFind(view *gocui.View, find func() (int, boo
 		loading := manager.IsLoading()
 		target, ok := find()
 		if ok && (!loading || view.ViewLinesHeight() >= target+view.InnerHeight()) {
-			then(target)
+			then(target, true)
 			return
 		}
 		if !loading {
+			then(0, false)
 			return
 		}
 		manager.ReadLinesThen(view.LinesHeight()+2*view.InnerHeight(), func() {
@@ -101,4 +113,48 @@ func (self *DiffLineHelper) AdjacentFileInCommitView(view *gocui.View, anchorVie
 		}
 	}
 	return self.AdjacentFile(view, anchorViewLine, forward)
+}
+
+// GotoOccurrence moves the view to the next or the previous occurrence of the text filter, from the
+// cursor: the next one is the first stop below the cursor, and the previous one the last above it.
+// Past the last one the next goes to the first, and before the first the previous goes to the last.
+// It reads the view's render on as far as needed to find one (see readOnToFind).
+func (self *DiffLineHelper) GotoOccurrence(view *gocui.View, forward bool) error {
+	cursor := view.SelectedLineIdx()
+	self.readOnToFind(view,
+		func() (int, bool) {
+			target, found := 0, false
+			for i := range view.OccurrenceCount() {
+				y, ok := view.OccurrenceViewLine(i)
+				if !ok {
+					continue
+				}
+				if forward && y > cursor && (!found || y < target) || !forward && y < cursor && (!found || y > target) {
+					target, found = y, true
+				}
+			}
+			return target, found
+		},
+		func(target int, found bool) {
+			if !found {
+				// Past the end, or before the start, it starts again from the other end.
+				target = -1
+				for i := range view.OccurrenceCount() {
+					y, ok := view.OccurrenceViewLine(i)
+					if ok && (target < 0 || forward && y < target || !forward && y > target) {
+						target = y
+					}
+				}
+				if target < 0 {
+					return
+				}
+			}
+			for i := range view.OccurrenceCount() {
+				if y, ok := view.OccurrenceViewLine(i); ok && y == target {
+					view.SelectOccurrence(i, -1)
+					return
+				}
+			}
+		})
+	return nil
 }

@@ -22,8 +22,14 @@ func (gui *Gui) newFileDiffTask(view *gocui.View, task *types.FileDiffTask) erro
 	appearance := gui.fileHighlightAppearance()
 	comparison := task.Old.Key() + "\x00" + task.New.Key()
 	offset := 0
-	if pane := gui.mainContextForView(view); pane != nil && pane.Review != nil && pane.Review.Path == task.Path && pane.Review.Comparison == comparison {
-		offset = pane.Review.Scroll
+	// Fork: a file shown for the first time with a text filter lands on its first occurrence (see
+	// landOnOccurrence). A refresh of the same file keeps its place.
+	if pane := gui.mainContextForView(view); pane != nil {
+		shown := pane.Review != nil && pane.Review.Path == task.Path && pane.Review.Comparison == comparison
+		if shown {
+			offset = pane.Review.Scroll
+		}
+		pane.PlanLanding(task.Path+"\x00"+comparison, task.Text != "", shown)
 	}
 	run := func(spec renderSpec) (startRender, onCloseRender) {
 		return gui.fileDiffRender(spec, task, appearance, offset, comparison)
@@ -62,6 +68,9 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 							task.ReviewPaint(reading)
 						}
 						gui.installReview(spec.view, review)
+						if pane := gui.mainContextForView(spec.view); pane != nil {
+							gui.landOnOccurrence(spec.view, pane, task.Path+"\x00"+comparison)
+						}
 					}, func() {})
 				}
 			})
@@ -106,6 +115,9 @@ func (gui *Gui) fileDiffRender(spec renderSpec, task *types.FileDiffTask, appear
 			return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, strings.NewReader(note)
 		}
 		rows, review = renderReview(task.Path, sides.pair, task.Options, appearance, spec.width, offset, gui.syntaxWork(spec))
+		// Fork: the occurrences of the text filter are those of the rows (see occurrenceStops).
+		review.occurrenceText = task.Text
+		review.stops = review.occurrenceStops(task.Text)
 		return reapedCmd{cmd: tasks.ExecCmd{Cmd: spec.cmd}}, rows.reader()
 	}
 	return start, fallbackClose

@@ -36,3 +36,10 @@ func (self *ReflogCommitsContext) ShowsBuiltinDiff() bool {
 func (self *StashContext) ShowsBuiltinDiff() bool {
 	return self.GetSelected() != nil
 }
+
+// ShowsOccurrences reports whether the files of the panel show the occurrences of the text filter: the
+// changed files of a commit that the Commits panel entered. The full listing and a comparison do not.
+func (self *CommitFilesContext) ShowsOccurrences() bool {
+	parent := self.GetParentContext()
+	return parent != nil && parent.GetKey() == LOCAL_COMMITS_CONTEXT_KEY && !self.IsFullListing() && self.Comparison == nil
+}

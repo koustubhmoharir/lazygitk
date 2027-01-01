@@ -297,6 +297,8 @@ type View struct {
 	ParentView *View
 
 	searcher *searcher
+	// Fork: the occurrences of a text that the view shows while no search is active (see fork_occurrences.go).
+	occurrences *occurrenceState
 
 	// KeybindOnEdit should be set to true when you want to execute keybindings even when the view is editable
 	// (this is usually not the case)
@@ -1820,6 +1822,12 @@ func stringToGraphemes(s string) []string {
 func (v *View) updateSearchPositions() {
 	v.searcher.positionsStale = false
 
+	// Fork: the occurrences are shown only while no search is active.
+	if v.occurrences != nil && v.searcher.searchString == "" {
+		v.updateOccurrencePositions()
+		return
+	}
+
 	if v.searcher.searchString != "" {
 		var normalizeRune func(s string) string
 		var normalizedSearchStr string
@@ -2052,6 +2060,10 @@ func (v *View) refreshViewLinesIfNeeded() {
 	if !v.tainted {
 		return
 	}
+	// Fork: the lines of the occurrences are at other screen lines once the lines are wrapped again.
+	if v.occurrences != nil {
+		v.searcher.positionsStale = true
+	}
 
 	wrap := 0
 	if v.Wrap {
@@ -2135,6 +2147,9 @@ func (v *View) contentX(x int) int {
 
 func (v *View) isPatternMatchedRune(x, y int) (bool, bool) {
 	// Fork
+	if v.occurrences != nil && v.searcher.searchString == "" {
+		return v.isOccurrenceMatch(x, y)
+	}
 	if v.SearchCountsModelResults && v.searcher.modelSearchResults != nil {
 		return v.isCountedSearchMatch(x, y)
 	}

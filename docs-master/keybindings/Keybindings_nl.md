@@ -259,6 +259,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y f `` | Copy absolute path |  |
 | `` y d `` | Copy file diff |  |
 | `` y c `` | Copy file content |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` w s `` | Filter merge files |  |
 | `` d r `` | Reverse comparison |  |
 | `` x `` | Take whole files into Working |  |
@@ -290,6 +292,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n t `` | Tag commit | Maak een nieuwe tag die naar de geselecteerde commit wijst. Je wordt gevraagd om een tag naam en optionele omschrijving. |
 | `` t l o `` | Log opties weergeven | View options for commit log e.g. changing sort order, hiding the git graph, showing the whole git graph. |
 | `` e p v `` | Open pull request in browser |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
@@ -405,6 +409,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | Start met zoeken |  |
 
@@ -532,6 +538,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | Start met zoeken |  |
 

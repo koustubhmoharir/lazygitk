@@ -44,6 +44,10 @@ type diffReview struct {
 	lastSide           filediff.Side
 	pending            *filediff.Caret
 	offset, limit      int
+	// occurrenceText is the text whose occurrences the review shows, and stops are those of its rows
+	// (see occurrenceStops).
+	occurrenceText string
+	stops          []reviewStop
 }
 
 // drawnRows is one file's diff laid out as lines of text, with what each line shows, so that a review
@@ -177,6 +181,9 @@ func (r *diffReview) makeEditors() {
 func (r *diffReview) split() bool { return r.Split && !r.plain }
 
 func (gui *Gui) installReview(view *gocui.View, r *diffReview) {
+	// Fork: the occurrences of the text filter belong to the review that is shown (see
+	// fork_commit_view_occurrences.go).
+	view.ClearOccurrences()
 	pane := gui.mainContextForView(view)
 	if pane == nil {
 		return
@@ -186,6 +193,9 @@ func (gui *Gui) installReview(view *gocui.View, r *diffReview) {
 	view.ReviewLine, view.ReviewKey, view.ReviewCaret = nil, nil, nil
 	if r == nil {
 		return
+	}
+	if len(r.stops) > 0 {
+		view.SetOccurrences(r.occurrenceText, occurrenceView(r.first, r.stops))
 	}
 	r.gui, r.pane, r.view = gui, pane, view
 	r.gutter = view.InnerWidth() - r.width

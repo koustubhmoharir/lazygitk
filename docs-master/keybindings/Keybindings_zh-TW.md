@@ -165,6 +165,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | 搜尋 |  |
 
@@ -271,6 +273,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n t `` | 打標籤到提交 | 建立一個新標籤指向所選提交。您可以在彈窗中輸入標籤名稱和描述(可選)。 |
 | `` t l o `` | 開啟記錄選單 | 檢視提交日誌的選項，例如更改排序順序、隱藏 git graph、顯示整個 git graph。 |
 | `` e p v `` | 在瀏覽器中開啟拉取請求 |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
@@ -357,6 +361,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y f `` | Copy absolute path |  |
 | `` y d `` | Copy file diff |  |
 | `` y c `` | Copy file content |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` w s `` | Filter merge files |  |
 | `` d r `` | Reverse comparison |  |
 | `` x `` | Take whole files into Working |  |
@@ -585,6 +591,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | 搜尋 |  |
 

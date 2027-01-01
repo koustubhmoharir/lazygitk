@@ -1514,6 +1514,11 @@ type ForkTranslationSet struct {
 	StopSearching       string
 	NoCommitFound       string
 	SearchingCommits    string
+
+	// Occurrences of the text filter in a commit's page and files.
+	NextOccurrence     string
+	PreviousOccurrence string
+	NoOccurrences      string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2803,6 +2808,11 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.StopSearching = "Stop searching"
 	set.NoCommitFound = "No commit found"
 	set.SearchingCommits = "Searching…"
+
+	// Occurrences of the text filter in a commit's page and files.
+	set.NextOccurrence = "Next occurrence"
+	set.PreviousOccurrence = "Previous occurrence"
+	set.NoOccurrences = "No occurrence of a text filter (w t) is shown"
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"

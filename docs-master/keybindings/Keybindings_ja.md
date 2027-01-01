@@ -166,6 +166,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n t `` | コミットにタグを付ける | 選択したコミットを指すタグを新規作成します。タグ名とオプションの説明を入力するよう促されます。 |
 | `` t l o `` | ログオプションを表示 | コミットログのオプションを表示します（例：並び順の変更、Gitグラフの非表示、Gitグラフ全体の表示）。 |
 | `` e p v `` | Open pull request in browser |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
@@ -243,6 +245,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y f `` | Copy absolute path |  |
 | `` y d `` | Copy file diff |  |
 | `` y c `` | Copy file content |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` w s `` | Filter merge files |  |
 | `` d r `` | Reverse comparison |  |
 | `` x `` | Take whole files into Working |  |
@@ -376,6 +380,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | 現在のビューをテキストで検索 |  |
 
@@ -496,6 +502,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | 現在のビューをテキストで検索 |  |
 

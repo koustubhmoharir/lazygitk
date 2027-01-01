@@ -189,6 +189,9 @@ func (self *SwitchToDiffFilesController) enterListing(fullListing bool) error {
 				// Fork: the collapse changed the rows after the list was rendered.
 				self.c.PostRefreshUpdate(commitFilesContext)
 			}
+			// Fork: with a text filter, the first file that names the text is selected (see
+			// selectFirstOccurrenceFile).
+			self.selectFirstOccurrenceFile(commitFilesContext, ref)
 			self.c.Context().Push(commitFilesContext, types.OnFocusOpts{})
 			return nil
 		},

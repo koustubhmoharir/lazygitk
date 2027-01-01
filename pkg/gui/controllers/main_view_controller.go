@@ -333,7 +333,7 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Handler:     self.handleScrollRight,
 			Description: self.c.Tr.ScrollRight,
 		},
-	}, self.workingFileEditBindings())
+	}, self.workingFileEditBindings(), occurrenceKeyBindings(self.c, self.context.GetView))
 }
 
 func (self *MainViewController) GetMouseKeybindings(opts types.KeybindingsOpts) []*gocui.ViewMouseBinding {

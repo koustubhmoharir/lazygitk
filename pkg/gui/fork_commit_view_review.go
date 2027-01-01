@@ -38,6 +38,8 @@ type pageBlock struct {
 	// submodules are those of them that are submodules.
 	links      map[int]string
 	submodules map[string]bool
+	// stops are the occurrences of the text in the block (see occurrenceStops).
+	stops []reviewStop
 }
 
 var pageRecord = regexp.MustCompile("\x1b\\]1717;[^\x07]*\x07")
@@ -78,6 +80,16 @@ type pageReview struct {
 	current *pageBlock
 	// limit is how far the widest of the files' columns can be scrolled sideways.
 	limit int
+	// text is the text whose occurrences the page shows, and stops are those of the blocks added so far,
+	// in page order (see fork_commit_view_occurrences.go).
+	text  string
+	stops []pageStop
+}
+
+// pageStop is a stop of a block of a page.
+type pageStop struct {
+	block *pageBlock
+	stop  reviewStop
 }
 
 func newPageReview(gui *Gui, pane *context.MainContext, view *gocui.View, identity string, split bool, scroll int) *pageReview {
@@ -152,6 +164,14 @@ func (p *pageReview) add(b *pageBlock) {
 	r.owner, r.scrollLimit = p.moveTo, &p.limit
 	p.limit = max(p.limit, r.limit)
 	p.blocks = append(p.blocks, b)
+	for _, stop := range b.stops {
+		p.stops = append(p.stops, pageStop{block: b, stop: stop})
+	}
+	// Fork: the stops of a page that is not the view's content yet are shown once it is (see
+	// installPageReview).
+	if len(b.stops) > 0 && p.pane.Review == p.DiffReview {
+		p.showOccurrences()
+	}
 }
 
 func (gui *Gui) installPageReview(view *gocui.View, p *pageReview) {
@@ -166,6 +186,8 @@ func (gui *Gui) installPageReview(view *gocui.View, p *pageReview) {
 		p.pane.JumpPlace = nil
 	}
 	view.ReviewLine, view.ReviewKey, view.ReviewCaret = p.decoration, p.key, p.cursor
+	// Fork: the page's occurrences are shown once the page is, and for as long as it is the view's.
+	p.showOccurrences()
 }
 
 func (p *pageReview) blockAt(buffer int) *pageBlock {

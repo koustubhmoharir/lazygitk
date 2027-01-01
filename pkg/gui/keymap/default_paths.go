@@ -103,6 +103,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("app.quit", "q")
 	add("app.command-palette", "?")
 	add("search.open commit.search", "/")
+	// Fork: F3 and Shift+F3 go to the occurrences of the text filter, where no search is running (see
+	// controllers/fork_commit_view_occurrence_keys.go).
+	add("search.next-occurrence", "<f3>")
+	add("search.previous-occurrence", "<shift+f3>")
 	add("app.shell-command", ":")
 	add("ui.screen.next-mode", "=")
 	add("ui.screen.next-mode", "+")

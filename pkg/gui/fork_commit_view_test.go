@@ -50,6 +50,14 @@ type fakeCommitViewSource struct {
 	// attributes and sizes count the calls, and read the files whose contents were asked for.
 	attributes, sizes int
 	read              []string
+	// counted are the files that FilesWithTextChange names, for the text it is asked about.
+	counted []string
+	text    string
+}
+
+func (s *fakeCommitViewSource) FilesWithTextChange(_ string, _ string, text string, _ []string) ([]string, error) {
+	s.text = text
+	return s.counted, nil
 }
 
 func (s *fakeCommitViewSource) CommitHeader(string) (git_commands.CommitHeader, error) {

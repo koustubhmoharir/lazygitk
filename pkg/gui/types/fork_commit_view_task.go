@@ -28,8 +28,11 @@ type CommitViewTask struct {
 	// InCommitFiles says the page is a folder of the Commit files panel's files, whose Enter and
 	// Escape go to that panel, as a folder of Files goes to Files.
 	InCommitFiles bool
-	Source        CommitViewSource
-	Options       FileDiffOptions
+	// Text, when set, is the text of the text filter: the page shows its occurrences, in the changed
+	// lines of the files that Git names for it (see CommitViewSource.FilesWithTextChange).
+	Text    string
+	Source  CommitViewSource
+	Options FileDiffOptions
 }
 
 func (t *CommitViewTask) IsUpdateTask() {}
@@ -73,4 +76,7 @@ type CommitViewSource interface {
 	FileAttributes(paths []string) (filtered map[string]bool, generated map[string]bool, err error)
 	ObjectSizes(objects []string) (map[string]int64, error)
 	ObjectContents(objects []string) (map[string]string, error)
+	// FilesWithTextChange returns the paths of the files whose number of occurrences of the text
+	// changes from one revision to the other.
+	FilesWithTextChange(from string, to string, text string, paths []string) ([]string, error)
 }

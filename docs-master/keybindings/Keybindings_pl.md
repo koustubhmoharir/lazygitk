@@ -136,6 +136,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n t `` | Otaguj commit | Utwórz nowy tag wskazujący na wybrany commit. Zostaniesz poproszony o wprowadzenie nazwy tagu i opcjonalnego opisu. |
 | `` t l o `` | Zobacz opcje logów | Zobacz opcje dla logów commitów, np. zmiana kolejności sortowania, ukrywanie grafu gita, pokazywanie całego grafu gita. |
 | `` e p v `` | Otwórz żądanie ściągnięcia w przeglądarce |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` w a `` | Show selected commits and their ancestors |  |
 | `` w d `` | Show selected commits and their descendants |  |
 | `` w b `` | Show branch / tag |  |
@@ -226,6 +228,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | Szukaj w bieżącym widoku po tekście |  |
 
@@ -388,6 +392,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
 | `` <f6> `` | Switch review side |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
 | `` / `` | Szukaj w bieżącym widoku po tekście |  |
 
@@ -480,6 +486,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y f `` | Copy absolute path |  |
 | `` y d `` | Copy file diff |  |
 | `` y c `` | Copy file content |  |
+| `` <f3> `` | Next occurrence |  |
+| `` <shift+f3> `` | Previous occurrence |  |
 | `` w s `` | Filter merge files |  |
 | `` d r `` | Reverse comparison |  |
 | `` x `` | Take whole files into Working |  |

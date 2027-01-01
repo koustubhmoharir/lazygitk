@@ -83,7 +83,7 @@ in the [design principles](Design.md). The generated per-pane reference is
 | --- | --- |
 | `?` | Command palette |
 | `/` | Search the pane (Commits, Sub-commits, diffs) or filter it (other lists and menus); a list pane never scrolls sideways to a match |
-| F3, Shift+F3 | Next, previous search result |
+| F3, Shift+F3 | Next, previous search result. With a `w t` filter, and no search in the pane: next, previous occurrence of the text |
 | `p` | Push the selected branch; in Commits, the branch whose tip is the selected commit (a menu asks when there are several); otherwise the checked-out branch. Push the selected tag in Tags |
 | `f` | Fetch `origin`, or the only remote; with several remotes and no `origin`, choose one or all from a menu. In Remotes, fetch the selected remote |
 | `u` | Update the branch chosen as for push. Fetch, then choose what to do |
@@ -1729,6 +1729,16 @@ in any order. With only exclusions, all files start included.
   commits may be missing". The filter's label then ends with "stopped", and a
   second Escape removes the filter. After a commit or a fetch, only the new
   commits are searched, or none if the search was stopped.
+- With a `w t` text, a commit is shown in pane 0 at the first line that it adds
+  or removes with the text, and the text is highlighted in all such lines. F3
+  and Shift+F3 go to the next and previous one, also in the commit's other files,
+  from pane 0 and from Commits. Unchanged lines are passed over, and so are files
+  where the text occurs as often as before, which `w t` doesn't look for either.
+  In a file whose diff the page doesn't show, such as a very long one, they stop
+  at its heading. Enter selects the first file with an occurrence (with a path
+  filter, the filtered file) and shows its diff there. A search with `/` in pane
+  0 replaces the occurrences until another commit or file is shown. Scrolling or
+  focusing the page keeps it where you put it.
 - The filters combine. Path, author, message and text each replace only a filter
   of their own kind, so `w m` keeps a path or author that is set. Emptying a
   prompt removes that one filter. `w c` removes all of them, and `w a`, `w d`

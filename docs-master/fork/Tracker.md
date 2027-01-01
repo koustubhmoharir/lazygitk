@@ -88,12 +88,7 @@ The gaps in common operations are listed below ("Missing operations").
 
 ## Missing operations
 
-Chosen by the user from a survey of common tasks that still need a Git command. Each
-design is shown to the user before it is built. They follow the comparison keys.
-
-4. Opening a commit after `w t` goes to the first occurrence; `n` and `N` go to the next
-   and previous. The searches themselves exist: `w m` and `w t` search the whole history,
-   also commits that are not loaded yet (see the Guide).
+The ones that the user chose from a survey of common tasks are done.
 
 Not chosen: deleting merged branches, stashing selected files, renaming files,
 checking out a pull request, patch files, searching file contents, line history,

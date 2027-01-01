@@ -53,6 +53,12 @@ func (self *DiffLineHelper) EstablishSelection(mainContext *context.MainContext,
 		return
 	}
 
+	// Fork: with a text filter, the occurrence that the view was put on is where to start.
+	if line, ok := view.VisibleOccurrence(); ok {
+		self.ShowSelectionAtLine(view, line, false)
+		return
+	}
+
 	if mainContext.ShowsCommitView() {
 		self.ShowSelectionAtLine(view, view.OriginY(), false)
 		return

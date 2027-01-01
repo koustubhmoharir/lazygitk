@@ -702,7 +702,9 @@ func (self *LocalCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 	// disabling of commands that cannot act on an explicit set (see fork_commit_multi_select.go).
 	// Space's selection toggle is in BasicCommitsController, shared with Sub-commits and Reflog.
 	// Fork: # goes to a branch, tag or commit (see fork_go_to_ref.go), and w s switches the
-	// simplified graph (see fork_simplified_graph.go).
+	// simplified graph (see fork_simplified_graph.go). F3 and Shift+F3 go to the occurrences of the
+	// text filter in the page (see fork_commit_view_occurrence_keys.go).
+	bindings = append(bindings, occurrenceKeyBindings(self.c, pageViewOfCommits(self.c))...)
 	return guardCommitSelectionBindings(self.context(), self.c.Tr.ClearCommitSelectionFirst,
 		self.addSimplifiedGraphBinding(append(self.addCommitScopeFilterBindings(bindings), self.goToRefBinding())))
 }
@@ -743,7 +745,8 @@ func (self *LocalCommitsController) GetOnRenderToMain() func() {
 				self.c.Tr.ExecCommandHere + "\n\n" + commit.Name)
 		} else {
 			refRange := self.context().GetSelectedRefRangeForDiffFiles()
-			task = self.c.Helpers().Diff.GetUpdateTaskForRenderingCommitsDiff(commit, refRange)
+			// Fork: the Commits panel's page shows the occurrences of the text filter.
+			task = self.c.Helpers().Diff.GetUpdateTaskForCommitsPanel(commit, refRange)
 		}
 
 		self.c.RenderToMainViews(types.RefreshMainOpts{
