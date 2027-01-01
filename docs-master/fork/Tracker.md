@@ -37,9 +37,6 @@ order, after which Diffing mode (`t d c`) is removed:
   commits open at once. Diverged ones are previewed first, where `s` swaps the sides.
 - In all of them a descendant is on the right.
 
-Task: Space picks several rows in Branches, as in Commits, for `w a`, `w d` and `d d`.
-Agreed, also for Remote branches and Tags.
-
 ## Slow and frozen operations
 
 Done (Guide, "Stopping a long operation"), except for two checks on Windows, where
