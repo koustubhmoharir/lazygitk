@@ -99,10 +99,31 @@ shows it, and reviewed with the user as before and after. Batches:
    `e d …`, `e p …`, `t …`
 9. Commands without a key, configuration and start-up errors
 
-After the messages: find the relatively common actions for which one still has to
-run a Git command, starting with those that messages send the user to Git for, and
-present the missing ones to the user before implementing. Adding a remote exists
-(`n r` in Remotes).
+The gaps in common operations are listed below ("Missing operations").
+
+## Missing operations
+
+Chosen by the user from a survey of common tasks that still need a Git command. Each
+design is shown to the user before it is built. They follow the comparison keys.
+
+1. F2 on a remote becomes a menu: change the URL (switching between HTTPS and SSH,
+   and showing a separate push URL) or rename it. A submodule's URL is changed only in
+   this clone, or for everyone in `.gitmodules`.
+2. Clone a repository with its submodules; create one in any folder.
+3. Prune remote-tracking branches that are gone on the server.
+4. Search the history for commits that added or removed a text, or by message, also in
+   commits that are not loaded.
+5. Set the name and email, for this repository or for all.
+6. Stop tracking a file without ignoring it.
+7. Cherry-pick or revert without committing.
+8. Remove a repository from the recent list.
+9. Show every file of the working tree in Files, marked as tracked, untracked or
+   ignored, and say which rule ignores one.
+
+Not chosen: deleting merged branches, stashing selected files, renaming files,
+checking out a pull request, patch files, searching file contents, line history,
+empty commits, changing a commit's date, moving worktrees, shallow clones,
+the executable bit.
 
 ## Open follow-ups
 
