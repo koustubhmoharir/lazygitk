@@ -23,7 +23,8 @@ var ClickToFocus = NewIntegrationTest(NewIntegrationTestArgs{
 		// Fork: the page about this fork, with the keys taken from the bindings.
 		t.Views().Main().ContainsLines(
 			Contains("lazygitk "),
-			Equals("A fork of lazygit by Jesse Duffield: https://github.com/jesseduffield/lazygit"),
+			Equals("lazygitk is a fork of lazygit, the original program by Jesse Duffield: https://github.com/jesseduffield/lazygit"),
+			Equals("Donate to Jesse Duffield: https://github.com/sponsors/jesseduffield"),
 			Equals(""),
 			Equals("Repositories   s r   recent repositories"),
 			Equals("               s n   open a repository by path"),

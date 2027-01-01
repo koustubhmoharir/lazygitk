@@ -14,7 +14,11 @@ var OpenLinkFailure = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	SetupRepo: func(shell *Shell) {},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		t.Views().Information().Click(0, 0)
+		// Fork: the link to donate is on the Status page, not in the status bar.
+		t.Views().Status().Focus()
+		t.Views().Main().Content(Contains("Donate to Jesse Duffield: https://github.com/sponsors/jesseduffield"))
+		// The line above it takes two rows.
+		t.Views().Main().Click(len("Donate to Jesse Duffield: "), 3)
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Error")).

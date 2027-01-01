@@ -1060,6 +1060,7 @@ type ForkTranslationSet struct {
 
 	// The Status page in the main view (controllers/fork_status_page.go).
 	StatusPageForkOf             string
+	StatusPageDonate             string
 	StatusPageRepositories       string
 	StatusPageRecentRepositories string
 	StatusPageOpenByPath         string
@@ -2212,7 +2213,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CustomPatchHasOneFile:                    "The patch has " + promptmark.Count("1") + " file.",
 		CustomPatchHasFiles:                      "The patch has " + promptmark.Count("%d") + " files.",
 		MultipleBaseCommitsFound:                 "Multiple base commits found",
-		StatusPageForkOf:                         "A fork of lazygit by Jesse Duffield: %s",
+		StatusPageForkOf:                         "lazygitk is a fork of lazygit, the original program by Jesse Duffield: %s",
+		StatusPageDonate:                         "Donate to Jesse Duffield: %s",
 		StatusPageRepositories:                   "Repositories",
 		StatusPageRecentRepositories:             "recent repositories",
 		StatusPageOpenByPath:                     "open a repository by path",

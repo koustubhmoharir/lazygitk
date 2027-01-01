@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jesseduffield/lazygit/pkg/constants"
 	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/stretchr/testify/assert"
@@ -62,7 +63,12 @@ Compare        n d   directories
                n f   files      n s  typed text
 
 Guide          `)
-	assert.True(t, strings.HasPrefix(page, "lazygitk 1.2.3\nA fork of lazygit by Jesse Duffield: "))
+	lines := strings.Split(page, "\n")
+	assert.Equal(t, "lazygitk 1.2.3", lines[0])
+	assert.True(t, strings.HasPrefix(lines[1], "lazygitk is a fork of lazygit, the original program by Jesse Duffield: "))
+	assert.Contains(t, lines[1], constants.ForkLinks.Upstream)
+	assert.True(t, strings.HasPrefix(lines[2], "Donate to Jesse Duffield: "))
+	assert.Contains(t, lines[2], constants.Links.Donate)
 }
 
 func TestForkStatusPageKeysComeFromBindings(t *testing.T) {

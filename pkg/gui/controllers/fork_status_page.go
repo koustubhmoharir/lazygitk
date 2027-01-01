@@ -50,6 +50,7 @@ func forkStatusPage(tr *i18n.TranslationSet, opts forkStatusPageOptions) string 
 	var page strings.Builder
 	fmt.Fprintf(&page, "%s %s\n", style.AttrBold.Sprint("lazygitk"), opts.version)
 	fmt.Fprintf(&page, tr.StatusPageForkOf+"\n", style.PrintSimpleHyperlink(constants.ForkLinks.Upstream))
+	fmt.Fprintf(&page, tr.StatusPageDonate+"\n", style.PrintSimpleHyperlink(constants.Links.Donate))
 
 	// group writes the lines that are not empty, the first one after the group's name.
 	group := func(name string, lines ...string) {

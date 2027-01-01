@@ -17,13 +17,13 @@ var ForkHintButtons = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
 		commits := t.Views().Commits().Focus().NavigateToLine(Contains("first"))
-		options := t.Views().Options().Content(Contains("Enter, v d Changed files  v f All files  d w Compare Work"))
+		options := t.Views().Options().Content(Contains("Enter Changed files  v f All files  d w Compare Work"))
 		options.ContainsColoredText("#e0be7e", "v f").ContainsColoredText("#d8dee9", "All files")
-		options.Click(len("Enter, v d Changed files"), 0) // The gap between the first two buttons is inert.
+		options.Click(len("Enter Changed files"), 0) // The gap between the first two buttons is inert.
 		commits.IsFocused().SelectedLine(Contains("first"))
 		options.ClickAndHold(1, 0)
 		commits.IsFocused()
-		options.MouseMove(32, 0).MouseRelease()
+		options.MouseMove(27, 0).MouseRelease()
 		commits.IsFocused().SelectedLine(Contains("first"))
 		// A new selection cannot inherit the press, even on the same button.
 		options.ClickAndHold(1, 0)

@@ -24,7 +24,7 @@ var ForkSimplifiedGraphEnter = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Lines(rows...)
 
 		// The hints say what Enter does where the cursor is.
-		t.Views().Options().Content(Contains("Enter, v d Changed files").DoesNotContain("Row commits"))
+		t.Views().Options().Content(Contains("Enter Changed files").DoesNotContain("Row commits"))
 		commits.NavigateToLine(Contains("3 commits"))
 		t.Views().Options().Content(Contains("Enter Row commits  v d Changed files"))
 
