@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	slashpath "path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -142,7 +143,7 @@ func checkParents(root, path string) error {
 				return err
 			}
 			if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-				return Refusal{Reason: FolderNotInRepo, Path: path, Folder: filepath.Join(parts[:i+1]...)}
+				return Refusal{Reason: FolderNotInRepo, Path: path, Folder: slashpath.Join(parts[:i+1]...)}
 			}
 		}
 	}
@@ -186,8 +187,10 @@ func work(root, path string, live bool) (filediff.Document, error) {
 	return filediff.NewDocument(string(b)), nil
 }
 
+// valid reports whether the path is a file's path as Git gives it: inside the repository and with "/"
+// between its parts, on Windows too, where filepath.Clean would turn them into "\\".
 func valid(path string) bool {
-	return path != "" && filepath.IsLocal(path) && filepath.Clean(path) == path && path != "."
+	return path != "" && filepath.IsLocal(path) && slashpath.Clean(path) == path && path != "."
 }
 
 func index(root, path string) ([]byte, error) {

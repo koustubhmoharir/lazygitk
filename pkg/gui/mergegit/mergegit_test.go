@@ -136,3 +136,14 @@ func TestLiveConflictAndStaleSave(t *testing.T) {
 		t.Fatal("accepted option as final revision")
 	}
 }
+
+func TestValidTakesGitPathsInFolders(t *testing.T) {
+	for path, want := range map[string]bool{
+		"file": true, "dir/file": true, "a/b c/d.txt": true,
+		"": false, ".": false, "../file": false, "dir/../file": false, "dir//file": false, "/file": false,
+	} {
+		if got := valid(path); got != want {
+			t.Errorf("valid(%q) = %v, want %v", path, got, want)
+		}
+	}
+}
