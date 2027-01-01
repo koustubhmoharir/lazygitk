@@ -753,7 +753,7 @@ are deleted after the remote ones.
 | --- | --- |
 | Remotes | Enter branches; `f` fetch it (after the review below, if any); `n r` new remote; `n f` add a fork remote; F2 menu of URLs and name ([Remotes](#remotes)); Delete remove |
 | Stash | Enter files; `v d`, `v f` changed or all files; `g s a` apply; `g s p` pop; Delete drop; F2 rename; `n w` new worktree |
-| Worktrees | Enter its commits; `s w` switch to it; `n w` new; `e w` open in editor; Delete remove |
+| Worktrees | Enter its commits; `s w` switch to it; `n w` new; `e w` open in editor; F2 menu to move, lock or unlock, and repair ([Worktrees](#worktrees)); Delete remove |
 | Submodules | Enter enters it; `n s` new; F2 edit URL ([Submodules](#submodules)); Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
 | Status | `s r` recent repositories; `s n` open a repository by path; `n c` [clone](#repositories), `n r` create a repository; `n d` [compare directories](#comparing-directories), `n f` [compare two files](#comparing-two-files), `n s` [compare typed text](#comparing-typed-text); Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
 
@@ -2162,6 +2162,32 @@ above it. Once the values are set, the commit is started again by hand.
   containers. Terminals without OSC 52 support (VTE-based ones) drop it
   silently; in tmux set `set-clipboard on`. An explicit
   `os.copyToClipboardCmd` still takes precedence.
+
+### Worktrees
+
+F2 on a worktree opens "Edit <name>", a menu:
+
+- `m` Move: a prompt "New folder of <name>:", starting with the worktree's
+  path. `~` and relative paths work, and folders are suggested as in the other
+  folder prompts. A folder that exists is refused, and the prompt stays open
+  with the text. Missing parent folders are created, and removed again when the
+  move fails. Uncommitted changes go with the worktree. Moving the worktree
+  lazygitk is in switches to its new path, and the recent repositories list
+  the new path in place of the old one. Moving another worktree keeps you where
+  you are, and the list selects it at its new place.
+- `l` Lock: a prompt "Why is it locked? (optional)". A locked worktree can't be
+  moved or removed, and Git keeps its data when its folder is missing, such as
+  on a USB disk. The item then reads "Unlock (<reason>)", or "Unlock" without a
+  reason, and unlocks at once. A reason with line breaks is shown on one line,
+  and a long one is shortened.
+- `r` Repair: for a worktree whose folder was moved by hand. It is enabled only
+  when the folder is missing. The prompt "Where is <name> now?" takes the
+  folder, which is accepted only when its `.git` file names this worktree.
+  Otherwise the prompt stays open with "<folder> isn't the folder of <name>."
+
+The main worktree can't be moved or locked, and the menu says so. A worktree
+with submodules can't be moved, because Git refuses it. As for a repository
+switch, moving the current worktree is refused while a Git operation runs.
 
 ### Repositories
 

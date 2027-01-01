@@ -630,6 +630,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s w `` | チェックアウト（切り替え） | 選択したワークツリーをチェックアウト（切り替え）します。 |
 | `` e w `` | エディタで開く |  |
 | `` <delete> `` | 削除 | 選択したワークツリーを削除します。これはワークツリーのディレクトリとワークツリーに関するメタデータの両方を.gitディレクトリから削除します。 |
+| `` <f2> `` | 編集 | Move, lock or unlock, or repair the selected worktree. |
 | `` <enter> `` | コミットを表示 |  |
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
 

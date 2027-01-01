@@ -253,6 +253,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s w `` | Switch | Switch to the selected worktree. |
 | `` e w `` | Open in editor |  |
 | `` <delete> `` | Remove | Remove the selected worktree. This will both delete the worktree's directory, as well as metadata about the worktree in the .git directory. |
+| `` <f2> `` | Edit | Move, lock or unlock, or repair the selected worktree. |
 | `` <enter> `` | 커밋 보기 |  |
 | `` / `` | Filter the current view by text |  |
 

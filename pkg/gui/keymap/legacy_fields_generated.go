@@ -231,6 +231,7 @@ var legacyFields = map[string][]string{
 	"worktree.create":                            {"Universal.New"},
 	"worktree.create-menu":                       {"Universal.NewWorktree"},
 	"worktree.discard-menu":                      {"Files.ViewResetOptions"},
+	"worktree.edit-menu":                         {"Universal.Edit"},
 	"worktree.open-editor":                       {"Universal.OpenFile"},
 	"worktree.remove-menu":                       {"Universal.Remove"},
 	"worktree.switch":                            {"Universal.Select", "Universal.GoInto"},

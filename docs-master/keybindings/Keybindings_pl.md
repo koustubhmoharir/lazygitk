@@ -209,6 +209,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s w `` | Przełącz | Przełącz do wybranego drzewa pracy. |
 | `` e w `` | Otwórz w edytorze |  |
 | `` <delete> `` | Usuń | Usuń wybrane drzewo pracy. To usunie zarówno katalog drzewa pracy, jak i metadane o drzewie pracy w katalogu .git. |
+| `` <f2> `` | Edytuj | Move, lock or unlock, or repair the selected worktree. |
 | `` <enter> `` | Pokaż commity |  |
 | `` / `` | Filtruj bieżący widok po tekście |  |
 

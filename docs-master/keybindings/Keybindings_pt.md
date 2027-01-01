@@ -638,5 +638,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s w `` | Switch | Mudar para a árvore de trabalho selecionada. |
 | `` e w `` | Abrir no editor |  |
 | `` <delete> `` | Remover | Remove the selected worktree. This will both delete the worktree's directory, as well as metadata about the worktree in the .git directory. |
+| `` <f2> `` | Editar | Move, lock or unlock, or repair the selected worktree. |
 | `` <enter> `` | Ver commits |  |
 | `` / `` | Filtrar a visualização atual por texto |  |

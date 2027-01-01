@@ -81,6 +81,17 @@ func (self *WorktreesController) GetKeybindings(opts types.KeybindingsOpts) []*t
 			Tooltip:           self.c.Tr.RemoveWorktreeTooltip,
 			DisplayOnScreen:   true,
 		},
+		{
+			// Fork: F2 opens the menu of fork_worktree_edit_menu.go.
+			CommandID:         "worktree.edit-menu",
+			Verb:              "edit",
+			Keys:              opts.GetKeys(opts.Config.Universal.Edit),
+			Handler:           self.withItem(self.editMenu),
+			GetDisabledReason: self.require(self.singleItemSelected()),
+			Description:       self.c.Tr.Edit,
+			Tooltip:           self.c.Tr.EditWorktreeTooltip,
+			DisplayOnScreen:   true,
+		},
 	}
 
 	return bindings

@@ -113,12 +113,7 @@ design is shown to the user before it is built. They follow the comparison keys.
      the rule in the editor, also when a folder above is ignored, when the file is
      tracked so that the rule has no effect, and when no rule matches.
    - Delete removes ignored files only, after a confirmation with their number and size.
-     `i` also offers to stop tracking a file (6). Space on an ignored file asks first.
-10. Move, lock, unlock and repair a worktree. Agreed: F2 opens "Edit feature-x" with
-   - `m` Move (asks for the new folder; the current worktree is opened again there);
-   - `l` Lock, with an optional reason, or Unlock, which shows the reason;
-   - `r` Repair, for a folder that was moved by hand (asks where it is now).
-   The main worktree can't be moved or locked, and the menu says so.
+     `i` also offers to stop tracking a file. Space on an ignored file asks first.
 
 Not chosen: deleting merged branches, stashing selected files, renaming files,
 checking out a pull request, patch files, searching file contents, line history,

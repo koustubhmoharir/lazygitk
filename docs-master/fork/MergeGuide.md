@@ -1944,6 +1944,23 @@ Commit scope filters (`w a`, `w d`, `w b`) are a third kind of filtering mode:
 scenarios take over 40 seconds when other work is using the machine, whatever
 the test parallelism. Keep this value when upstream changes that line.
 
+### Worktree edit menu
+
+- `controllers/worktrees_controller.go` adds the F2 binding `worktree.edit-menu`
+  (`Universal.Edit`, as for remotes). Its `Fork:` comment marks the seam. The
+  menu is `controllers/fork_worktree_edit_menu.go`, and `keymap/default_paths.go`
+  gives the command the key F2 with the remote and submodule menus.
+- `helpers/fork_worktree_edit.go` holds the prompts and the flows: moving the
+  current worktree leaves its folder and switches to the new one, and
+  `replaceRecentRepo` swaps the path in the recent repositories. The folder
+  prompts are `openFolderPrompt` and `reopenFolderPrompt` from
+  `helpers/fork_open_repo_path.go`; check them when merging that file.
+- `git_commands/fork_worktree_edit.go` has the Git commands and the checks that
+  the menu uses: `Move`, `Lock`, `Unlock`, `Repair`, `LockOf`, `GitDirOfWorktree`,
+  `FolderNamesGitDir`, `HasSubmoduleModules` and `SamePath`. Upstream's
+  `worktree_loader.go` and `models.Worktree` are unchanged: the lock is read
+  from `git worktree list --porcelain` when the menu opens.
+
 ### Remote prune and identity
 
 - `g p` in Remotes and Remote branches runs `remote.prune` and

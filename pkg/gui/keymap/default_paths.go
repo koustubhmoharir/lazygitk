@@ -58,7 +58,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("remote.fetch repo.fetch", "f")
 	add("branch.rename stash.rename commit.reword", "f2")
 	add("file.edit file.edit-line", "e e")
-	add("remote.edit-url submodule.edit-url", "f2")
+	add("remote.edit-url submodule.edit-url worktree.edit-menu", "f2")
 	add("commit.edit", "g e p")
 	add("file.open", "e o")
 	add("worktree.open-editor", "e w")

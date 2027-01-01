@@ -1410,6 +1410,37 @@ type ForkTranslationSet struct {
 
 	// Fork: Delete in a menu with a delete handler (controllers/fork_menu_delete.go).
 	ForkMenuRemoveFromList string
+
+	// Fork: F2 on a worktree, and its menu (controllers/fork_worktree_edit_menu.go, helpers/fork_worktree_edit.go).
+	EditWorktreeMenuTitle          string
+	EditWorktreeTooltip            string
+	WorktreeMove                   string
+	WorktreeMoveDisabledMain       string
+	WorktreeMoveDisabledLocked     string
+	WorktreeMoveDisabledMissing    string
+	WorktreeMoveDisabledSubmodules string
+	WorktreeMovePrompt             string
+	WorktreeMoveTargetExists       string
+	WorktreeMovingStatus           string
+	WorktreeMovedToast             string
+	MoveWorktreeAction             string
+	WorktreeLock                   string
+	WorktreeLockTooltip            string
+	WorktreeLockDisabledMain       string
+	WorktreeLockPrompt             string
+	WorktreeLockedToast            string
+	LockWorktreeAction             string
+	WorktreeUnlock                 string
+	WorktreeUnlockWithReason       string
+	WorktreeUnlockedToast          string
+	UnlockWorktreeAction           string
+	WorktreeRepair                 string
+	WorktreeRepairDisabled         string
+	WorktreeRepairPrompt           string
+	WorktreeRepairNotFolder        string
+	WorktreeRepairingStatus        string
+	WorktreeRepairedToast          string
+	RepairWorktreeAction           string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2603,6 +2634,36 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ForkPruneFailed:          "Nothing was removed. Git said: {{.error}}",
 
 		ForkMenuRemoveFromList: "Remove from the list",
+
+		EditWorktreeMenuTitle:          "Edit %s",
+		EditWorktreeTooltip:            "Move, lock or unlock, or repair the selected worktree.",
+		WorktreeMove:                   "Move",
+		WorktreeMoveDisabledMain:       "The main worktree can't be moved.",
+		WorktreeMoveDisabledLocked:     "It is locked. Unlock it first.",
+		WorktreeMoveDisabledMissing:    "Its folder is missing. Use Repair if it was moved.",
+		WorktreeMoveDisabledSubmodules: "Git can't move a worktree with submodules.",
+		WorktreeMovePrompt:             "New folder of %s:",
+		WorktreeMoveTargetExists:       "{{.path}} already exists.",
+		WorktreeMovingStatus:           "Moving {{.name}}",
+		WorktreeMovedToast:             "Moved to {{.path}}",
+		MoveWorktreeAction:             "Move worktree",
+		WorktreeLock:                   "Lock",
+		WorktreeLockTooltip:            "A locked worktree can't be moved or removed, and Git keeps its data when its folder is missing, such as on a USB disk.",
+		WorktreeLockDisabledMain:       "The main worktree can't be locked.",
+		WorktreeLockPrompt:             "Why is it locked? (optional)",
+		WorktreeLockedToast:            "Locked {{.name}}",
+		LockWorktreeAction:             "Lock worktree",
+		WorktreeUnlock:                 "Unlock",
+		WorktreeUnlockWithReason:       "Unlock (%s)",
+		WorktreeUnlockedToast:          "Unlocked {{.name}}",
+		UnlockWorktreeAction:           "Unlock worktree",
+		WorktreeRepair:                 "Repair",
+		WorktreeRepairDisabled:         "Its folder is where Git expects it.",
+		WorktreeRepairPrompt:           "Where is %s now?",
+		WorktreeRepairNotFolder:        "{{.path}} isn't the folder of {{.name}}.",
+		WorktreeRepairingStatus:        "Repairing {{.name}}",
+		WorktreeRepairedToast:          "{{.name}} is now at {{.path}}",
+		RepairWorktreeAction:           "Repair worktree",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"

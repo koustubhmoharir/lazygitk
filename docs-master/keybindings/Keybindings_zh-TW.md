@@ -214,6 +214,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s w `` | 切換 | 切換到選中的工作樹。 |
 | `` e w `` | 在編輯器中開啟 |  |
 | `` <delete> `` | 刪除 | 刪除選定的工作樹。這將刪除工作樹的目錄以及 .git 目錄中有關工作樹的後設資料。 |
+| `` <f2> `` | 編輯 | Move, lock or unlock, or repair the selected worktree. |
 | `` <enter> `` | 檢視提交 |  |
 | `` / `` | 搜尋 |  |
 
