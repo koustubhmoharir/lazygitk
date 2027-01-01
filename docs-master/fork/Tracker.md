@@ -98,6 +98,16 @@ shows it, and reviewed with the user as before and after. Batches:
 
 The gaps in common operations are listed below ("Missing operations").
 
+Agreed for Delete on tags (after the comparison keys):
+
+- The menu names the tags: "Delete v1.0?", or "Delete 3 tags?" with their names below,
+  also those that a filter hides. Its entries stay as they are.
+- It says when deleting them here would leave commits unreachable from any branch or
+  tag, with their number.
+- For remote tags, "Delete v1.0 on which remote?" or "Delete 3 tags on which remote?"
+  is the last question. The one that followed it goes.
+- Afterwards: "Deleted v1.0 on origin", "Deleted 3 tags on origin".
+
 ## Missing operations
 
 Chosen by the user from a survey of common tasks that still need a Git command. Each
