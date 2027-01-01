@@ -894,6 +894,16 @@ re-apply it if upstream changes that code.
   `createMenu` skips the `OpensMenu` "..." suffix when the label already ends
   in "…" or "..." (`forkLabelEndsWithEllipsis`), and gives keyless items the
   free digits 1-9 (`forkAssignDigitKeys`).
+- `pkg/gui/information_panel.go` (removal): upstream's Donate and Ask Question
+  links are gone. The Status page (`controllers/fork_status_page.go`) links to
+  donating to upstream's author.
+- `pkg/gui/controllers/list_controller.go` and `pkg/tasks/tasks.go` (addition): a
+  move of a list's cursor shows its item through `MoveInList`, and `NewCmdTask`
+  then waits before it reads anything (`pkg/tasks/fork_settle.go`). Scenarios
+  don't wait, unless `LAZYGITK_TEST_SETTLE` is set.
+- `pkg/app/app.go` (replacement): the crash message links to this repository.
+- `pkg/gui/command_log_panel.go` (replacement): the tips are the fork's. Check a
+  new upstream tip against the fork's behaviour before taking it.
 - `pkg/gui/options_map.go` and `pkg/gui/command_log_panel.go` (replacement):
   hints and tips name effective key paths through `CommandKeyLabel`; tips for
   keys with no route are dropped. `keyTip`, `commandRoute` and the options-map

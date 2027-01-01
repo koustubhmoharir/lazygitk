@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jesseduffield/lazygit/pkg/constants"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/theme"
 )
@@ -86,105 +85,88 @@ func (gui *Gui) printCommandLogHeader() {
 }
 
 // Fork: tips name effective key labels through keyTip (fork_command_hints.go), which
-// drops a tip whose key has no label.
+// drops a tip whose key has no label. Upstream's tips that don't hold here are left out: comparing two
+// commits with the Diffing mode, pressing Escape repeatedly, and the links to upstream's issues and examples
+// of custom commands, whose keys are ignored.
 func (gui *Gui) getRandomTip() string {
 	tips := []string{
-		// keybindings and lazygit-specific advice
+		// keybindings and lazygitk-specific advice
 		gui.keyTip(
-			"To force push, press '%s' and then if the push is rejected you will be asked if you want to force push",
+			"If the remote branch has commits that your branch lacks, for example after a rebase, press '%s' and choose 'Force push (with lease)'",
 			commandRoute{"branch.push-current", ""},
 		),
 		gui.keyTip(
-			"To filter commits by path, press '%s'",
+			"To show only the commits that changed a path, press '%s'",
 			commandRoute{"filter.by-path", ""},
 		),
 		gui.keyTip(
-			"To start an interactive rebase, press '%s' on a commit. You can always abort the rebase by pressing '%s' and selecting 'abort'",
+			"To start an interactive rebase, press '%s' in Commits. To abort it while it is paused, press '%s'",
 			commandRoute{"commit.rebase-interactive", "commits"},
 			commandRoute{"branch.merge-rebase-menu", ""},
 		),
 		gui.keyTip(
-			"In flat file view, merge conflicts are sorted to the top. To switch to flat file view press '%s'",
+			"To switch between a tree and a flat list in Files, press '%s'. The flat list shows conflicted files first",
 			commandRoute{"ui.file-tree.toggle", "files"},
 		),
 		gui.keyTip(
-			"to hard reset onto your current upstream branch, press '%s' in the files panel",
+			"To reset the current branch to the remote branch it tracks, press '%s' in Files",
 			commandRoute{"branch.reset-upstream-menu", "files"},
 		),
 		gui.keyTip(
-			"To push a tag, navigate to the tag in the tags tab and press '%s'",
+			"To push a tag, select it in Tags and press '%s'",
 			commandRoute{"tag.push", "tags"},
 		),
 		gui.keyTip(
-			"You can view the individual files of a stash entry by pressing '%s'",
+			"To see the files of a stash entry, press '%s' on it",
 			commandRoute{"navigation.open-diff-files", "stash"},
 		),
 		gui.keyTip(
-			"You can diff two commits by pressing '%s' on one commit and then navigating to the other. You can then press '%s' to view the files of the diff",
-			commandRoute{"diff.options-menu", ""},
-			commandRoute{"navigation.open-diff-files", "commits"},
-		),
-		gui.keyTip(
-			"press '%s' on a commit to drop it (delete it)",
+			"To drop a commit, press '%s' on it",
 			commandRoute{"commit.drop", "commits"},
 		),
 		gui.keyTip(
-			"To revert a commit, press '%s' on that commit",
+			"To revert a commit, press '%s' on it",
 			commandRoute{"commit.revert", "commits"},
 		),
 		gui.keyTip(
-			"To escape a mode, for example cherry-picking, patch-building, diffing, or filtering mode, you can just spam the '%s' button. Unless of course you have `quitOnTopLevelReturn` enabled in your config",
-			commandRoute{"app.cancel", ""},
-		),
-		gui.keyTip(
-			"You can page through the items of a panel using '%s' and '%s'",
+			"To move through a list by a page, press '%s' or '%s'",
 			commandRoute{"navigation.page.previous", "commits"},
 			commandRoute{"navigation.page.next", "commits"},
 		),
 		gui.keyTip(
-			"You can jump to the top/bottom of a panel using '%s' and '%s'",
+			"To go to the start or the end of a list, press '%s' or '%s'",
 			commandRoute{"navigation.list.first", "commits"},
 			commandRoute{"navigation.list.last", "commits"},
 		),
 		gui.keyTip(
-			"To collapse/expand a directory in the file tree, press '%s'/'%s'",
+			"To collapse or expand a folder in Files, press '%s' or '%s'",
 			commandRoute{"navigation.tree.collapse", "files"},
 			commandRoute{"navigation.tree.expand", "files"},
 		),
 		gui.keyTip(
-			"You can append your staged changes to an older commit by pressing '%s' on that commit",
+			"To add the staged changes to an older commit, press '%s' on that commit",
 			commandRoute{"commit.amend-selected", "commits"},
 		),
 		gui.keyTip(
-			"You can amend the last commit with your new file changes by pressing '%s' in the files panel",
+			"To add the staged changes to the last commit, press '%s' in Files",
 			commandRoute{"commit.amend-head", "files"},
 		),
 		gui.keyTip(
-			"You can now navigate the side panels with '%s' and '%s'",
+			"To go to the next or the previous side pane, press '%s' or '%s'",
 			commandRoute{"navigation.panel.next", "files"},
 			commandRoute{"navigation.panel.previous", "files"},
 		),
 
-		"You can use lazygit with a bare repo by passing the --git-dir and --work-tree arguments as you would for the git CLI",
+		"To open a bare repository with a separate working tree, pass --git-dir and --work-tree, as you would to git",
+		"Alt+click a line in a diff to open it in your editor. If your terminal doesn't report Alt+click, use Shift+click",
 
 		// general advice
-		"`git commit` is really just the programmer equivalent of saving your game. Always do it before embarking on an ambitious change!",
-		"Try to separate commits that refactor code from commits that add new functionality: if they're squashed into one commit, it can be hard to spot what's new.",
-		"If you ever want to experiment, it's easy to create a new branch off your current one and go nuts, then delete it afterwards",
-		"Always read through the diff of your changes before assigning somebody to review your code. Better for you to catch any silly mistakes than your colleagues!",
-		"If something goes wrong, you can always checkout a commit from your reflog to return to an earlier state",
-		"The stash is a good place to save snippets of code that you always find yourself adding when debugging.",
-
-		// links
-		fmt.Sprintf(
-			"You can build your own custom menus and commands to run from within lazygit. For examples see:\n%s",
-			constants.Links.Docs.CustomCommands,
-		),
-		fmt.Sprintf(
-			"If you ever find a bug, do not hesitate to raise an issue on the repo:\n%s",
-			constants.Links.Issues,
-		),
-		"You can alt-click a line in a diff to open it in your editor. Not all terminals support this; if yours doesn't, try shift-click instead.",
+		"Commit before you start an ambitious change, so that you can always return to that state",
+		"Try to separate commits that refactor code from commits that add new functionality. If they're squashed into one commit, it can be hard to spot what's new.",
+		"To try something out, create a branch off the current one. You can delete it afterwards",
+		"Read through the diff of your changes before you ask somebody to review them",
+		"If something goes wrong, Reflog still lists the commits that HEAD pointed to. You can check one out or reset to it",
+		"The stash is a good place to keep snippets of code that you often add while debugging",
 	}
 
 	// Tips that name a key with no effective label are dropped.
