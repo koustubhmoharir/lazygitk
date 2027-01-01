@@ -91,18 +91,6 @@ The gaps in common operations are listed below ("Missing operations").
 Chosen by the user from a survey of common tasks that still need a Git command. Each
 design is shown to the user before it is built. They follow the comparison keys.
 
-1. F2 on a remote becomes a menu. Agreed: "Edit origin" with
-   - `u` Change the URL (a prompt with the current one);
-   - `s` "Use SSH: git@github.com:owner/repo.git", or "Use HTTPS: …", applied at once. It is
-     unavailable, with the reason, when the URL can't be converted reliably (local paths,
-     custom ports, Azure DevOps);
-   - `p` Set a separate push URL, or change the one shown; `d` removes it;
-   - `r` Rename.
-
-   F2 on a submodule has `u` and `s`, and then asks "Change the URL of libs/foo for whom?":
-   first "Only this clone" (this clone's configuration and the submodule's own remote; says
-   that a later `git submodule sync` undoes it), then "Everyone, in `.gitmodules`" (what F2
-   does now, to be committed).
 2. Clone a repository; create one in any folder. Agreed, both in Status and with no
    repository open:
    - `n c` asks "URL to clone:" and "Clone into:" (a folder named after the repository, next

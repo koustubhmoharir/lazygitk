@@ -739,10 +739,10 @@ are deleted after the remote ones.
 
 | Pane | Keys |
 | --- | --- |
-| Remotes | Enter branches; `f` fetch it (after the review below, if any); `n r` new remote; `n f` add a fork remote; F2 edit; Delete remove |
+| Remotes | Enter branches; `f` fetch it (after the review below, if any); `n r` new remote; `n f` add a fork remote; F2 menu of URLs and name ([Remotes](#remotes)); Delete remove |
 | Stash | Enter files; `v d`, `v f` changed or all files; `g s a` apply; `g s p` pop; Delete drop; F2 rename; `n w` new worktree |
 | Worktrees | Enter its commits; `s w` switch to it; `n w` new; `e w` open in editor; Delete remove |
-| Submodules | Enter enters it; `n s` new; F2 edit URL; Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
+| Submodules | Enter enters it; `n s` new; F2 edit URL ([Submodules](#submodules)); Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
 | Status | `s r` recent repositories; `s n` open a repository by path; `n d` [compare directories](#comparing-directories), `n f` [compare two files](#comparing-two-files), `n s` [compare typed text](#comparing-typed-text); Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
 
 `g u s`, here and in Files, checks out the commit that the parent's index
@@ -1390,6 +1390,33 @@ the reason. These actions are outside Git. **Nothing can be undone.**
   remote branch; if the fetch settings do not say which branch on the remote it
   stands for, it is refused with the reason. Remote names are never typed.
 
+### Remotes
+
+F2 on a remote opens "Edit origin", a menu:
+
+- `u` Change the URL: a prompt with the fetch URL.
+- `s` Use SSH, or Use HTTPS: applies the other form of the fetch URL at once.
+  An HTTP(S) address becomes `git@host:path`, with the user and password
+  dropped. An SSH address, `user@host:path` or `ssh://`, becomes
+  `https://host/path`. The path stays as it is, with or without `.git`; a
+  trailing slash is dropped. When the URL can't be converted reliably, the item
+  is unavailable with the reason: a port other than the default one, Azure
+  DevOps or AWS CodeCommit, an SSH host without a dot (an alias in the SSH
+  configuration), an SSH address without a user, a path that is absolute or
+  starts with `~`, or a local path, a Windows path, `file://`, `git://`, a
+  relative URL or a bundle.
+- `p` Set a separate push URL, or Change the push URL: a prompt with the push
+  URL, or with the fetch URL when there is none.
+- `d` Remove the push URL: shown only when there is one. It removes every push
+  URL, so pushes go to the fetch URL. It asks nothing.
+- `r` Rename: a prompt with the current name. The renamed remote stays selected.
+
+A remote with several URLs can't be changed here, and Git can't set one of them
+either: `u` and `s` are unavailable, and so is `p` when it has several push
+URLs. The menu says so, and the remote is edited in the Git configuration.
+A value that is unchanged does nothing. Surrounding spaces are removed, and a
+value that starts with `-` is never read as an option.
+
 ### Submodules
 
 A parent records a commit for each submodule, and the submodules follow the
@@ -1403,6 +1430,26 @@ checkout without being asked. They are updated after:
 - a hard reset, including the reset menu of Files; it asks first when
   submodules have changes (see below). Soft and mixed
   resets keep the working tree, so the submodules stay.
+
+F2 on a submodule opens "Edit <name>", with `u` Change the URL and `s` Use SSH
+or Use HTTPS, which convert the URL as for remotes. The URL is the one this clone
+uses, or the one in `.gitmodules` when the submodule is not initialized. The
+menu then asks "Change the URL of <name> for whom?", with the new URL:
+
+- `c` Only this clone changes the URL that this clone uses, in the parent's
+  Git configuration, and the URL of the submodule's remote when it is checked
+  out. The remote is the one of the current branch, else the only remote, else
+  `origin`, as `git submodule sync` chooses. `.gitmodules` stays as it is, and a
+  later `git submodule sync` undoes the change. It is unavailable for a submodule
+  that is not initialized ("Initialize the submodule first.") and for a relative
+  URL such as `../foo`, which works only in `.gitmodules`.
+- `e` Everyone, in .gitmodules changes `.gitmodules`, which is then to be
+  committed, and this clone.
+
+When both parts of `c` are needed and the second fails, the first stays done,
+and the message says so. The page of a submodule shows "This clone uses" with
+the URL when it isn't the one written in `.gitmodules`, so also when that one is
+relative.
 
 A submodule is updated when it was at its recorded commit before the
 operation, together with its own submodules, and the operation changed that

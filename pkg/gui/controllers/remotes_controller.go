@@ -316,56 +316,10 @@ func (self *RemotesController) remove(remote *models.Remote) error {
 	return nil
 }
 
+// Fork: F2 opens the menu of fork_edit_remote.go, which replaces upstream's prompts for the name
+// and then the URL.
 func (self *RemotesController) edit(remote *models.Remote) error {
-	editNameMessage := utils.ResolvePlaceholderString(
-		self.c.Tr.EditRemoteName,
-		map[string]string{
-			"remoteName": remote.Name,
-		},
-	)
-
-	self.c.Prompt(types.PromptOpts{
-		Title:          editNameMessage,
-		InitialContent: remote.Name,
-		HandleConfirm: func(updatedRemoteName string) error {
-			if updatedRemoteName != remote.Name {
-				self.c.LogAction(self.c.Tr.Actions.UpdateRemote)
-				if err := self.c.Git().Remote.RenameRemote(remote.Name, updatedRemoteName); err != nil {
-					return err
-				}
-			}
-
-			editUrlMessage := utils.ResolvePlaceholderString(
-				self.c.Tr.EditRemoteUrl,
-				map[string]string{
-					"remoteName": updatedRemoteName,
-				},
-			)
-
-			urls := remote.Urls
-			url := ""
-			if len(urls) > 0 {
-				url = urls[0]
-			}
-
-			self.c.Prompt(types.PromptOpts{
-				Title:          editUrlMessage,
-				InitialContent: url,
-				HandleConfirm: func(updatedRemoteUrl string) error {
-					self.c.LogAction(self.c.Tr.Actions.UpdateRemote)
-					if err := self.c.Git().Remote.UpdateRemoteUrl(updatedRemoteName, updatedRemoteUrl); err != nil {
-						return err
-					}
-					self.c.Refresh(types.RefreshOptions{Scope: []types.RefreshableView{types.BRANCHES, types.REMOTES}})
-					return nil
-				},
-			})
-
-			return nil
-		},
-	})
-
-	return nil
+	return self.editRemoteMenu(remote)
 }
 
 func (self *RemotesController) fetch(remote *models.Remote) error {

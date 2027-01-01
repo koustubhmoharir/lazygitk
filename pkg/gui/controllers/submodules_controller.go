@@ -132,12 +132,14 @@ func (self *SubmodulesController) GetOnRenderToMain() func() {
 		if submodule == nil {
 			task = types.NewRenderStringTask("No submodules")
 		} else {
-			// Fork: the path has the colour of a folder; upstream shows it in yellow.
+			// Fork: the path has the colour of a folder; upstream shows it in yellow. The line that
+			// shows this clone's URL is there only when it differs (see fork_edit_submodule_url.go).
 			prefix := fmt.Sprintf(
-				"Name: %s\nPath: %s\nUrl:  %s\n\n",
+				"Name: %s\nPath: %s\nUrl:  %s\n%s\n",
 				style.FgGreen.Sprint(submodule.FullName()),
 				theme.Paths.Folder(submodule.FullPath(), theme.DefaultTextColor),
 				style.FgCyan.Sprint(submodule.Url),
+				self.submoduleCloneURLLine(submodule),
 			)
 
 			file := self.c.Helpers().WorkingTree.FileForSubmodule(submodule)
@@ -201,25 +203,10 @@ func (self *SubmodulesController) add() error {
 	return nil
 }
 
+// Fork: F2 opens the menu of fork_edit_submodule_url.go, which replaces upstream's single prompt
+// for the URL; its "Everyone" choice is that prompt's change.
 func (self *SubmodulesController) editURL(submodule *models.SubmoduleConfig) error {
-	self.c.Prompt(types.PromptOpts{
-		Title:          fmt.Sprintf(self.c.Tr.UpdateSubmoduleUrl, submodule.FullName()),
-		InitialContent: submodule.Url,
-		HandleConfirm: func(newUrl string) error {
-			return self.c.WithWaitingStatus(self.c.Tr.UpdatingSubmoduleUrlStatus, func(gocui.Task) error {
-				self.c.LogAction(self.c.Tr.Actions.UpdateSubmoduleUrl)
-				err := self.c.Git().Submodule.UpdateUrl(submodule, newUrl)
-				if err != nil {
-					return err
-				}
-
-				self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.SUBMODULES}})
-				return nil
-			})
-		},
-	})
-
-	return nil
+	return self.editSubmoduleURLMenu(submodule)
 }
 
 func (self *SubmodulesController) init(submodule *models.SubmoduleConfig) error {

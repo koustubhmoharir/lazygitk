@@ -832,6 +832,17 @@ re-apply it if upstream changes that code.
 - `models/working_tree_state.go`: the `SequencePaused` field. `CanSkip` is
   unchanged. Code that builds a `WorkingTreeState` by hand must set it.
 
+- `git_commands/fork_remote_url.go`: `OtherProtocolURL`, the conversion behind
+  "Use SSH" and "Use HTTPS" of the remote and submodule menus, and its typed
+  refusals. It is pure; the texts of the refusals are in `fork_english.go`.
+- `git_commands/fork_remote_edit.go`: the remote's fetch and push URLs and its
+  rename, with `--` before the names and URLs. Upstream's `UpdateRemoteUrl` and
+  `RenameRemote` stay unchanged and are no longer called from the remote menu.
+- `git_commands/fork_submodule_url.go`: this clone's URL of a submodule
+  (`submodule.<name>.url` of the parent module, read quietly), the remote that
+  Git's submodule sync picks, and the submodule's own remote URL. Upstream's
+  `UpdateUrl` ("Everyone, in .gitmodules") is unchanged.
+
 ### Keys and dispatch
 
 - Built-in review uses `fork_diff_review*.go` in gui, context and controllers.
@@ -1408,6 +1419,16 @@ re-apply it if upstream changes that code.
   and `fork_reword_target.go` pass theirs.
 - `helpers/merge_and_rebase_helper.go` `PromptToContinueRebase` formats the
   unstaged-files question with the operation's name.
+
+- `controllers/remotes_controller.go`: `edit` (F2) calls `editRemoteMenu`
+  (`controllers/fork_edit_remote.go`), which replaces upstream's prompts for the
+  name and then the URL. Upstream's `EditRemoteName` and `EditRemoteUrl` texts
+  are no longer shown; carry upstream changes to that flow over by hand.
+- `controllers/submodules_controller.go`: `editURL` (F2) calls
+  `editSubmoduleURLMenu` (`controllers/fork_edit_submodule_url.go`), which
+  replaces upstream's URL prompt. Its "Everyone, in .gitmodules" item is that
+  prompt's change, `UpdateUrl`. `GetOnRenderToMain` adds the line "This clone
+  uses" through `submoduleCloneURLLine`, which reads the configuration quietly.
 
 ### Difftool launches
 

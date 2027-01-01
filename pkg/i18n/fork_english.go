@@ -1272,6 +1272,49 @@ type ForkTranslationSet struct {
 	MergeHintChoices   string
 	MergeHintSave      string
 	MergeHintReview    string
+
+	// The F2 menus of a remote and of a submodule's URL (see gui/controllers/fork_edit_remote.go and
+	// fork_edit_submodule_url.go). Prompt titles are plain: lazygit shows them without resolving marks.
+	EditURLMenuTitle              string
+	EditURLChange                 string
+	EditRemoteURLPrompt           string
+	EditRemoteUseSSH              string
+	EditRemoteUseHTTPS            string
+	EditRemoteUseSSHOrHTTPS       string
+	EditRemoteSetPushURL          string
+	EditRemoteChangePushURL       string
+	EditRemotePushURLPrompt       string
+	EditRemoteRemovePushURL       string
+	EditRemoteRename              string
+	EditRemoteNamePrompt          string
+	EditRemoteSeveralURLs         string
+	EditRemoteSeveralPushURLs     string
+	EditRemoteEmptyURL            string
+	EditRemoteEmptyName           string
+	EditRemoteLogURL              string
+	EditRemoteLogPushURL          string
+	EditRemoteLogRemovePushURL    string
+	EditRemoteLogRename           string
+	EditSubmoduleURLPrompt        string
+	EditSubmoduleForWhomTitle     string
+	EditSubmoduleForWhomPrompt    string
+	EditSubmoduleOnlyThisClone    string
+	EditSubmoduleOnlyThisCloneTip string
+	EditSubmoduleEveryone         string
+	EditSubmoduleEveryoneTip      string
+	EditSubmoduleNotInitialized   string
+	EditSubmoduleRelativeURL      string
+	EditSubmoduleLogThisClone     string
+	EditSubmoduleCloneURLPartFail string
+	EditSubmoduleCloneURLLine     string
+	// Why a URL has no form in the other protocol. The port text takes SSH or HTTPS.
+	URLRefusalPort        string
+	URLRefusalAzureDevOps string
+	URLRefusalCodeCommit  string
+	URLRefusalHostAlias   string
+	URLRefusalNoUser      string
+	URLRefusalPath        string
+	URLRefusalUnsupported string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2335,6 +2378,45 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		SimplifiedGraphWithLogFilter:             "A log filtered by path or author has no graph",
 		ExpandCommitRow:                          "Expand collapsed commits",
 		CollapseCommitRow:                        "Collapse commits",
+		EditURLMenuTitle:                         "Edit %s",
+		EditURLChange:                            "Change the URL",
+		EditRemoteURLPrompt:                      "URL of %s:",
+		EditRemoteUseSSH:                         "Use SSH: %s",
+		EditRemoteUseHTTPS:                       "Use HTTPS: %s",
+		EditRemoteUseSSHOrHTTPS:                  "Use SSH or HTTPS",
+		EditRemoteSetPushURL:                     "Set a separate push URL",
+		EditRemoteChangePushURL:                  "Change the push URL: %s",
+		EditRemotePushURLPrompt:                  "Push URL of %s:",
+		EditRemoteRemovePushURL:                  "Remove the push URL",
+		EditRemoteRename:                         "Rename",
+		EditRemoteNamePrompt:                     "New name of %s:",
+		EditRemoteSeveralURLs:                    "%s has %d URLs. Edit them in the Git configuration.",
+		EditRemoteSeveralPushURLs:                "%s has %d push URLs. Edit them in the Git configuration.",
+		EditRemoteEmptyURL:                       "The URL can't be empty.",
+		EditRemoteEmptyName:                      "The name can't be empty.",
+		EditRemoteLogURL:                         "Change the URL of %s",
+		EditRemoteLogPushURL:                     "Change the push URL of %s",
+		EditRemoteLogRemovePushURL:               "Remove the push URL of %s",
+		EditRemoteLogRename:                      "Rename %s to %s",
+		EditSubmoduleURLPrompt:                   "URL of %s:",
+		EditSubmoduleForWhomTitle:                "Change the URL of %s for whom?",
+		EditSubmoduleForWhomPrompt:               "New URL: %s",
+		EditSubmoduleOnlyThisClone:               "Only this clone",
+		EditSubmoduleOnlyThisCloneTip:            "Changes this clone's Git configuration and the submodule's remote. .gitmodules stays as it is. A later git submodule sync undoes it.",
+		EditSubmoduleEveryone:                    "Everyone, in .gitmodules",
+		EditSubmoduleEveryoneTip:                 "Changes .gitmodules, which you then commit, and this clone.",
+		EditSubmoduleNotInitialized:              "Initialize the submodule first.",
+		EditSubmoduleRelativeURL:                 "A relative URL works only in .gitmodules.",
+		EditSubmoduleLogThisClone:                "Change the URL of %s for this clone",
+		EditSubmoduleCloneURLPartFail:            "The URL of %s was changed in this clone, but its remote was not: %s",
+		EditSubmoduleCloneURLLine:                "This clone uses: %s",
+		URLRefusalPort:                           "The URL has a port, so its %s form isn't known.",
+		URLRefusalAzureDevOps:                    "Azure DevOps addresses differ between SSH and HTTPS, so the URL can't be converted.",
+		URLRefusalCodeCommit:                     "AWS CodeCommit uses other user names over SSH, so the URL can't be converted.",
+		URLRefusalHostAlias:                      "The SSH host has no dot, so it names an alias in the SSH configuration and its HTTPS form isn't known.",
+		URLRefusalNoUser:                         "The SSH address has no user name, so its HTTPS form isn't known.",
+		URLRefusalPath:                           "An absolute path, or one starting with ~, means something else in the other protocol, so the URL can't be converted.",
+		URLRefusalUnsupported:                    "This is not an HTTP(S) or SSH address of a repository, so it has no other form.",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"
