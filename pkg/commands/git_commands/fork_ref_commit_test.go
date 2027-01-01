@@ -89,3 +89,18 @@ func TestTagsPointingAtRejectsInvalidHash(t *testing.T) {
 	assert.Error(t, err)
 	runner.CheckForMissingCalls()
 }
+
+func TestHeadHasCommit(t *testing.T) {
+	root := t.TempDir()
+	gitTest(t, root, "init", "-q", "-b", "main")
+	submodulePushIdentity(t, root)
+	t.Chdir(root)
+	commands := &CommitCommands{GitCommon: transactionCommands(t, root).GitCommon}
+	assert.False(t, commands.HeadHasCommit())
+
+	branchPlacementTestCommit(t, root, "file", "one\n", "first")
+	assert.True(t, commands.HeadHasCommit())
+
+	gitTest(t, root, "checkout", "-q", "--orphan", "other")
+	assert.False(t, commands.HeadHasCommit())
+}

@@ -76,7 +76,7 @@ func drawWorkingFileThen(c *ControllerCommon, session *filediff.EditSession, fil
 	}
 	tr := c.Tr
 	comparison := session.Comparison()
-	headUnborn := headIsUnborn(c)
+	headUnborn := headIsUnbornToDraw(c)
 	oldSide, newSide, staged := workingFileSides(file, comparison, headUnborn)
 
 	// Explicit comparisons keep the pinned base through edits and reloads.
@@ -366,6 +366,18 @@ func headIsUnborn(c *ControllerCommon) bool {
 		}
 	}
 	return false
+}
+
+// headIsUnbornToDraw is headIsUnborn for what stays on screen. The branches may not be loaded yet, as when the
+// first file is shown after the start, or may be from before the first commit, and nothing draws the file again
+// when they arrive. So Git is asked, unless they have the current branch's commit.
+func headIsUnbornToDraw(c *ControllerCommon) bool {
+	for _, branch := range c.Model().Branches {
+		if branch.Head && (branch.CommitHash != "" || branch.DetachedHead) {
+			return false
+		}
+	}
+	return !c.Git().Commit.HeadHasCommit()
 }
 
 // comparisonLabel names a comparison by the two versions it compares, such as Committed ↔ Working.

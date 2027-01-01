@@ -46,7 +46,7 @@ func renderWorkingFolderPage(c *ControllerCommon, node *filetree.FileNode) bool 
 func folderPageTask(c *ControllerCommon, node *filetree.FileNode) *types.CommitViewTask {
 	files := c.Contexts().Files
 	comparison := files.Comparison()
-	headUnborn := headIsUnborn(c)
+	headUnborn := headIsUnbornToDraw(c)
 	dir := node.GetPath()
 
 	// The files of the folder in the order of the Files panel, which filters have already been applied to.

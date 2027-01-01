@@ -24,6 +24,11 @@ func (self *CommitCommands) ResolveRefCommitHash(fullRefName string) (string, er
 	return hash, nil
 }
 
+// HeadHasCommit reports whether HEAD names a commit, which it doesn't before the first commit of its branch.
+func (self *CommitCommands) HeadHasCommit() bool {
+	return self.cmd.New(NewGitCmd("rev-parse").Arg("--verify", "--quiet", "HEAD^{commit}").ToArgv()).DontLog().Run() == nil
+}
+
 // TagsPointingAt returns the names of the tags on the commit with the given
 // full hash, in the order git tag lists them (by ref name). Annotated tags
 // count when they peel to that commit.
