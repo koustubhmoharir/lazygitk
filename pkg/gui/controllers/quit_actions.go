@@ -67,6 +67,11 @@ func (self *QuitActions) confirmQuitDuringUpdate() error {
 func (self *QuitActions) Escape() error {
 	// If you make changes to this function, be sure to update EscapeEnabled and EscapeDescription accordingly.
 
+	// Fork: Escape stops a deletion of ignored files that runs, before its next file (fork_all_files_delete.go).
+	if self.c.Contexts().AllFiles.StopDeleting() {
+		return nil
+	}
+
 	// Fork: in Commits, Escape first clears the filter and then the multi-select set (see fork_commit_multi_select.go).
 	if handled, err := self.forkCommitSelectionEscape(); handled {
 		return err
@@ -162,6 +167,10 @@ func (self *QuitActions) EscapeEnabled() bool {
 	if self.forkCommitSelectionEscapeEnabled() || self.forkRefSelectionEscapeEnabled() {
 		return true
 	}
+	// Fork: see deletingEscapeEnabled.
+	if self.deletingEscapeEnabled() {
+		return true
+	}
 
 	currentContext := self.c.Context().Current()
 
@@ -224,6 +233,10 @@ func (self *QuitActions) EscapeDescription() string {
 	}
 	// Fork: the ref lists' steps of Escape; see forkRefSelectionEscape.
 	if description, ok := self.forkRefSelectionEscapeDescription(); ok {
+		return description
+	}
+	// Fork: see deletingEscapeDescription.
+	if description, ok := self.deletingEscapeDescription(); ok {
 		return description
 	}
 

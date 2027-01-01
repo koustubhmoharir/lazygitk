@@ -20,13 +20,16 @@ type AllFilesController struct {
 	baseController
 	*ListControllerTrait[*filetree.FileNode]
 	c *ControllerCommon
+	// files is Files' controller, whose staging and ignoring commands this list shares.
+	files *FilesController
 }
 
 var _ types.IController = &AllFilesController{}
 
-func NewAllFilesController(c *ControllerCommon) *AllFilesController {
+func NewAllFilesController(c *ControllerCommon, files *FilesController) *AllFilesController {
 	return &AllFilesController{
-		c: c,
+		c:     c,
+		files: files,
 		ListControllerTrait: NewListControllerTrait(
 			c,
 			c.Contexts().AllFiles,
@@ -66,6 +69,41 @@ func (self *AllFilesController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 	tr := self.c.Tr
 	bindings := []*types.Binding{
 		globBinding(self.c, self.context()),
+		// Fork: Space stages as in Files, and asks first about an ignored file (fork_all_files_stage.go).
+		{
+			Keys:              opts.GetKeys(opts.Config.Universal.Select),
+			CommandID:         "file.toggle-stage",
+			Verb:              "toggle-stage",
+			Handler:           self.withItems(self.toggleStage),
+			GetDisabledReason: self.require(self.itemsSelected(self.canToggleStage)),
+			Description:       tr.Stage,
+			Tooltip:           tr.StageTooltip,
+			DisplayOnScreen:   true,
+		},
+		// Fork: x deletes ignored files from disk, which is Files' discard key (fork_all_files_delete.go).
+		{
+			Keys:              opts.GetKeys(opts.Config.Universal.Remove),
+			CommandID:         "file.delete-ignored",
+			Verb:              "delete-ignored",
+			Handler:           self.withItem(self.deleteIgnored),
+			GetDisabledReason: self.require(self.singleItemSelected(self.canDeleteIgnored)),
+			Description:       tr.DeleteIgnoredFiles,
+			DisplayOnScreen:   true,
+		},
+		// Fork: i is Files' menu, with the ignored rows' ignore and exclude disabled (ignoreMenu).
+		{
+			Keys:              opts.GetKeys(opts.Config.Files.IgnoreFile),
+			CommandID:         "file.ignore-menu",
+			Verb:              "ignore",
+			Handler:           self.withItem(self.ignoreMenu),
+			GetDisabledReason: self.require(self.singleItemSelected()),
+			Description:       tr.Actions.IgnoreExcludeFile,
+			OpensMenu:         true,
+		},
+		// Fork: v i says why the row is ignored (fork_ignore_explain.go).
+		explainIgnoreBinding(self.c,
+			self.withItem(func(node *filetree.FileNode) error { return explainIgnore(self.c, node) }),
+			self.require(self.singleItemSelected())),
 		{
 			Keys:        opts.GetKeys(opts.Config.Files.OpenStatusFilter),
 			CommandID:   "file.filter-menu",
@@ -286,6 +324,20 @@ func (self *AllFilesController) filteringLabel(filter filetree.FileTreeDisplayFi
 		return self.c.Tr.FilterLabelIgnoredFiles
 	}
 	return ""
+}
+
+// ignoreMenu is i: Files' menu, in which Ignore and Exclude are disabled for a row that is ignored already.
+func (self *AllFilesController) ignoreMenu(node *filetree.FileNode) error {
+	var alreadyIgnored *types.DisabledReason
+	if self.isIgnoredRow(node) {
+		alreadyIgnored = &types.DisabledReason{Text: self.c.Tr.AlreadyIgnored}
+	}
+	return self.files.ignoreOrExcludeMenu(self.context(), node, alreadyIgnored)
+}
+
+// isIgnoredRow reports whether the row is an ignored file or an ignored folder, open or closed.
+func (self *AllFilesController) isIgnoredRow(node *filetree.FileNode) bool {
+	return self.isIgnoredFolder(node) || (node.File != nil && node.File.ShortStatus == filetree.IgnoredStatus)
 }
 
 // blameBinding is v b: the blame of a tracked file, as Files has it for its tracked files.

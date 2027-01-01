@@ -104,16 +104,6 @@ design is shown to the user before it is built. They follow the comparison keys.
    - After a commit or fetch, only new commits are checked.
    - Opening a commit after `w t` goes to the first occurrence; `n` and `N` go to the next
      and previous.
-9. Show every file of the working tree. Agreed: `v f` in Files opens a list in place of
-   Files in pane 2, titled "All files", and Escape returns.
-   - Git's own codes mark the files: `!!` ignored, `??` untracked, blank for unchanged.
-     An ignored folder is one closed row, read only when it is expanded. `w s` shows
-     only tracked, untracked or ignored files.
-   - Pane 0's subtitle names the rule that ignores the file. `v i` explains it and opens
-     the rule in the editor, also when a folder above is ignored, when the file is
-     tracked so that the rule has no effect, and when no rule matches.
-   - Delete removes ignored files only, after a confirmation with their number and size.
-     `i` also offers to stop tracking a file. Space on an ignored file asks first.
 
 Not chosen: deleting merged branches, stashing selected files, renaming files,
 checking out a pull request, patch files, searching file contents, line history,

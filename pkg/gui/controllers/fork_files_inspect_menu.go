@@ -16,6 +16,10 @@ func (self *FilesController) inspectMenuBindings() []*types.Binding {
 	return []*types.Binding{
 		// Fork: v b blames the file, in the blame view (fork_blame_open.go).
 		self.blameWorkingFileEntry(),
+		// Fork: v i says why the file is ignored, as All files has it too (fork_ignore_explain.go).
+		explainIgnoreBinding(self.c,
+			self.withItem(func(node *filetree.FileNode) error { return explainIgnore(self.c, node) }),
+			self.require(self.singleItemSelected())),
 		{
 			CommandID: "file.inspect.resolve", Verb: "resolve",
 			Handler:           self.withItem(self.resolveConflictEntry),

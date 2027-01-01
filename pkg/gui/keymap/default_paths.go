@@ -71,6 +71,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// palette runs it.
 	// Fork: x in the list of n d copies or deletes files (controllers/fork_dir_file_actions.go).
 	add("file.discard-menu diff.working-file.take diff.directory.file-menu", "x")
+	// Fork: x in All files deletes ignored files from disk, as Discard is x in Files (fork_all_files_delete.go).
+	add("file.delete-ignored", "x")
 	add("commit.amend-head commit.amend-selected", "a")
 	add("branch.rebase-current-onto-selected branch.rebase-current-onto-selected-commit", "r")
 	add("branch.merge-selected-into-current", "m")
@@ -209,6 +211,8 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("file.inspect.submodule", "v s")
 
 	add("file.inspect.diff", "v d")
+	// Fork: v i says why the file is ignored, in Files and in All files (fork_ignore_explain.go).
+	add("file.explain-ignore", "v i")
 	// Fork: v b blames the file, or the line of a diff, in the blame view (fork_blame_open.go); in the
 	// blame view it blames the version before the line's commit.
 	add("blame.open", "v b")

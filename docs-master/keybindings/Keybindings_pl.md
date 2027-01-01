@@ -76,6 +76,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` / `` | Filtruj bieżący widok po tekście |  |
 | `` 0 `` | Focus main view |  |
 | `` w g `` | Filter files by glob |  |
+| `` <space> `` | Toggle staging of selected files | Przełącz zatwierdzenie dla wybranego pliku. |
+| `` x `` | Delete ignored files |  |
+| `` i `` | Ignoruj lub wyklucz plik |  |
+| `` v i `` | Why is this ignored? |  |
 | `` w s `` | Filtruj pliki według statusu |  |
 | `` <enter> `` | Focus file diff / Collapse directory |  |
 | `` e e `` | Edytuj | Otwórz plik w zewnętrznym edytorze. |
@@ -431,6 +435,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with a commit or branch… (external) |  |
 | `` e m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
+| `` v i `` | Why is this ignored? |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
 | `` v d `` | Show diff |  |

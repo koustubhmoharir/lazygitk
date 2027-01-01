@@ -3,6 +3,7 @@ package context
 import (
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
@@ -35,6 +36,19 @@ type AllFilesContext struct {
 	Shown bool
 	// AfterLoad are the callbacks that wait for the listing that is read now (see controllers/helpers).
 	AfterLoad []func()
+	// Deleting is the deletion of ignored files that runs now, or nil (see controllers/fork_all_files_delete.go).
+	Deleting *IgnoredDeletion
+}
+
+// IgnoredDeletion is a deletion of ignored files that runs in the background. Escape asks it to stop
+// before its next file.
+type IgnoredDeletion struct {
+	stop atomic.Bool
+}
+
+// Stopped reports whether Escape has asked the deletion to stop. It is safe to call from the worker.
+func (self *IgnoredDeletion) Stopped() bool {
+	return self.stop.Load()
 }
 
 var (
@@ -110,6 +124,16 @@ func (self *AllFilesContext) ListedFiles() []*models.File {
 	listing := self.Base
 	listing.Opened = self.Opened
 	return filetree.BuildAllFiles(listing)
+}
+
+// StopDeleting asks the running deletion of ignored files to stop before its next file. It reports whether
+// one was running, so that Escape takes the key only then.
+func (self *AllFilesContext) StopDeleting() bool {
+	if self.Deleting == nil {
+		return false
+	}
+	self.Deleting.stop.Store(true)
+	return true
 }
 
 // GetDiffMainViewType says that the main view shows no diff: the pane 0 views of the list are file

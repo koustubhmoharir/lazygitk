@@ -15,13 +15,14 @@ import (
 // filtered folder; the question says who loses a copy, and what was staged and exists nowhere
 // else. Git's commands are in fork_stop_tracking.go.
 
-// stopTrackingMenuItem is the item of the i menu that stops tracking the node's files.
-func (self *FilesController) stopTrackingMenuItem(node *filetree.FileNode) *types.MenuItem {
+// stopTrackingMenuItem is the item of the i menu that stops tracking the node's files. list is the list
+// the node is from, which says whether a filtered folder is the one that is asked about.
+func (self *FilesController) stopTrackingMenuItem(list fileList, node *filetree.FileNode) *types.MenuItem {
 	return &types.MenuItem{
 		LabelColumns:   []string{self.c.Tr.StopTracking},
 		CommandID:      "file.stop-tracking",
 		Verb:           "stop-tracking",
-		OnPress:        func() error { return self.stopTracking(node) },
+		OnPress:        func() error { return self.stopTracking(list, node) },
 		Keys:           menuKey('s'),
 		DisabledReason: self.stopTrackingDisabledReason(node),
 	}
@@ -84,7 +85,7 @@ func (self *FilesController) stopTrackingDisabledReason(node *filetree.FileNode)
 	return nil
 }
 
-func (self *FilesController) stopTracking(node *filetree.FileNode) error {
+func (self *FilesController) stopTracking(list fileList, node *filetree.FileNode) error {
 	files, err := stopTrackingFiles(node)
 	if err != nil {
 		return err
@@ -92,7 +93,7 @@ func (self *FilesController) stopTracking(node *filetree.FileNode) error {
 	if len(files) == 0 {
 		return nil
 	}
-	prompt, err := self.stopTrackingPrompt(node, files)
+	prompt, err := self.stopTrackingPrompt(list, node, files)
 	if err != nil {
 		return err
 	}
@@ -118,7 +119,7 @@ func (self *FilesController) stopTracking(node *filetree.FileNode) error {
 // stopTrackingPrompt asks about stopping the tracking of files, which are the files of the
 // node that are in the index. It says whether HEAD has them, and whether a staged version
 // exists nowhere else.
-func (self *FilesController) stopTrackingPrompt(node *filetree.FileNode, files []*models.File) (string, error) {
+func (self *FilesController) stopTrackingPrompt(list fileList, node *filetree.FileNode, files []*models.File) (string, error) {
 	tr := self.c.Tr
 	paths := make([]string, len(files))
 	for i, file := range files {
@@ -151,7 +152,7 @@ func (self *FilesController) stopTrackingPrompt(node *filetree.FileNode, files [
 		}
 		placeholders["count"] = promptmark.Count(strconv.Itoa(len(files)))
 		placeholders["path"] = promptmark.Folder(path)
-		filtered := !node.IsFile() && self.context().Glob() != nil
+		filtered := !node.IsFile() && list.Glob() != nil
 		switch {
 		case filtered && inHead:
 			text = tr.StopTrackingFilteredPrompt

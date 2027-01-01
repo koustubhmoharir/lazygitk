@@ -83,7 +83,7 @@ func promptGlob(c *ControllerCommon, list globList) {
 
 // A filtered folder is a set of files. Capture the visible leaves before
 // asking for confirmation and never remove the directory from the index.
-func (self *FilesController) ignoreFilteredFolder(node *filetree.FileNode, title string, rule ignoreRule, action string, addRule func(string) error) error {
+func (self *FilesController) ignoreFilteredFolder(list fileList, node *filetree.FileNode, title string, rule ignoreRule, action string, addRule func(string) error) error {
 	var files []*models.File
 	if err := node.ForEachFile(func(file *models.File) error {
 		if file.Path == ".gitignore" {
@@ -118,7 +118,7 @@ func (self *FilesController) ignoreFilteredFolder(node *filetree.FileNode, title
 	if !node.GetIsTracked() {
 		return apply()
 	}
-	prompt, err := self.trackedIgnorePrompt(node, rule)
+	prompt, err := self.trackedIgnorePrompt(list, node, rule)
 	if err != nil {
 		return err
 	}

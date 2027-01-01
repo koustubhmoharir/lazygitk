@@ -76,6 +76,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
 | `` 0 `` | メインビューにフォーカス |  |
 | `` w g `` | Filter files by glob |  |
+| `` <space> `` | Toggle staging of selected files | 選択したファイルのステージ状態を切り替えます。 |
+| `` x `` | Delete ignored files |  |
+| `` i `` | ファイルを無視または除外 |  |
+| `` v i `` | Why is this ignored? |  |
 | `` w s `` | ステータスでファイルをフィルタリング |  |
 | `` <enter> `` | Focus file diff / Collapse directory |  |
 | `` e e `` | 編集 | 外部エディタでファイルを開きます。 |
@@ -447,6 +451,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with a commit or branch… (external) |  |
 | `` e m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
+| `` v i `` | Why is this ignored? |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
 | `` v d `` | Show diff |  |

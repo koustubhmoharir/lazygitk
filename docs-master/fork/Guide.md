@@ -195,7 +195,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | Space | Stage or unstage the selected files or directory; select the root to stage everything |
 | Enter | Inspect: focus the diff (also of a directory), open conflict resolution, or enter a submodule |
 | `c` | Commit; while an operation is in progress, continue it (see below) |
-| `v` | A menu: `d` show the diff (on every file), `b` blame the file (crossed out, with its reason, where there is no history: untracked, no commits yet, conflicted, submodule); on a conflicted file also `r` resolve here; on a submodule entry also `s` enter it |
+| `v` | A menu: `d` show the diff (on every file), `i` say why the file is ignored, `b` blame the file (crossed out, with its reason, where there is no history: untracked, no commits yet, conflicted, submodule); on a conflicted file also `r` resolve here; on a submodule entry also `s` enter it |
 | `a` | Amend the last commit |
 | Left, Right | Collapse the directory or select its parent; expand it or select its first child |
 | `x` | Discard changes, always with confirmation; on conflicted files only, the resolve menu (see below); on a submodule, a menu |
@@ -302,6 +302,10 @@ its own.
 | `w g` | Include or exclude files by glob |
 | `/` | Filter by text |
 | `t t t`, `t t c`, `t t e` | Tree or flat view; collapse all; expand all (expand all does not read ignored folders) |
+| Space | Stage or unstage the file or folder, as in Files; an ignored one asks first (see [Staging ignored files](#staging-ignored-files)) |
+| `x` | Delete an ignored file or folder from disk, after a question with its size (see [Deleting ignored files](#deleting-ignored-files)) |
+| `i` | Ignore, exclude, or stop tracking, as in Files; ignore and exclude are crossed out for a file that is ignored already |
+| `v i` | Why the file is ignored, and the rule that does it (see [Why a file is ignored](#why-a-file-is-ignored)) |
 | `e e`, `e o` | Edit, open |
 | `v b` | Blame, for tracked files only |
 | `y n`, `y p`, `y f`, `y c` | Copy name, path, absolute path, content of the file on disk |
@@ -313,7 +317,36 @@ A folder lists its entries. A submodule and a nested repository show what Files
 shows for them. An ignored file's subtitle names the rule that ignores it, for
 example `Ignored by build/ in .gitignore, line 1`.
 
-Every other command of Files is not offered here, and `c` does not commit.
+Of the commands of Files, only those in the table are offered here, and `c` does not commit.
+
+#### Deleting ignored files
+
+`x` deletes ignored files from disk. Git has no copy of them, and the question says
+so. It works on the selected file, or on a folder and the ignored files in it. The
+question gives their number and size. It is crossed out for a file that is not
+ignored, for a folder with no ignored file in it, and for an open folder while a
+filter hides some of the files. Only one item can be selected.
+
+Tracked files stay, and so does the folder that holds them. A nested repository or
+linked worktree in a folder stays too, and the question names it. Folders that the
+deletion leaves empty are removed, and when the chosen folder is itself ignored,
+so are it and the empty folders in it. Escape stops the deletion before its next file. The files already deleted
+stay deleted, and a message says how many were deleted and how many were left.
+
+#### Staging ignored files
+
+Space on an ignored file or folder asks first. The question names the rule that
+ignores it, and its line. If you stage it, Git tracks the files from then on, as
+with `git add -f`. For a folder the question gives the number of its ignored files.
+Space is crossed out when none of the selected items has changes, and when an
+ignored item is selected with others.
+
+#### Why a file is ignored
+
+`v i` says which rule ignores the file, with the file that holds the rule and its
+line, and it offers to open that rule in the editor. It also says when a folder
+above the file is ignored, which ignores the file too. It says when the file is
+tracked, so that the rule has no effect, and when no rule ignores the file.
 
 ### Diff views
 

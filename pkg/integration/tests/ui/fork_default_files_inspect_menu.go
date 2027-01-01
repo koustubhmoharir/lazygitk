@@ -50,6 +50,7 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("v")).Lines(
 			Contains("Resolve conflict"),
 			Contains("Show diff"),
+			Contains("Why is this ignored?"),
 			Contains("Blame the file"),
 			Contains("All files"),
 			Contains("Cancel"),
@@ -86,6 +87,7 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"v"})
 		t.ExpectPopup().Menu().Title(Equals("v")).Lines(
 			Contains("Show diff"),
+			Contains("Why is this ignored?"),
 			Contains("Blame the file"),
 			Contains("All files"),
 			Contains("Cancel"),
@@ -100,6 +102,7 @@ var ForkDefaultFilesInspectMenu = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("v")).Lines(
 			Contains("Enter submodule"),
 			Contains("Show diff"),
+			Contains("Why is this ignored?"),
 			Contains("Blame the file"),
 			Contains("All files"),
 			Contains("Cancel"),

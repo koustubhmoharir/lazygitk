@@ -306,7 +306,23 @@ Integration points in upstream files:
   `!!` and blank status values. `filetree/file_tree.go` gains `DisplayIgnored`,
   and `DisplayUntracked` leaves out ignored files.
 - `commands/git_commands/fork_all_files.go` runs `ls-files -o -i --exclude-standard
-  --directory` (`IgnoredRepoPaths`) and `check-ignore -v -z --stdin` (`IgnoreRuleFor`).
+  --directory` (`IgnoredRepoPaths`), `ls-files -o -i` per path (`IgnoredFilesUnder`),
+  `ls-files -c` (`TrackedFilesUnder`), `add -f` (`StageIgnoredFiles`) and
+  `check-ignore -v -z --stdin` (`IgnoreRulesFor`, `IgnoreRuleFor`).
+- `commands/git_commands/fork_ignored_delete.go` removes ignored files one by one with
+  `os.Remove` (never `git clean` or `RemoveAll`), only those listed again on the worker
+  and inside the chosen path (`DeleteIgnoredFiles`, `RemoveEmptyFolders`, `IntersectPaths`).
+  `commands/git_commands/fork_ignore_explain.go` says which rule ignores a file
+  (`ExplainIgnore`).
+- `controllers/fork_all_files_delete.go` (x), `fork_all_files_stage.go` (Space) and
+  `fork_ignore_explain.go` (v i, also in Files through `fork_files_inspect_menu.go`).
+  `context/fork_all_files.go` holds `Deleting`, which Escape reads through
+  `QuitActions.Escape` to stop a deletion.
+- `controllers/fork_files_list.go` is the interface that the ignore, exclude and stop
+  tracking code takes, so that Files and All files share it. `FilesController` exposes
+  `ignoreOrExcludeMenu` for the `i` menu of both lists.
+- `controllers.go` attaches the All files controllers after Files, and passes the Files
+  controller to `NewAllFilesController`.
 - `controllers/helpers/fork_all_files_helper.go` reads the listing on a worker, drops
   results that are stale (refresh counter, repo generation, list left), and
   applies the rest on the UI thread. `refresh_helper.go` calls `reloadAllFilesIfShown`

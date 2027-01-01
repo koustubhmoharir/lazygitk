@@ -1451,6 +1451,45 @@ type ForkTranslationSet struct {
 	IgnoredBySubtitle        string
 	AllFilesFolderEmpty      string
 	FileNotRegular           string
+
+	// Fork: the actions of All files: deleting ignored files, staging them, and v i (controllers/fork_all_files_delete.go,
+	// fork_all_files_stage.go, fork_ignore_explain.go).
+	DeleteIgnoredFiles           string
+	DeleteIgnoredFilePrompt      string
+	DeleteIgnoredFolderPrompt    string
+	DeleteIgnoredFolderOnePrompt string
+	DeleteIgnoredRepository      string
+	DeleteIgnoredTrackedStay     string
+	DeleteIgnoredTrackedStays    string
+	DeleteIgnoredRepoStays       string
+	DeleteIgnoredReposStay       string
+	DeleteIgnoredMoreNames       string
+	DeleteIgnoredNotIgnored      string
+	DeleteIgnoredNoneInIt        string
+	DeleteIgnoredAlreadyRunning  string
+	DeletedFiles                 string
+	DeletedOneFile               string
+	DeleteIgnoredReport          string
+	DeleteIgnoredStopped         string
+	DeleteIgnoredFirstError      string
+	StopDeletingIgnored          string
+	StageIgnoredFile             string
+	StageIgnoredFolder           string
+	StageIgnoredFilePrompt       string
+	StageIgnoredFolderPrompt     string
+	StageIgnoredFolderOnePrompt  string
+	StageIgnoredOnItsOwn         string
+	NoChangesToStage             string
+	NoRuleIgnores                string
+	AlreadyIgnored               string
+	ExplainIgnore                string
+	OpenIgnoreRule               string
+	IgnoreByRuleExplanation      string
+	IgnoreByFolderExplanation    string
+	IgnoreTrackedExplanation     string
+	IgnoreKeptExplanation        string
+	DeleteIgnoredFiltered        string
+	DeletingIgnoredFiles         string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2683,6 +2722,43 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		IgnoredBySubtitle:        "Ignored by {{.pattern}} in {{.source}}, line {{.line}}",
 		AllFilesFolderEmpty:      "This folder is empty.",
 		FileNotRegular:           "It is neither a file, a folder nor a link, so it has no content to show.",
+
+		DeleteIgnoredFiles:           "Delete ignored files",
+		DeleteIgnoredFilePrompt:      "Delete {{.path}} from disk ({{.size}})? It is ignored, so Git has no copy.",
+		DeleteIgnoredFolderPrompt:    "Delete the {{.count}} ignored files in {{.where}} from disk ({{.size}})? Git has no copy of them.",
+		DeleteIgnoredFolderOnePrompt: "Delete the 1 ignored file in {{.where}} from disk ({{.size}})? Git has no copy of it.",
+		DeleteIgnoredRepository:      "the repository",
+		DeleteIgnoredTrackedStay:     "1 tracked file in it stays.",
+		DeleteIgnoredTrackedStays:    "{{.count}} tracked files in it stay.",
+		DeleteIgnoredRepoStays:       "1 repository in it stays: {{.names}}.",
+		DeleteIgnoredReposStay:       "{{.count}} repositories in it stay: {{.names}}.",
+		DeleteIgnoredMoreNames:       "and {{.count}} more",
+		DeleteIgnoredNotIgnored:      "Only ignored files can be deleted here. Use Files to discard changes.",
+		DeleteIgnoredNoneInIt:        "No file in it is ignored.",
+		DeleteIgnoredAlreadyRunning:  "Ignored files are already being deleted. Escape stops them.",
+		DeletedFiles:                 "Deleted {{.count}} files",
+		DeletedOneFile:               "Deleted 1 file",
+		DeleteIgnoredReport:          "Deleted: {{.deleted}}. Left: {{.left}}.",
+		DeleteIgnoredStopped:         "The deletion was stopped.",
+		DeleteIgnoredFirstError:      "First error: {{.error}}",
+		StopDeletingIgnored:          "Stop deleting",
+		StageIgnoredFile:             "Stage an ignored file",
+		StageIgnoredFolder:           "Stage ignored files",
+		StageIgnoredFilePrompt:       "{{.path}} is ignored by {{.rule}} in {{.source}}, line {{.line}}. Stage it anyway? Git then tracks it.",
+		StageIgnoredFolderPrompt:     "{{.path}} is ignored by {{.rule}} in {{.source}}, line {{.line}}. Stage its {{.count}} files anyway? Git then tracks them.",
+		StageIgnoredFolderOnePrompt:  "{{.path}} is ignored by {{.rule}} in {{.source}}, line {{.line}}. Stage its 1 file anyway? Git then tracks it.",
+		StageIgnoredOnItsOwn:         "Stage an ignored file or folder on its own.",
+		NoChangesToStage:             "It has no changes.",
+		NoRuleIgnores:                "No rule ignores it.",
+		AlreadyIgnored:               "It is already ignored.",
+		ExplainIgnore:                "Why is this ignored?",
+		OpenIgnoreRule:               "Open the rule",
+		IgnoreByRuleExplanation:      "{{.rule}} in {{.source}}, line {{.line}}, ignores it.",
+		IgnoreByFolderExplanation:    "{{.rule}} in {{.source}}, line {{.line}}, ignores the folder {{.folder}}, and with it everything inside. A rule for the file alone can't undo that.",
+		IgnoreTrackedExplanation:     "{{.rule}} in {{.source}}, line {{.line}}, matches it, but the file is tracked, so the rule has no effect. Stop tracking it to have it ignored.",
+		IgnoreKeptExplanation:        "{{.rule}} in {{.source}}, line {{.line}}, keeps it from being ignored.",
+		DeleteIgnoredFiltered:        "A filter hides files of this folder. Clear it to delete the folder's ignored files.",
+		DeletingIgnoredFiles:         "Deleting ignored files",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"

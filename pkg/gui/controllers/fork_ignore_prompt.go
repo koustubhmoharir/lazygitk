@@ -41,7 +41,7 @@ func (self *FilesController) excludeRule() ignoreRule {
 
 // trackedIgnorePrompt asks about ignoring the tracked files that node stands for: the file
 // itself, the files of a folder, or the matching files of a filtered folder.
-func (self *FilesController) trackedIgnorePrompt(node *filetree.FileNode, rule ignoreRule) (string, error) {
+func (self *FilesController) trackedIgnorePrompt(list fileList, node *filetree.FileNode, rule ignoreRule) (string, error) {
 	tr := self.c.Tr
 	var trackedPaths []string
 	var tracked int
@@ -62,7 +62,7 @@ func (self *FilesController) trackedIgnorePrompt(node *filetree.FileNode, rule i
 	placeholders := map[string]string{"rule": rule.name, "path": promptmark.Folder(node.GetPath())}
 	var text string
 	switch {
-	case !node.IsFile() && self.context().Glob() != nil:
+	case !node.IsFile() && list.Glob() != nil:
 		placeholders["count"] = promptmark.Count(strconv.Itoa(tracked))
 		text = tr.IgnoreTrackedFilteredKeepPrompt
 		if inHead {

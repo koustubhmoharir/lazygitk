@@ -76,6 +76,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` / `` | 搜尋 |  |
 | `` 0 `` | 聚焦主檢視 |  |
 | `` w g `` | Filter files by glob |  |
+| `` <space> `` | Toggle staging of selected files | 切換所選檔案的暫存狀態。 |
+| `` x `` | Delete ignored files |  |
+| `` i `` | 忽略或排除檔案 |  |
+| `` v i `` | Why is this ignored? |  |
 | `` w s `` | 篩選檔案 (預存/未預存) |  |
 | `` <enter> `` | Focus file diff / Collapse directory |  |
 | `` e e `` | 編輯 | 使用外部編輯器開啟 |
@@ -538,6 +542,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with a commit or branch… (external) |  |
 | `` e m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
+| `` v i `` | Why is this ignored? |  |
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
 | `` v d `` | Show diff |  |

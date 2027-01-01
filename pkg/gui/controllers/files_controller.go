@@ -150,7 +150,7 @@ func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types
 			Keys:              opts.GetKeys(opts.Config.Files.IgnoreFile),
 			CommandID:         "file.ignore-menu",
 			Verb:              "ignore",
-			Handler:           self.withItem(self.ignoreOrExcludeMenu),
+			Handler:           self.withItem(func(node *filetree.FileNode) error { return self.ignoreOrExcludeMenu(self.context(), node, nil) }),
 			GetDisabledReason: self.require(self.singleItemSelected()),
 			Description:       self.c.Tr.Actions.IgnoreExcludeFile,
 			OpensMenu:         true,
@@ -703,14 +703,19 @@ func (self *FilesController) nothingToStageForSubmoduleError(nodes []*filetree.F
 	return errors.New(self.c.Tr.NothingToStageForSubmodules)
 }
 
-func (self *FilesController) pressWithLock(selectedNodes []*filetree.FileNode) error {
+// Fork: list is the list the nodes are from, Files or All files (see fork_files_list.go).
+func (self *FilesController) pressWithLock(list fileList, selectedNodes []*filetree.FileNode) error {
 	// When filtering, expand directory nodes to individual visible file paths
 	// so that only filtered files are staged/unstaged.
 	toPaths := func(nodes []*filetree.FileNode) []string {
-		if self.context().IsPathFiltered() {
+		if list.IsPathFiltered() {
 			var paths []string
 			for _, node := range nodes {
 				_ = node.ForEachFile(func(file *models.File) error {
+					// Fork: git add refuses an ignored file of All files when it is named.
+					if file.ShortStatus == filetree.IgnoredStatus {
+						return nil
+					}
 					paths = append(paths, file.Path)
 					return nil
 				})
@@ -724,7 +729,7 @@ func (self *FilesController) pressWithLock(selectedNodes []*filetree.FileNode) e
 
 	stage := func(unstagedNodes []*filetree.FileNode) error {
 		var extraArgs []string
-		if self.context().GetStatusFilter() == filetree.DisplayTracked {
+		if list.GetStatusFilter() == filetree.DisplayTracked {
 			extraArgs = []string{"-u"}
 		}
 
@@ -732,7 +737,7 @@ func (self *FilesController) pressWithLock(selectedNodes []*filetree.FileNode) e
 	}
 
 	unstage := func(nodes []*filetree.FileNode) error {
-		if self.context().IsPathFiltered() {
+		if list.IsPathFiltered() {
 			// When filtering, only unstage visible files
 			return self.unstageFilteredFiles(nodes)
 		}
@@ -771,7 +776,7 @@ func (self *FilesController) press(nodes []*filetree.FileNode) error {
 		return self.openConflictResolutionMenu(nodes[0].File)
 	}
 
-	if err := self.pressWithLock(nodes); err != nil {
+	if err := self.pressWithLock(self.context(), nodes); err != nil {
 		return err
 	}
 
@@ -794,7 +799,7 @@ func (self *FilesController) unstageFilteredFiles(nodes []*filetree.FileNode) er
 		_ = node.ForEachFile(func(file *models.File) error {
 			if file.Tracked || file.HasStagedChanges {
 				trackedPaths = append(trackedPaths, file.Path)
-			} else {
+			} else if file.ShortStatus != filetree.IgnoredStatus { // Fork: All files has ignored files too.
 				untrackedPaths = append(untrackedPaths, file.Path)
 			}
 			return nil
@@ -1162,14 +1167,14 @@ func (self *FilesController) ignoreOrExcludeUntracked(node *filetree.FileNode, t
 	return nil
 }
 
-func (self *FilesController) ignoreOrExcludeFile(node *filetree.FileNode, trText string, rule ignoreRule, trAction string, f func(string) error) error {
+func (self *FilesController) ignoreOrExcludeFile(list fileList, node *filetree.FileNode, trText string, rule ignoreRule, trAction string, f func(string) error) error {
 	// Fork: a directory rule or git rm -r would also affect hidden files.
-	if !node.IsFile() && self.context().Glob() != nil {
-		return self.ignoreFilteredFolder(node, trText, rule, trAction, f)
+	if !node.IsFile() && list.Glob() != nil {
+		return self.ignoreFilteredFolder(list, node, trText, rule, trAction, f)
 	}
 	if node.GetIsTracked() {
 		// Fork: the question says whether the deletion is staged; see fork_ignore_prompt.go.
-		prompt, err := self.trackedIgnorePrompt(node, rule)
+		prompt, err := self.trackedIgnorePrompt(list, node, rule)
 		if err != nil {
 			return err
 		}
@@ -1186,55 +1191,65 @@ func (self *FilesController) ignoreOrExcludeFile(node *filetree.FileNode, trText
 	return self.ignoreOrExcludeUntracked(node, trAction, f)
 }
 
-func (self *FilesController) ignore(node *filetree.FileNode) error {
+func (self *FilesController) ignore(list fileList, node *filetree.FileNode) error {
 	rule := self.gitignoreRule()
 	if node.GetPath() == ".gitignore" {
 		return errors.New(rule.refusal)
 	}
-	return self.ignoreOrExcludeFile(node, self.c.Tr.IgnoreTracked, rule, self.c.Tr.Actions.IgnoreExcludeFile, self.c.Git().WorkingTree.Ignore)
+	return self.ignoreOrExcludeFile(list, node, self.c.Tr.IgnoreTracked, rule, self.c.Tr.Actions.IgnoreExcludeFile, self.c.Git().WorkingTree.Ignore)
 }
 
-func (self *FilesController) exclude(node *filetree.FileNode) error {
+func (self *FilesController) exclude(list fileList, node *filetree.FileNode) error {
 	rule := self.excludeRule()
 	if node.GetPath() == ".gitignore" {
 		return errors.New(rule.refusal)
 	}
 
-	return self.ignoreOrExcludeFile(node, self.c.Tr.ExcludeTracked, rule, self.c.Tr.Actions.ExcludeFile, self.c.Git().WorkingTree.Exclude)
+	return self.ignoreOrExcludeFile(list, node, self.c.Tr.ExcludeTracked, rule, self.c.Tr.Actions.ExcludeFile, self.c.Git().WorkingTree.Exclude)
 }
 
-func (self *FilesController) ignoreOrExcludeMenu(node *filetree.FileNode) error {
+// ignoreOrExcludeMenu is the i menu. alreadyIgnored is the reason that ignoring and excluding are
+// disabled, when the node is ignored already; Files passes nil, as it offers no ignored files.
+func (self *FilesController) ignoreOrExcludeMenu(list fileList, node *filetree.FileNode, alreadyIgnored *types.DisabledReason) error {
 	return self.c.Menu(types.CreateMenuOptions{
 		Title: self.c.Tr.Actions.IgnoreExcludeFile,
-		Items: []*types.MenuItem{
-			{
-				LabelColumns: []string{self.c.Tr.IgnoreFile},
-				CommandID:    "file.ignore",
-				Verb:         "ignore",
-				OnPress: func() error {
-					if err := self.ignore(node); err != nil {
-						return err
-					}
-					return nil
-				},
-				Keys: menuKey('i'),
-			},
-			{
-				LabelColumns: []string{self.c.Tr.ExcludeFile},
-				CommandID:    "file.exclude",
-				Verb:         "exclude",
-				OnPress: func() error {
-					if err := self.exclude(node); err != nil {
-						return err
-					}
-					return nil
-				},
-				Keys: menuKey('e'),
-			},
-			// Fork: stopping the tracking of a file keeps it on disk (fork_stop_tracking.go).
-			self.stopTrackingMenuItem(node),
-		},
+		Items: self.ignoreOrExcludeItems(list, node, alreadyIgnored),
 	})
+}
+
+// ignoreOrExcludeItems are the items of the i menu. Stop tracking is the one that the All files list shares
+// with Files (fork_stop_tracking.go).
+func (self *FilesController) ignoreOrExcludeItems(list fileList, node *filetree.FileNode, alreadyIgnored *types.DisabledReason) []*types.MenuItem {
+	return []*types.MenuItem{
+		{
+			LabelColumns:   []string{self.c.Tr.IgnoreFile},
+			CommandID:      "file.ignore",
+			Verb:           "ignore",
+			DisabledReason: alreadyIgnored,
+			OnPress: func() error {
+				if err := self.ignore(list, node); err != nil {
+					return err
+				}
+				return nil
+			},
+			Keys: menuKey('i'),
+		},
+		{
+			LabelColumns:   []string{self.c.Tr.ExcludeFile},
+			CommandID:      "file.exclude",
+			Verb:           "exclude",
+			DisabledReason: alreadyIgnored,
+			OnPress: func() error {
+				if err := self.exclude(list, node); err != nil {
+					return err
+				}
+				return nil
+			},
+			Keys: menuKey('e'),
+		},
+		// Fork: stopping the tracking of a file keeps it on disk (fork_stop_tracking.go).
+		self.stopTrackingMenuItem(list, node),
+	}
 }
 
 func (self *FilesController) refresh() error {

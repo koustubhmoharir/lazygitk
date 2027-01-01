@@ -169,12 +169,6 @@ func (gui *Gui) resetHelpersAndControllers() {
 	controllers.AttachControllers(contexts.DirDiff,
 		controllers.NewDirDiffController(common),
 		controllers.NewSwitchToFocusedMainViewController(common, contexts.DirDiff))
-	// Fork: the list of every file of the working tree, which v f in Files opens (see fork_all_files_controller.go).
-	controllers.AttachControllers(contexts.AllFiles,
-		controllers.NewAllFilesController(common),
-		controllers.NewSwitchToFocusedMainViewController(common, contexts.AllFiles),
-		controllers.NewFilterControllerFactory(common).Create(contexts.AllFiles),
-		controllers.NewListControllerFactory(common).Create(contexts.AllFiles))
 	if gui.emptyStart {
 		gui.attachWithoutRepository(common)
 		return
@@ -203,6 +197,13 @@ func (gui *Gui) resetHelpersAndControllers() {
 	filesController := controllers.NewFilesController(
 		common,
 	)
+	// Fork: the list of every file of the working tree, which v f in Files opens (see fork_all_files_controller.go).
+	// It comes after Files, whose staging and ignoring commands it shares.
+	controllers.AttachControllers(contexts.AllFiles,
+		controllers.NewAllFilesController(common, filesController),
+		controllers.NewSwitchToFocusedMainViewController(common, contexts.AllFiles),
+		controllers.NewFilterControllerFactory(common).Create(contexts.AllFiles),
+		controllers.NewListControllerFactory(common).Create(contexts.AllFiles))
 	// Fork: the blame view's keys, and the route into it from the focused diff (see fork_blame_controller.go).
 	blameController := controllers.NewBlameController(common)
 	remotesController := controllers.NewRemotesController(
