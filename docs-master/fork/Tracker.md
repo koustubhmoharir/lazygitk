@@ -118,11 +118,13 @@ design is shown to the user before it is built. They follow the comparison keys.
 7. Cherry-pick or revert without committing.
 8. Remove a repository from the recent list.
 9. Show every file of the working tree in Files, marked as tracked, untracked or
-   ignored, and say which rule ignores one.
+   ignored, and say which rule ignores one. Selected ignored files can be deleted,
+   after a confirmation.
+10. Move, lock, unlock and repair a worktree.
 
 Not chosen: deleting merged branches, stashing selected files, renaming files,
 checking out a pull request, patch files, searching file contents, line history,
-empty commits, changing a commit's date, moving worktrees, shallow clones,
+empty commits, changing a commit's date, shallow clones,
 the executable bit.
 
 ## Open follow-ups
