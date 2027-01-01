@@ -38,14 +38,14 @@ var BuildPatchFromACommitsDiff = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-one"),
+				Contains("- one"),
 			).
 			// The line goes into the patch, which the pane beside the diff previews, and
 			// the selection moves on to the next change rather than staying where a
 			// second press would take it straight back out.
-			PressPrimaryAction().
+			PressTogglePatchLines().
 			SelectedLines(
-				Contains("+ONE"),
+				Contains("+ ONE"),
 			)
 
 		t.Views().Information().Content(Contains("Building patch"))
@@ -55,15 +55,15 @@ var BuildPatchFromACommitsDiff = NewIntegrationTest(NewIntegrationTestArgs{
 		)
 		// The line that is in the patch is marked as such over the diff itself.
 		t.Views().Main().MarkedLines(
-			Contains("-one"),
+			Contains("- one"),
 		)
 
 		// The addition of the same modification goes in too, and the patch holds both.
 		t.Views().Main().
 			IsFocused().
-			PressPrimaryAction().
+			PressTogglePatchLines().
 			SelectedLines(
-				Contains("-three"),
+				Contains("- three"),
 			)
 
 		t.Views().Secondary().ContainsLines(
@@ -72,15 +72,21 @@ var BuildPatchFromACommitsDiff = NewIntegrationTest(NewIntegrationTestArgs{
 			Contains(" two"),
 		)
 		t.Views().Main().MarkedLines(
-			Contains("-one"),
-			Contains("+ONE"),
+			Contains("- one"),
+			Contains("+ ONE"),
 		)
 
 		// Pointing at a line that is in the patch takes it back out.
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("+ONE")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ ONE")).
+			SelectedLines(
+				Contains("+ ONE"),
+			).
+			PressTogglePatchLines().
+			SelectedLines(
+				Contains("- three"),
+			)
 
 		t.Views().Secondary().
 			ContainsLines(
@@ -89,14 +95,14 @@ var BuildPatchFromACommitsDiff = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Content(DoesNotContain("+ONE"))
 		t.Views().Main().MarkedLines(
-			Contains("-one"),
+			Contains("- one"),
 		)
 
 		// Taking the last line out ends the patch, so the pane previewing it goes away.
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("-one")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("- one")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(DoesNotContain("Building patch"))
 		t.Views().Main().NoMarkedLines()

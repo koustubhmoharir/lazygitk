@@ -43,10 +43,13 @@ var MovePatchToIndexWithConflict = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("-file1 content")).
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Universal.NextItem).
-			PressPrimaryAction()
+			SelectedLines(Contains("- file1 content")).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("- file1 content"),
+				Contains("+ file1 content with old changes"),
+			).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Common().SelectPatchOption(Contains("Move patch out into index"))
@@ -58,7 +61,7 @@ var MovePatchToIndexWithConflict = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("UU").Contains("file1"),
 			)
 
-		t.FileSystem().FileContent("file1", Contains("<<<<<<< HEAD\nfile1 contentfile1 content with old changes\n=======\nfile1 content with new changes\n>>>>>>>"))
+		t.FileSystem().FileContent("file1", Contains("<<<<<<< HEAD\nfile1 content\n=======\nfile1 content with new changes\n>>>>>>>"))
 		// the incoming side, which applying the patch again conflicts with
 		t.Common().TakeConflictedFileSide(keys.Universal.Remove, "file1", "k")
 

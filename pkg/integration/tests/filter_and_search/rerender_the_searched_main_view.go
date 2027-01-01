@@ -24,13 +24,13 @@ var RerenderTheSearchedMainView = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			FilterOrSearch("NEEDLE").
-			Content(Contains("+NEEDLE")).
+			Content(Contains("+ NEEDLE")).
 			Tap(func() {
 				t.Shell().UpdateFile("file1", "one\nOTHER\nthree\n")
 			}).
 			Press(keys.Universal.Refresh).
-			Content(Contains("+OTHER")).
-			Content(DoesNotContain("+NEEDLE"))
+			Content(Contains("+ OTHER")).
+			Content(DoesNotContain("+ NEEDLE"))
 
 		t.Views().Search().Content(Contains("No matches for 'NEEDLE'"))
 	},

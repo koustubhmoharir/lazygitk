@@ -507,8 +507,6 @@ type IStateAccessor interface {
 	// Fork: the languages chosen for the files of the repository, and the choice of one (fork_syntax_language.go).
 	GetSyntaxChoices() *highlight.Choices
 	ChooseSyntaxLanguage(path, language string) (moved string, err error)
-	// Fork: whether the main view shows a diff with the built-in view, rather than Git's own diff.
-	ShowsBuiltinDiffView() bool
 	// tells us whether we're currently updating lazygit
 	GetUpdating() bool
 	SetUpdating(bool)

@@ -54,9 +54,10 @@ var AmendMerge = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("initial commit"),
 			)
 
-		// assuring the post-merge file shows up in the merge commit.
+		// assuring the post-merge file shows up in the merge commit. The commit page compares a merge
+		// with its first parent, so the file is listed as added, with its line.
 		t.Views().Main().
-			Content(Contains(postMergeFilename)).
-			Content(Contains("++" + postMergeFileContent))
+			Content(Contains("A " + postMergeFilename)).
+			Content(Contains("+ " + postMergeFileContent))
 	},
 })

@@ -61,6 +61,6 @@ var SearchALongDiff = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 4"))
 			}).
-			Content(Contains("+NEEDLE last"))
+			Content(Contains("+ NEEDLE last"))
 	},
 })

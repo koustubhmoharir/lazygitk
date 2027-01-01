@@ -3,13 +3,15 @@ package main_view
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var SelectHunkInDiff = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Toggle hunk selection in the focused main view, and step from hunk to hunk",
+	Description:  "Toggle a change block's selection (b) in the focused main view, and step from change to change",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
+		shared.UseDefaultKeymap(config)
 		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
@@ -23,37 +25,37 @@ var SelectHunkInDiff = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
 
-		// Hunk mode widens the selection to the whole change block around the cursor —
-		// which is lazygit's notion of a hunk, so the two changed lines and their
+		// The block toggle widens the selection to the whole change block around the cursor,
+		// which is the built-in view's change block: the two changed lines and their
 		// replacements are one block, and the isolated change further down is another.
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-three"),
+				Contains("- three"),
 			).
-			Press(keys.Main.ToggleSelectHunk).
+			Press(config.Keybinding{"b"}).
 			SelectedLines(
-				Contains("-three"),
-				Contains("-four"),
-				Contains("+THREE"),
-				Contains("+FOUR"),
+				Contains("- three"),
+				Contains("- four"),
+				Contains("+ THREE"),
+				Contains("+ FOUR"),
 			).
-			// In hunk mode the arrow keys step from block to block rather than by line.
-			Press(keys.Universal.NextItem).
+			// The change keys step from block to block, and the selection goes with them.
+			Press(config.Keybinding{"]"}).
 			SelectedLines(
-				Contains("-nine"),
-				Contains("+NINE"),
+				Contains("- nine"),
+				Contains("+ NINE"),
 			).
-			Press(keys.Universal.PrevItem).
+			Press(config.Keybinding{"["}).
 			SelectedLines(
-				Contains("-three"),
-				Contains("-four"),
-				Contains("+THREE"),
-				Contains("+FOUR"),
+				Contains("- three"),
+				Contains("- four"),
+				Contains("+ THREE"),
+				Contains("+ FOUR"),
 			).
-			Press(keys.Main.ToggleSelectHunk).
+			Press(config.Keybinding{"b"}).
 			SelectedLines(
-				Contains("-three"),
+				Contains("- three"),
 			)
 	},
 })

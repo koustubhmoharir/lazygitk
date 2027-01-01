@@ -14,20 +14,20 @@ var StagedChangesInLowerPane = NewIntegrationTest(NewIntegrationTestArgs{
 	Skip:         false,
 	SetupConfig:  func(cfg *config.AppConfig) {},
 	SetupRepo: func(shell *Shell) {
-		shell.CreateFileAndAdd("both", "one\n")
-		shell.CreateFileAndAdd("indexOnly", "one\n")
-		shell.CreateFileAndAdd("worktreeOnly", "one\n")
+		shell.CreateFileAndAdd("both\tfile", "one\n")
+		shell.CreateFileAndAdd("indexOnly\tfile", "one\n")
+		shell.CreateFileAndAdd("worktreeOnly\tfile", "one\n")
 		shell.Commit("one")
 
-		shell.UpdateFileAndAdd("both", "one\nstaged\n")
-		shell.UpdateFile("both", "one\nstaged\nunstaged\n")
+		shell.UpdateFileAndAdd("both\tfile", "one\nstaged\n")
+		shell.UpdateFile("both\tfile", "one\nstaged\nunstaged\n")
 		// More staged lines than fit in the pane, so that it can be scrolled.
 		staged := make([]string, 40)
 		for i := range staged {
 			staged[i] = fmt.Sprintf("staged%02d", i+1)
 		}
-		shell.UpdateFileAndAdd("indexOnly", "one\n"+strings.Join(staged, "\n")+"\n")
-		shell.UpdateFile("worktreeOnly", "one\nunstaged\n")
+		shell.UpdateFileAndAdd("indexOnly\tfile", "one\n"+strings.Join(staged, "\n")+"\n")
+		shell.UpdateFile("worktreeOnly\tfile", "one\nunstaged\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Files().

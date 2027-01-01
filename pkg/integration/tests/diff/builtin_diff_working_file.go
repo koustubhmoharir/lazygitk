@@ -36,7 +36,6 @@ var BuiltinDiffWorkingFile = NewIntegrationTest(NewIntegrationTestArgs{
 		loaded.Git.AutoFetch = false
 		loaded.Git.AutoRefresh = false
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-		cfg.GetUserConfig().Git.ShowGitDiff = false
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("notes.txt", notesWith("line 5", "line 15"))
@@ -177,7 +176,6 @@ func setupBuiltinEditConfig(cfg *config.AppConfig) {
 	loaded.Git.AutoFetch = false
 	loaded.Git.AutoRefresh = false
 	cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-	cfg.GetUserConfig().Git.ShowGitDiff = false
 }
 
 // pressEditPath presses the first key of a command path on the view, then the rest in its menu.

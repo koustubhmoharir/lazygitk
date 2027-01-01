@@ -40,9 +40,9 @@ var AddCoAuthorWhileCommitting = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.Views().Main().ContainsLines(
 					Equals("    Subject"),
-					Equals("    "),
+					Equals(""),
 					Equals("    Here's my message."),
-					Equals("    "),
+					Equals(""),
 					Equals("    Co-authored-by: John Doe <john@doe.com>"),
 					Equals("    Co-authored-by: Jane Smith <jane@smith.com>"),
 				)

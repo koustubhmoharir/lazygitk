@@ -36,29 +36,30 @@ var KeepSelectionAfterMovingPatchOut = NewIntegrationTest(NewIntegrationTestArgs
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-one"),
+				Contains("- one"),
 			).
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Universal.NextItem).
+			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("-one"),
-				Contains("+ONE"),
+				Contains("- one"),
+				Contains("+ ONE"),
 			).
-			PressPrimaryAction()
+			PressTogglePatchLines()
 
 		// Keep a range selected across lines that the pending patch will remove from
 		// the commit and a later change that will remain.
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("-one")).
-			Press(keys.Universal.ToggleRangeSelect).
-			NavigateToLine(Contains("+THREE")).
+			NavigateToLine(Contains("- one")).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("-one"),
-				Contains("+ONE"),
-				Contains(" two"),
-				Contains("-three"),
-				Contains("+THREE"),
+				Contains("- one"),
+				Contains("+ ONE"),
+				Contains("   two"),
+				Contains("- three"),
+				Contains("+ THREE"),
 			)
 
 		t.Common().SelectPatchOption(Contains("Move patch out into index"))
@@ -67,9 +68,9 @@ var KeepSelectionAfterMovingPatchOut = NewIntegrationTest(NewIntegrationTestArgs
 		// change that has taken their place.
 		t.Views().Main().
 			IsFocused().
-			Content(DoesNotContain("+ONE")).
+			Content(DoesNotContain("+ ONE")).
 			SelectedLines(
-				Contains("-three"),
+				Contains("- three"),
 			)
 	},
 })

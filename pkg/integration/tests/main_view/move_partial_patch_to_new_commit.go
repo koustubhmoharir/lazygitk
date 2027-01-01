@@ -42,8 +42,8 @@ var MovePartialPatchToNewCommit = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+1st line")).
-			PressPrimaryAction()
+			SelectedLines(Contains("+ 1st line")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Common().SelectPatchOption(Contains("Move patch into new commit after the original commit"))
@@ -71,7 +71,10 @@ var MovePartialPatchToNewCommit = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("file1").IsSelected(),
 			).
 			Tap(func() {
-				t.Views().Main().Content(Contains("+1st line\n 2nd line"))
+				t.Views().Main().ContainsLines(
+					Contains("+ 1st line"),
+					Contains("   2nd line"),
+				)
 			}).
 			PressEscape()
 
@@ -86,7 +89,7 @@ var MovePartialPatchToNewCommit = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("file1").IsSelected(),
 			).
 			Tap(func() {
-				t.Views().Main().Content(Contains("+2nd line").DoesNotContain("1st line"))
+				t.Views().Main().Content(Contains("+ 2nd line").DoesNotContain("1st line"))
 			})
 	},
 })

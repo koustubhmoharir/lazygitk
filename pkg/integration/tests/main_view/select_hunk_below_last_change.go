@@ -3,13 +3,15 @@ package main_view
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var SelectHunkBelowLastChange = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Toggling hunk selection while below the last change selects the last change block",
+	Description:  "Toggling a change block's selection (b) while below the last change selects the last change block",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
+		shared.UseDefaultKeymap(config)
 		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
@@ -23,15 +25,15 @@ var SelectHunkBelowLastChange = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
 
-		// Below the last change there is no block ahead to select, so hunk mode takes
+		// Below the last change there is no block ahead to select, so the block toggle takes
 		// the one behind rather than doing nothing.
 		t.Views().Main().
 			IsFocused().
 			NavigateToLine(Contains(" five")).
-			Press(keys.Main.ToggleSelectHunk).
+			Press(config.Keybinding{"b"}).
 			SelectedLines(
-				Contains("-two"),
-				Contains("+TWO"),
+				Contains("- two"),
+				Contains("+ TWO"),
 			)
 	},
 })

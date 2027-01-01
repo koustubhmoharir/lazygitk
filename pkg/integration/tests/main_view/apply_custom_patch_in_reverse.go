@@ -32,12 +32,14 @@ var ApplyCustomPatchInReverse = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("  A file1"),
 				Equals("  A file2"),
 			).
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+file1 content")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ file1 content")).
+			SelectedLines(Contains("+ file1 content")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().Content(Contains("+file1 content"))
@@ -48,6 +50,6 @@ var ApplyCustomPatchInReverse = NewIntegrationTest(NewIntegrationTestArgs{
 			Lines(
 				Contains("D").Contains("file1").IsSelected(),
 			)
-		t.Views().Secondary().Content(Contains("-file1 content"))
+		t.Views().Main().Content(Contains("- file1 content"))
 	},
 })

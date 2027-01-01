@@ -7,14 +7,12 @@ import (
 )
 
 var DiscardLinesFromACommit = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "x does nothing over a commit's diff in git's own diff: the lines stay in the commit, with no prompt",
+	Description:  "x does nothing over a commit's diff: the lines stay in the commit, with no prompt",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
-		// The real keys, with git's own diff, which the commit's diff is shown in.
 		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-		cfg.GetUserConfig().Git.ShowGitDiff = true
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\nfour\nfive\n")
@@ -34,13 +32,11 @@ var DiscardLinesFromACommit = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(
-				Contains("-two"),
-			).
+			NavigateToLine(Contains("- two")).
 			Press(config.Keybinding{"<shift+down>"}).
 			SelectedLines(
-				Contains("-two"),
-				Contains("+TWO"),
+				Contains("- two"),
+				Contains("+ TWO"),
 			).
 			Press(config.Keybinding{"x"})
 
@@ -48,11 +44,11 @@ var DiscardLinesFromACommit = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Confirmation().IsInvisible()
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("+TWO")).
-			Content(Contains("+FOUR")).
+			Content(Contains("+ TWO")).
+			Content(Contains("+ FOUR")).
 			SelectedLines(
-				Contains("-two"),
-				Contains("+TWO"),
+				Contains("- two"),
+				Contains("+ TWO"),
 			)
 		t.Views().Commits().
 			Lines(

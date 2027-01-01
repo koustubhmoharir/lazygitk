@@ -5,15 +5,17 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var JumpToAnotherFileScrollsToTheLeftEdge = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Jumping to another file of a diff scrolled sideways shows it from the left edge, while jumping to another hunk doesn't",
+	Description:  "Jumping to another file of a diff scrolled sideways shows it from the left edge, while jumping to another change doesn't",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	Width:        120,
 	Height:       30,
 	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.WrapLinesInDiffView = false
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
@@ -35,29 +37,33 @@ var JumpToAnotherFileScrollsToTheLeftEdge = NewIntegrationTest(NewIntegrationTes
 				Contains("one"),
 			).
 			Press(keys.Universal.FocusMainView)
-
 		t.Views().Main().
 			IsFocused().
+			Press(config.Keybinding{"}"}).
 			SelectedLines(
-				Contains("-three"),
+				Contains("M file1 ───"),
 			).
-			Press(keys.Universal.ScrollRight).
-			OriginX(26).
-			Press(keys.Main.NextHunk).
+			Press(config.Keybinding{"]"}).
 			SelectedLines(
-				Contains("-nine"),
+				Contains("- three"),
+			).
+			Press(config.Keybinding{"<a-right>"}).
+			OriginX(26).
+			Press(config.Keybinding{"]"}).
+			SelectedLines(
+				Contains("- nine"),
 			).
 			OriginX(26).
-			Press(keys.Main.NextFile).
+			Press(config.Keybinding{"}"}).
 			SelectedLines(
-				Contains("diff --git a/file2 b/file2"),
+				Contains("M file2 ───"),
 			).
 			OriginX(0).
-			Press(keys.Universal.ScrollRight).
+			Press(config.Keybinding{"<a-right>"}).
 			OriginX(26).
-			Press(keys.Main.PrevFile).
+			Press(config.Keybinding{"{"}).
 			SelectedLines(
-				Contains("diff --git a/file1 b/file1"),
+				Contains("M file1 ───"),
 			).
 			OriginX(0)
 	},

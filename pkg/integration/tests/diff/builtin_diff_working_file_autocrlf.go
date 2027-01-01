@@ -10,7 +10,6 @@ var BuiltinDiffWorkingFileAutocrlf = NewIntegrationTest(NewIntegrationTestArgs{
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
-		cfg.GetUserConfig().Git.ShowGitDiff = false
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.SetConfig("core.autocrlf", "true")

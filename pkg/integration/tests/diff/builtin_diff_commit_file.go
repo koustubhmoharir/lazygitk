@@ -10,7 +10,6 @@ var BuiltinDiffCommitFile = NewIntegrationTest(NewIntegrationTestArgs{
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
-		cfg.GetUserConfig().Git.ShowGitDiff = false
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("notes.txt", "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"+

@@ -31,19 +31,16 @@ var StatFollowsAScreenModeChange = NewIntegrationTest(NewIntegrationTestArgs{
 			)
 
 		t.Views().Main().
-			ContainsViewLines(
-				Contains("file1 | 200"),
-				Contains("1 file changed"),
-			)
+			Content(MatchesRegexp(`(?m)^A file1  \+200 -0 \+{80,}$`)).
+			Content(Contains("1 file changed +200 -0"))
 
 		// The focused panel takes half the screen, which leaves the main view
 		// narrower than it was.
 		t.Views().Commits().Press(keys.Universal.NextScreenMode)
 
+		// The bar is drawn again to the narrower width, which is still wide enough to show it.
 		t.Views().Main().
-			ContainsViewLines(
-				Contains("file1 | 200"),
-				Contains("1 file changed"),
-			)
+			Content(MatchesRegexp(`(?m)^A file1  \+200 -0 \+{20,79}$`)).
+			Content(Contains("1 file changed +200 -0"))
 	},
 })

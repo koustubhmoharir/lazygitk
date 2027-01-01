@@ -9,13 +9,13 @@ import (
 )
 
 var KeepPositionByTheVisibleEndOfASelection = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A re-render keeps the place by the end of a selected hunk that is on screen when its other end isn't",
+	Description:  "A re-render keeps the place by the end of a selected range that is on screen when its other end isn't",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	Width:        120,
 	Height:       30,
 	SetupConfig: func(cfg *config.AppConfig) {
-		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = true
+		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 		// One line per scroll, so that the test can put the top of the view exactly
 		// where it wants it.
 		cfg.GetUserConfig().Gui.ScrollHeight = 1
@@ -40,24 +40,38 @@ var KeepPositionByTheVisibleEndOfASelection = NewIntegrationTest(NewIntegrationT
 		t.Views().Files().
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
-
+		// A range from the first line of the change down to its last, in the built-in view.
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-line10"),
-				Contains("-line11"),
-				Contains("-line12"),
-				Contains("-line13"),
-				Contains("-line14"),
-				Contains("-line15"),
-				Contains("+LINE10"),
-				Contains("+LINE11"),
-				Contains("+LINE12"),
-				Contains("+LINE13"),
-				Contains("+LINE14"),
-				Contains("+LINE15"),
+				Contains("- line10"),
 			).
-			SelectedLineIdx(8).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("- line10"),
+				Contains("- line11"),
+				Contains("- line12"),
+				Contains("- line13"),
+				Contains("- line14"),
+				Contains("- line15"),
+				Contains("+ LINE10"),
+				Contains("+ LINE11"),
+				Contains("+ LINE12"),
+				Contains("+ LINE13"),
+				Contains("+ LINE14"),
+				Contains("+ LINE15"),
+			).
+			SelectedLineIdx(15).
 			// Scroll past the start of the selected block, leaving its last lines on
 			// screen and the cursor above the top of the view.
 			Press(keys.Universal.ScrollDownMain).
@@ -85,18 +99,18 @@ var KeepPositionByTheVisibleEndOfASelection = NewIntegrationTest(NewIntegrationT
 			// have pushed further still.
 			OriginY(15).
 			SelectedLines(
-				Contains("-line10"),
-				Contains("-line11"),
-				Contains("-line12"),
-				Contains("-line13"),
-				Contains("-line14"),
-				Contains("-line15"),
-				Contains("+LINE10"),
-				Contains("+LINE11"),
-				Contains("+LINE12"),
-				Contains("+LINE13"),
-				Contains("+LINE14"),
-				Contains("+LINE15"),
+				Contains("- line10"),
+				Contains("- line11"),
+				Contains("- line12"),
+				Contains("- line13"),
+				Contains("- line14"),
+				Contains("- line15"),
+				Contains("+ LINE10"),
+				Contains("+ LINE11"),
+				Contains("+ LINE12"),
+				Contains("+ LINE13"),
+				Contains("+ LINE14"),
+				Contains("+ LINE15"),
 			)
 	},
 })

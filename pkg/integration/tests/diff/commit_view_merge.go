@@ -10,7 +10,6 @@ var CommitViewMerge = NewIntegrationTest(NewIntegrationTestArgs{
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
-		cfg.GetUserConfig().Git.ShowGitDiff = false
 		cfg.GetUserConfig().OS.CopyToClipboardCmd = "printf %s {{text}} > clipboard"
 		cfg.GetUserConfig().OS.EditAtLine = "echo {{filename}}:{{line}} > edit"
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false

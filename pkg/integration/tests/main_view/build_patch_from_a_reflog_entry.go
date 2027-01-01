@@ -26,14 +26,27 @@ var BuildPatchFromAReflogEntry = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("second commit").IsSelected(),
 				Contains("first commit"),
 			).
+			PressEnter()
+
+		t.Views().SubCommits().
+			IsFocused().
+			Lines(
+				Contains("second commit").IsSelected(),
+				Contains("first commit"),
+			).
+			PressEnter()
+
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-two"),
+				Contains("- two"),
 			).
-			PressPrimaryAction()
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().ContainsLines(

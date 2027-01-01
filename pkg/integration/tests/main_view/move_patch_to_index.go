@@ -30,12 +30,13 @@ var MovePatchToIndex = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("file1"),
 				Contains("file2"),
 			).
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+file1 content")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ file1 content")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().Content(Contains("+file1 content"))
@@ -47,12 +48,12 @@ var MovePatchToIndex = NewIntegrationTest(NewIntegrationTestArgs{
 		)
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("+file2 content"))
+			Content(Contains("+ file2 content"))
 		t.Views().Commits().Lines(
 			Contains("first commit").IsSelected(),
 		)
 
 		t.Views().Files().Focus()
-		t.Views().Secondary().Content(Contains("file1 content"))
+		t.Views().Main().Content(Contains("+ file1 content"))
 	},
 })

@@ -18,6 +18,14 @@ func changedLines(prefix string) string {
 	return strings.Join(lines, "\n") + "\n"
 }
 
+// fileName1 and fileName2 have a tab, as the paths the pane scenarios use: the built-in view shows only
+// the paths without control characters, and a path with one is shown as Git's own diff, which has the
+// pane of the staged changes beside the unstaged (see the file and staged_changes_in_lower_pane scenarios).
+const (
+	fileName1 = "file1\tone"
+	fileName2 = "file2\ttwo"
+)
+
 var PaneTakingOverStartsAtTheTop = NewIntegrationTest(NewIntegrationTestArgs{
 	Description:  "A pane taking the main section over shows its diff from the top, rather than at the offset it was left at",
 	ExtraCmdArgs: []string{},
@@ -26,16 +34,16 @@ var PaneTakingOverStartsAtTheTop = NewIntegrationTest(NewIntegrationTestArgs{
 	Height:       30,
 	SetupConfig:  func(cfg *config.AppConfig) {},
 	SetupRepo: func(shell *Shell) {
-		shell.CreateFileAndAdd("file1", changedLines("one"))
-		shell.CreateFileAndAdd("file2", changedLines("two"))
+		shell.CreateFileAndAdd(fileName1, changedLines("one"))
+		shell.CreateFileAndAdd(fileName2, changedLines("two"))
 		shell.Commit("one")
 
 		// One file's changes are unstaged and the other's are staged, so each is shown
 		// in a pane of its own — and selecting one after the other hands the section
 		// from one pane to the other. Both diffs are longer than the section, so either
 		// pane can be scrolled.
-		shell.UpdateFile("file1", changedLines("ONE"))
-		shell.UpdateFileAndAdd("file2", changedLines("TWO"))
+		shell.UpdateFile(fileName1, changedLines("ONE"))
+		shell.UpdateFileAndAdd(fileName2, changedLines("TWO"))
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Files().

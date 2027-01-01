@@ -33,6 +33,6 @@ var AmendWithNothingStagedAsksOnce = NewIntegrationTest(NewIntegrationTestArgs{
 			Lines(
 				Contains("first commit"),
 			)
-		checkCommitContainsChange(t, "first commit", "+changed")
+		checkCommitContainsChange(t, "first commit", "+ changed")
 	},
 })

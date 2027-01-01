@@ -54,7 +54,8 @@ var SelectionCommandTooltipsFollowTheDiff = NewIntegrationTest(NewIntegrationTes
 		palette = t.ExpectPopup().Menu().Title(Equals("Keybindings"))
 		palette.Filter("Toggle lines in patch")
 		t.Views().Menu().SelectedLine(Contains("Toggle lines in patch"))
-		palette.Tooltip(Equals(""))
+		// The fixture gives the command two keys, and the tooltip lists only them.
+		palette.Tooltip(Equals("Keybindings: <ctrl+alt+t>, <space>"))
 		palette.Cancel()
 		palette.Filter("Remove lines from commit")
 		t.Views().Menu().Content(DoesNotContain("Remove lines from commit"))

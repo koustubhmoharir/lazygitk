@@ -30,25 +30,26 @@ var ChangeContextSizeWhileBuildingPatch = NewIntegrationTest(NewIntegrationTestA
 
 		t.Views().CommitFiles().
 			IsFocused().
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("-one")).
-			PressPrimaryAction().
+			SelectedLines(Contains("- one")).
+			PressTogglePatchLines().
 			Press(keys.Universal.IncreaseContextInDiffView).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 2"))
 			}).
-			NavigateToLine(Contains("-ten")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("- ten")).
+			PressTogglePatchLines()
 
 		t.Views().Secondary().Content(
 			Contains("-one").Contains("-ten"),
 		)
 		t.Views().Main().MarkedLines(
-			Contains("-one"),
-			Contains("-ten"),
+			Contains("- one"),
+			Contains("- ten"),
 		)
 	},
 })

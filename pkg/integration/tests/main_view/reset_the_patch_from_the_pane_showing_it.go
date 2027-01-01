@@ -20,15 +20,24 @@ var ResetThePatchFromThePaneShowingIt = NewIntegrationTest(NewIntegrationTestArg
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Commits().
 			Focus().
+			PressEnter()
+
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-two"),
-				Contains("+TWO"),
+				Contains("- two"),
 			).
-			PressPrimaryAction().
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("- two"),
+				Contains("+ TWO"),
+			).
+			PressTogglePatchLines().
 			Press(keys.Universal.TogglePanel)
 
 		t.Views().Information().Content(Contains("Building patch"))
@@ -44,6 +53,6 @@ var ResetThePatchFromThePaneShowingIt = NewIntegrationTest(NewIntegrationTestArg
 		t.Views().Secondary().IsInvisible()
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("-two"))
+			Content(Contains("- two"))
 	},
 })

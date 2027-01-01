@@ -9,7 +9,7 @@ import (
 )
 
 var JumpToTheLastFileOfALongDiff = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Jumping to the last file of a long diff from the commits panel doesn't scroll past the end of the diff",
+	Description:  "Jumping to the last file of a long commit page does not scroll past the end of the page",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	Width:        100,
@@ -18,9 +18,9 @@ var JumpToTheLastFileOfALongDiff = NewIntegrationTest(NewIntegrationTestArgs{
 		config.GetUserConfig().Gui.ScrollPastBottom = false
 	},
 	SetupRepo: func(shell *Shell) {
-		// Longer than the 5000 lines that a render reads at most before it waits for
-		// the user to scroll further.
-		lines := make([]string, 6000)
+		// Longer than the view, and under the thousand changed lines that a page reads
+		// in full; a longer file is not shown, only counted.
+		lines := make([]string, 900)
 		for i := range lines {
 			lines[i] = fmt.Sprintf("line%04d", i+1)
 		}
@@ -45,6 +45,8 @@ var JumpToTheLastFileOfALongDiff = NewIntegrationTest(NewIntegrationTestArgs{
 		// The view shows the last screenful of the diff: the end of long.txt's diff,
 		// and all of short.txt's below it.
 		t.Views().Main().
-			TopVisibleLine(Equals("+line5994"))
+			Content(Contains("A short.txt ───")).
+			Content(Contains("+ one")).
+			TopVisibleLine(Contains("+ line0890"))
 	},
 })

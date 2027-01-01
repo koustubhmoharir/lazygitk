@@ -6,7 +6,7 @@ import (
 )
 
 var PatchMarksShowWheneverTheirDiffIsOnScreen = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The marks over the lines in the custom patch are shown whenever the main view shows the diff the patch is built from, whether or not it has the focus, and not over the diff of another commit",
+	Description:  "The marks over the lines in the custom patch are shown whenever the main view shows the file's diff the patch is built from, whether or not it has the focus, and not over the diff of another commit",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
@@ -15,55 +15,65 @@ var PatchMarksShowWheneverTheirDiffIsOnScreen = NewIntegrationTest(NewIntegratio
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\n")
 		shell.Commit("first commit")
-
 		shell.UpdateFileAndAdd("file1", "one\nTWO\nthree\n")
 		shell.Commit("second commit")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Commits().
 			Focus().
+			PressEnter()
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
-
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-two"),
+				Contains("- two"),
 			).
-			PressPrimaryAction().
+			PressTogglePatchLines().
 			MarkedLines(
-				Contains("-two"),
+				Contains("- two"),
 			).
 			Press(keys.Universal.TogglePanel)
-
 		t.Views().Secondary().IsFocused()
 		t.Views().Main().MarkedLines(
-			Contains("-two"),
+			Contains("- two"),
 		)
-
 		// Leaving the main view keeps them, as it keeps the patch previewed beside the
 		// diff.
 		t.Views().Secondary().Press(keys.Universal.Return)
-
-		t.Views().Commits().IsFocused()
+		t.Views().CommitFiles().IsFocused()
 		t.Views().Main().MarkedLines(
-			Contains("-two"),
+			Contains("- two"),
 		)
-
 		// The diff of another commit has none of the patch's lines.
+		t.Views().CommitFiles().
+			IsFocused().
+			Press(keys.Universal.Return)
 		t.Views().Commits().
+			IsFocused().
 			Lines(
 				Contains("second commit").IsSelected(),
 				Contains("first commit"),
 			).
-			SelectNextItem()
-
+			SelectNextItem().
+			PressEnter()
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file1"))
 		t.Views().Main().NoMarkedLines()
-
 		// And they are back with the diff they belong to.
-		t.Views().Commits().SelectPreviousItem()
-
+		t.Views().CommitFiles().Press(keys.Universal.Return)
+		t.Views().Commits().
+			IsFocused().
+			SelectPreviousItem().
+			PressEnter()
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file1"))
 		t.Views().Main().MarkedLines(
-			Contains("-two"),
+			Contains("- two"),
 		)
 	},
 })

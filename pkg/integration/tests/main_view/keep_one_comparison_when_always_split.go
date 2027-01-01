@@ -5,8 +5,8 @@ import (
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 )
 
-var FocusLeavesAnAlwaysSplitEmptyPane = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Configured to always split the diff, the emptied pane stays but the focus still leaves it",
+var KeepOneComparisonWhenAlwaysSplit = NewIntegrationTest(NewIntegrationTestArgs{
+	Description:  "Configured to always split the diff, a file still has one built-in view of its comparisons, which stays as it is when its staged changes are committed from outside",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
@@ -16,7 +16,6 @@ var FocusLeavesAnAlwaysSplitEmptyPane = NewIntegrationTest(NewIntegrationTestArg
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\nfour\nfive\n")
 		shell.Commit("one")
-
 		shell.UpdateFileAndAdd("file1", "one\nSTAGED\ntwo\nthree\nfour\nfive\n")
 		shell.UpdateFile("file1", "one\nSTAGED\ntwo\nthree\nUNSTAGED\nfour\nfive\n")
 	},
@@ -24,30 +23,27 @@ var FocusLeavesAnAlwaysSplitEmptyPane = NewIntegrationTest(NewIntegrationTestArg
 		t.Views().Files().
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
-
+		// A working file is one view of its comparisons, however the diff is split: the
+		// second pane that the setting asks for is not a part of the built-in view.
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Universal.TogglePanel)
-
+			Press(config.Keybinding{"<c-pgdown>"})
+		t.Views().Main().
+			SelectedTab(MatchesRegexp(` vs Stgd$`)).
+			Content(Contains("+ STAGED"))
 		t.Views().Secondary().
-			IsFocused().
-			SelectedLines(
-				Contains("+STAGED"),
-			)
+			IsInvisible()
 
+		// Nothing lazygit did empties the staged comparison here: the commit is made
+		// outside it, and the refresh finds the comparison without changes.
 		t.Shell().Commit("two")
 		t.GlobalPress(keys.Universal.Refresh)
 
-		// The staged side is empty now, but its pane is still shown because the split
-		// is configured as permanent. There is nothing left to act on in it, so the
-		// focus goes where there is.
-		t.Views().Secondary().
-			IsVisible().
-			Content(DoesNotContain("STAGED"))
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(
-				Contains("+UNSTAGED"),
-			)
+			SelectedTab(MatchesRegexp(` vs Stgd$`)).
+			Content(Contains("No changes between Committed and Staged"))
+		t.Views().Secondary().
+			IsInvisible()
 	},
 })

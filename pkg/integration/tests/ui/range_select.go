@@ -36,10 +36,10 @@ var RangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 		config.GetUserConfig().Gui.ExpandFocusedSidePanel = true
 	},
 	SetupRepo: func(shell *Shell) {
-		// We're testing the commits view as our representative list context,
-		// as well as the focused main view, and we're using the exact same code to test
-		// both to ensure they have the exact same behaviour (they are currently implemented
-		// separately)
+		// We're testing the commits view as our representative list context, and the focused
+		// main view. The list uses the state machine above, with 'v' as its sticky range. The built-in
+		// view of a file has no sticky range: its range is extended with Shift only, as the Guide says,
+		// so the main view is tested with Shift alone.
 		// In both views we're going to have 10 lines starting from 'line 1' going down to
 		// 'line 10'.
 		fileContent := "staged\n"
@@ -55,6 +55,104 @@ var RangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 		shell.NewBranch("branch1").NewBranch("branch2")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
+		assertMainRangeSelectBehaviour := func(t *TestDriver, v *ViewDriver, focusOtherView func(), lineIdxOfFirstItem int) {
+			v.
+				SelectedLines(
+					Contains("line 1"),
+				).
+				// 'v' has no range in the built-in view, and says to use Shift.
+				Press(keys.Universal.ToggleRangeSelect).
+				SelectedLines(
+					Contains("line 1"),
+				)
+			t.ExpectToast(Contains("Use Shift to select a range"))
+			v.
+				// (no range, press shift+arrow) -> range
+				Press(keys.Universal.RangeSelectDown).
+				SelectedLines(
+					Contains("line 1"),
+					Contains("line 2"),
+				).
+				// (range, press shift+arrow) -> bigger range
+				Press(keys.Universal.RangeSelectDown).
+				SelectedLines(
+					Contains("line 1"),
+					Contains("line 2"),
+					Contains("line 3"),
+				).
+				Press(keys.Universal.RangeSelectUp).
+				SelectedLines(
+					Contains("line 1"),
+					Contains("line 2"),
+				).
+				// (range, press arrow) -> no range
+				SelectNextItem().
+				SelectedLines(
+					Contains("line 3"),
+				).
+				Press(keys.Universal.RangeSelectDown).
+				SelectedLines(
+					Contains("line 3"),
+					Contains("line 4"),
+				).
+				Press(keys.Universal.RangeSelectDown).
+				SelectedLines(
+					Contains("line 3"),
+					Contains("line 4"),
+					Contains("line 5"),
+				).
+				SelectNextItem().
+				SelectedLines(
+					Contains("line 6"),
+				).
+				Press(keys.Universal.RangeSelectDown).
+				SelectedLines(
+					Contains("line 6"),
+					Contains("line 7"),
+				).
+				// (range, press escape) -> no range
+				PressEscape().
+				SelectedLines(
+					Contains("line 7"),
+				).
+				Press(keys.Universal.RangeSelectDown).
+				SelectedLines(
+					Contains("line 7"),
+					Contains("line 8"),
+				).
+				PressEscape().
+				SelectedLines(
+					Contains("line 8"),
+				).
+				Press(keys.Universal.RangeSelectDown).
+				SelectedLines(
+					Contains("line 8"),
+					Contains("line 9"),
+				).
+				Press(keys.Universal.RangeSelectDown).
+				SelectedLines(
+					Contains("line 8"),
+					Contains("line 9"),
+					Contains("line 10"),
+				).
+				PressEscape().
+				SelectedLines(
+					Contains("line 10"),
+				)
+
+			// Click in view, press shift+arrow -> range
+			focusOtherView()
+			v.Click(10, lineIdxOfFirstItem).
+				SelectedLines(
+					Contains("line 1"),
+				).
+				Press(keys.Universal.RangeSelectDown).
+				SelectedLines(
+					Contains("line 1"),
+					Contains("line 2"),
+				)
+		}
+
 		assertRangeSelectBehaviour := func(v *ViewDriver, focusOtherView func(), lineIdxOfFirstItem int) {
 			v.
 				SelectedLines(
@@ -180,7 +278,9 @@ var RangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			PressEnter()
 
-		assertRangeSelectBehaviour(t.Views().Main().IsFocused(), func() { t.Views().Main().PressTab() }, 6)
+		// The built-in view starts on the first changed row, "staged", and has no header above the lines.
+		// Its range is extended with Shift only: 'v' says so.
+		assertMainRangeSelectBehaviour(t, t.Views().Main().IsFocused().NavigateToLine(Contains("2 + line 1")), func() { t.Views().Files().Focus() }, 1)
 
 		t.Views().Branches().Focus()
 		t.Views().Branches().

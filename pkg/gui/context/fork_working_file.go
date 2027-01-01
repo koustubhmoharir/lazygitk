@@ -78,12 +78,12 @@ func (self *WorkingTreeContext) ShowComparisonLeaving(comparison git_commands.Wo
 }
 
 // ShowsBuiltinDiff reports whether the built-in view shows the selected entry as a working
-// file's comparison. It is when the built-in view is shown and the selection is
+// file's comparison. It is when the selection is
 // one file that the view can compare: not a folder, a submodule, a conflicted file, or a path
 // with control characters, which would break the rows' records (see types.FileDiffTask).
 func (self *WorkingTreeContext) ShowsBuiltinDiff() bool {
 	node := self.GetSelected()
-	if node == nil || node.File == nil || !self.ListContextTrait.c.State().ShowsBuiltinDiffView() {
+	if node == nil || node.File == nil {
 		return false
 	}
 	file := node.File
@@ -112,7 +112,7 @@ func (self *WorkingTreeContext) isSubmodule(path string) bool {
 // is about one file.
 func (self *WorkingTreeContext) ShowsBuiltinFolderPage() bool {
 	node := self.GetSelected()
-	return node != nil && node.File == nil && self.ListContextTrait.c.State().ShowsBuiltinDiffView()
+	return node != nil && node.File == nil
 }
 
 // SetInspect sets what Enter does on the selected entry of Files, which a file of a folder's page uses

@@ -84,9 +84,9 @@ var JumpToAFileOfTheDiff = NewIntegrationTest(NewIntegrationTestArgs{
 		// and at the top of the view.
 		t.Views().Main().
 			IsFocused().
-			TopVisibleLine(Contains("diff --git a/dir/bbb.txt b/dir/bbb.txt")).
+			TopVisibleLine(Contains("A dir/bbb.txt ───")).
 			SelectedLines(
-				Contains("diff --git a/dir/bbb.txt b/dir/bbb.txt"),
+				Contains("A dir/bbb.txt ───"),
 			).
 			Press(keys.Universal.JumpToFile)
 
@@ -103,9 +103,9 @@ var JumpToAFileOfTheDiff = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("diff --git a/ccc.txt b/ccc.txt"),
+				Contains("A ccc.txt ───"),
 			).
-			Press(keys.Universal.Return)
+			PressEscape()
 
 		// The panel the diff belongs to offers the same menu, so that a file can be
 		// jumped to without focusing the diff and having to come back out of it.
@@ -126,7 +126,7 @@ var JumpToAFileOfTheDiff = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectedLine(Contains("one"))
 
 		t.Views().Main().
-			TopVisibleLine(Contains("diff --git a/zzz.txt b/zzz.txt"))
+			TopVisibleLine(Contains("A zzz.txt ───"))
 
 		// A panel showing something else in the main view — a branch's commit log —
 		// doesn't offer the menu at all, rather than offering it disabled.

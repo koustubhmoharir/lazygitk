@@ -41,45 +41,28 @@ var DirectoryDiffWithRenamedFiles = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("  R dir/nested/file3 → file3"),
 			)
 
-		t.Views().Main().ContainsLines(
-			Equals("diff --git a/file1 b/dir/file1"),
-			Equals("similarity index 100%"),
-			Equals("rename from file1"),
-			Equals("rename to dir/file1"),
-			Equals("diff --git a/dir/file2 b/dir/file2-renamed"),
-			Equals("similarity index 100%"),
-			Equals("rename from dir/file2"),
-			Equals("rename to dir/file2-renamed"),
-			Equals("diff --git a/dir/nested/file3 b/file3"),
-			Equals("similarity index 100%"),
-			Equals("rename from dir/nested/file3"),
-			Equals("rename to file3"),
-		)
+		// The page of the root lists each rename, with no change to its content.
+		t.Views().Main().
+			Content(Contains("R file1 → dir/file1")).
+			Content(Contains("R dir/file2 → dir/file2-renamed")).
+			Content(Contains("R dir/nested/file3 → file3")).
+			Content(Contains("Renamed without changes"))
 
 		t.Views().CommitFiles().
 			SelectNextItem().
 			SelectedLine(Equals("  ▼ dir"))
 
 		t.Views().Main().
-			ContainsLines(
-				Equals("diff --git a/file1 b/dir/file1"),
-				Equals("similarity index 100%"),
-				Equals("rename from file1"),
-				Equals("rename to dir/file1"),
-				Equals("diff --git a/dir/file2 b/dir/file2-renamed"),
-				Equals("similarity index 100%"),
-				Equals("rename from dir/file2"),
-				Equals("rename to dir/file2-renamed"),
-				Equals("diff --git a/dir/nested/file3 b/file3"),
-				Equals("similarity index 100%"),
-				Equals("rename from dir/nested/file3"),
-				Equals("rename to file3"),
-			)
+			Content(Contains("R file1 → dir/file1")).
+			Content(Contains("R dir/file2 → dir/file2-renamed")).
+			Content(Contains("R dir/nested/file3 → file3")).
+			Content(Contains("Renamed without changes"))
 
 		t.Views().CommitFiles().
 			SelectNextItem().
 			SelectedLine(Equals("    R file1 → file1"))
 
+		// A file that was only renamed is shown as Git's own diff, which names the renames.
 		t.Views().Main().ContainsLines(
 			Equals("diff --git a/file1 b/dir/file1"),
 			Equals("similarity index 100%"),

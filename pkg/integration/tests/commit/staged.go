@@ -30,18 +30,15 @@ var Staged = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem().
 			Press(keys.Universal.FocusMainView)
 
+		// The built-in view shows the file as Committed ↔ Working, with both changes. Ctrl+PageDown shows
+		// Committed ↔ Staged, which has only the second line: the first is left unstaged.
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Universal.TogglePanel)
-		t.Views().Secondary().
-			IsFocused().
-			Tap(func() {
-				// we start with only the second line staged
-				t.Views().Secondary().Content(DoesNotContain("+myfile content"))
-				t.Views().Secondary().Content(Contains("+with a second line"))
-				t.Views().Main().Content(Contains("+myfile content"))
-				t.Views().Main().Content(DoesNotContain("+with a second line"))
-			}).
+			Content(Contains("+ myfile content")).
+			Content(Contains("+ with a second line")).
+			Press(config.Keybinding{"<c-pgdown>"}).
+			Content(DoesNotContain("+ myfile content")).
+			Content(Contains("+ with a second line")).
 			Press(keys.Files.CommitChanges)
 
 		commitMessage := "my commit message"
@@ -51,10 +48,12 @@ var Staged = NewIntegrationTest(NewIntegrationTestArgs{
 			Lines(
 				Contains(commitMessage),
 			)
-		t.Views().Secondary().IsInvisible()
+
+		// The unstaged first line is still a change of the file, and the commit has only the second line.
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("+myfile content")).
-			Content(DoesNotContain("+with a second line"))
+			Press(config.Keybinding{"<c-pgup>"}).
+			Content(Contains("+ myfile content")).
+			Content(DoesNotContain("+ with a second line"))
 	},
 })

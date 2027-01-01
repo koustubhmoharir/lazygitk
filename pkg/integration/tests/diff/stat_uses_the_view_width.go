@@ -30,7 +30,9 @@ var StatUsesTheViewWidth = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("add file1").IsSelected(),
 			)
 
+		// The built-in commit view draws each file's bar from the view's width: a row of 200 added lines
+		// fills it, rather than one mark per line.
 		t.Views().Main().
-			Content(MatchesRegexp(`(?m)^ file1 \| 200 \+{80,}$`))
+			Content(MatchesRegexp(`(?m)^A file1  \+200 -0 \+{80,}$`))
 	},
 })

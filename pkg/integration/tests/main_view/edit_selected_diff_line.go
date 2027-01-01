@@ -28,16 +28,25 @@ var EditSelectedDiffLine = NewIntegrationTest(NewIntegrationTestArgs{
 		// The addition is the third line of the file as it now stands.
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("+THREE")).
+			NavigateToLine(Contains("+ THREE")).
 			Press(keys.Universal.Edit)
 
 		// The editor is pointed at the file by absolute path.
 		t.FileSystem().FileContent("edit-command", Contains("/repo/file1:3\n"))
 
-		// A file header points at the file rather than at a line in it, so it opens the
-		// file with no line to jump to.
+		// A file's heading on a commit's page points at the file rather than at a line in
+		// it, so it opens the file with no line to jump to. The page is read-only, but its
+		// Edit still acts on the file under the cursor.
 		t.Views().Main().
-			NavigateToLine(Contains("diff --git a/file1 b/file1")).
+			PressEscape()
+		t.Views().Files().
+			Focus()
+		t.Views().Commits().
+			Focus().
+			Press(keys.Universal.FocusMainView)
+		t.Views().Main().
+			IsFocused().
+			NavigateToLine(Contains("A file1 ───")).
 			Press(keys.Universal.Edit)
 
 		t.FileSystem().FileContent("edit-command", Contains("/repo/file1\n"))

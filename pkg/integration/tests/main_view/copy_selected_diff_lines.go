@@ -39,55 +39,38 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("+ADD1"),
-				Contains("+ADD2"),
+				Contains("+ ADD1"),
+			).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("+ ADD1"),
+				Contains("+ ADD2"),
 			).
 			Press(keys.Universal.CopyToClipboard)
 
 		// A selection that is all additions loses its '+' column, ready to be pasted into code.
 		expectClipboard(t, Equals("ADD1\nADD2\n"))
 
-		// A selection reaching up into the hunk header takes the header with it, and what
-		// comes out is a patch fragment rather than lines of code, so the columns stay.
+		// A selection of lines of the diff that are not all additions or all deletions
+		// keeps the columns only where the diff itself has both kinds: here the context
+		// and the addition lose theirs.
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Main.ToggleSelectHunk).
+			NavigateToLine(Contains("ADD1")).
+			Press(keys.Universal.RangeSelectUp).
+			Press(keys.Universal.RangeSelectUp).
 			SelectedLines(
-				Contains("+ADD1"),
-			).
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Universal.PrevItem).
-			Press(keys.Universal.PrevItem).
-			Press(keys.Universal.PrevItem).
-			SelectedLines(
-				Contains("@@ -1,3 +1,5 @@"),
 				Contains(" one"),
 				Contains(" TWO"),
-				Contains("+ADD1"),
+				Contains("+ ADD1"),
 			).
 			Press(keys.Universal.CopyToClipboard)
 
-		expectClipboard(t, Equals("@@ -1,3 +1,5 @@\n one\n TWO\n+ADD1\n"))
+		expectClipboard(t, Equals("one\nTWO\nADD1\n"))
 
-		// A file header is taken whole, however much of it is selected: the rendering may
-		// show it as any number of rows, none of which is a line of the file.
-		t.Views().Main().
-			IsFocused().
-			Press(keys.Universal.PrevItem).
-			SelectedLines(
-				Contains("+++ b/file1"),
-				Contains("@@ -1,3 +1,5 @@"),
-				Contains(" one"),
-				Contains(" TWO"),
-				Contains("+ADD1"),
-			).
-			Press(keys.Universal.CopyToClipboard)
-
-		expectClipboard(t, MatchesRegexp(
-			`\Adiff --git a/file1 b/file1\nindex [0-9a-f]+\.\.[0-9a-f]+ 100644\n`+
-				`--- a/file1\n\+\+\+ b/file1\n@@ -1,3 \+1,5 @@\n one\n TWO\n\+ADD1\n\z`))
-
-		// A commit's diff is copied the same way, through the panel that produced it.
+		// A commit's diff is copied the same way, through the page that produced it. Its
+		// removed and added lines are both in the selection, so the columns stay: what
+		// comes out is the diff itself.
 		t.Views().Commits().
 			Focus().
 			NavigateToLine(Contains("two")).
@@ -95,49 +78,73 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
+			NavigateToLine(Contains("- two")).
 			SelectedLines(
-				Contains("-two"),
-				Contains("+TWO"),
+				Contains("- two"),
+			).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("- two"),
+				Contains("+ TWO"),
 			).
 			Press(keys.Universal.CopyToClipboard)
 
-		// Both kinds of line are in the selection, so the columns stay: what comes out
-		// is the diff itself.
 		expectClipboard(t, Equals("-two\n+TWO\n"))
 
-		// What a diff view shows above the diff is part of no file's diff, a commit's
-		// message among it, so a selection of those rows is copied as it stands on screen.
+		// What the page shows above the diff is part of no file's diff, the commit's message
+		// among it, so a selection of those rows is copied as it stands on screen.
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Main.ToggleSelectHunk).
 			NavigateToLine(Contains("    two")).
 			Press(keys.Universal.CopyToClipboard)
 
 		expectClipboard(t, Equals("    two\n"))
 
-		// A selection reaching from there into the diff takes the screen's rows down to
-		// the first file and the diff's own from there on.
+		// A selection from there into the diff takes the page's rows down to the diff, and
+		// the diff's own lines from there on.
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Universal.ToggleRangeSelect).
-			NavigateToLine(Contains("-two")).
+			NavigateToLine(Contains("    two"))
+		for range 7 {
+			t.Views().Main().Press(keys.Universal.RangeSelectDown)
+		}
+		t.Views().Main().
+			SelectedLines(
+				Contains("    two"),
+				Equals(""),
+				Contains("1 file changed +1 -1"),
+				Contains("M file1  +1 -1"),
+				Equals(""),
+				Contains("M file1 ───"),
+				Contains("1 1   one"),
+				Contains("2   - two"),
+			).
 			Press(keys.Universal.CopyToClipboard)
 
+		// The rows above the diff are copied as they stand, the heading of the file among
+		// them. The diff's lines keep their columns, since the heading is not a line of
+		// code.
 		expectClipboard(t, MatchesRegexp(
-			`\A {4}two\n---\n file1 \|[^\n]*\n 1 file changed[^\n]*\n\n`+
-				`diff --git a/file1 b/file1\nindex [0-9a-f]+\.\.[0-9a-f]+ 100644\n`+
-				`--- a/file1\n\+\+\+ b/file1\n@@ -1,3 \+1,3 @@\n one\n-two\n\z`))
+			`\A {4}two\n\n1 file changed \+1 -1\nM file1  \+1 -1 \+-\n\nM file1 ─+\n one\n-two\n\z`))
 
-		// The pane showing the custom patch is a diff too, of the patch's own lines.
+		// The custom patch pane is a diff too, of the patch's own lines. The lines go into
+		// the patch from a file's diff of the commit, since the page is read-only.
 		t.Views().Main().
-			Press(keys.Main.ToggleSelectHunk).
-			SelectedLines(
-				Contains("-two"),
-				Contains("+TWO"),
-			).
-			PressPrimaryAction().
+			PressEscape()
+		t.Views().Commits().
+			Focus().
+			PressEnter()
+		t.Views().CommitFiles().
+			IsFocused().
+			PressEnter()
+		t.Views().Main().
+			IsFocused().
+			NavigateToLine(Contains("- two")).
+			Press(keys.Universal.RangeSelectDown).
+			PressTogglePatchLines().
 			Press(keys.Universal.TogglePanel)
 
+		// The patch pane shows the patch's own lines, with no column for the sign's space.
 		t.Views().Secondary().
 			IsFocused().
 			SelectedLines(

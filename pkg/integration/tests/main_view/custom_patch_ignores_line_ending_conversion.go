@@ -28,14 +28,19 @@ var CustomPatchIgnoresLineEndingConversion = NewIntegrationTest(NewIntegrationTe
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Commits().
 			Focus().
+			PressEnter()
+
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-two"),
+				Contains("- two"),
 			).
-			PressPrimaryAction()
+			PressTogglePatchLines()
 
 		// The patch is one line and its context, so that is all the two trees differ in.
 		// A tree written in the form the platform checks files out in would differ from

@@ -123,7 +123,7 @@ var BrowseAllFilesContent = NewIntegrationTest(NewIntegrationTestArgs{
 			Title(Contains("Diff files")).
 			NavigateToLine(Equals("    M x.txt"))
 		t.Views().Main().
-			Title(Equals("Patch")).
-			Content(Contains("+x changed"))
+			Title(Contains(" vs ")).
+			Content(Contains("+ x changed"))
 	},
 })

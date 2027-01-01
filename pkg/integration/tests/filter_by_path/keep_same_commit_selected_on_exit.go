@@ -25,12 +25,12 @@ var KeepSameCommitSelectedOnExit = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Tap(func() {
 				t.Views().Main().
+					Content(Contains("both files")).
 					ContainsLines(
-						Equals("    both files"),
-						Equals("---"),
-						Equals(" filterFile | 2 +-"),
-						Equals(" 1 file changed, 1 insertion(+), 1 deletion(-)"),
-					)
+						Contains("1 file changed +1 -1"),
+						Contains("M filterFile  +1 -1 +-"),
+					).
+					Content(DoesNotContain("otherFile"))
 			}).
 			PressEscape().
 			Lines(
@@ -41,12 +41,11 @@ var KeepSameCommitSelectedOnExit = NewIntegrationTest(NewIntegrationTestArgs{
 			)
 
 		t.Views().Main().
+			Content(Contains("both files")).
 			ContainsLines(
-				Equals("    both files"),
-				Equals("---"),
-				Equals(" filterFile | 2 +-"),
-				Equals(" otherFile  | 2 +-"),
-				Equals(" 2 files changed, 2 insertions(+), 2 deletions(-)"),
+				Contains("2 files changed +2 -2"),
+				Contains("M filterFile  +1 -1 +-"),
+				Contains("M otherFile   +1 -1 +-"),
 			)
 	},
 })

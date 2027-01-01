@@ -35,8 +35,8 @@ var RemovePartOfAddedFileFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("+2nd line")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ 2nd line")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Common().SelectPatchOption(Contains("Remove patch from original commit"))
@@ -44,8 +44,8 @@ var RemovePartOfAddedFileFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			ContainsLines(
-				Equals("+1st line"),
-				Equals("+3rd line"),
+				Contains("+ 1st line"),
+				Contains("+ 3rd line"),
 			)
 	},
 })

@@ -6,14 +6,13 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
-var RawGitRowsWholeCommit = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "In git's own diff, v b on rows of a whole commit's diff blames each file as the commit left it, and a renamed file's removed row blames its old path before the commit",
+var CommitPageRows = NewIntegrationTest(NewIntegrationTestArgs{
+	Description:  "v b on rows of a commit's page blames each file as the commit left it, and a renamed file's removed row blames its old path before the commit",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
 		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-		cfg.GetUserConfig().Git.ShowGitDiff = true
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("a.txt", "alpha\n")
@@ -31,7 +30,7 @@ var RawGitRowsWholeCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.FocusMainView)
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("+ADDED")).
+			NavigateToLine(Contains("+ ADDED")).
 			Press(config.Keybinding{"v"})
 		t.Views().Menu().Press(config.Keybinding{"b"})
 		t.Views().Blame().
@@ -43,7 +42,7 @@ var RawGitRowsWholeCommit = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("-delta")).
+			NavigateToLine(Contains("- delta")).
 			Press(config.Keybinding{"v"})
 		t.Views().Menu().Press(config.Keybinding{"b"})
 		t.Views().Blame().

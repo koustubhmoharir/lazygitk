@@ -63,12 +63,16 @@ var CherryPickMerge = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			SelectPreviousItem()
 
-		t.Views().Main().ContainsLines(
-			Contains("Merge branch 'second-branch'"),
-			Contains("---"),
-			Contains("file1.txt | 1 +"),
-			Contains("file2.txt | 1 +"),
-			Contains("2 files changed, 2 insertions(+)"),
-		)
+		// The commit page compares a merge with its first parent, as the cherry-picked change does:
+		// the totals and one line per file, with the lines each file adds.
+		t.Views().Main().
+			Content(Contains("Merge branch 'second-branch'")).
+			ContainsLines(
+				Contains("2 files changed +2 -0"),
+				Contains("A file1.txt"),
+				Contains("A file2.txt"),
+			).
+			Content(Contains("+ content")).
+			Content(DoesNotContain("- content"))
 	},
 })

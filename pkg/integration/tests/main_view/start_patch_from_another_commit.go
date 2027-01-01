@@ -36,8 +36,8 @@ var StartPatchFromAnotherCommit = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+file2 content")).
-			PressPrimaryAction()
+			SelectedLines(Contains("+ file2 content")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().Content(Contains("file2"))
@@ -58,8 +58,8 @@ var StartPatchFromAnotherCommit = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+file1 content")).
-			PressPrimaryAction()
+			SelectedLines(Contains("+ file1 content")).
+			PressTogglePatchLines()
 
 		t.ExpectPopup().Confirmation().
 			Title(Contains("Discard patch")).

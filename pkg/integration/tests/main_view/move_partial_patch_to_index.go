@@ -42,14 +42,13 @@ var MovePartialPatchToIndex = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains(`-first line`)).
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Universal.NextItem).
+			SelectedLines(Contains(`- first line`)).
+			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains(`-first line`),
-				Contains(`+first line2`),
+				Contains(`- first line`),
+				Contains(`+ first line2`),
 			).
-			PressPrimaryAction()
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().ContainsLines(
@@ -69,14 +68,14 @@ var MovePartialPatchToIndex = NewIntegrationTest(NewIntegrationTestArgs{
 			ContainsLines(
 				Contains(` first line`),
 				Contains(` second line`),
-				Contains(`-third line`),
-				Contains(`+third line2`),
+				Contains(`- third line`),
+				Contains(`+ third line2`),
 			)
 
 		t.Views().Files().Focus()
-		t.Views().Secondary().ContainsLines(
-			Contains(`-first line`),
-			Contains(`+first line2`),
+		t.Views().Main().ContainsLines(
+			Contains(`- first line`),
+			Contains(`+ first line2`),
 			Contains(` second line`),
 			Contains(` third line2`),
 		)

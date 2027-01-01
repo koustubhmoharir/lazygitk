@@ -42,20 +42,23 @@ var MovePartOfAdjacentAddedLinesToIndex = NewIntegrationTest(NewIntegrationTestA
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+1st line")).
-			PressPrimaryAction()
+			SelectedLines(Contains("+ 1st line")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Common().SelectPatchOption(Contains("Move patch out into index"))
 
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("+2nd line").DoesNotContain("1st line"))
+			Content(Contains("+ 2nd line").DoesNotContain("1st line"))
 		t.Views().Files().
 			Focus().
 			ContainsLines(
 				Contains("M").Contains("file1"),
 			)
-		t.Views().Secondary().Content(Contains("+1st line\n 2nd line"))
+		t.Views().Main().ContainsLines(
+			Contains("+ 1st line"),
+			Contains("   2nd line"),
+		)
 	},
 })

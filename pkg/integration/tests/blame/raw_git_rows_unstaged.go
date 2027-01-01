@@ -13,12 +13,11 @@ var RawGitRowsUnstaged = NewIntegrationTest(NewIntegrationTestArgs{
 	SetupConfig: func(cfg *config.AppConfig) {
 		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-		cfg.GetUserConfig().Git.ShowGitDiff = true
 	},
 	SetupRepo: func(shell *Shell) {
-		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\nfour\nfive\n")
+		shell.CreateFileAndAdd(rawGitRowsPath, "one\ntwo\nthree\nfour\nfive\n")
 		shell.Commit("first")
-		shell.UpdateFile("file1", "one\nTWO\nthree\nfive\n")
+		shell.UpdateFile(rawGitRowsPath, "one\nTWO\nthree\nfive\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Files().
@@ -32,7 +31,7 @@ var RawGitRowsUnstaged = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"b"})
 		t.Views().Blame().
 			IsFocused().
-			Title(Contains("Blame: file1 (working file)")).
+			Title(Contains("Blame: file1").Contains("(working file)")).
 			SelectedLine(Contains("TWO"))
 		t.Views().Blame().PressEscape()
 

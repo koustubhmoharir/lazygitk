@@ -21,32 +21,28 @@ var SelectDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Files().
 			IsFocused().
-			Lines(
-				Contains("file1").IsSelected(),
-			).
 			Press(keys.Universal.FocusMainView)
-
 		// The selection starts on the first change line rather than at the top of the
 		// diff, so that it lands on something to act on without the view jumping.
 		t.Views().Main().
 			IsFocused().
 			SelectionIsActive().
 			SelectedLines(
-				Contains("-three"),
+				Contains("- three"),
 			).
 			Press(keys.Universal.NextItem).
 			SelectedLines(
-				Contains("+THREE"),
+				Contains("+ THREE"),
 			).
 			Press(keys.Universal.PrevItem).
 			SelectedLines(
-				Contains("-three"),
+				Contains("- three"),
 			).
 			Press(keys.Universal.GotoTop).
 			SelectedLines(
-				Contains("diff --git a/file1 b/file1"),
+				Contains("one"),
 			).
-			Press(keys.Universal.Return)
+			PressEscape()
 
 		t.Views().Files().
 			IsFocused()

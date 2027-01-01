@@ -6,6 +6,9 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
+// rawGitRowsPath has a tab. The built-in view does not show such a path, so Git's own diff is shown.
+const rawGitRowsPath = "file1\tone"
+
 var RawGitRowsStaged = NewIntegrationTest(NewIntegrationTestArgs{
 	Description:  "In git's own diff, v b in the pane of the staged diff blames the staged version, and the committed one for a removed row",
 	ExtraCmdArgs: []string{},
@@ -13,13 +16,12 @@ var RawGitRowsStaged = NewIntegrationTest(NewIntegrationTestArgs{
 	SetupConfig: func(cfg *config.AppConfig) {
 		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-		cfg.GetUserConfig().Git.ShowGitDiff = true
 	},
 	SetupRepo: func(shell *Shell) {
-		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\n")
+		shell.CreateFileAndAdd(rawGitRowsPath, "one\ntwo\nthree\n")
 		shell.Commit("first")
-		shell.UpdateFileAndAdd("file1", "one\nSTAGED\nthree\n")
-		shell.UpdateFile("file1", "one\nSTAGED\nWORKING\n")
+		shell.UpdateFileAndAdd(rawGitRowsPath, "one\nSTAGED\nthree\n")
+		shell.UpdateFile(rawGitRowsPath, "one\nSTAGED\nWORKING\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Files().
@@ -37,7 +39,7 @@ var RawGitRowsStaged = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"b"})
 		t.Views().Blame().
 			IsFocused().
-			Title(Equals("Blame: file1 (staged)")).
+			Title(Contains("Blame: file1").Contains("(staged)")).
 			SelectedLine(Contains("STAGED")).
 			PressEscape()
 

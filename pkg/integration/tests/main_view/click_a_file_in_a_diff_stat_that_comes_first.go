@@ -8,7 +8,7 @@ import (
 )
 
 var ClickAFileInADiffStatThatComesFirst = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Jump to a file by clicking its name in the diffstat of a range's diff",
+	Description:  "Jump to a file by clicking its name in the list of a range's page",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(cfg *config.AppConfig) {},
@@ -33,21 +33,23 @@ var ClickAFileInADiffStatThatComesFirst = NewIntegrationTest(NewIntegrationTestA
 				Contains("one"),
 			)
 
-		// Below the line lazygit writes to say what the diff is of, the diff opens with
-		// the diffstat. The first entry, aaa.txt, is the one clicked here.
+		// The range's page opens with the line that names its two ends, then the list of
+		// its files. The first file in the list, aaa.txt, is the one clicked here.
 		t.Views().Main().
 			TopLines(
 				Contains("Showing diff for range"),
 				Equals(""),
-				Contains("aaa.txt"),
-				Contains("zzz.txt"),
 				Contains("2 files changed"),
+				Contains("A aaa.txt"),
+				Contains("A zzz.txt"),
 			).
-			Click(2, 2)
+			Click(2, 3)
 
-		t.Views().Commits().IsFocused()
-
+		// A click on a line of the list focuses the page, and the file's heading is on
+		// screen already, so the page stays where it is.
 		t.Views().Main().
-			TopVisibleLine(Contains("diff --git a/aaa.txt b/aaa.txt"))
+			IsFocused().
+			TopVisibleLine(Contains("Showing diff for range")).
+			SelectedLines(Contains("A aaa.txt ───"))
 	},
 })

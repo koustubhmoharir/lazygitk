@@ -3,6 +3,7 @@ package main_view
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var MovePatchToNewCommit = NewIntegrationTest(NewIntegrationTestArgs{
@@ -44,15 +45,20 @@ var MovePatchToNewCommit = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("  M file1"),
 				Contains("  D file2"),
 				Contains("  A file3"),
-			).
-			Press(keys.Universal.FocusMainView)
+			)
 
+		// A selection stays within one file's diff, so each file's lines are taken from its own diff.
+		shared.TakeCommitFileLines(t, keys, "file1", Contains("- file1 content"), Contains("+ file1 content with old changes"))
+		shared.TakeCommitFileLines(t, keys, "file2", Contains("- file2 content"))
+		// The last lines are taken without leaving the diff, which keeps the focus there after the move.
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file3")).
+			Press(keys.Universal.FocusMainView)
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("-file1 content")).
-			Press(keys.Universal.ToggleRangeSelect).
-			NavigateToLine(Contains("+file3 content")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ file3 content")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Common().SelectPatchOption(Contains("Move patch into new commit after the original commit"))

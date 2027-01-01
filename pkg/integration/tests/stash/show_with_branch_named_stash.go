@@ -38,6 +38,11 @@ var ShowWithBranchNamedStash = NewIntegrationTest(NewIntegrationTestArgs{
 			IsEmpty()
 
 		t.Views().Stash().Focus()
-		t.Views().Main().ContainsLines(Equals(" file | 1 +"))
+		t.Views().Main().
+			ContainsLines(
+				Contains("1 file changed +1 -0"),
+				Contains("A file  +1 -0 +"),
+			).
+			Content(Contains("+ content"))
 	},
 })

@@ -33,8 +33,8 @@ var CheckoutFileFromRangeSelectionOfCommits = NewIntegrationTest(NewIntegrationT
 			Press(keys.Universal.RangeSelectDown).
 			Tap(func() {
 				t.Views().Main().ContainsLines(
-					Contains("-one"),
-					Contains("+three"),
+					Contains("- one"),
+					Contains("+ three"),
 				)
 			}).
 			PressEnter()

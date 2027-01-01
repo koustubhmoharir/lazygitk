@@ -19,9 +19,6 @@ var ForkDefaultSpaceToggles = NewIntegrationTest(NewIntegrationTestArgs{
 		loaded.Git.AutoRefresh = false
 		loaded.Git.AutoDetectExternalChanges = false
 		loaded.Git.Log.ShowGraph = "never"
-		loaded.Git.ShowGitDiff = true
-		// Keys come from the defaults; the diff is git's own, so that the Enter check
-		// below reads the same whatever is installed.
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "file1 content\n")
@@ -67,7 +64,7 @@ var ForkDefaultSpaceToggles = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"<enter>"})
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("+file1 content"))
+			Content(Contains("+ file1 content"))
 		t.Views().Main().PressEscape()
 		t.Views().CommitFiles().IsFocused()
 		t.Views().CommitFiles().PressEscape()

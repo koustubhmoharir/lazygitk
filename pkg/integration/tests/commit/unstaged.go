@@ -30,13 +30,14 @@ var Unstaged = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem().
 			Press(keys.Universal.FocusMainView)
 
+		// The built-in view shows Staged ↔ Working, what is not staged: the second line only. Ctrl+PageDown
+		// moves there from Committed ↔ Working by way of Committed ↔ Staged.
 		t.Views().Main().
 			IsFocused().
-			Tap(func() {
-				t.Views().Secondary().Content(Contains("+myfile content"))
-				t.Views().Main().Content(DoesNotContain("+myfile content")).
-					SelectedLine(Equals("+with a second line"))
-			}).
+			Press(config.Keybinding{"<c-pgdown>"}).
+			Press(config.Keybinding{"<c-pgdown>"}).
+			Content(DoesNotContain("+ myfile content")).
+			SelectedLine(Contains("+ with a second line")).
 			Press(keys.Files.CommitChanges)
 
 		commitMessage := "my commit message"
@@ -47,6 +48,10 @@ var Unstaged = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains(commitMessage),
 			)
 
-		t.Views().Main().IsFocused()
+		// After the commit, the second line is still the file's only unstaged change.
+		t.Views().Main().
+			IsFocused().
+			Content(Contains("+ with a second line")).
+			Content(DoesNotContain("+ myfile content"))
 	},
 })

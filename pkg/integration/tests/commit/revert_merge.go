@@ -33,6 +33,8 @@ var RevertMerge = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			SelectPreviousItem()
 
-		t.Views().Main().Content(Contains("-Second Change").Contains("+First Change"))
+		t.Views().Main().
+			Content(Contains("- Second Change")).
+			Content(Contains("+ First Change"))
 	},
 })

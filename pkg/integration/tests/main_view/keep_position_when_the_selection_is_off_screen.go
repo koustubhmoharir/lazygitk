@@ -40,12 +40,12 @@ var KeepPositionWhenTheSelectionIsOffScreen = NewIntegrationTest(NewIntegrationT
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-line05"),
+				Contains("- line05"),
 			).
-			// Reading on past the selection leaves it far behind, off the top of the
-			// view.
-			Press(keys.Universal.ScrollDownMain).
-			Press(keys.Universal.ScrollDownMain).
+			// Reading on past the selection with the wheel leaves it far behind, off the
+			// top of the view. PgDn would take the cursor along.
+			ScrollWheelDown().
+			ScrollWheelDown().
 			OriginY(30).
 			Press(keys.Universal.DecreaseContextInDiffView).
 			Tap(func() {
@@ -58,8 +58,8 @@ var KeepPositionWhenTheSelectionIsOffScreen = NewIntegrationTest(NewIntegrationT
 			// The selection is where it always was, on its own line of the diff, rather
 			// than having been dragged back into view.
 			SelectedLines(
-				Contains("-line05"),
+				Contains("- line05"),
 			).
-			SelectedLineIdx(7)
+			SelectedLineIdx(3)
 	},
 })

@@ -58,78 +58,60 @@ var ShowDiffsForRenamedFile = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("add old file"),
 			)
 
-		t.Views().Main().ContainsLines(
-			Equals("    update both files"),
-			Equals("---"),
-			Equals(" newFile | 2 +-"),
-			Equals(" 1 file changed, 1 insertion(+), 1 deletion(-)"),
-			Equals(""),
-			Equals("diff --git a/newFile b/newFile"),
-			Contains("index"),
-			Equals("--- a/newFile"),
-			Equals("+++ b/newFile"),
-			Equals("@@ -1,3 +1,3 @@"),
-			Equals("-x"),
-			Equals("+y"),
-			Equals(" b"),
-			Equals(" c"),
-		)
+		t.Views().Main().
+			Content(Contains("update both files")).
+			ContainsLines(
+				Contains("1 file changed +1 -1"),
+				Contains("M newFile  +1 -1 +-"),
+			).
+			ContainsLines(
+				Contains("- x"),
+				Contains("+ y"),
+				Contains("2 2   b"),
+				Contains("3 3   c"),
+			)
 
 		t.Views().Commits().SelectNextItem()
 
-		t.Views().Main().ContainsLines(
-			Equals("    rename file"),
-			Equals("---"),
-			Equals(" oldFile => newFile | 0"),
-			Equals(" 1 file changed, 0 insertions(+), 0 deletions(-)"),
-			Equals(""),
-			Equals("diff --git a/oldFile b/newFile"),
-			Equals("similarity index 100%"),
-			Equals("rename from oldFile"),
-			Equals("rename to newFile"),
-		)
+		// A rename without changes is shown as one line saying so, with the old and new names.
+		t.Views().Main().
+			Content(Contains("rename file")).
+			ContainsLines(
+				Contains("1 file changed +0 -0"),
+				Contains("R oldFile → newFile  +0 -0"),
+			).
+			Content(Contains("Renamed without changes"))
 
 		t.Views().Commits().SelectNextItem()
 
-		t.Views().Main().ContainsLines(
-			Equals("    update old file"),
-			Equals("---"),
-			Equals(" oldFile | 2 +-"),
-			Equals(" 1 file changed, 1 insertion(+), 1 deletion(-)"),
-			Equals(""),
-			Equals("diff --git a/oldFile b/oldFile"),
-			Contains("index"),
-			Equals("--- a/oldFile"),
-			Equals("+++ b/oldFile"),
-			Equals("@@ -1,3 +1,3 @@"),
-			Equals("-a"),
-			Equals("+x"),
-			Equals(" b"),
-			Equals(" c"),
-		)
+		t.Views().Main().
+			Content(Contains("update old file")).
+			ContainsLines(
+				Contains("1 file changed +1 -1"),
+				Contains("M oldFile  +1 -1 +-"),
+			).
+			ContainsLines(
+				Contains("- a"),
+				Contains("+ x"),
+				Contains("2 2   b"),
+				Contains("3 3   c"),
+			)
 
 		t.Views().Commits().
 			Press(keys.Universal.RangeSelectUp).
 			Press(keys.Universal.RangeSelectUp)
 
-		t.Views().Main().ContainsLines(
-			Contains("Showing diff for range"),
-			Equals(""),
-			Equals(" oldFile => newFile | 2 +-"),
-			Equals(" 1 file changed, 1 insertion(+), 1 deletion(-)"),
-			Equals(""),
-			Equals("diff --git a/oldFile b/newFile"),
-			Equals("similarity index 66%"),
-			Equals("rename from oldFile"),
-			Equals("rename to newFile"),
-			Contains("index"),
-			Equals("--- a/oldFile"),
-			Equals("+++ b/newFile"),
-			Equals("@@ -1,3 +1,3 @@"),
-			Equals("-a"),
-			Equals("+y"),
-			Equals(" b"),
-			Equals(" c"),
-		)
+		t.Views().Main().
+			Content(Contains("Showing diff for range")).
+			ContainsLines(
+				Contains("1 file changed +1 -1"),
+				Contains("R oldFile → newFile  +1 -1"),
+			).
+			ContainsLines(
+				Contains("- a"),
+				Contains("+ y"),
+				Contains("2 2   b"),
+				Contains("3 3   c"),
+			)
 	},
 })

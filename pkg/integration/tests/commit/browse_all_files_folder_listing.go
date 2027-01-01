@@ -106,6 +106,6 @@ var BrowseAllFilesFolderListing = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("src"))
 		t.Views().Main().
 			Title(Equals("Patch")).
-			Content(Contains("+// changed"))
+			Content(Contains("+ // changed"))
 	},
 })

@@ -6,6 +6,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var KeepPositionWhenIgnoringWhitespaceRemovesIt = NewIntegrationTest(NewIntegrationTestArgs{
@@ -15,6 +16,7 @@ var KeepPositionWhenIgnoringWhitespaceRemovesIt = NewIntegrationTest(NewIntegrat
 	Width:        120,
 	Height:       30,
 	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
@@ -38,44 +40,47 @@ var KeepPositionWhenIgnoringWhitespaceRemovesIt = NewIntegrationTest(NewIntegrat
 		shell.UpdateFile("file2", "  one\n  two\n  three\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
+		pressPath := func(view *ViewDriver, path ...string) {
+			view.Press(config.Keybinding{path[0]})
+			for _, key := range path[1:] {
+				t.Views().Menu().Press(config.Keybinding{key})
+			}
+		}
 		t.Views().Files().
 			IsFocused().
 			SelectNextItem().
 			SelectedLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
-
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Main.NextHunk).
-			Press(keys.Main.NextHunk).
-			Press(keys.Main.NextHunk).
+			Press(config.Keybinding{"]"}).
+			Press(config.Keybinding{"]"}).
+			Press(config.Keybinding{"]"}).
+			Press(config.Keybinding{"]"}).
 			SelectedLines(
-				Contains("-line35"),
+				Contains("- line35"),
 			).
-			SelectedLineIdx(35).
-			OriginY(14).
-			Press(keys.Universal.ToggleWhitespaceInDiffView).
-			// That hunk was a whitespace change and nothing else, so ignoring
-			// whitespace takes it — and the context around it — out of the diff
-			// entirely. The nearest line the diff kept is the last line of the hunk
-			// above, so that is where the selection lands; it goes back on the row it
-			// was on itself, which leaves everything above it exactly where it was.
+			SelectedLineIdx(31).
+			OriginY(13)
+		// That hunk was a whitespace change and nothing else, so ignoring whitespace
+		// takes it, and the context around it, out of the diff entirely. The row of unchanged
+		// lines that now holds the line is where the selection lands.
+		pressPath(t.Views().Main(), "t", "d", "w")
+		t.Views().Main().
 			SelectedLines(
-				Contains(" line28"),
+				Contains("⋯ 12 unchanged lines"),
 			).
-			SelectedLineIdx(30).
-			OriginY(14).
-			// The whole diff can go this way, and then there is nothing to land on.
-			Press(keys.Universal.ToggleWhitespaceInDiffView).
-			PressEscape()
-
+			SelectedLineIdx(27).
+			SelectedLineIsVisible()
+		// The whole diff can go this way, and then one row says that the lines are unchanged.
+		pressPath(t.Views().Main(), "t", "d", "w")
+		t.Views().Main().PressEscape()
 		t.Views().Files().
 			IsFocused().
 			SelectNextItem().
 			SelectedLine(Contains("file2")).
-			Press(keys.Universal.ToggleWhitespaceInDiffView)
-
+			Tap(func() { pressPath(t.Views().Files(), "t", "d", "w") })
 		t.Views().Main().
-			Content(Equals(""))
+			Content(Equals("⋯ 3 unchanged lines"))
 	},
 })

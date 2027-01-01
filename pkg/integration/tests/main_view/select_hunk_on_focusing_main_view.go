@@ -3,14 +3,16 @@ package main_view
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var SelectHunkOnFocusingMainView = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "When hunk mode is the default, focusing the main view selects the first whole change block",
+	Description:  "Focusing the main view selects its first row, a click on a change's line number selects the change block, and a click on text selects one line",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
-		config.GetUserConfig().Gui.UseHunkModeInDiffView = true
+		shared.UseDefaultKeymap(config)
+		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n")
@@ -23,15 +25,13 @@ var SelectHunkOnFocusingMainView = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
 
-		// No key press needed: the whole block is selected just by focusing.
+		// No key press needed: the first row of the diff is selected just by focusing.
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-three"),
-				Contains("+THREE"),
+				Contains("- three"),
 			).
-			// Hunk mode being the configured default, it isn't something escape gives up:
-			// escape leaves the view.
+			// Escape leaves the view.
 			Press(keys.Universal.Return)
 
 		t.Views().Files().
@@ -40,26 +40,26 @@ var SelectHunkOnFocusingMainView = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			// A click on a change line keeps hunk mode and selects that line's block.
-			Click(0, 14).
+			// A click on a change's line number selects the change block.
+			Click(0, 9).
 			SelectedLines(
-				Contains("-nine"),
-				Contains("+NINE"),
+				Contains("- nine"),
+				Contains("+ NINE"),
 			).
-			// A click inside the selected block collapses hunk mode to that line.
-			Click(0, 15).
+			// A click on the text of a line in the selected block selects that line alone.
+			Click(12, 10).
 			SelectedLines(
-				Contains("+NINE"),
+				Contains("+ NINE"),
 			).
-			// Switch back to hunk mode so the context click below proves that it gives
-			// hunk mode up, rather than merely keeping line mode.
-			Press(keys.Main.ToggleSelectHunk).
+			// Select the block again with b, so the context click below shows that it
+			// selects only the line it is on.
+			Press(config.Keybinding{"b"}).
 			SelectedLines(
-				Contains("-nine"),
-				Contains("+NINE"),
+				Contains("- nine"),
+				Contains("+ NINE"),
 			).
 			// A click on a context line points at it precisely, so it selects that line.
-			Click(0, 12).
+			Click(12, 7).
 			SelectedLines(
 				Contains(" seven"),
 			)

@@ -6,11 +6,11 @@ import (
 )
 
 var BuildPatchFromAWholeCommitsDiff = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Take lines of two files into a custom patch from the whole diff of a commit, without entering its files first",
+	Description:  "Take lines of two files of a commit into one custom patch, each from its file's diff in the commit's files",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
-		config.GetUserConfig().Gui.UseHunkModeInDiffView = true
+		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\n")
@@ -28,23 +28,45 @@ var BuildPatchFromAWholeCommitsDiff = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("second commit").IsSelected(),
 				Contains("first commit"),
 			).
+			PressEnter()
+
+		// A commit's lines go into the patch from each file's diff, so the files are opened one after the other.
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
-		// The commit's whole diff spans both files, and hunk mode offers the first
-		// changed block of the first of them.
+		// The removed line and the added line of the change go in together.
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-two"),
-				Contains("+TWO"),
+				Contains("- two"),
 			).
-			PressPrimaryAction().
-			// The selection moves past the block just taken in, which is file2's block.
+			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("-beta"),
-				Contains("+BETA"),
+				Contains("- two"),
+				Contains("+ TWO"),
 			).
-			PressPrimaryAction()
+			PressTogglePatchLines()
+
+		t.Views().Main().PressEscape()
+
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file2")).
+			Press(keys.Universal.FocusMainView)
+
+		t.Views().Main().
+			IsFocused().
+			SelectedLines(
+				Contains("- beta"),
+			).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("- beta"),
+				Contains("+ BETA"),
+			).
+			PressTogglePatchLines()
 
 		// The patch spans both files.
 		t.Views().Secondary().

@@ -20,18 +20,22 @@ var ResetAPatchBuiltFromACommitsDiff = NewIntegrationTest(NewIntegrationTestArgs
 		shell.Commit("second commit")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		// Build the patch straight from the commit's diff, so that nothing has ever told
-		// the commit files panel which commit it would be showing.
+		// The patch is built from a file's diff in the commit's files, the only place a commit's lines can be taken from.
 		t.Views().Commits().
 			Focus().
+			PressEnter()
+
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-two"),
+				Contains("- two"),
 			).
-			PressPrimaryAction()
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().IsVisible().Content(Contains("-two"))
@@ -44,6 +48,6 @@ var ResetAPatchBuiltFromACommitsDiff = NewIntegrationTest(NewIntegrationTestArgs
 		t.Views().Secondary().IsInvisible()
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("-two"))
+			Content(Contains("- two"))
 	},
 })

@@ -9,13 +9,13 @@ import (
 )
 
 var KeepAWrappedLineCoveredAcrossARerender = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A selection over a line too long for the view still covers all of it after a re-render",
+	Description:  "A selected row too long for the view still covers all of its lines after a re-render",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	Width:        80,
 	Height:       20,
 	SetupConfig: func(cfg *config.AppConfig) {
-		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = true
+		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
 		long := strings.Repeat("word ", 40)
@@ -25,36 +25,54 @@ var KeepAWrappedLineCoveredAcrossARerender = NewIntegrationTest(NewIntegrationTe
 		}
 		before := strings.Join(lines[:10], "\n") + "\n"
 		after := strings.Join(lines[10:], "\n") + "\n"
-
 		shell.CreateFileAndAdd("file1", before+long+"\n"+after)
 		shell.Commit("one")
-
 		shell.UpdateFile("file1", before+"CHANGED "+long+"\n"+after)
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Files().
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
-
-		// The changed line is far too long for the view, so each half of the change
-		// is drawn as several view lines, and hunk mode selects all of them.
+		// The changed line is far too long for the view, so it is drawn as several screen
+		// lines. The cursor moves one screen line at a time, so a step down from the row's
+		// first line takes it onto the row's second.
 		t.Views().Main().
 			IsFocused().
+			SelectedViewLineRange(4, 4).
 			SelectedLines(
-				Contains("-word word"),
-				Contains("+CHANGED word"),
+				Contains("- word word"),
 			).
-			SelectedViewLineRange(8, 16).
-			// The same two lines of the diff, wrapped the same way, are still covered
-			// to their ends once the diff has been rendered again.
+			Press(keys.Universal.NextItem).
+			SelectedViewLineRange(5, 5).
+			SelectedLines(
+				Contains("- word word"),
+			).
+			// The row is still selected, and on the same screen line of it, once the diff is
+			// rendered again with the extra line of context.
 			Press(keys.Universal.IncreaseContextInDiffView).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 4"))
 			}).
+			SelectedViewLineRange(5, 5).
 			SelectedLines(
-				Contains("-word word"),
-				Contains("+CHANGED word"),
+				Contains("- word word"),
 			).
-			SelectedViewLineRange(9, 17)
+			// The change block covers both of its long lines to their ends, before and after
+			// another render.
+			Press(keys.Main.ToggleSelectHunk).
+			SelectedLines(
+				Contains("- word word"),
+				Contains("+ CHANGED word"),
+			).
+			SelectedViewLineRange(5, 14).
+			Press(keys.Universal.IncreaseContextInDiffView).
+			Tap(func() {
+				t.ExpectToast(Equals("Changed diff context size to 5"))
+			}).
+			SelectedLines(
+				Contains("- word word"),
+				Contains("+ CHANGED word"),
+			).
+			SelectedViewLineRange(6, 15)
 	},
 })

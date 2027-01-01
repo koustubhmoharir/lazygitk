@@ -20,8 +20,8 @@ var PaneShownAgainStartsAtTheTop = NewIntegrationTest(NewIntegrationTestArgs{
 		for i := range lines {
 			lines[i] = fmt.Sprintf("line%02d", i+1)
 		}
-		shell.CreateFileAndAdd("file1", strings.Join(lines, "\n")+"\n")
-		shell.CreateFileAndAdd("file2", "one\n")
+		shell.CreateFileAndAdd(fileName1, strings.Join(lines, "\n")+"\n")
+		shell.CreateFileAndAdd(fileName2, "one\n")
 		shell.Commit("one")
 
 		// More staged changes in file1 than fit in the pane they are shown in, so that
@@ -30,10 +30,10 @@ var PaneShownAgainStartsAtTheTop = NewIntegrationTest(NewIntegrationTestArgs{
 		for i := range lines {
 			lines[i] = strings.ToUpper(lines[i])
 		}
-		shell.UpdateFileAndAdd("file1", strings.Join(lines, "\n")+"\n")
-		shell.UpdateFile("file1", strings.Join(lines, "\n")+"unstaged\n")
+		shell.UpdateFileAndAdd(fileName1, strings.Join(lines, "\n")+"\n")
+		shell.UpdateFile(fileName1, strings.Join(lines, "\n")+"unstaged\n")
 
-		shell.UpdateFile("file2", "two\n")
+		shell.UpdateFile(fileName2, "two\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Files().

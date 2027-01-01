@@ -24,7 +24,7 @@ var SearchFollowsTheSelection = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			FilterOrSearch("NEEDLE").
-			SelectedLines(Contains("+NEEDLE a")).
+			SelectedLines(Contains("+ NEEDLE a")).
 			Tap(func() {
 				t.Views().Search().Content(Contains("matches for 'NEEDLE' (1 of 3)"))
 			}).
@@ -32,13 +32,13 @@ var SearchFollowsTheSelection = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem().
 			SelectNextItem().
 			SelectNextItem().
-			SelectedLines(Contains("+four")).
+			SelectedLines(Contains("+ four")).
 			Tap(func() {
 				t.Views().Search().Content(Contains("matches for 'NEEDLE' (2 of 3)"))
 			}).
 			// So the next match is the one after where the selection is, not the one
 			// after the match it was last on.
 			Press(keys.Universal.NextMatch).
-			SelectedLines(Contains("+NEEDLE c"))
+			SelectedLines(Contains("+ NEEDLE c"))
 	},
 })

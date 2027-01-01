@@ -5,8 +5,8 @@ import (
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 )
 
-var MoveMultiFileRangeToIndex = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Move a multi-file range from a commit to the index",
+var MoveMultiFilePatchToIndex = NewIntegrationTest(NewIntegrationTestArgs{
+	Description:  "Move a custom patch of lines from two files of a commit to the index, each line taken from its file's diff",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
@@ -38,14 +38,25 @@ var MoveMultiFileRangeToIndex = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("  A file2"),
 				Equals("  A file3"),
 			).
+			NavigateToLine(Contains("file1")).
+			Press(keys.Universal.FocusMainView)
+
+		// A selection stays within one file's diff, so each file's line is taken from its own diff.
+		t.Views().Main().
+			IsFocused().
+			SelectedLines(Contains("+ second line")).
+			PressTogglePatchLines().
+			PressEscape()
+
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file2")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+second line")).
-			Press(keys.Universal.ToggleRangeSelect).
-			NavigateToLine(Contains("+file two content")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ file two content")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().
@@ -61,8 +72,8 @@ var MoveMultiFileRangeToIndex = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("  M  file1"),
 				Equals("  A  file2"),
 			)
-		t.Views().Secondary().Content(Contains("second line"))
+		t.Views().Main().Content(Contains("+ second line"))
 		t.Views().Files().NavigateToLine(Contains("file2"))
-		t.Views().Secondary().Content(Contains("file two content"))
+		t.Views().Main().Content(Contains("+ file two content"))
 	},
 })

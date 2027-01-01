@@ -32,8 +32,8 @@ var ResetPatchWithEscape = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+file1 content")).
-			PressPrimaryAction()
+			SelectedLines(Contains("+ file1 content")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 

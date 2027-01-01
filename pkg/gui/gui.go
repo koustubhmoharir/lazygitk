@@ -255,12 +255,6 @@ func (self *StateAccessor) ChooseSyntaxLanguage(path, language string) (string, 
 	return self.gui.ChooseSyntaxLanguage(path, language)
 }
 
-// Fork: ShowsBuiltinDiffView reports whether the main view shows a diff with the built-in view, rather than
-// Git's own diff. Only the integration tests show Git's own diff, see GitConfig.ShowGitDiff.
-func (self *StateAccessor) ShowsBuiltinDiffView() bool {
-	return !self.gui.UserConfig().Git.ShowGitDiff
-}
-
 func (self *StateAccessor) GetShowExtrasWindow() bool {
 	return self.gui.ShowExtrasWindow
 }

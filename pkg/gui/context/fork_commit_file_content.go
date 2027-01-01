@@ -69,7 +69,7 @@ func (self *CommitFilesContext) Show() CommitFileShow {
 	if self.GetRef() == nil {
 		return CommitFileShowDiff
 	}
-	if self.showsBuiltinDiff(self.GetSelected(), self.ListContextTrait.c.State().ShowsBuiltinDiffView()) {
+	if self.showsBuiltinDiff(self.GetSelected()) {
 		return CommitFileShowBuiltinDiff
 	}
 	from, _ := self.GetFromAndToForDiff()
@@ -89,28 +89,24 @@ func (self *CommitFilesContext) ShowsBuiltinDiff() bool {
 }
 
 // ShowsBuiltinFolderPage reports whether the built-in view shows the selected folder of the listing as a
-// page of its files (see controllers/fork_commit_files_folder.go). A comparison's files are shown in the
-// built-in view whichever diff is shown, as its files are, and a merge review has no folders. The full
-// listing shows a folder's listing instead.
+// page of its files (see controllers/fork_commit_files_folder.go). A merge review has no folders, and the
+// full listing shows a folder's listing instead.
 func (self *CommitFilesContext) ShowsBuiltinFolderPage() bool {
 	node := self.GetSelected()
 	if node == nil || node.IsFile() || self.IsFullListing() {
 		return false
 	}
-	if self.Comparison != nil {
-		return self.Comparison.Merge == nil
-	}
-	return self.ListContextTrait.c.State().ShowsBuiltinDiffView()
+	return self.Comparison == nil || self.Comparison.Merge == nil
 }
 
 // showsBuiltinDiff reports whether the built-in view shows node, the selection, as a diff. It
-// is when builtinShown says the built-in view is shown and node is one file of the changed-files
-// listing, which holds only files the commit changed. The full listing shows the content of
-// every file, changed or not, so it is never the built-in view.
+// is when node is one file of the changed-files listing, which holds only files the commit
+// changed. The full listing shows the content of every file, changed or not, so it is never
+// the built-in view.
 // A submodule is not a file the view can show, and neither is a path with control characters,
 // which would break the rows' records (see types.FileDiffTask).
-func (self *CommitFilesContext) showsBuiltinDiff(node *filetree.CommitFileNode, builtinShown bool) bool {
-	if node == nil || !node.IsFile() || self.IsFullListing() || (self.Comparison == nil && !builtinShown) {
+func (self *CommitFilesContext) showsBuiltinDiff(node *filetree.CommitFileNode) bool {
+	if node == nil || !node.IsFile() || self.IsFullListing() {
 		return false
 	}
 	file := node.File

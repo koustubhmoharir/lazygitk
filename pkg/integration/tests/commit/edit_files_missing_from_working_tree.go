@@ -61,7 +61,7 @@ var EditFilesMissingFromWorkingTree = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("+two")).
+			NavigateToLine(Contains("+ two")).
 			Press(keys.Universal.Edit).
 			Tap(func() {
 				t.ExpectPopup().Alert().

@@ -25,7 +25,6 @@ var BuiltinDiffLineActions = NewIntegrationTest(NewIntegrationTestArgs{
 		// The clipboard and the editor are emulated by files, so that this works on CI too.
 		cfg.GetUserConfig().OS.CopyToClipboardCmd = "printf '%s' {{text}} > clipboard"
 		cfg.GetUserConfig().OS.EditAtLine = "echo {{filename}}:{{line}} > edit-command"
-		cfg.GetUserConfig().Git.ShowGitDiff = false
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("notes.txt", "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n")

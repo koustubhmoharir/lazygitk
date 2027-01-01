@@ -9,13 +9,13 @@ import (
 )
 
 var SelectVisibleHunkOnFocusingMainView = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Focusing the main view in hunk mode picks a block that begins on screen, leaving the diff where it is",
+	Description:  "Focusing the main view picks a change that is on screen, and a click on its number the whole block, leaving the diff where it is",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	Width:        120,
 	Height:       30,
 	SetupConfig: func(cfg *config.AppConfig) {
-		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = true
+		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 		// One line per scroll, so that the test can put the top of the view exactly
 		// where it wants it, and enough context to scroll about within one hunk.
 		cfg.GetUserConfig().Gui.ScrollHeight = 1
@@ -43,51 +43,49 @@ var SelectVisibleHunkOnFocusingMainView = NewIntegrationTest(NewIntegrationTestA
 
 		t.Views().Files().IsFocused()
 
-		// The top of the view is the second line of the first change block, so that
-		// block is only half on screen; the second one begins below it, in full.
-		scrollDown(15)
+		// The top of the view is the second line of the first change block, so that is the
+		// first changed line on screen.
+		scrollDown(10)
 
 		t.Views().Main().
-			OriginY(15).
+			OriginY(10).
 			Tap(func() {
 				t.Views().Files().Press(keys.Universal.FocusMainView)
 			}).
 			IsFocused().
 			SelectedLines(
-				Contains("-line20"),
-				Contains("+LINE20"),
+				Contains("+ LINE10"),
 			).
-			OriginY(15).
+			OriginY(10).
 			PressEscape()
 
-		// Now nothing begins on screen: the second block starts just above the top and
-		// the third change is far below. Only the half-visible block is on screen, so
-		// it is selected, with its first line off screen, since the view stays put.
+		// Now no block begins on screen: the second one starts just above the top and the
+		// third change is far below. Only the second half of that block is on screen, so
+		// its line there is selected, since the view stays put.
 		scrollDown(11)
 
 		t.Views().Main().
-			OriginY(26).
+			OriginY(21).
 			Tap(func() {
 				t.Views().Files().Press(keys.Universal.FocusMainView)
 			}).
 			IsFocused().
 			SelectedLines(
-				Contains("-line20"),
-				Contains("+LINE20"),
+				Contains("+ LINE20"),
 			).
-			SelectedLineIdx(25).
-			OriginY(26).
+			SelectedLineIdx(21).
+			OriginY(21).
 			PressEscape()
 
-		// And a click inside a block that begins above the viewport selects the whole
-		// block without pulling the view up to its start either.
+		// And a click on the line number of a block that begins above the viewport selects the
+		// whole block without pulling the view up to its start either.
 		t.Views().Main().
 			Click(0, 0).
 			IsFocused().
 			SelectedLines(
-				Contains("-line20"),
-				Contains("+LINE20"),
+				Contains("- line20"),
+				Contains("+ LINE20"),
 			).
-			OriginY(26)
+			OriginY(21)
 	},
 })

@@ -26,7 +26,7 @@ var EditClickedDiffLine = NewIntegrationTest(NewIntegrationTestArgs{
 		// The click points at the line itself, so the main view can stay unfocused
 		// and unselected. You read a diff where it is and click into it.
 		t.Views().Main().
-			AltClick(0, 8).
+			AltClick(12, 3).
 			Tap(func() {
 				t.FileSystem().FileContent("edit-command", Contains("/repo/file1:3\n"))
 			}).
@@ -39,7 +39,7 @@ var EditClickedDiffLine = NewIntegrationTest(NewIntegrationTestArgs{
 		// lazygit in every terminal. A context line names a line of the file like any
 		// other row.
 		t.Views().Main().
-			ShiftClick(0, 9).
+			ShiftClick(12, 4).
 			Tap(func() {
 				t.FileSystem().FileContent("edit-command", Contains("/repo/file1:4\n"))
 			})
@@ -54,7 +54,7 @@ var EditClickedDiffLine = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused()
 
 		t.Views().Main().
-			AltClick(0, 6).
+			AltClick(12, 1).
 			Tap(func() {
 				t.FileSystem().FileContent("edit-command", Contains("/repo/file1:2\n"))
 			})

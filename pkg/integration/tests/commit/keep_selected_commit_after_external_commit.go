@@ -26,7 +26,7 @@ var KeepSelectedCommitAfterExternalCommit = NewIntegrationTest(NewIntegrationTes
 			).
 			NavigateToLine(Contains("first commit"))
 
-		t.Views().Main().Content(Contains("+first content"))
+		t.Views().Main().Content(Contains("+ first content"))
 
 		t.GlobalPress(keys.Universal.ExecuteShellCommand)
 		t.ExpectPopup().Prompt().
@@ -41,6 +41,6 @@ var KeepSelectedCommitAfterExternalCommit = NewIntegrationTest(NewIntegrationTes
 				Contains("first commit").IsSelected(),
 			)
 
-		t.Views().Main().Content(Contains("+first content"))
+		t.Views().Main().Content(Contains("+ first content"))
 	},
 })

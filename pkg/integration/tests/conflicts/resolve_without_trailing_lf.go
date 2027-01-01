@@ -49,6 +49,12 @@ var ResolveWithoutTrailingLf = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("M  file").IsSelected(),
 			)
 
-		t.Views().Secondary().Content(Contains("-a1\n+a2\n").DoesNotContain("-no eol"))
+		// The staged change replaces the first line; the line without a final newline stays as it was.
+		t.Views().Main().
+			ContainsLines(
+				Contains("- a1"),
+				Contains("+ a2"),
+			).
+			Content(DoesNotContain("- no eol"))
 	},
 })

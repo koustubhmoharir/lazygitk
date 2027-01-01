@@ -323,9 +323,6 @@ type GitConfig struct {
 	IgnoreWhitespaceInDiffView bool `yaml:"ignoreWhitespaceInDiffView"`
 	// The number of lines of context to show around each diff hunk. Can be changed from within Lazygit with the `{` and `}` keys.
 	DiffContextSize uint64 `yaml:"diffContextSize"`
-	// Fork: shows Git's own diff in place of the built-in view. Only the integration tests set it,
-	// since their scenarios read Git's diff; it goes with them, see docs-master/fork/Tracker.md.
-	ShowGitDiff bool `yaml:"showGitDiff" jsonschema:"-"`
 	// The threshold for considering a file to be renamed, in percent. Can be changed from within Lazygit with the `(` and `)` keys.
 	RenameSimilarityThreshold int `yaml:"renameSimilarityThreshold" jsonschema:"minimum=0,maximum=100"`
 	// If true, do not spawn a separate process when using GPG

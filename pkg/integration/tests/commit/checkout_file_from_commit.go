@@ -32,8 +32,8 @@ var CheckoutFileFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("three")).
 			Tap(func() {
 				t.Views().Main().ContainsLines(
-					Contains("-two"),
-					Contains("+three"),
+					Contains("- two"),
+					Contains("+ three"),
 				)
 			}).
 			PressEnter()

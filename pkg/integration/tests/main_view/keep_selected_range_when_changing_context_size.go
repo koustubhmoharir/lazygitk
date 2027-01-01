@@ -6,6 +6,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var KeepSelectedRangeWhenChangingContextSize = NewIntegrationTest(NewIntegrationTestArgs{
@@ -15,6 +16,7 @@ var KeepSelectedRangeWhenChangingContextSize = NewIntegrationTest(NewIntegration
 	Width:        120,
 	Height:       30,
 	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
@@ -31,6 +33,15 @@ var KeepSelectedRangeWhenChangingContextSize = NewIntegrationTest(NewIntegration
 		shell.UpdateFile("file1", strings.Join(lines, "\n")+"\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
+		// The context size is t d + and t d - in the built-in view.
+		more := func() {
+			t.Views().Main().Press(config.Keybinding{"t"})
+			t.Views().Menu().Press(config.Keybinding{"d"}).Press(config.Keybinding{"+"})
+		}
+		less := func() {
+			t.Views().Main().Press(config.Keybinding{"t"})
+			t.Views().Menu().Press(config.Keybinding{"d"}).Press(config.Keybinding{"-"})
+		}
 		t.Views().Files().
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
@@ -39,59 +50,58 @@ var KeepSelectedRangeWhenChangingContextSize = NewIntegrationTest(NewIntegration
 		// on the last line of the selection and the other end is three lines above.
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Main.NextHunk).
-			Press(keys.Main.NextHunk).
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Universal.NextItem).
-			Press(keys.Universal.NextItem).
-			Press(keys.Universal.NextItem).
+			Press(config.Keybinding{"]"}).
+			Press(config.Keybinding{"]"}).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("-line25"),
-				Contains("+LINE25"),
+				Contains("- line25"),
+				Contains("+ LINE25"),
 				Contains(" line26"),
 				Contains(" line27"),
 			).
 			// Both ends are still lines of the diff with more context around the
 			// change, so the selection still covers the same four.
-			Press(keys.Universal.IncreaseContextInDiffView).
+			Tap(more).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 4"))
 			}).
 			SelectedLines(
-				Contains("-line25"),
-				Contains("+LINE25"),
+				Contains("- line25"),
+				Contains("+ LINE25"),
 				Contains(" line26"),
 				Contains(" line27"),
 			).
 			// With a single line of context, the line the cursor was on is no longer in
 			// the diff. The end that survived stays put and the cursor lands on the
 			// nearest line that is left, so the selection shrinks with the diff.
-			Press(keys.Universal.DecreaseContextInDiffView).
+			Tap(less).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 3"))
 			}).
-			Press(keys.Universal.DecreaseContextInDiffView).
+			Tap(less).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 2"))
 			}).
-			Press(keys.Universal.DecreaseContextInDiffView).
+			Tap(less).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 1"))
 			}).
 			SelectedLines(
-				Contains("-line25"),
-				Contains("+LINE25"),
+				Contains("- line25"),
+				Contains("+ LINE25"),
 				Contains(" line26"),
 			).
 			// The other way round: a range extended upwards, so that it is the far end
 			// that the shrinking context takes away. There is no guessing which line
 			// inherits it, so what is left is the line the cursor is on.
 			PressEscape().
-			Press(keys.Universal.IncreaseContextInDiffView).
+			Tap(more).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 2"))
 			}).
-			Press(keys.Universal.IncreaseContextInDiffView).
+			Tap(more).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 3"))
 			}).
@@ -103,21 +113,21 @@ var KeepSelectedRangeWhenChangingContextSize = NewIntegrationTest(NewIntegration
 			Press(keys.Universal.RangeSelectUp).
 			Press(keys.Universal.RangeSelectUp).
 			SelectedLines(
-				Contains("-line25"),
-				Contains("+LINE25"),
+				Contains("- line25"),
+				Contains("+ LINE25"),
 				Contains(" line26"),
 				Contains(" line27"),
 			).
-			Press(keys.Universal.DecreaseContextInDiffView).
+			Tap(less).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 2"))
 			}).
-			Press(keys.Universal.DecreaseContextInDiffView).
+			Tap(less).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 1"))
 			}).
 			SelectedLines(
-				Contains("-line25"),
+				Contains("- line25"),
 			)
 	},
 })

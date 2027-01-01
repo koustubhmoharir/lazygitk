@@ -41,8 +41,8 @@ var MovePatchFromAddedFileToIndexWithConflict = NewIntegrationTest(NewIntegratio
 
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("+2nd line")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ 2nd line")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Common().SelectPatchOption(Contains("Move patch out into index"))

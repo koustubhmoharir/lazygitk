@@ -82,8 +82,8 @@ var CherryPickConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 				// we now see this commit as having replaced First Change with Second Change,
 				// as opposed to replacing 'Original' with 'Second change'
 				t.Views().Main().
-					Content(Contains("-First Change")).
-					Content(Contains("+Second Change"))
+					Content(Contains("- First Change")).
+					Content(Contains("+ Second Change"))
 			})
 	},
 })

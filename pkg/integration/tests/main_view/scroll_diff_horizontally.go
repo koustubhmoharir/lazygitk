@@ -5,6 +5,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var ScrollDiffHorizontally = NewIntegrationTest(NewIntegrationTestArgs{
@@ -14,6 +15,7 @@ var ScrollDiffHorizontally = NewIntegrationTest(NewIntegrationTestArgs{
 	Width:        120,
 	Height:       30,
 	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.WrapLinesInDiffView = false
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
@@ -32,38 +34,41 @@ var ScrollDiffHorizontally = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-one"),
+				Contains("- one"),
 			).
 			OriginX(0).
-			// A third of the pane's width at a time.
-			Press(keys.Universal.ScrollRight).
+			// Alt+Right and Alt+Left scroll a third of the pane's width at a time.
+			Press(config.Keybinding{"<a-right>"}).
 			OriginX(26).
-			Press(keys.Universal.ScrollLeft).
+			Press(config.Keybinding{"<a-left>"}).
 			OriginX(0).
-			Press(keys.Universal.ScrollLeft).
+			Press(config.Keybinding{"<a-left>"}).
 			OriginX(0).
-			Press(keys.Universal.ScrollRight).
-			Press(keys.Universal.ScrollRight).
+			Press(config.Keybinding{"<a-right>"}).
+			Press(config.Keybinding{"<a-right>"}).
 			OriginX(52).
 			SelectNextItem().
 			SelectedLines(
-				Contains("-two"),
+				Contains("- two"),
 			).
 			OriginX(52).
-			Press(keys.Universal.IncreaseContextInDiffView).
+			Tap(func() {
+				t.Views().Main().Press(config.Keybinding{"t"})
+				t.Views().Menu().Press(config.Keybinding{"d"}).Press(config.Keybinding{"+"})
+			}).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 4"))
 			}).
 			SelectedLines(
-				Contains("-two"),
+				Contains("- two"),
 			).
 			OriginX(52).
 			// Rendering the diff again keeps the scroll position, and the selection.
 			Tap(func() {
-				t.GlobalPress(keys.Universal.Refresh)
+				t.GlobalPress(config.Keybinding{"<f5>"})
 			}).
 			SelectedLines(
-				Contains("-two"),
+				Contains("- two"),
 			).
 			OriginX(52).
 			// Leaving the view gives up the horizontal scroll position.

@@ -56,6 +56,9 @@ var CreateBranch = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("initial commit"),
 			)
 
-		t.Views().Main().Content(Contains("myfile | 1 +"))
+		t.Views().Main().
+			Content(Contains("1 file changed +1 -0")).
+			Content(Contains("A myfile")).
+			Content(Contains("+ content"))
 	},
 })

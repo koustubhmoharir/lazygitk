@@ -31,8 +31,13 @@ var DiffNonStickyRange = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.RangeSelectDown).
 			Press(keys.Universal.RangeSelectDown).
 			Tap(func() {
-				t.Views().Main().Content(Contains("Showing diff for range ").
-					Contains("+first line\n+second line\n+third line"))
+				t.Views().Main().
+					Content(Contains("Showing diff for range ")).
+					ContainsLines(
+						Contains("+ first line"),
+						Contains("+ second line"),
+						Contains("+ third line"),
+					)
 			}).
 			PressEnter()
 
@@ -40,6 +45,10 @@ var DiffNonStickyRange = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			SelectedLine(Contains("file1"))
 
-		t.Views().Main().Content(Contains("+first line\n+second line\n+third line"))
+		t.Views().Main().ContainsLines(
+			Contains("+ first line"),
+			Contains("+ second line"),
+			Contains("+ third line"),
+		)
 	},
 })

@@ -51,14 +51,14 @@ var BuildPatchWithMixedSelections = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.FocusMainView)
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("-1a")).
-			Press(keys.Main.ToggleSelectHunk).
+			SelectedLines(Contains("- 1a")).
+			// A change block is taken as its lines: Shift+Down extends the selection over the added line.
+			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("-1a"),
-				Contains("+aa"),
+				Contains("- 1a"),
+				Contains("+ aa"),
 			).
-			PressPrimaryAction().
-			PressEscape().
+			PressTogglePatchLines().
 			PressEscape()
 
 		// Build line-file's part from one line, a range, and another line.
@@ -68,14 +68,19 @@ var BuildPatchWithMixedSelections = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.FocusMainView)
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+2a")).
-			PressPrimaryAction().
-			NavigateToLine(Contains("+2c")).
-			Press(keys.Universal.ToggleRangeSelect).
-			NavigateToLine(Contains("+2e")).
-			PressPrimaryAction().
-			NavigateToLine(Contains("+2g")).
-			PressPrimaryAction().
+			SelectedLines(Contains("+ 2a")).
+			PressTogglePatchLines().
+			NavigateToLine(Contains("+ 2c")).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("+ 2c"),
+				Contains("+ 2d"),
+				Contains("+ 2e"),
+			).
+			PressTogglePatchLines().
+			NavigateToLine(Contains("+ 2g")).
+			PressTogglePatchLines().
 			PressEscape()
 
 		t.Views().Secondary().ContainsLines(

@@ -58,18 +58,22 @@ var RemoveHunkFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			Focus().
 			NavigateToLine(Contains("Make the greeting friendlier")).
 			Wait(1000).
-			Press(keys.Universal.FocusMainView)
+			PressEnter()
+
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("greeting.go")).
+			Wait(1000).
+			PressEnter()
 
 		t.Views().Main().
 			IsFocused().
 			Wait(1000).
-			Press(keys.Universal.NextItem).
-			SelectedLines(
-				Contains(`fmt.Println("DEBUG: saying bye to", name)`),
-			).
+			NavigateToLine(Contains(`fmt.Println("DEBUG: saying bye to", name)`)).
+			SelectedLine(Contains(`fmt.Println("DEBUG: saying bye to", name)`)).
 			Wait(1000).
-			// Space puts the line in the custom patch, and the patch's menu removes it from its commit.
-			PressPrimaryAction().
+			// g h t puts the line in the custom patch, and the patch's menu removes it from its commit.
+			PressTogglePatchLines().
 			Wait(1000).
 			Tap(func() {
 				t.Common().SelectPatchOption(Contains("Remove patch from original commit"))

@@ -6,19 +6,22 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var ShowAnotherLongDiffAfterScrollingFarDown = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Selecting another commit shows its diff when the main view is scrolled far down a long diff",
+	Description:  "Selecting another commit shows its diff when the main view is scrolled far down a long diff on a commit's page",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	Width:        100,
 	Height:       20,
-	SetupConfig:  func(config *config.AppConfig) {},
+	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
+	},
 	SetupRepo: func(shell *Shell) {
-		// Longer than the 5000 lines that a render reads at most before it waits for
-		// the user to scroll further.
-		lines := make([]string, 6000)
+		// Long, but under the 1000 changed lines a built-in diff is shown for: a file of
+		// more lines than that is only a line saying why it is not shown.
+		lines := make([]string, 900)
 		for i := range lines {
 			lines[i] = fmt.Sprintf("line%04d", i+1)
 		}
@@ -37,8 +40,8 @@ var ShowAnotherLongDiffAfterScrollingFarDown = NewIntegrationTest(NewIntegration
 
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Universal.GotoBottom).
-			SelectedLines(Contains("+line6000")).
+			Press(config.Keybinding{"<end>"}).
+			SelectedLines(Contains("+ line0900")).
 			Press(keys.Universal.Return)
 
 		t.Views().Commits().
@@ -47,6 +50,6 @@ var ShowAnotherLongDiffAfterScrollingFarDown = NewIntegrationTest(NewIntegration
 			SelectedLine(Contains("first commit"))
 
 		t.Views().Main().
-			Content(Contains("diff --git a/first.txt b/first.txt"))
+			Content(Contains("A first.txt ───"))
 	},
 })

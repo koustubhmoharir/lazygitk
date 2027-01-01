@@ -6,7 +6,7 @@ import (
 )
 
 var EscapeDismissesSelection = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Escape gives up a range selection, then hunk mode, before leaving the focused main view",
+	Description:  "Escape clears a selected range or change block of the focused main view first, and leaves the view only once there is none",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
@@ -23,35 +23,38 @@ var EscapeDismissesSelection = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
 
-		// A sticky range: escape collapses it to the cursor line rather than leaving.
+		// A range that is extended with shift from the first change: escape collapses it
+		// to the cursor line rather than leaving.
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Universal.NextItem).
 			SelectedLines(
-				Contains("-two"),
-				Contains("-three"),
+				Contains("- two"),
 			).
-			Press(keys.Universal.Return).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("- two"),
+				Contains("- three"),
+			).
+			PressEscape().
 			IsFocused().
 			SelectedLines(
-				Contains("-three"),
+				Contains("- three"),
 			).
-			// Hunk mode the user asked for: escape goes back to line-by-line.
+			// A change block selected as a whole goes the same way.
 			Press(keys.Main.ToggleSelectHunk).
 			SelectedLines(
-				Contains("-two"),
-				Contains("-three"),
-				Contains("+TWO"),
-				Contains("+THREE"),
+				Contains("- two"),
+				Contains("- three"),
+				Contains("+ TWO"),
+				Contains("+ THREE"),
 			).
-			Press(keys.Universal.Return).
+			PressEscape().
 			IsFocused().
 			SelectedLines(
-				Contains("-two"),
+				Contains("- three"),
 			).
 			// With nothing left to give up, escape leaves.
-			Press(keys.Universal.Return)
+			PressEscape()
 
 		t.Views().Files().
 			IsFocused()

@@ -51,13 +51,16 @@ func postFilterTest(t *TestDriver) {
 		)
 
 	// we only show the filtered file's changes in the main view
+	// The commit page shows the subject, then the totals and the filtered file alone, with its change.
 	t.Views().Main().
+		Content(Contains("both files")).
 		ContainsLines(
-			Equals("    both files"),
-			Equals("---"),
-			Equals(" filterFile | 2 +-"),
-			Equals(" 1 file changed, 1 insertion(+), 1 deletion(-)"),
-		)
+			Contains("1 file changed +1 -1"),
+			Contains("M filterFile  +1 -1 +-"),
+		).
+		Content(Contains("- original filterFile content")).
+		Content(Contains("+ new filterFile content")).
+		Content(DoesNotContain("otherFile"))
 
 	t.Views().Commits().
 		PressEnter()

@@ -26,21 +26,31 @@ var RemoveLinesFromTheCustomPatch = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Commits().
 			Focus().
+			PressEnter()
+
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
 		// Take the second and third additions into the patch, leaving the first out.
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("+added a"),
+				Contains("+ added a"),
 			).
-			NavigateToLine(Contains("+added b")).
-			Press(keys.Universal.ToggleRangeSelect).
-			NavigateToLine(Contains("+added c")).
-			PressPrimaryAction().
+			NavigateToLine(Contains("+ added b")).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("+ added b"),
+				Contains("   three"),
+				Contains("+ added c"),
+			).
+			PressTogglePatchLines().
 			MarkedLines(
-				Contains("+added b"),
-				Contains("+added c"),
+				Contains("+ added b"),
+				Contains("+ added c"),
 			)
 
 		t.Views().Secondary().ContainsLines(
@@ -66,7 +76,7 @@ var RemoveLinesFromTheCustomPatch = NewIntegrationTest(NewIntegrationTestArgs{
 			Content(DoesNotContain("+added b"))
 
 		t.Views().Main().MarkedLines(
-			Contains("+added c"),
+			Contains("+ added c"),
 		)
 
 		// And the patch really is only that line: applying it to the working tree brings
@@ -81,10 +91,10 @@ var RemoveLinesFromTheCustomPatch = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The patch went to the index as well as the working tree, so the file's changes
 		// are on the staged side of its diff.
-		t.Views().Secondary().
+		t.Views().Main().
 			ContainsLines(
-				Contains("-added c"),
+				Contains("- added c"),
 			).
-			Content(DoesNotContain("+added b"))
+			Content(DoesNotContain("+ added b"))
 	},
 })

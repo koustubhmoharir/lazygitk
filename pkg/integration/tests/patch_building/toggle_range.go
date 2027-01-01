@@ -64,9 +64,10 @@ var ToggleRange = NewIntegrationTest(NewIntegrationTestArgs{
 			PressEnter()
 
 		t.Views().Main().IsFocused().
-			NavigateToLine(Contains("second line")).
-			PressPrimaryAction().
-			PressEscape()
+			NavigateToLine(Contains("+ second line")).
+			SelectedLine(Contains("+ second line"))
+		t.Views().Main().PressTogglePatchLines()
+		t.Views().Main().PressEscape()
 
 		t.Views().CommitFiles().
 			IsFocused().

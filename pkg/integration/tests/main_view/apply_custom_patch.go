@@ -49,8 +49,9 @@ var ApplyCustomPatch = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+second line")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ second line")).
+			SelectedLine(Contains("+ second line")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().Content(Contains("second line"))
@@ -61,6 +62,6 @@ var ApplyCustomPatch = NewIntegrationTest(NewIntegrationTestArgs{
 			Lines(
 				Contains("file1").IsSelected(),
 			)
-		t.Views().Secondary().Content(Contains("second line"))
+		t.Views().Main().Content(Contains("+ second line"))
 	},
 })

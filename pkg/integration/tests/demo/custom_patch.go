@@ -67,21 +67,34 @@ var CustomPatch = NewIntegrationTest(NewIntegrationTestArgs{
 			Focus().
 			NavigateToLine(Contains("Stop using shims")).
 			Wait(1000).
-			Press(keys.Universal.FocusMainView)
+			PressEnter()
+
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("users.go")).
+			Wait(1000).
+			PressEnter()
 
 		t.Views().Main().
 			IsFocused().
 			Wait(1000).
-			Press(keys.Universal.NextItem).
+			SelectedLine(Contains("fmt.Println(shims.Greeting())")).
+			PressNextChange().
+			Wait(500).
+			SelectedLine(Contains("+ func logRequest(path string) {")).
+			// Shift+Down extends the selection over the rest of the added lines.
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
+			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("+func logRequest(path string) {"),
+				Contains("+ func logRequest(path string) {"),
 				Contains(`fmt.Println("request:", path)`),
-				Contains("+}"),
-				Equals("+"),
+				Contains("+ }"),
+				Contains("13 +"),
 			).
 			Wait(500).
 			SetCaptionPrefix("Add the hunk to a custom patch").
-			PressPrimaryAction().
+			PressTogglePatchLines().
 			Wait(1000).
 			SetCaptionPrefix("Move the patch into a new commit").
 			Press(keys.Universal.CreatePatchOptionsMenu).

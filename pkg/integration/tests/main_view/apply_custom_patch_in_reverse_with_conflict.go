@@ -41,14 +41,25 @@ var ApplyCustomPatchInReverseWithConflict = NewIntegrationTest(NewIntegrationTes
 				Equals("  M file1"),
 				Equals("  M file2"),
 			).
+			NavigateToLine(Contains("file1")).
+			Press(keys.Universal.FocusMainView)
+
+		// A selection cannot go from one file's diff into another, so each file's line goes in from its own diff.
+		t.Views().Main().
+			IsFocused().
+			SelectedLines(Contains("+ more file1 content")).
+			PressTogglePatchLines().
+			PressEscape()
+
+		t.Views().CommitFiles().
+			IsFocused().
+			NavigateToLine(Contains("file2")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+more file1 content")).
-			Press(keys.Universal.ToggleRangeSelect).
-			NavigateToLine(Contains("+more file2 content")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ more file2 content")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().Content(Contains("+more file1 content").Contains("+more file2 content"))
@@ -76,10 +87,10 @@ var ApplyCustomPatchInReverseWithConflict = NewIntegrationTest(NewIntegrationTes
 				Equals("  M  file1").IsSelected(),
 				Equals("  M  file2"),
 			)
-		t.Views().Secondary().ContainsLines(
-			Contains(" file1 content"),
-			Contains("-more file1 content"),
-			Contains("-even more file1"),
+		t.Views().Main().ContainsLines(
+			Contains("1 1   file1 content"),
+			Contains("- more file1 content"),
+			Contains("- even more file1"),
 		)
 	},
 })

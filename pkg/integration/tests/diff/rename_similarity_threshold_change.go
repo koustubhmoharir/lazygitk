@@ -22,9 +22,7 @@ var RenameSimilarityThresholdChange = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Commits().Focus()
 
 		t.Views().Main().
-			ContainsLines(
-				Contains("2 files changed, 10 insertions(+), 5 deletions(-)"),
-			)
+			Content(Contains("2 files changed +10 -5"))
 
 		t.Views().Commits().
 			Press(keys.Universal.DecreaseRenameSimilarityThreshold).
@@ -33,10 +31,8 @@ var RenameSimilarityThresholdChange = NewIntegrationTest(NewIntegrationTestArgs{
 			})
 
 		t.Views().Main().
-			ContainsLines(
-				Contains("original => renamed"),
-				Contains("1 file changed, 5 insertions(+)"),
-			)
+			Content(Contains("R original → renamed")).
+			Content(Contains("1 file changed +5 -0"))
 
 		t.Views().Commits().
 			Press(keys.Universal.FocusMainView)
@@ -46,8 +42,6 @@ var RenameSimilarityThresholdChange = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectToast(Equals("Changed rename similarity threshold to 50%"))
 			}).
-			ContainsLines(
-				Contains("2 files changed, 10 insertions(+), 5 deletions(-)"),
-			)
+			Content(Contains("2 files changed +10 -5"))
 	},
 })

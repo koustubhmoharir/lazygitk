@@ -32,12 +32,13 @@ var RemovePatchFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("file1"),
 				Contains("file2"),
 			).
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+file1 content")).
-			PressPrimaryAction()
+			SelectedLines(Contains("+ file1 content")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().Content(Contains("+file1 content"))
@@ -46,7 +47,7 @@ var RemovePatchFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Files().IsEmpty()
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("+file2 content"))
+			Content(Contains("+ file2 content"))
 		t.Views().Commits().Lines(
 			Contains("first commit").IsSelected(),
 		)

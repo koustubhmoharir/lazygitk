@@ -51,8 +51,9 @@ var ApplyCustomPatchWithModifiedFile = NewIntegrationTest(NewIntegrationTestArgs
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+4")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ 4")).
+			SelectedLines(Contains("+ 4")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().Content(Contains("3\n+4"))
@@ -67,6 +68,12 @@ var ApplyCustomPatchWithModifiedFile = NewIntegrationTest(NewIntegrationTestArgs
 			Lines(
 				Equals("M  file1").IsSelected(),
 			)
-		t.Views().Secondary().Content(Contains("-1\n+11\n 2\n 3\n+4"))
+		t.Views().Main().ContainsLines(
+			Contains("- 1"),
+			Contains("+ 11"),
+			Contains("2   2"),
+			Contains("3   3"),
+			Contains("+ 4"),
+		)
 	},
 })

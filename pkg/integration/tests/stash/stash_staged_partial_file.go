@@ -24,11 +24,19 @@ var StashStagedPartialFile = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
 
+		// The built-in view shows Committed ↔ Working, with both changes. Ctrl+PageDown twice shows
+		// Staged ↔ Working, which has only the unstaged change of the fourth line.
 		t.Views().Main().
 			IsFocused().
-			Content(
-				Contains(" line1\n line2 mod\n line3\n-line4\n+line4 mod"),
+			Content(Contains("+ line2 mod")).
+			Content(Contains("+ line4 mod")).
+			Press(config.Keybinding{"<c-pgdown>"}).
+			Press(config.Keybinding{"<c-pgdown>"}).
+			ContainsLines(
+				Contains("- line4"),
+				Contains("+ line4 mod"),
 			).
+			Content(DoesNotContain("- line2")).
 			PressEscape()
 
 		t.Views().Files().
@@ -52,9 +60,11 @@ var StashStagedPartialFile = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("file-staged").IsSelected(),
 			)
 		t.Views().Main().
-			Content(
-				Contains(" line1\n-line2\n+line2 mod\n line3\n line4"),
-			)
+			ContainsLines(
+				Contains("- line2"),
+				Contains("+ line2 mod"),
+			).
+			Content(DoesNotContain("line4 mod"))
 
 		t.Views().Files().
 			Focus().
@@ -63,8 +73,10 @@ var StashStagedPartialFile = NewIntegrationTest(NewIntegrationTestArgs{
 			)
 
 		t.Views().Main().
-			Content(
-				Contains(" line1\n line2\n line3\n-line4\n+line4 mod"),
-			)
+			ContainsLines(
+				Contains("- line4"),
+				Contains("+ line4 mod"),
+			).
+			Content(DoesNotContain("line2 mod"))
 	},
 })

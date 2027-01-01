@@ -23,18 +23,21 @@ var ClickSelectsDiffLine = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused()
 
 		// The click both focuses the view and points at a line, so that line is selected
-		// rather than the first change.
+		// rather than the first change. Row 4 of the diff is the context line four.
 		t.Views().Main().
 			Click(0, 4).
 			IsFocused().
 			SelectionIsActive().
 			SelectedLines(
-				Contains("@@ -1,5 +1,5 @@"),
+				Contains("four"),
 			).
 			// A click in the already-focused view moves the selection to the clicked line.
-			Click(0, 7).
+			// A click on the text picks that one row, where a click on a changed line's
+			// number would take its whole block.
+			Click(12, 2).
 			SelectedLines(
-				Contains("-three"),
-			)
+				Contains("- three"),
+			).
+			SelectedLineIdx(2)
 	},
 })

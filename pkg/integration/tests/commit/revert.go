@@ -33,11 +33,11 @@ var Revert = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("first commit").IsSelected(),
 			).
 			Tap(func() {
-				t.Views().Main().Content(Contains("+myfile content"))
+				t.Views().Main().Content(Contains("+ myfile content"))
 			}).
 			SelectPreviousItem()
 
-		t.Views().Main().Content(Contains("-myfile content"))
+		t.Views().Main().Content(Contains("- myfile content"))
 		t.FileSystem().PathNotPresent("myfile")
 	},
 })

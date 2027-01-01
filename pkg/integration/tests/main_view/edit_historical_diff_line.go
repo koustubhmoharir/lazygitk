@@ -39,8 +39,12 @@ var EditHistoricalDiffLine = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("+4\n+5\n+6")).
-			NavigateToLine(Contains("+5")).
+			ContainsLines(
+				Contains("+ 4"),
+				Contains("+ 5"),
+				Contains("+ 6"),
+			).
+			NavigateToLine(Contains("+ 5")).
 			Press(keys.Universal.Edit)
 
 		t.FileSystem().FileContent("edit-command", Contains("file.txt:5\n"))

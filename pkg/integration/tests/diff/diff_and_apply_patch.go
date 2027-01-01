@@ -55,7 +55,7 @@ var DiffAndApplyPatch = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			SelectedLine(Contains("file1")).
 			Tap(func() {
-				t.Views().Main().Content(Contains("+second line"))
+				t.Views().Main().Content(Contains("+ second line"))
 			}).
 			PressPrimaryAction(). // add the file to the patch
 			Press(keys.Universal.DiffingMenu).
@@ -73,7 +73,14 @@ var DiffAndApplyPatch = NewIntegrationTest(NewIntegrationTestArgs{
 			Focus().
 			SelectedLine(Contains("file1"))
 
-		// The patch was applied to the index, so the file's changes are all staged.
-		t.Views().Secondary().Content(Contains("+second line"))
+		// The patch was applied to the index, so the file's changes are all staged: Committed ↔ Staged,
+		// the comparison Ctrl+PageDown moves to from Committed ↔ Working, shows the added line.
+		t.Views().Files().
+			IsFocused().
+			PressEnter()
+		t.Views().Main().
+			IsFocused().
+			Press(config.Keybinding{"<c-pgdown>"}).
+			Content(Contains("+ second line"))
 	},
 })

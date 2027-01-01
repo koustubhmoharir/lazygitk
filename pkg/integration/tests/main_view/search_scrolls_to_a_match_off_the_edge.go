@@ -31,14 +31,14 @@ var SearchScrollsToAMatchOffTheEdge = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			FilterOrSearch("needle").
 			SelectedLines(
-				Contains("+one word"),
+				Contains("+ one word"),
 			).
-			// The match is at column 305 of the diff; it ends up a third of the way
+			// The match is at column 310 of the row, with its line number and sign; it ends up a third of the way
 			// across the pane, which is 78 columns wide.
-			OriginX(279).
+			OriginX(284).
 			Press(keys.Universal.NextMatch).
 			SelectedLines(
-				Contains("+two needle"),
+				Contains("+ two needle"),
 			).
 			OriginX(0)
 	},

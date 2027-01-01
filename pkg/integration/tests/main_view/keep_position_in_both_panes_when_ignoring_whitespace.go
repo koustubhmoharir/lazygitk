@@ -6,6 +6,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var KeepPositionInBothPanesWhenIgnoringWhitespace = NewIntegrationTest(NewIntegrationTestArgs{
@@ -15,6 +16,7 @@ var KeepPositionInBothPanesWhenIgnoringWhitespace = NewIntegrationTest(NewIntegr
 	Width:        120,
 	Height:       30,
 	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
@@ -39,32 +41,37 @@ var KeepPositionInBothPanesWhenIgnoringWhitespace = NewIntegrationTest(NewIntegr
 		shell.UpdateFile("file1", strings.Join(lines, "\n")+"\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
+		pressPath := func(view *ViewDriver, path ...string) {
+			view.Press(config.Keybinding{path[0]})
+			for _, key := range path[1:] {
+				t.Views().Menu().Press(config.Keybinding{key})
+			}
+		}
 		t.Views().Files().
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
-
+		// The staged comparison has the staged changes, as the lower pane had them.
 		t.Views().Main().
 			IsFocused().
-			PressTab()
-
-		t.Views().Secondary().
-			IsFocused().
-			Press(keys.Main.NextHunk).
-			Press(keys.Main.NextHunk).
-			Press(keys.Main.NextHunk).
+			Press(config.Keybinding{"<c-pgdown>"}).
+			SelectedTab(MatchesRegexp(` vs Stgd$`)).
+			Press(config.Keybinding{"]"}).
+			Press(config.Keybinding{"]"}).
+			Press(config.Keybinding{"]"}).
 			SelectedLines(
-				Contains("-line45"),
+				Contains("- line45"),
 			).
-			SelectedLineIdx(35).
-			OriginY(14).
-			Press(keys.Universal.ToggleWhitespaceInDiffView).
-			// The hunk above this one held nothing but a whitespace change, so it is
-			// gone and has taken nine lines of the lower pane's diff with it — leaving
-			// the line we were on where it was on the screen.
+			SelectedLineIdx(31).
+			OriginY(13)
+		// The hunk above this one held nothing but a whitespace change, so it is
+		// gone and has taken nine lines of the staged diff with it: the line we were on
+		// is where it was on the screen.
+		pressPath(t.Views().Main(), "t", "d", "w")
+		t.Views().Main().
 			SelectedLines(
-				Contains("-line45"),
+				Contains("- line45"),
 			).
-			SelectedLineIdx(26).
-			OriginY(5)
+			SelectedLineIdx(22).
+			OriginY(4)
 	},
 })

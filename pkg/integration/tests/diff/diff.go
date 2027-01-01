@@ -56,7 +56,7 @@ var Diff = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			SelectedLine(Contains("file1")).
 			Tap(func() {
-				t.Views().Main().Content(Contains("+second line"))
+				t.Views().Main().Content(Contains("+ second line"))
 			}).
 			PressEscape()
 

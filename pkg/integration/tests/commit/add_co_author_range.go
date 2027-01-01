@@ -67,7 +67,7 @@ var AddCoAuthorRange = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().ContainsLines(
 			Equals("    third commit"),
-			Equals("    "),
+			Equals(""),
 			Equals("    Co-authored-by: John Smith <jsmith@gmail.com>"),
 		)
 
@@ -83,7 +83,7 @@ var AddCoAuthorRange = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().ContainsLines(
 			Equals("    second commit"),
-			Equals("    "),
+			Equals(""),
 			Equals("    Co-authored-by: John Smith <jsmith@gmail.com>"),
 		)
 

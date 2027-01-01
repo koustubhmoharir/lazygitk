@@ -22,10 +22,8 @@ Agreed:
 The folder page is built (Guide, "The folder page"), and so are the same pages for
 a stash entry, for folders in a commit's files and for comparisons (Guide, "The
 stash page" and "Folders of a commit's files"). The renderers are removed
-(MergeGuide, "Removed, and to stay removed on merge"). Tasks: removing
-`git.showGitDiff`, a temporary setting with which the test fixture shows Git's
-diff in place of the built-in view, so that the scenarios test what users see; and
-Diffing mode. Batch 4 of the messages below follows them.
+(MergeGuide, "Removed, and to stay removed on merge"), and the scenarios read the
+built-in views. Task: Diffing mode. Batch 4 of the messages below follows it.
 
 ## Slow and frozen operations
 

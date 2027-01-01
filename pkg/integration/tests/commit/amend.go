@@ -36,6 +36,6 @@ var Amend = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("first commit"),
 			)
 
-		t.Views().Main().Content(Contains("+myfile content").Contains("+more content"))
+		t.Views().Main().Content(Contains("+ myfile content").Contains("+ more content"))
 	},
 })

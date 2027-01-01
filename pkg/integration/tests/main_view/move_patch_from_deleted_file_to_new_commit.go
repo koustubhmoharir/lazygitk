@@ -36,8 +36,8 @@ var MovePatchFromDeletedFileToNewCommit = NewIntegrationTest(NewIntegrationTestA
 
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("-2nd line")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("- 2nd line")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Common().SelectPatchOption(Contains("Move patch into new commit after the original commit"))
@@ -65,7 +65,7 @@ var MovePatchFromDeletedFileToNewCommit = NewIntegrationTest(NewIntegrationTestA
 			).
 			Tap(func() {
 				t.Views().Main().ContainsLines(
-					Equals("-2nd line"),
+					Contains("- 2nd line"),
 				)
 			}).
 			PressEscape()
@@ -82,9 +82,9 @@ var MovePatchFromDeletedFileToNewCommit = NewIntegrationTest(NewIntegrationTestA
 			).
 			Tap(func() {
 				t.Views().Main().ContainsLines(
-					Equals("-1st line"),
-					Equals(" 2nd line"),
-					Equals("-3rd line"),
+					Contains("- 1st line"),
+					Contains("   2nd line"),
+					Contains("- 3rd line"),
 				)
 			})
 	},

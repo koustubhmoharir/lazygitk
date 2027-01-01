@@ -68,9 +68,9 @@ var PullRebaseConflict = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Shell().RunShellCommand("git merge-base --is-ancestor " + targetOID + " HEAD")
 
 		t.Views().Main().
-			Content(
-				Contains("-content2").
-					Contains("+content4"),
+			ContainsLines(
+				Contains("- content2"),
+				Contains("+ content4"),
 			)
 	},
 })

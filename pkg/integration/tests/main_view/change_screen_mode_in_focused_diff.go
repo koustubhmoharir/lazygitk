@@ -6,7 +6,7 @@ import (
 )
 
 var ChangeScreenModeInFocusedDiff = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Enlarge the focused diff, which leaves the pane showing the other side of the file behind",
+	Description:  "Enlarge the focused diff, which keeps the comparison it shows",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -20,27 +20,36 @@ var ChangeScreenModeInFocusedDiff = NewIntegrationTest(NewIntegrationTestArgs{
 			Focus().
 			Press(keys.Universal.FocusMainView)
 
+		// The built-in view shows the file as one comparison at a time, in tabs: the
+		// staged comparison is the one that has the first line only.
 		t.Views().Main().
 			IsFocused().
-			Title(Equals("Unstaged changes")).
-			Content(Contains("+second line").DoesNotContain("+first line")).
-			PressTab()
-
-		t.Views().Secondary().
-			IsFocused().
-			Title(Equals("Staged changes")).
-			Content(Contains("+first line").DoesNotContain("+second line")).
+			Tabs("Empty vs Work", "Empty vs Stgd", "Stgd vs Work").
+			SelectedTab(Equals("Empty vs Work")).
+			Content(Contains("+ first line")).
+			Content(Contains("+ second line")).
+			Press(config.Keybinding{"<c-pgdown>"}).
+			Press(config.Keybinding{"<c-pgdown>"}).
+			SelectedTab(Equals("Stgd vs Work")).
+			Content(Contains("+ second line").DoesNotContain("+ first line")).
 			Press(keys.Universal.NextScreenMode).
 			Tap(func() {
-				// Half screen: the side panels are gone, the two diff panes are not.
+				// Half screen: the side panels are gone, the diff is not.
 				t.Views().AppStatus().IsInvisible()
 				t.Views().Main().IsVisible()
 			}).
+			SelectedTab(Equals("Stgd vs Work")).
+			Content(Contains("+ second line").DoesNotContain("+ first line")).
 			Press(keys.Universal.NextScreenMode).
 			Tap(func() {
-				// Full screen: the focused pane has the window to itself.
+				// Full screen: the focused view has the window to itself, and it is still
+				// the comparison that was shown.
 				t.Views().AppStatus().IsInvisible()
-				t.Views().Main().IsInvisible()
+				t.Views().Main().
+					IsFocused().
+					SelectedTab(Equals("Stgd vs Work")).
+					// Side by side the added line has no sign, and the context is on both sides.
+					Content(Contains("second line"))
 			})
 	},
 })

@@ -3,13 +3,15 @@ package main_view
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var RangeSelectDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Select a range of diff lines in the focused main view, both sticky and with shift",
+	Description:  "Select a range of diff lines in the focused main view with shift, and a plain move collapses it",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
+		shared.UseDefaultKeymap(config)
 		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
@@ -23,37 +25,31 @@ var RangeSelectDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
 
-		// A sticky range is extended by the plain arrow keys, and pressing the key again
-		// collapses it back to the cursor line.
+		// A range only grows while shift is held, and a plain move collapses it again.
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-three"),
+				Contains("- three"),
 			).
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Universal.NextItem).
-			SelectedLines(
-				Contains("-three"),
-				Contains("-four"),
-			).
-			Press(keys.Universal.ToggleRangeSelect).
-			SelectedLines(
-				Contains("-four"),
-			).
-			// A non-sticky range only grows while shift is held, and a plain move
-			// collapses it again.
 			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("-four"),
-				Contains("+THREE"),
+				Contains("- three"),
+				Contains("- four"),
+			).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("- three"),
+				Contains("- four"),
+				Contains("+ THREE"),
 			).
 			Press(keys.Universal.RangeSelectUp).
 			SelectedLines(
-				Contains("-four"),
+				Contains("- three"),
+				Contains("- four"),
 			).
 			Press(keys.Universal.NextItem).
 			SelectedLines(
-				Contains("+THREE"),
+				Contains("+ THREE"),
 			)
 	},
 })

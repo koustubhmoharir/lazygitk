@@ -47,7 +47,7 @@ var SelectVisibleChangeOnFocusingMainView = NewIntegrationTest(NewIntegrationTes
 			// The first change is on screen, so it is the one to point at — and the view
 			// hasn't moved to point at it.
 			SelectedLines(
-				Contains("-line05"),
+				Contains("- line05"),
 			).
 			OriginY(4).
 			PressEscape()
@@ -69,7 +69,7 @@ var SelectVisibleChangeOnFocusingMainView = NewIntegrationTest(NewIntegrationTes
 			// selection goes to the middle of what is on screen rather than to a change
 			// the user would have to be scrolled to.
 			SelectedLines(
-				Contains(" line19"),
+				Contains("   line24"),
 			).
 			SelectedLineIdx(24).
 			OriginY(12)

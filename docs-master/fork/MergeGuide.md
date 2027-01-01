@@ -547,8 +547,7 @@ re-apply it if upstream changes that code.
   Git's diffs always pass `--no-ext-diff`, so `diff.external` is never read.
   `Universal.CycleDiffRenderers` and its reverse stay as unused key fields, as
   `Undo` and `Redo` do. A merge that brings back a renderer setting, these keys or a pager migration
-  should take it out again. The test switch `git.showGitDiff` is temporary;
-  see Tracker. The conflict menu's removed items are listed under
+  should take it out again. The conflict menu's removed items are listed under
   "Resolving conflicted files".
 - Removed, and to stay removed on merge: the line actions of Git's diff of the
   working tree, which is read-only now. That is staging and unstaging selected
@@ -571,7 +570,6 @@ re-apply it if upstream changes that code.
   (`ForkUnstageSelection`, `WorkingBuiltinReadOnlyReason`, `ForkDiscardChangePrompt`);
   the upstream texts of `english.go` stay. A merge that brings back a line action
   on Git's diff, or a rebase of a commit from its diff, should take it out again.
-  The test switch `git.showGitDiff` is separate: see Tracker.
 - Key configuration is ignored for users, but the integration runner sets
   `LAZYGITK_HONOUR_KEY_CONFIG` (`pkg/integration/components/runner.go`) so
   upstream scenarios that drive legacy key fields run unchanged.
@@ -2223,8 +2221,7 @@ The commit view (the built-in view's page of a whole commit):
 
 - `pkg/config/fork_builtin_diff_view_state.go` (addition): `BuiltinDiffViewState`,
   the built-in view's whole-file setting and layout. The state accessor
-  `GetBuiltinDiffViewState` returns it, and `ShowsBuiltinDiffView` says whether
-  the built-in view is shown in place of Git's diff (`Git.ShowGitDiff`).
+  `GetBuiltinDiffViewState` returns it.
 - `gui/tasks_adapter.go` `newCmdTaskWithRender`: the render takes its key from
   `newCmdTaskWithRenderKeyed`, which the built-in view uses (the same key as
   before for every other render).
@@ -2654,8 +2651,17 @@ the same way:
   `TestMain` per package when upstream adds its own.
 - `TestBackgroundDefaultsAreDerivedFromTheBackgroundColor` calls
   `themeDefaults` directly.
-- The shared fixture sets `git.showGitDiff` so scenarios read Git's own diff,
-  and disables fetch/file/ref polling.
+- The shared fixture disables fetch/file/ref polling. Its `commandBindings` give
+  one key each to the next and previous change and to taking lines into a custom
+  patch, which the built-in view has only on key paths; see `PressNextChange`,
+  `PressPreviousChange` and `PressTogglePatchLines` of the view driver.
+- Scenarios read the built-in views, as users do: `+ text` and `- text` after the
+  line numbers, no `@@` lines, and a commit's page that is read-only for the custom
+  patch, for which `shared.TakeCommitFileLines` opens the file. An upstream scenario
+  that reads Git's diff is rewritten on merge. Git's diff is still shown for a path
+  with a control character, which a few scenarios use on purpose.
+- The view driver's selected line is the line of the buffer, also below wrapped
+  lines (`getSelectedLineIdx`).
 - `graph_test.go` `TestRenderPipeSet`: three box-drawing cases with a
   selected commit expect the other commits' lines to be kept
   ("terminating hook and starting hook, selected", "starting and terminating

@@ -50,10 +50,11 @@ var Add = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			SelectNextItem().
 			Tap(func() {
-				t.Views().Secondary().Content(
-					Contains("[submodule \"my_submodule\"]").
-						Contains("path = my_submodule_path").
-						Contains("url = ../other_repo"),
+				// .gitmodules is a text file, shown as its staged change; the submodule itself is shown by Git's diff.
+				t.Views().Main().ContainsLines(
+					Contains("+ [submodule \"my_submodule\"]"),
+					Contains("+   path = my_submodule_path"),
+					Contains("+   url = ../other_repo"),
 				)
 			}).
 			SelectNextItem().

@@ -40,6 +40,6 @@ var AmendWhenThereAreConflictsAndAmend = NewIntegrationTest(NewIntegrationTestAr
 				Contains("base commit"),
 			)
 
-		checkCommitContainsChange(t, "commit two", "+branch")
+		checkCommitContainsChange(t, "commit two", "+ branch")
 	},
 })

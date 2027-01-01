@@ -6,16 +6,18 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var ClickAFileInTheDiffStat = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Jump to a file of a commit's diff by clicking the line that names it in the diffstat",
+	Description:  "Jump to a file of a commit's page by clicking its line in the list of the files that the commit changes",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	Width:        100,
 	Height:       30,
-	SetupConfig: func(config *config.AppConfig) {
-		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
+	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
+		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
 		lines := make([]string, 600)
@@ -23,7 +25,7 @@ var ClickAFileInTheDiffStat = NewIntegrationTest(NewIntegrationTestArgs{
 			lines[i] = fmt.Sprintf("line%03d", i+1)
 		}
 		// A long file at either end, so that the file jumped to is far below the
-		// diffstat and has a diff under it to scroll past.
+		// list and has a diff under it to scroll past.
 		shell.CreateFileAndAdd("aaa.txt", strings.Join(lines, "\n")+"\n")
 		shell.CreateFileAndAdd("dir/bbb.txt", "one\n")
 		shell.CreateFileAndAdd("zzz.txt", strings.Join(lines, "\n")+"\n")
@@ -34,8 +36,8 @@ var ClickAFileInTheDiffStat = NewIntegrationTest(NewIntegrationTestArgs{
 			Focus().
 			SelectedLine(Contains("one"))
 
-		// The click below is at a line of the diffstat, so the diff has to open with
-		// the lines this expects.
+		// The click below is at a line of the list, so the page has to open with the
+		// lines this expects.
 		t.Views().Main().
 			TopLines(
 				Contains("commit"),
@@ -43,48 +45,41 @@ var ClickAFileInTheDiffStat = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("Date:"),
 				Equals(""),
 				Contains("one"),
-				Equals("---"),
-				Contains("aaa.txt"),
-				Contains("dir/bbb.txt"),
-				Contains("zzz.txt"),
+				Equals(""),
 				Contains("3 files changed"),
+				Contains("A aaa.txt"),
+				Contains("A dir/bbb.txt"),
+				Contains("A zzz.txt"),
 			).
-			Click(2, 8)
+			Click(3, 9)
 
-		// The panel keeps the focus, and the diff goes to the file clicked.
-		t.Views().Commits().
-			IsFocused().
-			SelectedLine(Contains("one"))
-
+		// The click focuses the page, and the diff goes to the file clicked.
 		t.Views().Main().
-			TopVisibleLine(Contains("diff --git a/zzz.txt b/zzz.txt"))
-
-		t.Views().Commits().
 			IsFocused().
-			Press(keys.Universal.FocusMainView)
+			TopVisibleLine(Contains("A zzz.txt ───")).
+			SelectedLines(Contains("A zzz.txt ───"))
 
-		// With the pane focused there is a selection to move, and the click moves it to
+		// With the page focused there is a selection to move, and the click moves it to
 		// the file, exactly as picking the file from the menu would.
 		t.Views().Main().
 			IsFocused().
-			SelectionIsActive().
-			Press(keys.Universal.GotoTop)
+			Press(config.Keybinding{"<home>"})
 
-		// The first file's diff begins on screen already, so the view stays where it
+		// The first file's heading begins on screen already, so the view stays where it
 		// is; a jump only scrolls as far as it must once there is a selection to point
 		// at the file with.
 		t.Views().Main().
 			TopVisibleLine(Contains("commit")).
-			Click(2, 6).
+			Click(3, 7).
 			SelectedLines(
-				Contains("diff --git a/aaa.txt b/aaa.txt"),
+				Contains("A aaa.txt ───"),
 			).
 			TopVisibleLine(Contains("commit")).
 			// The last file's is far below, so that one is scrolled to.
-			Click(2, 8).
+			Click(3, 9).
 			SelectedLines(
-				Contains("diff --git a/zzz.txt b/zzz.txt"),
+				Contains("A zzz.txt ───"),
 			).
-			TopVisibleLine(Contains("diff --git a/zzz.txt b/zzz.txt"))
+			TopVisibleLine(Contains("A zzz.txt ───"))
 	},
 })

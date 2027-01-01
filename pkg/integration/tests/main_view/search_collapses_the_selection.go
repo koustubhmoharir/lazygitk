@@ -3,6 +3,7 @@ package main_view
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var SearchCollapsesTheSelection = NewIntegrationTest(NewIntegrationTestArgs{
@@ -10,6 +11,7 @@ var SearchCollapsesTheSelection = NewIntegrationTest(NewIntegrationTestArgs{
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
@@ -25,27 +27,27 @@ var SearchCollapsesTheSelection = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Main.ToggleSelectHunk).
+			// A range of the change, shift held, which the search then takes away: the match
+			// is in another block entirely, so the range goes with the cursor leaving it.
+			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("-three"),
-				Contains("+THREE"),
+				Contains("- three"),
+				Contains("+ THREE"),
 			).
-			// The match is in another block entirely, so the hunk selection the cursor
-			// has just left goes with it.
 			FilterOrSearch("NINE").
 			SelectedLines(
-				Contains("+NINE"),
+				Contains("+ NINE"),
 			).
-			// And the same for a hunk selected while a search is on: the next match is
+			// And the same for a range selected while a search is on: the next match is
 			// not part of it either.
-			Press(keys.Main.ToggleSelectHunk).
+			Press(keys.Universal.RangeSelectUp).
 			SelectedLines(
-				Contains("-nine"),
-				Contains("+NINE"),
+				Contains("- nine"),
+				Contains("+ NINE"),
 			).
 			Press(keys.Universal.NextMatch).
 			SelectedLines(
-				Contains("+NINE"),
+				Contains("+ NINE"),
 			)
 	},
 })

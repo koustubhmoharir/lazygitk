@@ -11,7 +11,6 @@ import (
 func setupCommitViewReviewConfig(cfg *config.AppConfig) {
 	// The key paths that users have, without which Space has no Text to toggle.
 	setupBuiltinEditConfig(cfg)
-	cfg.GetUserConfig().Git.ShowGitDiff = false
 	cfg.GetUserConfig().OS.CopyToClipboardCmd = "printf '%s' {{text}} > clipboard"
 }
 

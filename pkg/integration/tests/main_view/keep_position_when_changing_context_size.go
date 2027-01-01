@@ -6,6 +6,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var KeepPositionWhenChangingContextSize = NewIntegrationTest(NewIntegrationTestArgs{
@@ -15,6 +16,7 @@ var KeepPositionWhenChangingContextSize = NewIntegrationTest(NewIntegrationTestA
 	Width:        120,
 	Height:       30,
 	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
@@ -33,65 +35,70 @@ var KeepPositionWhenChangingContextSize = NewIntegrationTest(NewIntegrationTestA
 		shell.UpdateFile("file1", strings.Join(lines, "\n")+"\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
+		// The context size is t d + and t d - in the built-in view, where } and { go to the
+		// next and the previous file.
+		pressPath := func(view *ViewDriver, path ...string) {
+			view.Press(config.Keybinding{path[0]})
+			for _, key := range path[1:] {
+				t.Views().Menu().Press(config.Keybinding{key})
+			}
+		}
 		t.Views().Files().
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Main.NextHunk).
-			Press(keys.Main.NextHunk).
-			Press(keys.Main.NextHunk).
+			Press(config.Keybinding{"]"}).
+			Press(config.Keybinding{"]"}).
+			Press(config.Keybinding{"]"}).
 			SelectedLines(
-				Contains("-line35"),
+				Contains("- line35"),
 			).
 			// The diff is longer than the view, so getting to the last hunk scrolled
-			// it: the selected line sits 21 rows down the screen.
-			SelectedLineIdx(35).
-			OriginY(14).
-			Press(keys.Universal.IncreaseContextInDiffView).
+			// it: the selected line sits 18 rows down the screen.
+			SelectedLineIdx(31).
+			OriginY(13).
+			Tap(func() { pressPath(t.Views().Main(), "t", "d", "+") }).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 4"))
 			}).
-			// A context line more on either side of each of the four hunks pushes the
-			// selected line seven lines further into the diff. The view follows it, so
-			// it is still the same line on the same screen row (42 - 21 = 21).
+			// A context line more on either side of each of the hunks above, and above
+			// this one, pushes the selected line six lines further into the diff. The
+			// view follows it, so it is still the same line on the same screen row (31 - 13 = 37 - 19).
 			SelectedLines(
-				Contains("-line35"),
+				Contains("- line35"),
 			).
-			SelectedLineIdx(42).
-			OriginY(21).
-			Press(keys.Universal.DecreaseContextInDiffView).
+			SelectedLineIdx(37).
+			OriginY(19).
+			Tap(func() { pressPath(t.Views().Main(), "t", "d", "-") }).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 3"))
 			}).
-			Press(keys.Universal.DecreaseContextInDiffView).
+			Tap(func() { pressPath(t.Views().Main(), "t", "d", "-") }).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 2"))
 			}).
-			// And the same the other way (28 - 21 = 7).
+			// And the same the other way (24 - 6).
 			SelectedLines(
-				Contains("-line35"),
+				Contains("- line35"),
 			).
-			SelectedLineIdx(28).
-			OriginY(7).
+			SelectedLineIdx(24).
+			OriginY(6).
 			// Leaving the view gives up the selection but not the scroll position, and
 			// with no selection to keep, it is the middle visible line that stays put.
 			PressEscape()
 
 		t.Views().Files().
 			IsFocused().
-			Press(keys.Universal.IncreaseContextInDiffView).
+			Tap(func() { pressPath(t.Views().Files(), "t", "d", "+") }).
 			Tap(func() {
 				t.ExpectToast(Equals("Changed diff context size to 3"))
 			})
 
-		// The middle visible line here is a hunk's header, and a context-size change
-		// rewrites those — they name the lines the hunk covers. So the restore falls
-		// back to the nearest line that does survive, the context line just below it,
-		// and puts that back on the row it was on.
+		// The view goes on by the lines that the hunks above the middle visible line gain.
 		t.Views().Main().
 			SelectionIsHidden().
-			OriginY(12)
+			OriginY(11)
 	},
 })

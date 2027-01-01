@@ -9,7 +9,7 @@ import (
 )
 
 var FocusFollowsIntoAPaneTakingOver = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The pane the focus follows into as it takes the section over gets its selection from the top of the diff it is given",
+	Description:  "A comparison that gets its changes from outside is shown from the top of its diff, with the first change selected",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	Width:        120,
@@ -24,9 +24,8 @@ var FocusFollowsIntoAPaneTakingOver = NewIntegrationTest(NewIntegrationTestArgs{
 		}
 		shell.CreateFileAndAdd("file1", strings.Join(lines, "\n")+"\n")
 		shell.Commit("one")
-
-		// Everything staged and nothing unstaged, so the staged side has the section to
-		// itself, with more changes in it than fit.
+		// Everything staged and nothing unstaged, so the staged comparison has all the changes
+		// and the staged against working one has none.
 		for i := range lines {
 			lines[i] = strings.ToUpper(lines[i])
 		}
@@ -37,38 +36,27 @@ var FocusFollowsIntoAPaneTakingOver = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Lines(
 				Contains("M  file1").IsSelected(),
-			)
-
-		// Read a way into the diff before focusing it, so that the selection starts out
-		// somewhere other than the first change.
-		t.Views().Secondary().
-			IsVisible().
-			ScrollWheelDown().
-			ScrollWheelDown().
-			ScrollWheelDown().
-			ScrollWheelDown().
-			OriginY(8)
-
-		t.Views().Files().Press(keys.Universal.FocusMainView)
-		t.Views().Secondary().
-			IsFocused().
-			SelectedLines(
-				Contains("-line04"),
-			)
-
-		// The index is reset outside lazygit, so the staged side empties and the
-		// unstaged side has everything: the pane the focus is in goes away and the other
-		// one takes the section over with a diff that is new to it.
-		t.Shell().RunCommand([]string{"git", "reset"})
-		t.GlobalPress(keys.Universal.Refresh)
-
-		t.Views().Secondary().IsInvisible()
+			).
+			Press(keys.Universal.FocusMainView)
 		t.Views().Main().
 			IsFocused().
-			Title(Equals("Unstaged changes")).
+			Press(config.Keybinding{"<c-pgdown>"}).
+			Press(config.Keybinding{"<c-pgdown>"})
+		t.Views().Main().
+			SelectedTab(Equals("Stgd vs Work")).
+			Content(Contains("No changes between Staged and Working"))
+
+		// The index is reset outside lazygit, so the staged comparison empties and the
+		// working one has everything: the comparison the view shows takes the changes over
+		// with a diff that is new to it.
+		t.Shell().RunCommand([]string{"git", "reset"})
+		t.GlobalPress(keys.Universal.Refresh)
+		t.Views().Main().
+			IsFocused().
+			SelectedTab(Equals("Stgd vs Work")).
 			OriginY(0).
 			SelectedLines(
-				Contains("-line01"),
+				Contains("- line01"),
 			)
 	},
 })

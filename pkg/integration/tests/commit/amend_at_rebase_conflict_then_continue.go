@@ -38,6 +38,6 @@ var AmendAtRebaseConflictThenContinue = NewIntegrationTest(NewIntegrationTestArg
 				Contains("base commit"),
 			)
 
-		checkCommitContainsChange(t, "commit two", "+branch")
+		checkCommitContainsChange(t, "commit two", "+ branch")
 	},
 })

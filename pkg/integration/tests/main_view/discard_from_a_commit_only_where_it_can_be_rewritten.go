@@ -11,10 +11,8 @@ var DiscardFromACommitOnlyWhereItCanBeRewritten = NewIntegrationTest(NewIntegrat
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
-		// The real keys, with git's own diff, which the commit's diff is shown in.
 		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
-		cfg.GetUserConfig().Git.ShowGitDiff = true
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\n")
@@ -34,22 +32,28 @@ var DiscardFromACommitOnlyWhereItCanBeRewritten = NewIntegrationTest(NewIntegrat
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(
-				Contains("-two"),
-			).
+			NavigateToLine(Contains("- two")).
 			Press(config.Keybinding{"x"})
 
 		t.Views().Confirmation().IsInvisible()
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("+TWO"))
+			Content(Contains("+ TWO"))
 
 		// The pane previewing the patch shows the patch's own lines, which are not the
-		// commit's to discard; space takes them back out of the patch instead. x is not
-		// offered there, so it does nothing.
+		// commit's to discard; g h t takes them back out of the patch instead. x is not
+		// offered there, so it does nothing. Enter opens the file, whose lines can go into
+		// the patch.
 		t.Views().Main().
 			IsFocused().
-			PressPrimaryAction().
+			PressEnter().
+			IsFocused().
+			NavigateToLine(Contains("- two")).
+			Press(config.Keybinding{"g"})
+		t.Views().Menu().Press(config.Keybinding{"h"})
+		t.Views().Menu().Press(config.Keybinding{"t"})
+		t.Views().Main().
+			IsFocused().
 			Press(config.Keybinding{"t"})
 		t.Views().Menu().Press(config.Keybinding{"n"})
 		t.Views().Menu().Press(config.Keybinding{"d"})

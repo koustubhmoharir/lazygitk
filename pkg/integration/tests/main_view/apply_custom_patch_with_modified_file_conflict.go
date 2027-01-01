@@ -51,10 +51,13 @@ var ApplyCustomPatchWithModifiedFileConflict = NewIntegrationTest(NewIntegration
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("-1")).
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Universal.NextItem).
-			PressPrimaryAction()
+			SelectedLines(Contains("- 1")).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("- 1"),
+				Contains("+ 11"),
+			).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().Content(Contains("-1\n+11\n"))

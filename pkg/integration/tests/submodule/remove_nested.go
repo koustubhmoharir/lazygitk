@@ -48,10 +48,11 @@ var RemoveNested = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			NavigateToLine(Contains(".gitmodules"))
 
-		t.Views().Secondary().Content(
-			Contains("-[submodule \"innerSubName\"]").
-				Contains("-   path = modules/innerSubPath").
-				Contains("-   url = ../innerSubmodule"),
+		// .gitmodules is a text file, shown as its staged change; the submodule itself is shown by Git's diff.
+		t.Views().Main().ContainsLines(
+			Contains("- [submodule \"innerSubName\"]"),
+			Contains("-   path = modules/innerSubPath"),
+			Contains("-   url = ../innerSubmodule"),
 		)
 
 		t.FileSystem().PathNotPresent(gitDirSubmodulePath)

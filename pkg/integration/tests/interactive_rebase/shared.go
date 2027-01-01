@@ -62,10 +62,10 @@ func handleConflictsFromSwap(t *TestDriver, keys config.KeybindingConfig, expect
 			Contains("commit one"),
 		).
 		Tap(func() {
-			t.Views().Main().Content(Contains("-three").Contains("+two"))
+			t.Views().Main().ContainsLines(Contains("- three"), Contains("+ two"))
 		}).
 		SelectNextItem().
 		Tap(func() {
-			t.Views().Main().Content(Contains("-one").Contains("+three"))
+			t.Views().Main().ContainsLines(Contains("- one"), Contains("+ three"))
 		})
 }

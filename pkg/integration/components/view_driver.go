@@ -27,8 +27,13 @@ func (self *ViewDriver) getSelectedRange() (int, int) {
 	return view.SelectedLineRange()
 }
 
+// Fork: the index of the selected line in view.BufferLines(), which differs from the view's own index
+// below a line that wraps.
 func (self *ViewDriver) getSelectedLineIdx() int {
 	view := self.t.gui.View(self.getView().Name())
+	if idx, ok := view.BufferLineForViewLine(view.SelectedLineIdx()); ok {
+		return idx
+	}
 	return view.SelectedLineIdx()
 }
 
@@ -913,6 +918,23 @@ func (self *ViewDriver) GotoTop() *ViewDriver {
 // i.e. pressing space
 func (self *ViewDriver) PressPrimaryAction() *ViewDriver {
 	return self.Press(self.t.keys.Universal.Select)
+}
+
+// PressTogglePatchLines takes the selected lines of a commit's file into the custom patch, or
+// out of it. Users press g h t; the fixture has a key for it, since its legacy keys hide that path.
+func (self *ViewDriver) PressTogglePatchLines() *ViewDriver {
+	return self.Press(config.Keybinding{"<c-a-t>"})
+}
+
+// PressNextChange selects the next change of a built-in view. Users press ], which the fixture's
+// legacy keys hide.
+func (self *ViewDriver) PressNextChange() *ViewDriver {
+	return self.Press(config.Keybinding{"<c-a-j>"})
+}
+
+// PressPreviousChange selects the previous change of a built-in view, as [ does for users.
+func (self *ViewDriver) PressPreviousChange() *ViewDriver {
+	return self.Press(config.Keybinding{"<c-a-k>"})
 }
 
 // i.e. pressing space

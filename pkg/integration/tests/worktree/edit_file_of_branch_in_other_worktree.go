@@ -47,7 +47,7 @@ var EditFileOfBranchInOtherWorktree = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			NavigateToLine(Contains("+2")).
+			NavigateToLine(Contains("+ 2")).
 			Press(keys.Universal.Edit).
 			Tap(func() {
 				t.FileSystem().FileContent("edit-command", Contains("/linked-worktree/file.txt:3\n"))

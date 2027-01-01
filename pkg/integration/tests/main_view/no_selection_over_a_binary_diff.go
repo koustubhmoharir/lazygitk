@@ -3,13 +3,15 @@ package main_view
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var NoSelectionOverABinaryDiff = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A diff with nothing selectable in it shows no selection, however it came to be showing",
+	Description:  "A diff with nothing selectable in it, a binary file's, shows no selection, however it came to be showing",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
@@ -32,7 +34,7 @@ var NoSelectionOverABinaryDiff = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			SelectionIsHidden().
 			Tap(func() {
-				t.GlobalPress(keys.Universal.Refresh)
+				t.GlobalPress(config.Keybinding{"<f5>"})
 			}).
 			SelectionIsHidden()
 
@@ -43,18 +45,24 @@ var NoSelectionOverABinaryDiff = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("▼ /")).
 			Press(keys.Universal.FocusMainView)
 
+		// The page of both files starts on its header, and the first change is the
+		// one below the text file's heading.
 		t.Views().Main().
 			IsFocused().
 			SelectionIsActive().
 			SelectedLines(
-				Contains("-two"),
+				Contains("repo"),
 			).
-			Press(keys.Main.ToggleSelectHunk).
+			Press(config.Keybinding{"]"}).
+			SelectedLines(
+				Contains("- two"),
+			).
 			Tap(func() {
-				// Git's diff of the working tree can't stage from here, so the text file is staged in the
-				// shell, and the refresh renders the diff of the binary file alone.
+				// The built-in view compares the working tree with the commit, so staging the text
+				// file would not take its change out of the page; committing it does.
 				t.Shell().GitAdd("text")
-				t.GlobalPress(keys.Universal.Refresh)
+				t.Shell().Commit("text")
+				t.GlobalPress(config.Keybinding{"<f5>"})
 			}).
 			SelectionIsHidden()
 	},

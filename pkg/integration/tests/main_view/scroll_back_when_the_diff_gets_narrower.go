@@ -5,6 +5,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var ScrollBackWhenTheDiffGetsNarrower = NewIntegrationTest(NewIntegrationTestArgs{
@@ -14,6 +15,7 @@ var ScrollBackWhenTheDiffGetsNarrower = NewIntegrationTest(NewIntegrationTestArg
 	Width:        120,
 	Height:       30,
 	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
 		cfg.GetUserConfig().Gui.WrapLinesInDiffView = false
 		cfg.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
@@ -30,24 +32,25 @@ var ScrollBackWhenTheDiffGetsNarrower = NewIntegrationTest(NewIntegrationTestArg
 
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Main.NextHunk).
+			Press(config.Keybinding{"]"}).
 			SelectedLines(
-				Contains("-five"),
+				Contains("- five"),
 			).
 			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("-five"),
-				Contains("+five word"),
+				Contains("- five"),
+				Contains("+ five word"),
 			).
-			Press(keys.Universal.ScrollRight).
-			Press(keys.Universal.ScrollRight).
+			// Alt+Right scrolls a third of the pane's width, where L scrolls a column.
+			Press(config.Keybinding{"<a-right>"}).
+			Press(config.Keybinding{"<a-right>"}).
 			OriginX(52).
 			// What is left of the diff fits in the pane, so the pane goes back to the left
 			// edge. The long line is taken out of the file in the shell, and the diff is
 			// rendered again.
 			Tap(func() {
 				t.Shell().UpdateFile("file1", "ONE\ntwo\nthree\nfour\nfive\n")
-				t.GlobalPress(keys.Universal.Refresh)
+				t.GlobalPress(config.Keybinding{"<f5>"})
 			}).
 			OriginX(0)
 	},

@@ -38,6 +38,6 @@ var AmendWhenThereAreConflictsAndContinue = NewIntegrationTest(NewIntegrationTes
 				Contains("base commit"),
 			)
 
-		checkCommitContainsChange(t, "file1 changed in branch", "+branch")
+		checkCommitContainsChange(t, "file1 changed in branch", "+ branch")
 	},
 })

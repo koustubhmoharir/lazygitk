@@ -34,8 +34,8 @@ var MovePatchToIndexWithCustomDiffConfig = NewIntegrationTest(NewIntegrationTest
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+file1 content")).
-			PressPrimaryAction()
+			SelectedLines(Contains("+ file1 content")).
+			PressTogglePatchLines()
 
 		t.Views().Secondary().Content(Contains("+file1 content"))
 		t.Common().SelectPatchOption(Contains("Move patch out into index"))

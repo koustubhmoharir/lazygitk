@@ -50,6 +50,9 @@ var DiffCommits = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			SelectedLine(Contains("file1"))
 
-		t.Views().Main().Content(Contains("+second line\n+third line"))
+		t.Views().Main().ContainsLines(
+			Contains("+ second line"),
+			Contains("+ third line"),
+		)
 	},
 })

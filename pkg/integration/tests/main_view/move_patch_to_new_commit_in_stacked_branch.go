@@ -47,12 +47,13 @@ var MovePatchToNewCommitInStackedBranch = NewIntegrationTest(NewIntegrationTestA
 				Equals("  A file1"),
 				Equals("  A file2"),
 			).
+			NavigateToLine(Contains("file1")).
 			Press(keys.Universal.FocusMainView)
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+file1 content")).
-			PressPrimaryAction()
+			NavigateToLine(Contains("+ file1 content")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Common().SelectPatchOption(Contains("Move patch into new commit after the original commit"))

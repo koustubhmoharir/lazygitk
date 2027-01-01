@@ -33,8 +33,8 @@ var RemovePatchFromOldestCommitWithOtherBranchesListed = NewIntegrationTest(NewI
 		// The whole line of f1.txt goes into a custom patch, which is then removed from f1.
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+f1 content")).
-			PressPrimaryAction()
+			SelectedLines(Contains("+ f1 content")).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().Content(Contains("+f1 content"))

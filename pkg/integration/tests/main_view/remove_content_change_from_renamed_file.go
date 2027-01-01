@@ -38,15 +38,14 @@ var RemoveContentChangeFromRenamedFile = NewIntegrationTest(NewIntegrationTestAr
 
 		t.Views().Main().
 			IsFocused().
-			Content(Contains("rename from original").Contains("rename to renamed")).
-			SelectedLines(Contains("-line2")).
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Universal.NextItem).
+			PathInTitle(Equals("original → renamed")).
+			SelectedLines(Contains("- line2")).
+			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("-line2"),
-				Contains("+line2 changed"),
+				Contains("- line2"),
+				Contains("+ line2 changed"),
 			).
-			PressPrimaryAction()
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 

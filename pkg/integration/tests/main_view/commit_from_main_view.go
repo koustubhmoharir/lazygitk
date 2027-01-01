@@ -31,27 +31,22 @@ var CommitFromMainView = NewIntegrationTest(NewIntegrationTestArgs{
 			// Nothing happened: the commit message panel would have taken the focus.
 			IsFocused()
 
-		// The change is staged already, so the only diff left is the staged side, which is the pane the
-		// focus goes to.
+		// The file's change is staged, so the working file is committed from its own diff
+		// in the focused main view, without leaving it.
 		t.Views().Files().
 			Focus().
 			Press(keys.Universal.FocusMainView)
 
-		t.Views().Main().IsInvisible()
-		t.Views().Secondary().
+		t.Views().Main().
 			IsFocused().
-			SelectedLines(
-				Contains("+ADDED"),
-			).
+			Content(Contains("+ ADDED")).
 			Press(keys.Files.CommitChanges)
 
 		t.ExpectPopup().CommitMessagePanel().
 			Type("staged from the diff").
 			Confirm()
 
-		// The commit left the staged side with nothing in it, so the pane it was made
-		// from is gone and the focus is in the one that is still there.
-		t.Views().Secondary().IsInvisible()
+		// The commit took the change, so the file has nothing left to show.
 		t.Views().Main().
 			IsFocused().
 			Content(Contains("No changed files"))

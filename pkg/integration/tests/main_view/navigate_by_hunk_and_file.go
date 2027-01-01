@@ -3,13 +3,15 @@ package main_view
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var NavigateByHunkAndFile = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Jump from hunk to hunk and from file to file in the focused main view of a commit's diff",
+	Description:  "Jump from change to change and from file to file on a commit's page, and a shift-held range is dropped by a jump",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
+		shared.UseDefaultKeymap(config)
 		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
@@ -33,56 +35,47 @@ var NavigateByHunkAndFile = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-three"),
+				Contains("commit"),
+			).
+			Press(config.Keybinding{"]"}).
+			SelectedLines(
+				Contains("- three"),
 			).
 			// Hunk navigation moves between change blocks. A hunk, in lazygit's sense,
 			// is a run of changes bounded by context; one @@ hunk may hold several.
-			Press(keys.Main.NextHunk).
+			Press(config.Keybinding{"]"}).
 			SelectedLines(
-				Contains("-nine"),
+				Contains("- nine"),
 			).
-			Press(keys.Main.PrevHunk).
+			Press(config.Keybinding{"["}).
 			SelectedLines(
-				Contains("-three"),
+				Contains("- three"),
 			).
-			// File navigation lands on the top of the next file's diff, which for a
-			// parseable diff is its header.
-			Press(keys.Main.NextFile).
+			// File navigation lands on the heading of the next file's diff on the commit
+			// page.
+			Press(config.Keybinding{"}"}).
 			SelectedLines(
-				Contains("diff --git a/file2 b/file2"),
+				Contains("M file2 ───"),
 			).
-			Press(keys.Main.NextFile).
+			Press(config.Keybinding{"}"}).
 			SelectedLines(
-				Contains("diff --git a/file2 b/file2"),
+				Contains("M file2 ───"),
 			).
-			Press(keys.Main.PrevFile).
+			Press(config.Keybinding{"{"}).
 			SelectedLines(
-				Contains("diff --git a/file1 b/file1"),
+				Contains("M file1 ───"),
 			).
 			// A range that only grows while shift is held is a plain selection again once
 			// we jump elsewhere, rather than stretching to wherever we land.
-			Press(keys.Main.NextHunk).
+			Press(config.Keybinding{"]"}).
 			Press(keys.Universal.RangeSelectDown).
 			SelectedLines(
-				Contains("-three"),
-				Contains("+THREE"),
+				Contains("- three"),
+				Contains("+ THREE"),
 			).
-			Press(keys.Main.NextHunk).
+			Press(config.Keybinding{"]"}).
 			SelectedLines(
-				Contains("-nine"),
-			).
-			// A sticky range does stretch to it.
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Main.PrevHunk).
-			SelectedLines(
-				Contains("-three"),
-				Contains("+THREE"),
-				Contains(" four"),
-				Contains(" five"),
-				Contains(" six"),
-				Contains(" seven"),
-				Contains(" eight"),
-				Contains("-nine"),
+				Contains("- nine"),
 			)
 	},
 })

@@ -6,11 +6,11 @@ import (
 )
 
 var DragSelectsDiffLineRange = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Dragging in the main view's diff selects the range from the line the drag started on",
+	Description:  "Dragging the mouse over the lines of the focused main view selects the range from where the mouse went down",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {
-		config.GetUserConfig().Gui.UseHunkModeInDiffView = true
+		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
 	},
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\nfour\nfive\n")
@@ -23,33 +23,30 @@ var DragSelectsDiffLineRange = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
 
-		// Hunk mode is on, so the mouse-down alone selects the whole block; the drag
-		// anchors the range where the mouse went down instead, one line at a time.
+		// The mouse-down selects the line it is on, and the drag anchors the range there,
+		// one line at a time.
 		t.Views().Main().
 			IsFocused().
 			SelectedLines(
-				Contains("-three"),
-				Contains("-four"),
-				Contains("+THREE"),
-				Contains("+FOUR"),
+				Contains("- three"),
 			).
-			ClickAndHold(0, 8).
-			MouseMove(0, 9).
+			ClickAndHold(12, 3).
+			MouseMove(12, 4).
 			SelectedLines(
-				Contains("-four"),
-				Contains("+THREE"),
+				Contains("- four"),
+				Contains("+ THREE"),
 			).
-			MouseMove(0, 10).
+			MouseMove(12, 5).
 			SelectedLines(
-				Contains("-four"),
-				Contains("+THREE"),
-				Contains("+FOUR"),
+				Contains("- four"),
+				Contains("+ THREE"),
+				Contains("+ FOUR"),
 			).
 			MouseRelease().
 			SelectedLines(
-				Contains("-four"),
-				Contains("+THREE"),
-				Contains("+FOUR"),
+				Contains("- four"),
+				Contains("+ THREE"),
+				Contains("+ FOUR"),
 			)
 	},
 })

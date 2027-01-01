@@ -27,7 +27,7 @@ var EnterAndDoubleClickFocusFileDiff = NewIntegrationTest(NewIntegrationTestArgs
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("-base")).
+			SelectedLines(Contains("- base")).
 			PressEscape()
 
 		t.Views().Files().
@@ -35,7 +35,7 @@ var EnterAndDoubleClickFocusFileDiff = NewIntegrationTest(NewIntegrationTestArgs
 			DoubleClick(3, 0)
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("-base")).
+			SelectedLines(Contains("- base")).
 			PressEscape()
 
 		t.Views().Commits().
@@ -54,7 +54,7 @@ var EnterAndDoubleClickFocusFileDiff = NewIntegrationTest(NewIntegrationTestArgs
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+base")).
+			SelectedLines(Contains("+ base")).
 			PressEscape()
 
 		t.Views().CommitFiles().
@@ -62,6 +62,6 @@ var EnterAndDoubleClickFocusFileDiff = NewIntegrationTest(NewIntegrationTestArgs
 			DoubleClick(3, 0)
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+base"))
+			SelectedLines(Contains("+ base"))
 	},
 })

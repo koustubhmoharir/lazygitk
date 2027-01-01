@@ -142,10 +142,10 @@ var DiscardOldFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			IsFocused().
 			SelectedLine(
-				Contains("+this file has"),
-			).
-			PressPrimaryAction().
-			PressEscape()
+				Contains("+ this file has"),
+			)
+		t.Views().Main().PressTogglePatchLines()
+		t.Views().Main().PressEscape()
 
 		t.Views().CommitFiles().
 			IsFocused().

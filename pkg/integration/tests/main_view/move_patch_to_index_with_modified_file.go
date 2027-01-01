@@ -37,10 +37,13 @@ var MovePatchToIndexWithModifiedFile = NewIntegrationTest(NewIntegrationTestArgs
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("-1")).
-			Press(keys.Universal.ToggleRangeSelect).
-			Press(keys.Universal.NextItem).
-			PressPrimaryAction()
+			SelectedLines(Contains("- 1")).
+			Press(keys.Universal.RangeSelectDown).
+			SelectedLines(
+				Contains("- 1"),
+				Contains("+ 11"),
+			).
+			PressTogglePatchLines()
 
 		t.Views().Information().Content(Contains("Building patch"))
 		t.Views().Secondary().Content(Contains("-1\n+11"))
@@ -58,7 +61,10 @@ var MovePatchToIndexWithModifiedFile = NewIntegrationTest(NewIntegrationTestArgs
 				Equals(" M file1"),
 			)
 
-		t.Views().Main().Content(Contains("-11\n+111\n"))
+		t.Views().Main().ContainsLines(
+			Contains("- 11"),
+			Contains("+ 111"),
+		)
 		t.Views().Stash().IsEmpty()
 		t.FileSystem().FileContent("file1", Equals("111\n2\n3\n4\n"))
 		t.Views().Commits().Lines(

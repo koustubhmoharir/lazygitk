@@ -6,7 +6,7 @@ import (
 )
 
 var FocusFollowsAPaneEmptiedFromOutside = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Committing the staged changes outside lazygit takes the staged pane away, so the focus follows into the one that is left",
+	Description:  "Committing the staged changes outside lazygit empties the staged comparison, which stays as it is, and the view keeps its place",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
@@ -15,8 +15,7 @@ var FocusFollowsAPaneEmptiedFromOutside = NewIntegrationTest(NewIntegrationTestA
 	SetupRepo: func(shell *Shell) {
 		shell.CreateFileAndAdd("file1", "one\ntwo\nthree\nfour\nfive\n")
 		shell.Commit("one")
-
-		// One change on each side, so the diff is split.
+		// One change on each side, so the file has a comparison of each.
 		shell.UpdateFileAndAdd("file1", "one\nSTAGED\ntwo\nthree\nfour\nfive\n")
 		shell.UpdateFile("file1", "one\nSTAGED\ntwo\nthree\nUNSTAGED\nfour\nfive\n")
 	},
@@ -24,29 +23,31 @@ var FocusFollowsAPaneEmptiedFromOutside = NewIntegrationTest(NewIntegrationTestA
 		t.Views().Files().
 			IsFocused().
 			Press(keys.Universal.FocusMainView)
-
 		t.Views().Main().
 			IsFocused().
-			Press(keys.Universal.TogglePanel)
+			Press(config.Keybinding{"<c-pgdown>"})
+		t.Views().Main().
+			SelectedTab(MatchesRegexp(` vs Stgd$`)).
+			Content(Contains("+ STAGED")).
+			Content(DoesNotContain("+ UNSTAGED"))
 
-		t.Views().Secondary().
-			IsFocused().
-			Title(Equals("Staged changes")).
-			SelectedLines(
-				Contains("+STAGED"),
-			)
-
-		// Nothing lazygit did empties the staged side here; the refresh simply finds
-		// it empty, and the pane the focus was in is gone by the time it lands.
+		// Nothing lazygit did empties the staged side here: the commit is made outside it, and
+		// the refresh finds the comparison without changes.
 		t.Shell().Commit("two")
 		t.GlobalPress(keys.Universal.Refresh)
 
-		t.Views().Secondary().IsInvisible()
+		// The comparison says it has no changes, and stays the one that was shown, rather
+		// than switching by itself. The focus stays in the view.
 		t.Views().Main().
 			IsFocused().
-			Title(Equals("Unstaged changes")).
-			SelectedLines(
-				Contains("+UNSTAGED"),
-			)
+			SelectedTab(MatchesRegexp(` vs Stgd$`)).
+			Content(Contains("No changes between Committed and Staged"))
+
+		t.Views().Main().
+			Press(config.Keybinding{"<c-pgdown>"})
+		t.Views().Main().
+			SelectedTab(Equals("Stgd vs Work")).
+			Content(Contains("+ UNSTAGED")).
+			Content(DoesNotContain("+ STAGED"))
 	},
 })

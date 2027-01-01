@@ -19,14 +19,12 @@ var ForkShortKeysEditing = NewIntegrationTest(NewIntegrationTestArgs{
 		// Line mode makes Space stage exactly the selected change, so the two
 		// one-line additions can be staged separately.
 		loaded.Gui.UseHunkModeInDiffView = false
-		// Space stages from a working file in git's own diff, which this scenario reads.
 		loaded.DisableStartupPopups = true
 		loaded.PromptToReturnFromSubprocess = false
 		loaded.Git.AutoDetectExternalChanges = false
 		loaded.Git.AutoFetch = false
 		loaded.Git.AutoRefresh = false
 		loaded.Git.Log.ShowGraph = "never"
-		loaded.Git.ShowGitDiff = true
 	},
 	SetupRepo: func(shell *Shell) {
 		numbered := ""
@@ -65,20 +63,20 @@ var ForkShortKeysEditing = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().
 			IsFocused().
-			SelectedLines(Contains("+added A"))
+			SelectedLines(Contains("+ added A"))
 		t.Views().Main().
 			Press(config.Keybinding{"]"}).
-			SelectedLines(Contains("+added B"))
+			SelectedLines(Contains("+ added B"))
 		t.Views().Main().
 			Press(config.Keybinding{"["}).
-			SelectedLines(Contains("+added A"))
+			SelectedLines(Contains("+ added A"))
 		t.Views().Main().
 			Press(config.Keybinding{"<space>"}).
-			SelectedLines(Contains("+added A"))
+			SelectedLines(Contains("+ added A"))
 		t.Views().Secondary().IsInvisible()
 		t.Views().Main().
-			Content(Contains("+added B")).
-			Content(Contains("+added A"))
+			Content(Contains("+ added B")).
+			Content(Contains("+ added A"))
 
 		// The staging checks are done, so the unstaged change is removed to leave
 		// a clean tree for the commit and branch checks.

@@ -6,6 +6,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
 )
 
 var FileNavigationScrollsToTheTop = NewIntegrationTest(NewIntegrationTestArgs{
@@ -14,11 +15,11 @@ var FileNavigationScrollsToTheTop = NewIntegrationTest(NewIntegrationTestArgs{
 	Skip:         false,
 	Width:        100,
 	Height:       20,
-	SetupConfig: func(config *config.AppConfig) {
-		config.GetUserConfig().Gui.UseHunkModeInDiffView = false
+	SetupConfig: func(cfg *config.AppConfig) {
+		shared.UseDefaultKeymap(cfg)
 		// More context than fits on screen, so that a long file's change is further
 		// down than a screenful from the header naming the file.
-		config.GetUserConfig().Git.DiffContextSize = 30
+		cfg.GetUserConfig().Git.DiffContextSize = 30
 	},
 	SetupRepo: func(shell *Shell) {
 		lines := make([]string, 100)
@@ -46,43 +47,45 @@ var FileNavigationScrollsToTheTop = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Commits().
 			Focus().
 			Press(keys.Universal.FocusMainView)
-
 		// A file below the viewport becomes the top of it, so that as much of the file
-		// as possible is on screen.
+		// as possible is on screen. The page's headings are where a file begins.
 		t.Views().Main().
 			IsFocused().
 			SelectionIsActive().
-			Press(keys.Main.NextFile).
-			TopVisibleLine(Contains("diff --git a/bbb.txt b/bbb.txt")).
+			// The first file's heading is on screen already, so only the selection moves.
+			Press(config.Keybinding{"}"}).
+			TopVisibleLine(Contains("commit")).
 			SelectedLines(
-				Contains("diff --git a/bbb.txt b/bbb.txt"),
+				Contains("M aaa.txt ───"),
+			).
+			Press(config.Keybinding{"}"}).
+			TopVisibleLine(Contains("M bbb.txt ───")).
+			SelectedLines(
+				Contains("M bbb.txt ───"),
 			).
 			// The next file is on screen already, so the view stays where it is and
 			// only the selection moves.
-			Press(keys.Main.NextFile).
-			TopVisibleLine(Contains("diff --git a/bbb.txt b/bbb.txt")).
+			Press(config.Keybinding{"}"}).
+			TopVisibleLine(Contains("M bbb.txt ───")).
 			SelectedLines(
-				Contains("diff --git a/ccc.txt b/ccc.txt"),
+				Contains("M ccc.txt ───"),
 			).
 			// Going back to a file above the viewport brings that one to the top.
-			Press(keys.Main.PrevFile).
-			Press(keys.Main.PrevFile).
-			TopVisibleLine(Contains("diff --git a/aaa.txt b/aaa.txt")).
+			Press(config.Keybinding{"{"}).
+			Press(config.Keybinding{"{"}).
+			TopVisibleLine(Contains("M aaa.txt ───")).
 			SelectedLines(
-				Contains("diff --git a/aaa.txt b/aaa.txt"),
+				Contains("M aaa.txt ───"),
 			).
-			// In hunk mode the selection is the file's first change rather than the row
-			// the file begins at, and with this much context that change is further down
-			// than a screenful. The selection has to be on screen, so the alignment gives
-			// way and the selection is scrolled into view as any other jump's is.
-			Press(keys.Main.ToggleSelectHunk).
-			Press(keys.Main.NextFile).
-			Press(keys.Main.NextFile).
-			Press(keys.Main.NextFile).
+			// The next files are short, so the one after them is on screen already, and the
+			// view stays where it is while the selection moves to its heading.
+			Press(config.Keybinding{"}"}).
+			Press(config.Keybinding{"}"}).
+			Press(config.Keybinding{"}"}).
 			SelectedLines(
-				Contains("-line100"),
-				Contains("+LINE100"),
+				Contains("M ddd.txt ───"),
 			).
+			TopVisibleLine(Contains("M bbb.txt ───")).
 			SelectedLineIsVisible()
 	},
 })
