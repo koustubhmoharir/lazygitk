@@ -30,3 +30,23 @@ func TestComparisonFilesRenameAcrossScope(t *testing.T) {
 		}
 	}
 }
+
+func TestRevisionComparisonLabel(t *testing.T) {
+	const left = "0123456789abcdef0123456789abcdef01234567"
+	const right = "89abcdef0123456789abcdef0123456789abcdef"
+	for _, tc := range []struct {
+		name string
+		r    RevisionComparison
+		want string
+	}{
+		{"commits show short hashes", RevisionComparison{Left: left, Right: right}, "01234567 vs 89abcdef"},
+		{"working files", RevisionComparison{Left: left}, "01234567 vs Work"},
+		{"index", RevisionComparison{Left: ComparisonIndex}, "Stgd vs Work"},
+		{"a ref names its side", RevisionComparison{Left: left, Right: right, LeftRef: "refs/heads/feature", RightRef: "refs/remotes/origin/main"}, "feature vs origin/main"},
+		{"one ref beside a hash", RevisionComparison{Left: right, Right: left, RightRef: "refs/tags/v1"}, "89abcdef vs v1"},
+		{"a ref beside the working files", RevisionComparison{Left: left, LeftRef: "refs/heads/master"}, "master vs Work"},
+		{"a caption replaces the sides", RevisionComparison{Left: left, Right: right, RightRef: "refs/heads/feature", Caption: "feature since it split from master"}, "feature since it split from master"},
+	} {
+		assert.Equal(t, tc.want, tc.r.Label(), tc.name)
+	}
+}

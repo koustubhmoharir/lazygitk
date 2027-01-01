@@ -116,11 +116,12 @@ exit 0
 
 		// Two commit endpoints get the same preview before launching a tool.
 		pressEditPath(t, t.Views().Commits(), "e", "d", "c")
-		t.ExpectPopup().Prompt().Title(Equals("Compare " + commitHash[:8] + " with commit:")).Type(t.Git().GetCommitHash("HEAD~1")[:8]).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Compare " + commitHash[:8] + " with:")).Type(t.Git().GetCommitHash("HEAD~1")[:8]).Confirm()
 		t.ExpectPopup().Menu().Title(Equals("Compare revisions"))
+		// The ancestor goes on the left, as in the built-in preview.
 		t.Views().Menu().Content(Contains("historical").Contains("before")).PressEnter()
 		t.Views().Commits().IsFocused()
-		assertToolInputs("historical\n", "before\n")
+		assertToolInputs("before\n", "historical\n")
 
 		// Letters are case-insensitive by design, so uppercase reaches the same action.
 		t.Views().Commits().Press(config.Keybinding{"E"})

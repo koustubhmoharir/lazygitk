@@ -821,6 +821,31 @@ type ForkTranslationSet struct {
 	HistoricalDiffMissingWorkingFile   string
 	HistoricalDiffDeletedFile          string
 	HistoricalDiffStickyTool           string
+	CompareSinceSplit                  string
+	CompareSinceSplitTitle             string
+	CompareIsCurrentBranch             string
+	CompareContainedByBranch           string
+	CompareContainedByHead             string
+	CompareNoHistoryWithBranch         string
+	CompareNoHistoryWithHead           string
+	CompareSameCommit                  string
+	CompareNoRevision                  string
+	CompareNoInput                     string
+	ComparePairCommits                 string
+	ComparePairBranches                string
+	ComparePairTags                    string
+	ComparePairSelectCommits           string
+	ComparePairSelectBranches          string
+	ComparePairSelectTags              string
+	ComparePairCountCommits            string
+	ComparePairCountBranches           string
+	ComparePairCountTags               string
+	ComparisonLeaveFirst               string
+	ComparisonUnavailable              string
+	ComparisonComparingMerge           string
+	ComparisonComparingRevisions       string
+	ComparisonNoDifferences            string
+	ComparisonPreviewTitle             string
 	DiffWorkingFileWithHead            string
 	DiffWorkingFileWithStaged          string
 	DiffWorkingFileWithCommit          string
@@ -1942,11 +1967,11 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CommandPaletteAvailableIn:                "Available in %s",
 		FindingCommitStatus:                      "Finding commit",
 		LoadingCommitsStatus:                     "Loading commits",
-		DiffWithWorkingTree:                      "Diff with working tree",
-		DiffWithPreviousCommit:                   "Diff with previous commit",
-		DiffWithSelectedCommit:                   "Diff with commit…",
-		HistoricalDiffCommitPrompt:               "Compare %s with commit:",
-		DiffWithWorkingFile:                      "Diff with working file…",
+		DiffWithWorkingTree:                      "Compare with the working files",
+		DiffWithPreviousCommit:                   "Compare with the previous commit",
+		DiffWithSelectedCommit:                   "Compare with another commit or branch…",
+		HistoricalDiffCommitPrompt:               "Compare %s with:",
+		DiffWithWorkingFile:                      "Compare with a working file…",
 		HistoricalDiffMissingSelection:           "Select a commit to compare.",
 		HistoricalDiffRootCommit:                 "This is the first commit, so there is no previous commit to compare it with.",
 		HistoricalDiffSingleCommitOnly:           "Several commits are selected. Only one can be compared at a time.",
@@ -1954,13 +1979,38 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		HistoricalDiffRootSelected:               "The top folder can't be compared this way. Select a file or folder in it.",
 		HistoricalDiffSelectFile:                 "Select a file. A folder can't be compared this way.",
 		HistoricalDiffWorkingFilePrompt:          "Compare %s at %s with file:",
-		HistoricalDiffMissingWorkingFile:         "The working file is missing. Use Diff with working file… to choose another file.",
+		HistoricalDiffMissingWorkingFile:         "The working file is missing. Use Compare with a working file… to choose another file.",
 		HistoricalDiffDeletedFile:                "%s deleted this file, so there is nothing to compare.",
 		HistoricalDiffStickyTool:                 "Diff using current comparison mode",
-		DiffWorkingFileWithHead:                  "Diff with HEAD",
-		DiffWorkingFileWithStaged:                "Diff with staged version",
-		DiffWorkingFileWithCommit:                "Diff with commit…",
-		WorkingFileCommitPrompt:                  "Compare %s with commit:",
+		CompareSinceSplit:                        "Changes since it split from the current branch",
+		CompareSinceSplitTitle:                   "%s since it split from %s",
+		CompareIsCurrentBranch:                   "%s is the current branch. Select another one to see its changes since they split.",
+		CompareContainedByBranch:                 "The current branch, %s, already contains %s, so it has no changes of its own.",
+		CompareContainedByHead:                   "HEAD already contains %s, so it has no changes of its own.",
+		CompareNoHistoryWithBranch:               "%s and the current branch, %s, have no common history.",
+		CompareNoHistoryWithHead:                 "%s and HEAD have no common history.",
+		CompareSameCommit:                        "%s and %s are the same commit, so there is nothing to compare.",
+		CompareNoRevision:                        "No commit, branch or tag is named %s.",
+		CompareNoInput:                           "Type a commit, branch or tag.",
+		ComparePairCommits:                       "Compare the two selected commits",
+		ComparePairBranches:                      "Compare the two selected branches",
+		ComparePairTags:                          "Compare the two selected tags",
+		ComparePairSelectCommits:                 "Select two commits with Space, or a range with Shift, to compare them.",
+		ComparePairSelectBranches:                "Select two branches with Space, or a range with Shift, to compare them.",
+		ComparePairSelectTags:                    "Select two tags with Space, or a range with Shift, to compare them.",
+		ComparePairCountCommits:                  "%d commits are selected. Only two can be compared.",
+		ComparePairCountBranches:                 "%d branches are selected. Only two can be compared.",
+		ComparePairCountTags:                     "%d tags are selected. Only two can be compared.",
+		ComparisonLeaveFirst:                     "Leave the current comparison before opening another one.",
+		ComparisonUnavailable:                    "This is not available in a comparison.",
+		ComparisonComparingMerge:                 "Comparing merge trees…",
+		ComparisonComparingRevisions:             "Comparing revisions…",
+		ComparisonNoDifferences:                  "No differences",
+		ComparisonPreviewTitle:                   "Compare revisions",
+		DiffWorkingFileWithHead:                  "Compare with HEAD",
+		DiffWorkingFileWithStaged:                "Compare with the staged version",
+		DiffWorkingFileWithCommit:                "Compare with a commit or branch…",
+		WorkingFileCommitPrompt:                  "Compare %s with:",
 		WorkingFileUntracked:                     "This file is untracked, so there is no committed version to compare it with.",
 		WorkingFileNoUnstagedChanges:             "This file has no unstaged changes.",
 		WorkingFileUnbornHead:                    "There are no commits yet, so there is nothing to compare with.",

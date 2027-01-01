@@ -47,6 +47,9 @@ var refSelectionScoped = map[string]bool{
 	"commits.show-selected":               true,
 	"filter.ref":                          true,
 	"diff.ref.external":                   true,
+	"diff.ref.worktree":                   true,
+	"diff.ref.since-split":                true,
+	"diff.ref.other":                      true,
 	// RemoteBranchesController
 	"remote-branch.checkout":           true,
 	"branch.set-upstream-to-selection": true,
@@ -77,11 +80,10 @@ func guardRefSelectionBindings(list refSelectionContext, clearFirst string, bind
 	return bindings
 }
 
-// refListBindings adds the selection of a ref list to its bindings: Space, t c, w a and w d, and
-// the guard of the commands that act on the selected ref. The guard is applied to the list's own
-// bindings only.
+// refListBindings adds to the bindings of a ref list its comparison keys (fork_compare_keys.go), its
+// selection (Space, t c, w a and w d), and the guard of the commands that act on the selected ref.
 func refListBindings[T refNamed](c *ControllerCommon, list refScopeList[T], bindings []*types.Binding) []*types.Binding {
-	bindings = guardRefSelectionBindings(list, c.Tr.ClearCommitSelectionFirst, bindings)
+	bindings = guardRefSelectionBindings(list, c.Tr.ClearCommitSelectionFirst, append(bindings, refCompareBindings(c, list)...))
 	bindings = append(bindings, refSelectionBindings(c, list)...)
 	return append(bindings, refScopeCommitBindings(c, list)...)
 }

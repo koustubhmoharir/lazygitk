@@ -48,11 +48,12 @@ func (self *BasicCommitsController) historicalDiffBindings(opts types.Keybinding
 			Description:       self.c.Tr.DiffWithSelectedCommit, OpensMenu: true,
 		},
 	}
-	return withExternalDiffBindings(bindings, map[string]func() error{
+	// Fork: the comparisons d b and d d are in fork_compare_keys.go.
+	return append(withExternalDiffBindings(bindings, map[string]func() error{
 		"diff-worktree": self.builtinDiffCommitWithWorktree,
 		"diff-previous": self.builtinDiffCommitWithPrevious,
 		"diff-commit":   func() error { return self.promptHistoricalCommitComparisonMode(false) },
-	})
+	}), self.commitCompareBindings()...)
 }
 
 func (self *BasicCommitsController) historicalCommitSelection(previous bool) (*models.Commit, *types.DisabledReason) {

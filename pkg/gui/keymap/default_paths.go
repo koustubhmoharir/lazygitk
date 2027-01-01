@@ -37,10 +37,14 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	}
 
 	// Core actions and context-specific aliases.
-	add("diff.commit.worktree diff.history-file.worktree diff.working-file.head", "d w")
-	add("diff.commit.previous diff.history-file.previous", "d p")
+	// Fork: the order of these lines is that of the d menu: w, b, c, d, p on commits and
+	// w, s, c in Files.
+	add("diff.commit.worktree diff.history-file.worktree diff.working-file.head diff.ref.worktree", "d w")
 	add("diff.working-file.staged", "d s")
-	add("diff.commit.selected-commit diff.history-file.selected-commit diff.working-file.selected-commit", "d c")
+	add("diff.commit.since-split diff.ref.since-split", "d b")
+	add("diff.commit.selected-commit diff.history-file.selected-commit diff.working-file.selected-commit diff.ref.other", "d c")
+	add("diff.commit.pair diff.ref.pair", "d d")
+	add("diff.commit.previous diff.history-file.previous", "d p")
 	add("diff.commit.worktree.external-tool diff.history-file.worktree.external-tool diff.working-file.head.external-tool", "e d w")
 	add("diff.commit.previous.external-tool diff.history-file.previous.external-tool", "e d p")
 	add("diff.working-file.staged.external-tool", "e d s")

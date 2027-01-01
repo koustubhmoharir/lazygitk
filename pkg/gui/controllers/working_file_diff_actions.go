@@ -13,7 +13,7 @@ import (
 
 // Fork: Files-panel built-in and external comparisons of the selected working-tree
 // file, or of a directory as a directory diff: d w (HEAD), d s (index) and d c
-// (a pasted commit). The left side is the base and the right side the working
+// (a typed commit, branch or tag). The left side is the base and the right side the working
 // file. They reuse the historical difftool builders, so Git's literal-pathspec
 // and tracked-file rules apply. Sticky diff mode is deliberately not consulted.
 
@@ -148,7 +148,7 @@ func (self *FilesController) promptWorkingFileCommitDiff(node *filetree.FileNode
 	directory := !node.GetIsFile()
 	git := self.c.Git()
 	generation := self.c.State().GetRepoGeneration()
-	promptPastedHistoricalCommit(self.c, git, generation, workingFileCommitPromptTitle(self.c.Tr, node),
+	promptComparisonCommit(self.c, git, generation, workingFileCommitPromptTitle(self.c.Tr, node),
 		func(left git_commands.HistoricalDiffCommit) error {
 			return runHistoricalRevisionDiff(self.c, left.OID, false, paths, directory)
 		})
@@ -206,7 +206,7 @@ func (self *FilesController) builtinPromptWorkingFileCommitDiff(node *filetree.F
 		return err
 	}
 	git, generation := self.c.Git(), self.c.State().GetRepoGeneration()
-	promptPastedHistoricalCommit(self.c, git, generation, workingFileCommitPromptTitle(self.c.Tr, node), func(left git_commands.HistoricalDiffCommit) error {
+	promptComparisonCommit(self.c, git, generation, workingFileCommitPromptTitle(self.c.Tr, node), func(left git_commands.HistoricalDiffCommit) error {
 		return openComparison(self.c, left.OID, "", paths, !node.GetIsFile())
 	})
 	return nil

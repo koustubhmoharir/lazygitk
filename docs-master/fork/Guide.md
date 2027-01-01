@@ -201,7 +201,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `g u s` | Update the selected submodule (not a conflicted one) |
 | `i` | Ignore or exclude |
 | `e e`, `e o` | Edit, open |
-| `d w`, `d s`, `d c` | Built-in comparison with HEAD, the staged version, or a pasted commit hash |
+| `d w`, `d s`, `d c` | Built-in comparison with HEAD, the staged version, or a typed commit, branch or tag |
 | `e m` | Merge tool for the selected conflicted files |
 | `e c`, `g e n` | Commit with the Git editor; commit without hooks |
 | `g s s`, `g s o` | Stash all changes; stash options |
@@ -641,7 +641,7 @@ reset, a message says so and nothing is asked.
 | Enter, `v d` | Show the files the commit changed |
 | `v f` | Show all files at the commit |
 | `d m` | [Review a two-parent merge](#reviewing-a-merge) |
-| `d w`, `d p`, `d c` | Built-in comparison with the working tree, the previous commit, or a pasted commit hash |
+| `d w`, `d b`, `d c`, `d d`, `d p` | Built-in comparison with the working files; the changes since this commit split from the current branch; another commit, branch or tag, typed; the two commits selected with Space or a Shift range; the previous commit |
 | `s c` | Check out the commit on a branch: a name prompt that lists the branches already at the commit first; a new name is created there, and a name that points elsewhere is moved here after a warning that says how many of its commits become unreachable |
 | `s d` | Check out the commit as a detached HEAD |
 | `n b` | Create or move a branch here without checking out |
@@ -689,7 +689,7 @@ Commits only:
 | Enter | Show the file's diff |
 | Space | Toggle the file in the custom patch (as `g h t`) |
 | `d m` | [Review this file in a merge](#reviewing-a-merge) |
-| `d w`, `d p`, `d c` | Built-in comparison with the working file, the previous commit, or a pasted commit hash |
+| `d w`, `d p`, `d c` | Built-in comparison with the working file, the previous commit, or a typed commit, branch or tag |
 | `e d f` | Difftool against any working file you choose |
 | `w g` | Include or exclude files by glob, including in comparison lists |
 | `g v f` | Restore whole files into Working, preserving the index |
@@ -714,6 +714,7 @@ Commits only:
 | `s h`, `s m`, `s s` | Reset the checked-out branch to it (Branches) |
 | `n w` | New worktree |
 | Delete | Delete, with local, remote or both choices where they apply; with a selection, all of it |
+| `d w`, `d b`, `d c`, `d d` | Built-in comparison with the working files; the changes since the branch split from the current branch; another commit, branch or tag, typed; the two branches (or remote branches or tags) selected with Space or a Shift range. See Comparing versions and Selecting several branches or tags |
 | `e d d` | External diff tool |
 | `y n` and the commit copy keys | Copy the name, or details of the commit it points at |
 | `w b` | Show only this branch or tag and its history, in Commits; a local branch with its tracking branch |
@@ -748,7 +749,7 @@ asks first.
 | --- | --- |
 | `v` inspect | `d` changed files or diff, `f` all files, `b` blame, `r` resolve, `s` enter submodule |
 | `e` external applications | `e` edit, `o` open, `b` browser, `w` worktree, `a` edit config, `m` merge tool, `d` difftool (`d` current diff, `f` chosen file, `w`/`p`/`s`/`c` like built-in comparisons), `c` commit, `r` reword, `p c`/`p o`/`p v` create, manage or open pull request |
-| `d` diff and merge | `w` working tree (HEAD in Files), `p` previous commit, `s` staged version (Files), `c` pasted commit, `r` reverse two commits, `m` review a merge |
+| `d` diff and merge | `w` working files (HEAD in Files), `b` changes since split from the current branch, `c` another commit, branch or tag, `d` the two selected commits, `p` previous commit, `s` staged version (Files), `r` reverse two commits, `m` review a merge |
 | `s` switch and reset | `c` check out, `d` detached HEAD, `h` `m` `s` hard, mixed, soft reset, `w` switch worktree (Worktrees); in Status only `r` recent repositories and `n` open a repository by path |
 | `n` new | `b` branch here, `t` tag, `w` worktree, `r` remote, `f` fork remote, `s` submodule; in Status only `d` compare directories, `f` compare two files and `s` compare typed text |
 | `c` cherry-pick and continue | `p` cherry-pick the selection, `c` continue |
@@ -1075,15 +1076,36 @@ stay in place as the text scrolls sideways.
 
 - In Commits and Commit files, `d w` compares the selected commit with
   Working. `d p` puts the first parent on the left and the selected commit
-  on the right. `d c` takes a full or abbreviated commit hash.
-- In Files, `d w`, `d s` and `d c` put HEAD, the staged version or a pasted
+  on the right. `d c` takes a commit hash, full or abbreviated, or a branch,
+  remote branch, tag or other revision such as `HEAD~2`; the branches and tags
+  are suggested as you type.
+- `d b` compares the changes since the selected commit, branch, remote branch
+  or tag split from the current branch: from their common base to the selected
+  one. Nothing is asked. The title reads "feature since it split from master",
+  with HEAD in place of the branch when HEAD is detached. It is refused, with
+  the reason, when the selected branch is the current one, when the current
+  branch already contains it, and when the two have no common history.
+- `d d` compares the two selected items, picked with Space or given as the two
+  ends of a Shift range. Two picked items are needed: a selection of another
+  size is refused with its count. Related items (one contains the other) open
+  at once, the older on the left. Diverged items are previewed first. In
+  branches, remote branches and tags the checked-out branch is on the left when
+  it is one of them, and otherwise the item higher in the list is. In commits it
+  is the item lower in the list, which is the older.
+- The row of a detached HEAD in Branches is compared as its commit.
+- In `d c` and `d d` the descendant is on the right. When `d c` compares
+  diverged commits, the selected one is on the left.
+- In Files, `d w`, `d s` and `d c` put HEAD, the staged version or a typed
   commit on the left. Working is always on the right. Untracked files have
   no base. If the built-in tabs are visible, `d w` and `d s` select the
   matching tab and focus the diff.
-- Only `d c` or `e d c` between two commits previews the pair. Check each
-  side's short hash, author, date and subject. The selected commit starts
-  on the left. Press `s` to swap, Enter to compare or Escape to revise the
-  hash. Comparisons with Working open directly.
+- `d c` and `e d c` preview the pair every time, with the same sides, and `d d`
+  previews a diverged pair. Check each side's name or short hash, author, date
+  and subject. Press `s` to swap, Enter to compare or Escape to revise the
+  input. Comparisons with Working open directly.
+- Branches, remote branches and tags have `d w`, `d b` and `d c` for the
+  selected ref. While a selection exists they are disabled with "Clear the
+  selection first (t c)", and `d d` takes the selection instead.
 - A commit or folder opens a list of changed files. Enter focuses a file's
   built-in diff. A single file goes straight to the diff. Escape returns to
   the list or, for a direct file comparison, to where you started. These
@@ -1667,9 +1689,10 @@ that way.
   `/` filter hides; clearing the filter shows them selected again. The names of
   the selected rows are drawn as coloured blocks.
 - While a selection exists, Delete (with the local, remote or both choices, as
-  for a range), `b f`, `w a` and `w d` act on all the selected refs, including
-  the hidden ones. Every other command that acts on the selected ref is disabled
-  with "Clear the selection first (t c)", and so are the branch sync commands.
+  for a range), `b f`, `w a`, `w d` and `d d` act on all the selected refs,
+  including the hidden ones. `d d` needs exactly two. Every other command that
+  acts on the selected ref is disabled with "Clear the selection first (t c)",
+  and so are the branch sync commands; `d w`, `d b` and `d c` are among them.
 - `t c` clears the selection and keeps a `/` filter. Escape first cancels a Shift
   run that is in progress, then removes a `/` filter, then clears the selection.
   A detached HEAD row cannot be selected.

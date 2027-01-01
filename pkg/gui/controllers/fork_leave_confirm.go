@@ -41,17 +41,19 @@ func leaveRevisionComparisonByEscape(c *ControllerCommon, r *context.Comparison,
 		confirmUnlessUnsaved(c, c.Tr.LeaveMergeReviewConfirmTitle, mergeReviewName(r.Merge.Merge), leave)
 		return
 	}
-	side := func(rev string) string {
-		switch rev {
-		case git_commands.ComparisonIndex:
+	side := func(rev, ref string) string {
+		switch {
+		case ref != "":
+			return promptmark.RefAs(ref, git_commands.RefShortName(ref))
+		case rev == git_commands.ComparisonIndex:
 			return "Stgd"
-		case "":
+		case rev == "":
 			return "Work"
 		default:
 			return promptmark.Hash(utils.ShortHash(rev))
 		}
 	}
-	confirmUnlessUnsaved(c, c.Tr.LeaveComparisonConfirmTitle, side(r.Left)+" ↔ "+side(r.Right), leave)
+	confirmUnlessUnsaved(c, c.Tr.LeaveComparisonConfirmTitle, side(r.Left, r.LeftRef)+" ↔ "+side(r.Right, r.RightRef), leave)
 }
 
 // ConfirmLeaveMergeReview asks before leave closes the review of a single file, which has no list

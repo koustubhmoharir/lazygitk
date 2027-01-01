@@ -123,6 +123,7 @@ func newWorkingFileDiffFixture(t *testing.T, files []*models.File, branches []*m
 	helpersStub := historicalTestHelpers{value: &helpers.Helpers{
 		ExternalTool: helpers.NewExternalToolHelper(helperCommon),
 		WorkingTree:  helpers.NewWorkingTreeHelper(helperCommon, nil, nil, nil, nil, nil),
+		Suggestions:  helpers.NewSuggestionsHelper(helperCommon),
 	}}
 	return &workingFileDiffFixture{
 		controller: NewFilesController(NewControllerCommon(helperCommon, helpersStub)),
@@ -341,10 +342,10 @@ func TestWorkingFileDiffCommitHashValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	prompt := fixture.ui.prompts[0]
-	if title := prompt.Title; title != "Compare sample.txt with commit:" {
+	if title := prompt.Title; title != "Compare sample.txt with:" {
 		t.Fatalf("prompt title = %q", title)
 	}
-	for _, input := range []string{"", "HEAD", "zz12", "abc", strings.Repeat("a", 65)} {
+	for _, input := range []string{"", "zz12", "abc", "nosuch", strings.Repeat("a", 65)} {
 		if err := prompt.HandleConfirm(input); err == nil {
 			t.Errorf("input %q accepted", input)
 		}

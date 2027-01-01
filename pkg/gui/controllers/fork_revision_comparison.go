@@ -18,14 +18,18 @@ import (
 // These actions have their own pinned endpoints. Neither the sticky diff
 // reference is changed to open a comparison.
 func openComparison(c *ControllerCommon, left, right string, paths []string, directory bool) error {
-	if len(paths) == 0 {
+	return openRevisionComparison(c, git_commands.RevisionComparison{Left: left, Right: right, Paths: paths, Single: !directory})
+}
+
+func openRevisionComparison(c *ControllerCommon, rc git_commands.RevisionComparison) error {
+	if len(rc.Paths) == 0 {
 		return errors.New(c.Tr.WorkingFileNoPathsMatchFilter)
 	}
 	ctx := c.Contexts().CommitFiles
 	if ctx.Comparison != nil {
-		return errors.New("Leave the current comparison first")
+		return errors.New(c.Tr.ComparisonLeaveFirst)
 	}
-	r := &context.Comparison{RevisionComparison: git_commands.RevisionComparison{Left: left, Right: right, Paths: paths, Single: !directory}, Origin: c.Context().CurrentSide()}
+	r := &context.Comparison{RevisionComparison: rc, Origin: c.Context().CurrentSide()}
 	return loadComparison(c, r, func(files []*models.CommitFile) error {
 		showComparison(c, r, files)
 		return nil
@@ -36,11 +40,11 @@ func openComparison(c *ControllerCommon, left, right string, paths []string, dir
 // as a two-revision comparison. Queue input until the tree is installed.
 func OpenMergeListing(c *ControllerCommon, set *mergegit.ReviewSet) error {
 	if c.Contexts().CommitFiles.Comparison != nil {
-		return errors.New("Leave the current comparison first")
+		return errors.New(c.Tr.ComparisonLeaveFirst)
 	}
 	r := &context.Comparison{Merge: set, Origin: c.Context().CurrentSide()}
 	git, generation := c.Git(), c.State().GetRepoGeneration()
-	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: "Comparing merge trees…"}, func(gocui.Task) error {
+	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.ComparisonComparingMerge}, func(gocui.Task) error {
 		if err := set.ListFiles(); err != nil {
 			return err
 		}
@@ -96,7 +100,7 @@ func showComparison(c *ControllerCommon, r *context.Comparison, files []*models.
 // has been installed so the next keystroke acts on the requested comparison.
 func loadComparison(c *ControllerCommon, r *context.Comparison, show func([]*models.CommitFile) error) error {
 	git, generation := c.Git(), c.State().GetRepoGeneration()
-	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: "Comparing revisions…"}, func(gocui.Task) error {
+	return c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: c.Tr.ComparisonComparingRevisions}, func(gocui.Task) error {
 		files, err := git.Loaders.CommitFileLoader.ComparisonFiles(r.RevisionComparison)
 		if err != nil {
 			return err
@@ -195,6 +199,8 @@ func reverseComparisonBinding(c *ControllerCommon) *types.Binding {
 			}
 			next := *r
 			next.Left, next.Right = r.Right, r.Left
+			next.LeftRef, next.RightRef = r.RightRef, r.LeftRef
+			next.Caption = ""
 			path := ctx.GetSelectedPath()
 			if file := ctx.GetSelectedFile(); file != nil && file.PreviousPath != "" {
 				path = file.PreviousPath
@@ -268,7 +274,7 @@ func (self *CommitFilesController) comparisonBindings(bindings []*types.Binding)
 			old := b.GetDisabledReason
 			b.GetDisabledReason = func() *types.DisabledReason {
 				if self.context().Comparison != nil {
-					return &types.DisabledReason{Text: "Unavailable in a revision comparison"}
+					return &types.DisabledReason{Text: self.c.Tr.ComparisonUnavailable}
 				}
 				if old != nil {
 					return old()
@@ -319,7 +325,7 @@ func (self *CommitFilesController) renderComparison(r *context.Comparison) {
 	if self.renderCommitFilesFolderPage() {
 		return
 	}
-	opts := &types.ViewUpdateOpts{Title: r.Label(), Task: types.NewRenderStringTask(filetree.EmptyListMessage(ctx, "No differences"))}
+	opts := &types.ViewUpdateOpts{Title: r.Label(), Task: types.NewRenderStringTask(filetree.EmptyListMessage(ctx, c.Tr.ComparisonNoDifferences))}
 	if node != nil {
 		paths := self.pathsForDiff(node)
 		if len(paths) > 0 {
@@ -346,7 +352,7 @@ func (self *CommitFilesController) renderComparison(r *context.Comparison) {
 				}
 				old, newSide := comparisonSides(r, file)
 				options := builtinDiffOptions(c)
-				options.NoChangesNote = "No differences"
+				options.NoChangesNote = c.Tr.ComparisonNoDifferences
 				opts.Task = &types.FileDiffTask{
 					Key:  fmt.Sprintf("comparison\x00%s\x00%s\x00%d\x00%t", old.Key(), newSide.Key(), options.Context, options.IgnoreWhitespace),
 					Path: file.Path, HeaderPath: titlePathOf(old, newSide), Old: old, New: newSide, Reader: newFileSideReader(c), Fallback: cmd.GetCmd(), Options: options,

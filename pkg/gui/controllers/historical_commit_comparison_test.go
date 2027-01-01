@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"cmp"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/common"
 	"github.com/jesseduffield/lazygit/pkg/config"
+	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
@@ -32,7 +34,11 @@ type historicalComparisonUI struct {
 	menus    []types.CreateMenuOptions
 	prompts  []types.PromptOpts
 	commands []*oscommands.CmdObj
+	uiErr    error
 }
+
+// Model is empty: the prompt's suggestions read the lists, which have no rows here.
+func (ui *historicalComparisonUI) Model() *types.Model { return &types.Model{} }
 
 func (ui *historicalComparisonUI) Menu(opts types.CreateMenuOptions) error {
 	ui.menus = append(ui.menus, opts)
@@ -49,6 +55,13 @@ func (ui *historicalComparisonUI) RunSubprocess(cmd *oscommands.CmdObj) (bool, e
 	return false, nil
 }
 func (ui *historicalComparisonUI) Refresh(types.RefreshOptions) {}
+
+// The worker and the UI thread of a comparison run in the caller, one after the other.
+func (ui *historicalComparisonUI) WithWaitingStatusBlockingInput(_ types.WaitingStatusOpts, run func(gocui.Task) error) error {
+	ui.uiErr = nil
+	return cmp.Or(run(gocui.NewFakeTask()), ui.uiErr)
+}
+func (ui *historicalComparisonUI) OnUIThread(run func() error) { ui.uiErr = run() }
 
 func historicalComparisonController(ui *historicalComparisonUI) *ControllerCommon {
 	hc := &helpers.HelperCommon{Common: common.NewDummyCommon(), IGuiCommon: ui}
@@ -93,7 +106,11 @@ func TestHistoricalCommitComparisonPromptCancellationAndCapturedTarget(t *testin
 	ui := &historicalComparisonUI{git: git, state: &historicalComparisonState{}}
 	c := historicalComparisonController(ui)
 	paths := []string{"old-name"}
-	target, err := newHistoricalCommitComparisonTarget(c, left, paths, false)
+	leftCommit, err := git.Diff.ResolveHistoricalComparisonCommit(left)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, err := newHistoricalCommitComparisonTarget(c, leftCommit, paths, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +156,11 @@ func TestHistoricalCommitComparisonRejectsRepositoryChange(t *testing.T) {
 	git, left, right := historicalComparisonRepo(t)
 	ui := &historicalComparisonUI{git: git, state: &historicalComparisonState{}}
 	c := historicalComparisonController(ui)
-	target, err := newHistoricalCommitComparisonTarget(c, left, []string{"."}, true)
+	leftCommit, err := git.Diff.ResolveHistoricalComparisonCommit(left)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, err := newHistoricalCommitComparisonTarget(c, leftCommit, []string{"."}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,7 +219,11 @@ func TestHistoricalCommitComparisonSelectedOIDCannotBeShadowedByRef(t *testing.T
 	}
 	ui := &historicalComparisonUI{git: git, state: &historicalComparisonState{}}
 	c := historicalComparisonController(ui)
-	target, err := newHistoricalCommitComparisonTarget(c, left, []string{"."}, true)
+	leftCommit, err := git.Diff.ResolveHistoricalComparisonCommit(left)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, err := newHistoricalCommitComparisonTarget(c, leftCommit, []string{"."}, true)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -166,6 +166,22 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   pair built-in handlers with the old external routes under `e d`. Keep
   stable IDs, the prefix label, multi-selection rules and the shared
   two-commit preview in `historical_commit_comparison.go`. Files skips it.
+- `controllers/fork_compare_keys.go` holds `d b` (changes since split from the
+  current branch) and `d d` (two selected items) for commits and refs, and the
+  ref keys `d w` and `d c`. `BasicCommitsController.commitCompareBindings` is
+  appended in `historical_diff_actions.go`; `refCompareBindings` is appended by
+  `refListBindings` in `fork_ref_multi_select.go`. Both sides of a comparison are
+  ordered by ancestry in `orderComparison`; `openComparison` wraps
+  `openRevisionComparison`, which takes a ready `RevisionComparison`.
+  `commitSelectionScoped` and `refSelectionScoped` list the new commands so they
+  are disabled under a selection. The d menu order is declared in
+  `keymap/default_paths.go` (w, b, c, d, p on commits).
+- `git_commands/fork_compare_revisions.go` resolves typed input (`ResolveComparisonInput`,
+  which refuses an ambiguous abbreviation rather than guessing), refs by full
+  name, the HEAD state, `CommitIsAncestor` and `MergeBase`. The typed commit
+  goes through `validateHistoricalCommitID` and `errNoHistoricalObject` in
+  `historical_commit_comparison.go`; `HistoricalDiffCommit.Ref` and
+  `RevisionComparison.LeftRef/RightRef/Caption` carry the names for the labels.
 - `context/commit_files_context.go` and `controllers/commits_files_controller.go`
   borrow Commit files for the comparison. Preserve its state on entry,
   use the pinned endpoints for refresh, rendering, copying and blame, and
@@ -1380,7 +1396,7 @@ whenever nothing launches. The integration points are:
 - `controllers/historical_diff_actions.go` `runPreparedHistoricalFileDiff`: the
   temporary historical copy of a file, closed exactly once after the tool exits
   or when nothing launches.
-- `controllers/historical_commit_comparison.go` `prompt`: the pasted-hash
+- `controllers/historical_commit_comparison.go` `prompt`: the typed-input
   comparison, keeping its generation-guarded refresh.
 - `helpers/diff_helper.go` `OpenDiffToolForRef`: branches, remote branches and
   tags.

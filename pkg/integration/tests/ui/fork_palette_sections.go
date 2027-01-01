@@ -46,7 +46,7 @@ var ForkPaletteSections = NewIntegrationTest(NewIntegrationTestArgs{
 		// The other panes are ordered the same way. A command of Commits, which is not
 		// available from Branches, is listed under Commits.
 		palette.
-			Content(MatchesRegexp("(?s)─── Commits.*< → Move commit up one.*d c → Diff with commit.*d w → Diff with working tree.*s c → Checkout.*g b → View bisect options.*g e a → Amend commit attribute.*w a → Show selected commits.*─── Reflog"))
+			Content(MatchesRegexp("(?s)─── Commits.*< → Move commit up one.*d c → Compare with another commit or branch….*d w → Compare with the working files.*s c → Checkout.*g b → View bisect options.*g e a → Amend commit attribute.*w a → Show selected commits.*─── Reflog"))
 
 		// Popups get no section of their own from another pane. Their commands are
 		// listed only while the popup is focused.

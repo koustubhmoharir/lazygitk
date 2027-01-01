@@ -17,6 +17,9 @@ type HistoricalDiffCommit struct {
 	OID string
 	// FirstParent is empty for a root commit or an unavailable shallow parent.
 	FirstParent string
+	// Ref is the full name of the branch, remote branch or tag that a comparison
+	// named the commit by, or empty for an object ID or another revision.
+	Ref string
 }
 
 // HistoricalFileDiff owns a read-only temporary copy of a historical blob.

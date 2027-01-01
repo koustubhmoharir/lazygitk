@@ -55,7 +55,10 @@ type historicalTestHelpers struct {
 func (h historicalTestHelpers) Helpers() *helpers.Helpers { return h.value }
 
 func historicalTestHelpersFor(helperCommon *helpers.HelperCommon) historicalTestHelpers {
-	return historicalTestHelpers{value: &helpers.Helpers{ExternalTool: helpers.NewExternalToolHelper(helperCommon)}}
+	return historicalTestHelpers{value: &helpers.Helpers{
+		ExternalTool: helpers.NewExternalToolHelper(helperCommon),
+		Suggestions:  helpers.NewSuggestionsHelper(helperCommon),
+	}}
 }
 
 func (s *historicalDiffCommitsStub) GetSelectedItems() ([]*models.Commit, int, int) {
@@ -135,7 +138,10 @@ func TestHistoricalDiffBindingMetadata(t *testing.T) {
 		Config:  config.GetDefaultConfig().Keybinding,
 		GetKeys: config.GetValidatedKeyBindingKeys,
 	})
-	want := map[string]string{"diff.commit.worktree": "diff-worktree", "diff.commit.previous": "diff-previous", "diff.commit.selected-commit": "diff-commit"}
+	want := map[string]string{
+		"diff.commit.worktree": "diff-worktree", "diff.commit.previous": "diff-previous", "diff.commit.selected-commit": "diff-commit",
+		"diff.commit.since-split": "since-split", "diff.commit.pair": "compare-pair",
+	}
 	for _, id := range []string{"diff.commit.worktree", "diff.commit.previous", "diff.commit.selected-commit"} {
 		if verb, ok := want[id]; ok {
 			want[id+".external-tool"] = verb

@@ -23,7 +23,7 @@ var BuiltinPageCompareWorktree = NewIntegrationTest(NewIntegrationTestArgs{
 		hash := t.Git().GetCommitHash("HEAD")
 		t.Views().Files().Focus().NavigateToLine(Contains("src")).Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"c"})
-		t.ExpectPopup().Prompt().Title(Equals("Compare src with commit:")).Type(hash[:7]).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Compare src with:")).Type(hash[:7]).Confirm()
 
 		t.Views().CommitFiles().
 			IsFocused().

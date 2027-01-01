@@ -61,7 +61,7 @@ func (self *MainViewController) patchingDisabledReason() *types.DisabledReason {
 		return &types.DisabledReason{Text: self.c.Tr.CommitViewNoPatchReason}
 	}
 	if ctx := self.c.Contexts().CommitFiles; ctx != nil && ctx.Comparison != nil {
-		return &types.DisabledReason{Text: "Unavailable in a revision comparison"}
+		return &types.DisabledReason{Text: self.c.Tr.ComparisonUnavailable}
 	}
 	if reason := self.textReviewDisabledReason(); reason != nil {
 		return reason

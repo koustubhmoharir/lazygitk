@@ -1,6 +1,7 @@
 package git_commands
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"unicode"
@@ -8,17 +9,29 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 )
 
+// errNoHistoricalObject reports that no Git object has the pasted commit ID.
+var errNoHistoricalObject = errors.New("no Git object matches")
+
+// validateHistoricalCommitID reports whether input has the shape of a commit ID
+// that ResolveHistoricalComparisonCommit looks up.
+func validateHistoricalCommitID(input string) error {
+	if len(input) < 4 || len(input) > 64 {
+		return fmt.Errorf("commit ID must contain 4 to 64 hexadecimal characters")
+	}
+	for _, char := range input {
+		if !((char >= '0' && char <= '9') || (char >= 'a' && char <= 'f') || (char >= 'A' && char <= 'F')) {
+			return fmt.Errorf("commit ID must contain only hexadecimal characters")
+		}
+	}
+	return nil
+}
+
 // ResolveHistoricalComparisonCommit resolves only pasted hexadecimal object
 // IDs. It deliberately bypasses refs so a hex-named ref cannot shadow an OID.
 func (self *DiffCommands) ResolveHistoricalComparisonCommit(input string) (HistoricalDiffCommit, error) {
 	input = strings.TrimFunc(input, unicode.IsSpace)
-	if len(input) < 4 || len(input) > 64 {
-		return HistoricalDiffCommit{}, fmt.Errorf("commit ID must contain 4 to 64 hexadecimal characters")
-	}
-	for _, char := range input {
-		if !((char >= '0' && char <= '9') || (char >= 'a' && char <= 'f') || (char >= 'A' && char <= 'F')) {
-			return HistoricalDiffCommit{}, fmt.Errorf("commit ID must contain only hexadecimal characters")
-		}
+	if err := validateHistoricalCommitID(input); err != nil {
+		return HistoricalDiffCommit{}, err
 	}
 
 	output, err := self.historicalComparisonOutput(NewGitCmd("rev-parse").Arg("--disambiguate=" + input).ToArgv())
@@ -27,7 +40,7 @@ func (self *DiffCommands) ResolveHistoricalComparisonCommit(input string) (Histo
 	}
 	candidates := strings.Fields(output)
 	if len(candidates) == 0 {
-		return HistoricalDiffCommit{}, fmt.Errorf("no Git object matches commit ID %q", input)
+		return HistoricalDiffCommit{}, fmt.Errorf("%w commit ID %q", errNoHistoricalObject, input)
 	}
 	if len(candidates) != 1 {
 		return HistoricalDiffCommit{}, fmt.Errorf("commit ID %q is ambiguous (%d Git objects match)", input, len(candidates))

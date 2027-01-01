@@ -18,7 +18,7 @@ var ComparisonFileRevision = NewIntegrationTest(NewIntegrationTestArgs{
 		hash := t.Git().GetCommitHash("HEAD")
 		t.Views().Files().Focus().NavigateToLine(Contains("notes.txt")).Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"c"})
-		t.ExpectPopup().Prompt().Title(Equals("Compare notes.txt with commit:")).Type(hash[:7]).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Compare notes.txt with:")).Type(hash[:7]).Confirm()
 		t.Views().Main().IsFocused().NavigateToLine(Contains("- line 15")).Press(config.Keybinding{"x"})
 		// With unsaved edits, their question is the only one.
 		t.Views().Main().PressEscape()

@@ -109,7 +109,8 @@ func childLabels(tree *CommandTree) []string {
 }
 
 func TestBuildCommandTreeOrdersDiffPrefixByDeclaration(t *testing.T) {
-	ids := []string{"diff.commit.worktree", "diff.commit.previous", "diff.commit.selected-commit"}
+	// Listed out of declaration order on purpose: w, b, c, d, then p.
+	ids := []string{"diff.commit.previous", "diff.commit.pair", "diff.commit.selected-commit", "diff.commit.since-split", "diff.commit.worktree"}
 	bindings := make([]*types.Binding, 0, len(ids))
 	for _, id := range ids {
 		paths, ok := DefaultPaths(id)
@@ -120,7 +121,7 @@ func TestBuildCommandTreeOrdersDiffPrefixByDeclaration(t *testing.T) {
 	}
 	root := BuildCommandTree(bindings, "commits")
 
-	assert.Equal(t, []string{"w", "p", "c"}, childLabels(childTree(t, root, key('d'))))
+	assert.Equal(t, []string{"w", "b", "c", "d", "p"}, childLabels(childTree(t, root, key('d'))))
 }
 
 func TestBuildCommandTreeOrdersFilesDiffPrefixByDeclaration(t *testing.T) {

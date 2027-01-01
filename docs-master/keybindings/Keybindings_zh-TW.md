@@ -157,12 +157,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s h `` | 強制重設 |  |
 | `` s m `` | 混合重設 |  |
 | `` s s `` | 軟重設（保留變動） |  |
-| `` d w `` | Diff with working tree |  |
-| `` d p `` | Diff with previous commit |  |
-| `` d c `` | Diff with commit… |  |
-| `` e d w `` | Diff with working tree (external) |  |
-| `` e d p `` | Diff with previous commit (external) |  |
-| `` e d c `` | Diff with commit… (external) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d p `` | Compare with the previous commit |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` e d w `` | Compare with the working files (external) |  |
+| `` e d p `` | Compare with the previous commit (external) |  |
+| `` e d c `` | Compare with another commit or branch… (external) |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d d `` | Compare the two selected commits |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
@@ -250,12 +252,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s h `` | 強制重設 |  |
 | `` s m `` | 混合重設 |  |
 | `` s s `` | 軟重設（保留變動） |  |
-| `` d w `` | Diff with working tree |  |
-| `` d p `` | Diff with previous commit |  |
-| `` d c `` | Diff with commit… |  |
-| `` e d w `` | Diff with working tree (external) |  |
-| `` e d p `` | Diff with previous commit (external) |  |
-| `` e d c `` | Diff with commit… (external) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d p `` | Compare with the previous commit |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` e d w `` | Compare with the working files (external) |  |
+| `` e d p `` | Compare with the previous commit (external) |  |
+| `` e d c `` | Compare with another commit or branch… (external) |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d d `` | Compare the two selected commits |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
@@ -296,13 +300,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | 複製檔案名稱到剪貼簿 |  |
-| `` d w `` | Diff with working tree |  |
-| `` d p `` | Diff with previous commit |  |
-| `` e d f `` | Diff with working file… |  |
-| `` d c `` | Diff with commit… |  |
-| `` e d w `` | Diff with working tree (external) |  |
-| `` e d p `` | Diff with previous commit (external) |  |
-| `` e d c `` | Diff with commit… (external) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d p `` | Compare with the previous commit |  |
+| `` e d f `` | Compare with a working file… |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` e d w `` | Compare with the working files (external) |  |
+| `` e d p `` | Compare with the previous commit (external) |  |
+| `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
@@ -352,12 +356,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s h `` | 強制重設 |  |
 | `` s m `` | 混合重設 |  |
 | `` s s `` | 軟重設（保留變動） |  |
-| `` d w `` | Diff with working tree |  |
-| `` d p `` | Diff with previous commit |  |
-| `` d c `` | Diff with commit… |  |
-| `` e d w `` | Diff with working tree (external) |  |
-| `` e d p `` | Diff with previous commit (external) |  |
-| `` e d c `` | Diff with commit… (external) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d p `` | Compare with the previous commit |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` e d w `` | Compare with the working files (external) |  |
+| `` e d p `` | Compare with the previous commit (external) |  |
+| `` e d c `` | Compare with another commit or branch… (external) |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d d `` | Compare the two selected commits |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
@@ -421,6 +427,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f2> `` | 重新命名分支 |  |
 | `` b t `` | 檢視遠端設定 | 檢視有關遠端分支的設定（例如重設至遠端） |
 | `` e d d `` | 開啟外部差異工具 (git difftool) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` d d `` | Compare the two selected branches |  |
+| `` <space> `` | Toggle selection |  |
+| `` t c `` | Clear selection |  |
+| `` w a `` | Show selected refs and their ancestors |  |
+| `` w d `` | Show selected refs and their descendants |  |
 | `` 0 `` | 聚焦主檢視 |  |
 | `` <enter> `` | 檢視提交 |  |
 | `` / `` | 搜尋 |  |
@@ -449,6 +463,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 刪除 | 檢視本機／遠端標籤的刪除選項。 |
 | `` p `` | 推送標籤 | 推送選擇的標籤到遠端。您將在彈窗中選擇一個遠端。 |
 | `` e d d `` | 開啟外部差異工具 (git difftool) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` d d `` | Compare the two selected tags |  |
+| `` <space> `` | Toggle selection |  |
+| `` t c `` | Clear selection |  |
+| `` w a `` | Show selected refs and their ancestors |  |
+| `` w d `` | Show selected refs and their descendants |  |
 | `` 0 `` | 聚焦主檢視 |  |
 | `` <enter> `` | 檢視提交 |  |
 | `` / `` | 搜尋 |  |
@@ -482,12 +504,12 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y f `` | Copy absolute path |  |
 | `` y d `` | Copy file diff |  |
 | `` y w `` | Copy all files diff |  |
-| `` d w `` | Diff with HEAD |  |
-| `` d s `` | Diff with staged version |  |
-| `` d c `` | Diff with commit… |  |
-| `` e d w `` | Diff with HEAD (external) |  |
-| `` e d s `` | Diff with staged version (external) |  |
-| `` e d c `` | Diff with commit… (external) |  |
+| `` d w `` | Compare with HEAD |  |
+| `` d s `` | Compare with the staged version |  |
+| `` d c `` | Compare with a commit or branch… |  |
+| `` e d w `` | Compare with HEAD (external) |  |
+| `` e d s `` | Compare with the staged version (external) |  |
+| `` e d c `` | Compare with a commit or branch… (external) |  |
 | `` e m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |
@@ -601,6 +623,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` b t `` | 設置為遠端 | 將此分支設為當前分支之遠端 |
 | `` t s o `` | 排序規則 |  |
 | `` e d d `` | 開啟外部差異工具 (git difftool) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` d d `` | Compare the two selected branches |  |
+| `` <space> `` | Toggle selection |  |
+| `` t c `` | Clear selection |  |
+| `` w a `` | Show selected refs and their ancestors |  |
+| `` w d `` | Show selected refs and their descendants |  |
 | `` 0 `` | 聚焦主檢視 |  |
 | `` <enter> `` | 檢視提交 |  |
 | `` / `` | 搜尋 |  |

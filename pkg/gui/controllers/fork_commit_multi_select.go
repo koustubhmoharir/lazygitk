@@ -44,7 +44,7 @@ func forkSelectionHashes(source ContainsCommits) []string {
 // starts a run) and focus-diff (it only shows the main view).
 //
 // Disabled: the y copy actions of a commit, s d, s c, s h/s m/s s, n b, r, g r b, d w,
-// d p, d c, the external diff key, n (new branch), w b, n t, and the single-commit and
+// d b, d p, d c, the external diff key, n (new branch), w b, n t, and the single-commit and
 // range edits (reword, drop, edit, pick, move, amend, attributes, revert, mark rebase
 // base), and the bisect options.
 //
@@ -88,6 +88,7 @@ var commitSelectionScoped = map[string]bool{
 	"diff.commit.review-merge":                   true,
 	"diff.commit.external":                       true,
 	"diff.commit.worktree":                       true,
+	"diff.commit.since-split":                    true,
 	"diff.commit.previous":                       true,
 	"diff.commit.selected-commit":                true,
 	"diff.commit.worktree.external-tool":         true,

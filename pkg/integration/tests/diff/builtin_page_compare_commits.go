@@ -25,7 +25,7 @@ var BuiltinPageCompareCommits = NewIntegrationTest(NewIntegrationTestArgs{
 		second := t.Git().GetCommitHash("HEAD")
 		t.Views().Commits().Focus().NavigateToLine(Contains("second")).Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"c"})
-		t.ExpectPopup().Prompt().Title(Equals("Compare " + second[:8] + " with commit:")).Type(first[:7]).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Compare " + second[:8] + " with:")).Type(first[:7]).Confirm()
 		t.ExpectPopup().Menu().Title(Equals("Compare revisions"))
 		t.Views().Menu().PressEnter()
 

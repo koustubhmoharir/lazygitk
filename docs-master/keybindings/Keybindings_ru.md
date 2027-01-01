@@ -199,12 +199,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s h `` | Жёсткий сброс |  |
 | `` s m `` | Смешанный сброс |  |
 | `` s s `` | Мягкий сброс |  |
-| `` d w `` | Diff with working tree |  |
-| `` d p `` | Diff with previous commit |  |
-| `` d c `` | Diff with commit… |  |
-| `` e d w `` | Diff with working tree (external) |  |
-| `` e d p `` | Diff with previous commit (external) |  |
-| `` e d c `` | Diff with commit… (external) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d p `` | Compare with the previous commit |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` e d w `` | Compare with the working files (external) |  |
+| `` e d p `` | Compare with the previous commit (external) |  |
+| `` e d c `` | Compare with another commit or branch… (external) |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d d `` | Compare the two selected commits |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
@@ -266,12 +268,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s h `` | Жёсткий сброс |  |
 | `` s m `` | Смешанный сброс |  |
 | `` s s `` | Мягкий сброс |  |
-| `` d w `` | Diff with working tree |  |
-| `` d p `` | Diff with previous commit |  |
-| `` d c `` | Diff with commit… |  |
-| `` e d w `` | Diff with working tree (external) |  |
-| `` e d p `` | Diff with previous commit (external) |  |
-| `` e d c `` | Diff with commit… (external) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d p `` | Compare with the previous commit |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` e d w `` | Compare with the working files (external) |  |
+| `` e d p `` | Compare with the previous commit (external) |  |
+| `` e d c `` | Compare with another commit or branch… (external) |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d d `` | Compare the two selected commits |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
@@ -336,6 +340,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f2> `` | Переименовать ветку |  |
 | `` b t `` | View upstream options | View options relating to the branch's upstream e.g. setting/unsetting the upstream and resetting to the upstream. |
 | `` e d d `` | Open external diff tool (git difftool) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` d d `` | Compare the two selected branches |  |
+| `` <space> `` | Toggle selection |  |
+| `` t c `` | Clear selection |  |
+| `` w a `` | Show selected refs and their ancestors |  |
+| `` w d `` | Show selected refs and their descendants |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | Просмотреть коммиты |  |
 | `` / `` | Filter the current view by text |  |
@@ -366,12 +378,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` s h `` | Жёсткий сброс |  |
 | `` s m `` | Смешанный сброс |  |
 | `` s s `` | Мягкий сброс |  |
-| `` d w `` | Diff with working tree |  |
-| `` d p `` | Diff with previous commit |  |
-| `` d c `` | Diff with commit… |  |
-| `` e d w `` | Diff with working tree (external) |  |
-| `` e d p `` | Diff with previous commit (external) |  |
-| `` e d c `` | Diff with commit… (external) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d p `` | Compare with the previous commit |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` e d w `` | Compare with the working files (external) |  |
+| `` e d p `` | Compare with the previous commit (external) |  |
+| `` e d c `` | Compare with another commit or branch… (external) |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d d `` | Compare the two selected commits |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
@@ -426,13 +440,13 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | Скопировать название файла в буфер обмена |  |
-| `` d w `` | Diff with working tree |  |
-| `` d p `` | Diff with previous commit |  |
-| `` e d f `` | Diff with working file… |  |
-| `` d c `` | Diff with commit… |  |
-| `` e d w `` | Diff with working tree (external) |  |
-| `` e d p `` | Diff with previous commit (external) |  |
-| `` e d c `` | Diff with commit… (external) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d p `` | Compare with the previous commit |  |
+| `` e d f `` | Compare with a working file… |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` e d w `` | Compare with the working files (external) |  |
+| `` e d p `` | Compare with the previous commit (external) |  |
+| `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d m `` | Review a two-parent merge |  |
 | `` w g `` | Filter files by glob |  |
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
@@ -497,6 +511,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | Delete | View delete options for local/remote tag. |
 | `` p `` | Отправить тег | Push the selected tag to a remote. You'll be prompted to select a remote. |
 | `` e d d `` | Open external diff tool (git difftool) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` d d `` | Compare the two selected tags |  |
+| `` <space> `` | Toggle selection |  |
+| `` t c `` | Clear selection |  |
+| `` w a `` | Show selected refs and their ancestors |  |
+| `` w d `` | Show selected refs and their descendants |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | Просмотреть коммиты |  |
 | `` / `` | Filter the current view by text |  |
@@ -527,6 +549,14 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` b t `` | Set as upstream | Установить как upstream-ветку переключённую ветку |
 | `` t s o `` | Порядок сортировки |  |
 | `` e d d `` | Open external diff tool (git difftool) |  |
+| `` d w `` | Compare with the working files |  |
+| `` d b `` | Changes since it split from the current branch |  |
+| `` d c `` | Compare with another commit or branch… |  |
+| `` d d `` | Compare the two selected branches |  |
+| `` <space> `` | Toggle selection |  |
+| `` t c `` | Clear selection |  |
+| `` w a `` | Show selected refs and their ancestors |  |
+| `` w d `` | Show selected refs and their descendants |  |
 | `` 0 `` | Focus main view |  |
 | `` <enter> `` | Просмотреть коммиты |  |
 | `` / `` | Filter the current view by text |  |
@@ -572,12 +602,12 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y f `` | Copy absolute path |  |
 | `` y d `` | Copy file diff |  |
 | `` y w `` | Copy all files diff |  |
-| `` d w `` | Diff with HEAD |  |
-| `` d s `` | Diff with staged version |  |
-| `` d c `` | Diff with commit… |  |
-| `` e d w `` | Diff with HEAD (external) |  |
-| `` e d s `` | Diff with staged version (external) |  |
-| `` e d c `` | Diff with commit… (external) |  |
+| `` d w `` | Compare with HEAD |  |
+| `` d s `` | Compare with the staged version |  |
+| `` d c `` | Compare with a commit or branch… |  |
+| `` e d w `` | Compare with HEAD (external) |  |
+| `` e d s `` | Compare with the staged version (external) |  |
+| `` e d c `` | Compare with a commit or branch… (external) |  |
 | `` e m `` | Open merge tool |  |
 | `` v b `` | Blame the file |  |
 | `` v r `` | Resolve conflict |  |

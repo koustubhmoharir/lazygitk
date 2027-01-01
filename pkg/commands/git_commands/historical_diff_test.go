@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/common"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -43,7 +44,7 @@ func realHistoricalDiffCommands(t *testing.T, root string) *DiffCommands {
 	t.Helper()
 	osCommand := oscommands.NewDummyOSCommand()
 	paths := MockRepoPaths(root)
-	return NewDiffCommands(NewGitCommon(nil, nil, osCommand.Cmd, osCommand, paths, nil))
+	return NewDiffCommands(NewGitCommon(common.NewDummyCommon(), nil, osCommand.Cmd, osCommand, paths, nil))
 }
 
 func gitTest(t *testing.T, root string, args ...string) string {

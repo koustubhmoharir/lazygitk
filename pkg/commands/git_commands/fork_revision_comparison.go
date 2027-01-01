@@ -14,19 +14,33 @@ type RevisionComparison struct {
 	Left, Right string
 	Paths       []string
 	Single      bool
+	// LeftRef and RightRef are the full names of the refs that the sides were
+	// named by. They are shown in place of the commit's short hash.
+	LeftRef, RightRef string
+	// Caption, when set, is the title instead of the two sides.
+	Caption string
 }
 
 const ComparisonIndex = ":index"
 
 func (r RevisionComparison) Label() string {
-	left, right := r.Left, r.Right
-	if left == ComparisonIndex {
-		left = "Stgd"
+	if r.Caption != "" {
+		return r.Caption
 	}
-	if right == "" {
-		right = "Work"
+	return comparisonSideLabel(r.Left, r.LeftRef) + " vs " + comparisonSideLabel(r.Right, r.RightRef)
+}
+
+func comparisonSideLabel(rev, ref string) string {
+	switch {
+	case ref != "":
+		return RefShortName(ref)
+	case rev == ComparisonIndex:
+		return "Stgd"
+	case rev == "":
+		return "Work"
+	default:
+		return fmt.Sprintf("%.8s", rev)
 	}
-	return fmt.Sprintf("%.8s vs %.8s", left, right)
 }
 
 func (r RevisionComparison) revisions() []string {
