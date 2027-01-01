@@ -95,6 +95,7 @@ func (gui *Gui) resetHelpersAndControllers() {
 		Bisect:          bisectHelper,
 		Suggestions:     suggestionsHelper,
 		Files:           filesHelper,
+		AllFiles:        helpers.NewAllFilesHelper(helperCommon),
 		WorkingTree:     helpers.NewWorkingTreeHelper(helperCommon, refsHelper, commitsHelper, gpgHelper, rebaseHelper, externalToolHelper),
 		Tags:            helpers.NewTagsHelper(helperCommon, commitsHelper, gpgHelper),
 		BranchesHelper:  helpers.NewBranchesHelper(helperCommon, worktreeHelper),
@@ -168,6 +169,12 @@ func (gui *Gui) resetHelpersAndControllers() {
 	controllers.AttachControllers(contexts.DirDiff,
 		controllers.NewDirDiffController(common),
 		controllers.NewSwitchToFocusedMainViewController(common, contexts.DirDiff))
+	// Fork: the list of every file of the working tree, which v f in Files opens (see fork_all_files_controller.go).
+	controllers.AttachControllers(contexts.AllFiles,
+		controllers.NewAllFilesController(common),
+		controllers.NewSwitchToFocusedMainViewController(common, contexts.AllFiles),
+		controllers.NewFilterControllerFactory(common).Create(contexts.AllFiles),
+		controllers.NewListControllerFactory(common).Create(contexts.AllFiles))
 	if gui.emptyStart {
 		gui.attachWithoutRepository(common)
 		return

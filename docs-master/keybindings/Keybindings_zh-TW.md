@@ -69,6 +69,28 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+pgdown>, t ] `` | 下一個索引標籤 |  |
 | `` <ctrl+pgup>, t [ `` | 上一個索引標籤 |  |
 
+## All files
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` / `` | 搜尋 |  |
+| `` 0 `` | 聚焦主檢視 |  |
+| `` w g `` | Filter files by glob |  |
+| `` w s `` | 篩選檔案 (預存/未預存) |  |
+| `` <enter> `` | Focus file diff / Collapse directory |  |
+| `` e e `` | 編輯 | 使用外部編輯器開啟 |
+| `` e o `` | 開啟檔案 | 使用預設軟體開啟 |
+| `` t t t `` | 顯示檔案樹狀視圖 | 在平面佈局和樹佈局之間切換檔案檢視。平面佈局在單個列表中顯示所有檔案路徑，樹佈局按目錄分組檔案。<br><br>可以在設定檔中使用 'gui.showFileTree' 鍵更改預設設定。 |
+| `` t t c `` | 摺疊全部檔案 | 摺疊檔案樹中的全部目錄 |
+| `` t t e `` | 展開全部檔案 | 展開檔案樹中的全部目錄 |
+| `` v b `` | Blame the file |  |
+| `` <left> `` | Collapse directory or select parent |  |
+| `` <right> `` | Expand directory or select first child |  |
+| `` y n `` | Copy file name |  |
+| `` y f `` | Copy absolute path |  |
+| `` y p `` | 相對路徑 |  |
+| `` y c `` | Copy file content |  |
+
 ## Blame
 
 | Key | Action | Info |
@@ -483,6 +505,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | 複製檔案名稱到剪貼簿 |  |
+| `` v f `` | All files |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | 切換所選檔案的暫存狀態。 |
 | `` w s `` | 篩選檔案 (預存/未預存) |  |

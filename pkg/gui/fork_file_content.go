@@ -28,6 +28,9 @@ const binaryDetectionSize = utils.BinaryDetectionSize
 func (gui *Gui) newFileContentTask(view *gocui.View, task *types.FileContentTask) error {
 	// The terminal's appearance is read here, on the UI thread, as the task is made.
 	appearance := gui.fileHighlightAppearance()
+	if task.Open != nil {
+		return gui.newDiskFileContentTask(view, task, appearance)
+	}
 	// The key of the render is the one that newCmdTaskWithRender gives it.
 	key := strings.Join(task.Cmd.Args, " ")
 	run := func(spec renderSpec) (startRender, onCloseRender) {
@@ -51,6 +54,57 @@ func (gui *Gui) fileContentRender(spec renderSpec, key string, task *types.FileC
 		return gui.highlightFileStream(spec, key, cmd, task.Path, output, appearance)
 	}
 	return start, plainClose
+}
+
+// newDiskFileContentTask shows a file's content that task.Open reads, in Go rather than by a command.
+// It goes through the same sniffing and highlighting as a command's output.
+func (gui *Gui) newDiskFileContentTask(view *gocui.View, task *types.FileContentTask, appearance fileHighlightAppearance) error {
+	key := "file:" + task.Path
+	run := func(spec renderSpec) (startRender, onCloseRender) {
+		return gui.diskFileContentRender(spec, key, task, appearance)
+	}
+	return gui.newRenderTaskKeyed(view, nil, nil, key, run)
+}
+
+// diskFileContentRender is fileContentRender for content that is read by task.Open.
+func (gui *Gui) diskFileContentRender(spec renderSpec, key string, task *types.FileContentTask, appearance fileHighlightAppearance) (startRender, onCloseRender) {
+	var r io.ReadCloser
+	closeOutput := func() {
+		if r != nil {
+			_ = r.Close()
+			r = nil
+		}
+	}
+	start := func() (tasks.Cmd, io.Reader) {
+		// The view wraps to this width; see plainRender.
+		spec.view.SetContentWidth(spec.width)
+		opened, err := task.Open()
+		if err != nil {
+			gui.c.Log.Error(err)
+			return diskReadCmd{}, strings.NewReader(err.Error() + "\n")
+		}
+		r = opened
+		cmd, output, isText := sniffFileContent(diskReadCmd{closer: opened}, opened, closeOutput, gui.c.Tr.BinaryFileNote)
+		if !isText {
+			return cmd, output
+		}
+		return gui.highlightFileStream(spec, key, cmd, task.Path, output, appearance)
+	}
+	return start, closeOutput
+}
+
+// diskReadCmd is the task's handle on a file that is read in Go: stopping it closes the file.
+type diskReadCmd struct {
+	closer io.Closer
+}
+
+func (c diskReadCmd) Wait() error    { return nil }
+func (c diskReadCmd) String() string { return "read file" }
+func (c diskReadCmd) Terminate() error {
+	if c.closer == nil {
+		return nil
+	}
+	return c.closer.Close()
 }
 
 // highlightFileStream returns the built-in highlighter's output for a text file whose output is output. The file

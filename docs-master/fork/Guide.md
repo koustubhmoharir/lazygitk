@@ -209,6 +209,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `g z u`, `g z w` | Upstream reset options; working-tree reset options |
 | `w s` | Filter by status |
 | `w g` | Include or exclude files by glob |
+| `v f` | Show all files of the working tree in place of this list, ignored ones included (see [All files](#all-files)) |
 | `t t t`, `t t c`, `t t e` | Tree or flat view; collapse all; expand all |
 | `e d d` | External diff tool |
 | `t n d` | Next comparison of the file, in the built-in view |
@@ -274,6 +275,45 @@ conflicts. The question says whether anyone who pulls the commit loses their
 copy, which is so when HEAD has the file. If a file's staged version differs from
 both HEAD and the file on disk, the question says that it is lost, because
 nothing else has it.
+
+### All files
+
+`v f` in Files shows every file of the working tree in pane 2, in place of
+Files. Escape goes back to Files, with the same file selected. Nothing in
+Files changes, and the list does not read anything until it is open.
+
+Tracked files without changes have no code. Changed files show their codes from
+Files. Untracked files show `??`. Ignored files show `!!`,
+and an ignored folder is one row with an arrow, such as `!! ▶ build`; it is
+read one level at a time when it is opened. Folders that contain tracked files
+are never shown as ignored, and `.git` and nested repositories are not entered.
+Links are not followed.
+
+When the list opens, folders are closed, except those above the file that was
+selected in Files. The list is read again when Files is refreshed while the
+list is on screen. Opened folders stay open then. Each repository has a list of
+its own.
+
+| Keys | Action |
+| --- | --- |
+| Enter | Open a closed ignored folder; otherwise focus the content in pane 0 |
+| Left, Right | Close or open a folder (an ignored folder is read when it opens) |
+| `w s` | Filter: `t` tracked, `T` untracked, `i` ignored, `r` all. Files never offers ignored files |
+| `w g` | Include or exclude files by glob |
+| `/` | Filter by text |
+| `t t t`, `t t c`, `t t e` | Tree or flat view; collapse all; expand all (expand all does not read ignored folders) |
+| `e e`, `e o` | Edit, open |
+| `v b` | Blame, for tracked files only |
+| `y n`, `y p`, `y f`, `y c` | Copy name, path, absolute path, content of the file on disk |
+
+Pane 0 shows the content of a file from disk, highlighted, with the title
+`Content`. A binary file shows a note instead of its bytes. A link shows the
+text of its target. A file that has been deleted says `It is deleted on disk.`
+A folder lists its entries. A submodule and a nested repository show what Files
+shows for them. An ignored file's subtitle names the rule that ignores it, for
+example `Ignored by build/ in .gitignore, line 1`.
+
+Every other command of Files is not offered here, and `c` does not commit.
 
 ### Diff views
 

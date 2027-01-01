@@ -69,6 +69,28 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+pgdown>, t ] `` | Следующая вкладка |  |
 | `` <ctrl+pgup>, t [ `` | Предыдущая вкладка |  |
 
+## All files
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` / `` | Filter the current view by text |  |
+| `` 0 `` | Focus main view |  |
+| `` w g `` | Filter files by glob |  |
+| `` w s `` | Фильтровать файлы (проиндексированные/непроиндексированные) |  |
+| `` <enter> `` | Focus file diff / Collapse directory |  |
+| `` e e `` | Edit | Open file in external editor. |
+| `` e o `` | Открыть файл | Open file in default application. |
+| `` t t t `` | Переключить вид дерева файлов | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
+| `` t t c `` | Collapse all files | Collapse all directories in the files tree |
+| `` t t e `` | Expand all files | Expand all directories in the file tree |
+| `` v b `` | Blame the file |  |
+| `` <left> `` | Collapse directory or select parent |  |
+| `` <right> `` | Expand directory or select first child |  |
+| `` y n `` | Copy file name |  |
+| `` y f `` | Copy absolute path |  |
+| `` y p `` | Relative path |  |
+| `` y c `` | Copy file content |  |
+
 ## Blame
 
 | Key | Action | Info |
@@ -585,6 +607,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | Скопировать название файла в буфер обмена |  |
+| `` v f `` | All files |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Toggle staged for selected file. |
 | `` w s `` | Фильтровать файлы (проиндексированные/непроиндексированные) |  |

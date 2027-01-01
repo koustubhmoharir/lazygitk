@@ -220,6 +220,10 @@ func fileLabel(file *models.File, isSubmodule bool, tr *i18n.TranslationSet) str
 }
 
 func formatFileStatus(file *models.File, restColor style.TextStyle) string {
+	// Fork: an ignored file is shown in the colour of names, since it is neither a change nor new.
+	if file.ShortStatus == filetree.IgnoredStatus {
+		return restColor.Sprint(file.ShortStatus)
+	}
 	firstChar := file.ShortStatus[0:1]
 	firstCharCl := style.FgGreen
 	switch firstChar {

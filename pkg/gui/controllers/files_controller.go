@@ -48,6 +48,13 @@ func NewFilesController(
 
 func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
 	bindings := []*types.Binding{
+		// Fork: v f lists every file of the working tree in place of this list (see fork_all_files_controller.go).
+		{
+			CommandID:   "navigation.open-working-tree-files",
+			Verb:        "view-all-files",
+			Handler:     func() error { return openAllFiles(self.c) },
+			Description: self.c.Tr.AllFiles,
+		},
 		// Fork: file-list globs are independent of text and log filters.
 		globBinding(self.c, self.context()),
 		{

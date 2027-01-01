@@ -69,6 +69,28 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+pgdown>, t ] `` | Następna zakładka |  |
 | `` <ctrl+pgup>, t [ `` | Poprzednia zakładka |  |
 
+## All files
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` / `` | Filtruj bieżący widok po tekście |  |
+| `` 0 `` | Focus main view |  |
+| `` w g `` | Filter files by glob |  |
+| `` w s `` | Filtruj pliki według statusu |  |
+| `` <enter> `` | Focus file diff / Collapse directory |  |
+| `` e e `` | Edytuj | Otwórz plik w zewnętrznym edytorze. |
+| `` e o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
+| `` t t t `` | Przełącz widok drzewa plików | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
+| `` t t c `` | Collapse all files | Collapse all directories in the files tree |
+| `` t t e `` | Expand all files | Expand all directories in the file tree |
+| `` v b `` | Blame the file |  |
+| `` <left> `` | Collapse directory or select parent |  |
+| `` <right> `` | Expand directory or select first child |  |
+| `` y n `` | Copy file name |  |
+| `` y f `` | Copy absolute path |  |
+| `` y p `` | Ścieżka względna |  |
+| `` y c `` | Copy file content |  |
+
 ## Blame
 
 | Key | Action | Info |
@@ -376,6 +398,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | Kopiuj ścieżkę do schowka |  |
+| `` v f `` | All files |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Przełącz zatwierdzenie dla wybranego pliku. |
 | `` w s `` | Filtruj pliki według statusu |  |

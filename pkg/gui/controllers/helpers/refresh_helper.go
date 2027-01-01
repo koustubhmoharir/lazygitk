@@ -1586,6 +1586,8 @@ func (self *RefreshHelper) refreshStateFiles(captured capturedFilesState, env re
 		self.c.Model().Files = files
 		markWorktreeFiles(files, self.c.Model().Worktrees, env.git.RepoPaths.WorktreePath())
 		fileTreeViewModel.SetTree()
+		// Fork: the All files list reads the changes of Files again, if it is shown (see fork_all_files_helper.go).
+		reloadAllFilesIfShown(self.c)
 	})
 
 	return nil

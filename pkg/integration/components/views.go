@@ -47,6 +47,11 @@ func (self *Views) DiffEditor() *ViewDriver {
 	return self.regularView("diffEditor")
 }
 
+// AllFiles is the list of every file of the working tree, which v f in Files shows in its place.
+func (self *Views) AllFiles() *ViewDriver {
+	return self.regularView("allFiles")
+}
+
 // DirDiff is the list of the paths that differ between two compared directories.
 func (self *Views) DirDiff() *ViewDriver {
 	return self.regularView("dirDiff")

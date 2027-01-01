@@ -296,6 +296,33 @@ Integration points in upstream files:
 - `filetree/build_tree.go`: a file and a directory with the same path, as when
   one side has a file where the other has a directory, stay two nodes.
 
+## All files
+
+- `context/fork_all_files.go` is the list (view `allFiles`, window `files`,
+  transient). It embeds `filetree.FileTreeViewModel` and reads `Model.AllFiles`,
+  never `Model.Files`, which it only reads for the codes of changed files.
+- `filetree/fork_all_files.go` builds the entries from a listing (`BuildAllFiles`),
+  reads one level of an ignored folder (`ReadIgnoredFolder`), and holds the
+  `!!` and blank status values. `filetree/file_tree.go` gains `DisplayIgnored`,
+  and `DisplayUntracked` leaves out ignored files.
+- `commands/git_commands/fork_all_files.go` runs `ls-files -o -i --exclude-standard
+  --directory` (`IgnoredRepoPaths`) and `check-ignore -v -z --stdin` (`IgnoreRuleFor`).
+- `controllers/helpers/fork_all_files_helper.go` reads the listing on a worker, drops
+  results that are stale (refresh counter, repo generation, list left), and
+  applies the rest on the UI thread. `refresh_helper.go` calls `reloadAllFilesIfShown`
+  after Files is set.
+- `controllers/fork_all_files_controller.go`, `fork_all_files_main.go` (pane 0) and
+  `fork_all_files_copy.go` hold the keys and pane 0. `controllers/files_controller.go`
+  has the `v f` binding, and `controllers/fork_blame_open.go` makes
+  `workingFileBlameReason` a function so that both lists share it.
+- `presentation/fork_all_files.go` draws the list; `presentation/files.go` styles `!!`.
+- `types/fork_file_content_task.go` and `gui/fork_file_content.go` render a file
+  from disk without a command (`NewDiskFileContentTask`); `tasks_adapter.go`
+  splits `newRenderTaskKeyed` from the command path.
+- A pane needs these to have the fork's keys: `forkCommandView` and
+  `forkPreferredInspector` in `gui/fork_command_projection.go`, and the order and
+  title in `controllers/fork_command_palette_order.go`.
+
 ## Baseline
 
 - Upstream: `https://github.com/jesseduffield/lazygit.git`, the remote

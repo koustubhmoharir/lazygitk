@@ -48,4 +48,7 @@ type Views struct {
 
 	// for playing the easter egg snake game
 	Snake *gocui.View
+
+	// Fork: the list of every file of the working tree, in the files window (see fork_all_files.go).
+	AllFiles *gocui.View
 }

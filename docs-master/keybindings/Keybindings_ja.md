@@ -69,6 +69,28 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+pgdown>, t ] `` | 次のタブ |  |
 | `` <ctrl+pgup>, t [ `` | 前のタブ |  |
 
+## All files
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` / `` | 現在のビューをテキストでフィルタリング |  |
+| `` 0 `` | メインビューにフォーカス |  |
+| `` w g `` | Filter files by glob |  |
+| `` w s `` | ステータスでファイルをフィルタリング |  |
+| `` <enter> `` | Focus file diff / Collapse directory |  |
+| `` e e `` | 編集 | 外部エディタでファイルを開きます。 |
+| `` e o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
+| `` t t t `` | ファイルツリービューを切り替え | ファイル表示をフラット表示とツリー表示で切り替えます。フラット表示はすべてのファイルパスを一覧で表示し、ツリー表示はディレクトリごとにファイルをグループ化します。<br><br>デフォルトは設定ファイル内の 'gui.showFileTree' キーで変更できます。 |
+| `` t t c `` | すべてのファイルを折りたたむ | ファイルツリー内のすべてのディレクトリを折りたたみます |
+| `` t t e `` | すべてのファイルを展開 | ファイルツリー内のすべてのディレクトリを展開します |
+| `` v b `` | Blame the file |  |
+| `` <left> `` | Collapse directory or select parent |  |
+| `` <right> `` | Expand directory or select first child |  |
+| `` y n `` | Copy file name |  |
+| `` y f `` | Copy absolute path |  |
+| `` y p `` | 相対パス |  |
+| `` y c `` | Copy file content |  |
+
 ## Blame
 
 | Key | Action | Info |
@@ -392,6 +414,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | パスをクリップボードにコピー |  |
+| `` v f `` | All files |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | 選択したファイルのステージ状態を切り替えます。 |
 | `` w s `` | ステータスでファイルをフィルタリング |  |

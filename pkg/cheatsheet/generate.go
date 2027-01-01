@@ -129,6 +129,9 @@ func localisedTitle(tr *i18n.TranslationSet, str string) string {
 		"suggestions":       tr.SuggestionsCheatsheetTitle,
 		"extras":            tr.ExtrasTitle,
 		"worktrees":         tr.WorktreesTitle,
+
+		// Fork: the All files list (v f in Files).
+		"allFiles": tr.AllFiles,
 	}
 
 	title, ok := contextTitleMap[str]

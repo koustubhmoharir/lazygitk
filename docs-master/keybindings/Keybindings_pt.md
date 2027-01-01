@@ -69,11 +69,34 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+pgdown>, t ] `` | Próxima aba |  |
 | `` <ctrl+pgup>, t [ `` | Aba anterior |  |
 
+## All files
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` / `` | Filtrar a visualização atual por texto |  |
+| `` 0 `` | Focar visualização principal |  |
+| `` w g `` | Filter files by glob |  |
+| `` w s `` | Filtrar arquivos por status |  |
+| `` <enter> `` | Focus file diff / Collapse directory |  |
+| `` e e `` | Editar | Abrir arquivo no editor externo. |
+| `` e o `` | Abrir arquivo | Abrir arquivo no aplicativo padrão. |
+| `` t t t `` | Alternar exibição de árvore de arquivo | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
+| `` t t c `` | Recolher todos os arquivos | Recolher todos os diretórios na árvore de arquivos |
+| `` t t e `` | Expandir todos os arquivos | Expandir todos os diretórios na árvore do arquivo |
+| `` v b `` | Blame the file |  |
+| `` <left> `` | Collapse directory or select parent |  |
+| `` <right> `` | Expand directory or select first child |  |
+| `` y n `` | Copy file name |  |
+| `` y f `` | Copy absolute path |  |
+| `` y p `` | Caminho relativo |  |
+| `` y c `` | Copy file content |  |
+
 ## Arquivos
 
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | Copiar caminho para área de transferência |  |
+| `` v f `` | All files |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Alternar para staging para o arquivo selecionado. |
 | `` w s `` | Filtrar arquivos por status |  |

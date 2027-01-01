@@ -59,6 +59,9 @@ type Helpers struct {
 	Blame *BlameHelper
 	// Fork: Escape stops a running command, see fork_stop_operation_helper.go.
 	StopOperation *StopOperationHelper
+
+	// Fork: the All files list (v f in Files), see fork_all_files_helper.go.
+	AllFiles *AllFilesHelper
 }
 
 func NewStubHelpers() *Helpers {

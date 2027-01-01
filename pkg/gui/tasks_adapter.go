@@ -30,6 +30,12 @@ func (gui *Gui) newCmdTaskWithRenderKeyed(view *gocui.View, cmd *exec.Cmd, prefi
 		strings.Join(cmd.Args, " "),
 	).Debug("RunCommand")
 
+	return gui.newRenderTaskKeyed(view, cmd, prefix, key, run)
+}
+
+// Fork: newRenderTaskKeyed is newCmdTaskWithRenderKeyed for a render that reads its content
+// without a command, such as a file on disk (see fork_file_content.go). cmd is nil for it.
+func (gui *Gui) newRenderTaskKeyed(view *gocui.View, cmd *exec.Cmd, prefix types.Prefix, key string, run runRender) error {
 	manager := gui.getManager(view)
 	// The task is only created after the layout (see below), but it has to take
 	// its place among the view's tasks now. Otherwise a task asked for after this

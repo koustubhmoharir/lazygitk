@@ -53,20 +53,21 @@ func openBlame(c *ControllerCommon, version blame.Version, line int) error {
 }
 
 // workingFileBlameReason says why the blame of a working file is crossed out, if it is.
-func (self *FilesController) workingFileBlameReason(node *filetree.FileNode) *types.DisabledReason {
+// Fork: it is shared with the All files list, whose tracked files are blamed the same way.
+func workingFileBlameReason(c *ControllerCommon, node *filetree.FileNode) *types.DisabledReason {
 	file := node.File
 	switch {
 	case file == nil:
-		return self.inspectNotApplicable()
-	case file.IsSubmodule(self.c.Model().Submodules):
-		return &types.DisabledReason{Text: self.c.Tr.BlameSubmoduleReason}
+		return (&FilesController{c: c}).inspectNotApplicable()
+	case file.IsSubmodule(c.Model().Submodules):
+		return &types.DisabledReason{Text: c.Tr.BlameSubmoduleReason}
 	case file.HasMergeConflicts || file.HasInlineMergeConflicts:
-		return &types.DisabledReason{Text: self.c.Tr.BlameConflictedReason}
-	case headIsUnborn(self.c):
-		return &types.DisabledReason{Text: self.c.Tr.BlameNoCommitsReason}
+		return &types.DisabledReason{Text: c.Tr.BlameConflictedReason}
+	case headIsUnborn(c):
+		return &types.DisabledReason{Text: c.Tr.BlameNoCommitsReason}
 	// A file that is staged but has no commit yet is blamed: git blames its lines as not committed.
 	case !file.Tracked && !file.HasStagedChanges:
-		return &types.DisabledReason{Text: self.c.Tr.BlameUntrackedReason}
+		return &types.DisabledReason{Text: c.Tr.BlameUntrackedReason}
 	}
 	return nil
 }
@@ -77,7 +78,9 @@ func (self *FilesController) blameWorkingFileEntry() *types.Binding {
 		self.withItem(func(node *filetree.FileNode) error {
 			return openBlame(self.c, blame.Version{Kind: blame.KindWorking, Path: node.File.Path}, 1)
 		}),
-		self.require(self.singleItemSelected(self.workingFileBlameReason)),
+		self.require(self.singleItemSelected(func(node *filetree.FileNode) *types.DisabledReason {
+			return workingFileBlameReason(self.c, node)
+		})),
 	)
 }
 

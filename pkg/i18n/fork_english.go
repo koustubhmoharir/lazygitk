@@ -1441,6 +1441,16 @@ type ForkTranslationSet struct {
 	WorktreeRepairingStatus        string
 	WorktreeRepairedToast          string
 	RepairWorktreeAction           string
+
+	// Fork: All files, the list of every file of the working tree (controllers/fork_all_files_controller.go).
+	FilterIgnoredFiles       string
+	FilterLabelIgnoredFiles  string
+	AllFilesFolderUnreadable string
+	FileDeletedOnDisk        string
+	AllFilesContentTitle     string
+	IgnoredBySubtitle        string
+	AllFilesFolderEmpty      string
+	FileNotRegular           string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2664,6 +2674,15 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorktreeRepairingStatus:        "Repairing {{.name}}",
 		WorktreeRepairedToast:          "{{.name}} is now at {{.path}}",
 		RepairWorktreeAction:           "Repair worktree",
+
+		FilterIgnoredFiles:       "Show only ignored files",
+		FilterLabelIgnoredFiles:  "(only ignored)",
+		AllFilesFolderUnreadable: "{{.path}} can't be read: {{.reason}}",
+		FileDeletedOnDisk:        "It is deleted on disk.",
+		AllFilesContentTitle:     "Content",
+		IgnoredBySubtitle:        "Ignored by {{.pattern}} in {{.source}}, line {{.line}}",
+		AllFilesFolderEmpty:      "This folder is empty.",
+		FileNotRegular:           "It is neither a file, a folder nor a link, so it has no content to show.",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"

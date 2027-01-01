@@ -101,6 +101,9 @@ func NewContextTree(c *ContextCommon) *ContextTree {
 	// Fork: see fork_dir_diff.go.
 	tree.DirDiff = NewDirDiffContext(c, tree.Status)
 
+	// Fork: the list of every file of the working tree, see fork_all_files.go.
+	tree.AllFiles = NewAllFilesContext(c)
+
 	// Fork: list views never scroll sideways to a search match (see fork_list_search_scroll.go).
 	tree.keepListViewsOriginXOnSearch()
 	return tree

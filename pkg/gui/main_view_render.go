@@ -69,5 +69,9 @@ func (gui *Gui) newTaskForRender(reservation tasks.TaskReservation, spec renderS
 // and lays the diffstat graph out to it. A command told nothing renders for 80
 // columns.
 func setColumnsEnvVar(cmd *exec.Cmd, width int) {
+	// Fork: a render without a command has no environment to set.
+	if cmd == nil {
+		return
+	}
 	cmd.Env = append(cmd.Env, fmt.Sprintf("COLUMNS=%d", width))
 }

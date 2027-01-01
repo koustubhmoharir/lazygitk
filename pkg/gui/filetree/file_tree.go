@@ -20,6 +20,8 @@ const (
 	DisplayUntracked
 	// this shows files with merge conflicts
 	DisplayConflicted
+	// Fork: this shows the ignored files of the All files list (see fork_all_files.go).
+	DisplayIgnored
 )
 
 type ITree[T any] interface {
@@ -108,7 +110,12 @@ func (self *FileTree) getFilesForDisplay() []*models.File {
 		// but including such files in the filtered mode helps see what files are getting committed
 		files = self.FilterFiles(func(file *models.File) bool { return file.Tracked || file.HasStagedChanges })
 	case DisplayUntracked:
-		files = self.FilterFiles(func(file *models.File) bool { return !(file.Tracked || file.HasStagedChanges) })
+		// Fork: an ignored file is not untracked; it is only in the All files list.
+		files = self.FilterFiles(func(file *models.File) bool {
+			return !(file.Tracked || file.HasStagedChanges) && file.ShortStatus != IgnoredStatus
+		})
+	case DisplayIgnored:
+		files = self.FilterFiles(func(file *models.File) bool { return file.ShortStatus == IgnoredStatus })
 	case DisplayConflicted:
 		files = self.FilterFiles(func(file *models.File) bool {
 			return file.HasMergeConflicts || self.conflictedPaths.Includes(file.Path)

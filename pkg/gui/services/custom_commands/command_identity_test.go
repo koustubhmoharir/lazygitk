@@ -50,6 +50,9 @@ func TestKeybindingCreatorPropagatesCommandIdentityAcrossContexts(t *testing.T) 
 		DirDiff: &context.DirDiffContext{ListContextTrait: &context.ListContextTrait{
 			Context: context.NewSimpleContext(context.NewBaseContext(context.NewBaseContextOpts{Key: context.DIR_DIFF_CONTEXT_KEY})),
 		}},
+		AllFiles: &context.AllFilesContext{ListContextTrait: &context.ListContextTrait{
+			Context: context.NewSimpleContext(context.NewBaseContext(context.NewBaseContextOpts{Key: context.ALL_FILES_CONTEXT_KEY})),
+		}},
 	}
 	creator := NewKeybindingCreator(identityTestHelperCommon(tree, &identityTestGui{}))
 

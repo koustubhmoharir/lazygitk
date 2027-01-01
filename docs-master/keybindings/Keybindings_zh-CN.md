@@ -69,6 +69,28 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+pgdown>, t ] `` | 下一个标签 |  |
 | `` <ctrl+pgup>, t [ `` | 上一个标签 |  |
 
+## All files
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` / `` | 通过文本过滤当前视图 |  |
+| `` 0 `` | 聚焦主视图 |  |
+| `` w g `` | Filter files by glob |  |
+| `` w s `` | 通过状态过滤文件 |  |
+| `` <enter> `` | Focus file diff / Collapse directory |  |
+| `` e e `` | 编辑(Edit) | 使用外部编辑器打开文件 |
+| `` e o `` | 打开文件 | 使用默认程序打开该文件 |
+| `` t t t `` | 切换文件树视图 | 在平面布局和树布局之间切换文件视图。平面布局在单个列表中显示所有文件路径，树布局按目录分组文件。<br><br>可以在配置文件中使用 'gui.showFileTree' 键更改默认设置。 |
+| `` t t c `` | 折叠全部文件 | 折叠文件树中的全部目录 |
+| `` t t e `` | 展开全部文件 | 展开文件树中的全部目录 |
+| `` v b `` | Blame the file |  |
+| `` <left> `` | Collapse directory or select parent |  |
+| `` <right> `` | Expand directory or select first child |  |
+| `` y n `` | Copy file name |  |
+| `` y f `` | Copy absolute path |  |
+| `` y p `` | 相对路径 |  |
+| `` y c `` | Copy file content |  |
+
 ## Blame
 
 | Key | Action | Info |
@@ -341,6 +363,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | 复制路径到剪贴板 |  |
+| `` v f `` | All files |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | 为选定的文件切换暂存状态 |
 | `` w s `` | 通过状态过滤文件 |  |

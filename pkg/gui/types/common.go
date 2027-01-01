@@ -471,6 +471,10 @@ type Model struct {
 	Authors map[string]*models.Author
 
 	HashPool *utils.StringPool
+
+	// Fork: the entries of the All files list, which is not Files and is read apart from it (see
+	// controllers/fork_all_files_controller.go). Files is never changed for it.
+	AllFiles []*models.File
 }
 
 type Mutexes struct {

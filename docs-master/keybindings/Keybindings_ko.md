@@ -69,6 +69,28 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+pgdown>, t ] `` | 이전 탭 |  |
 | `` <ctrl+pgup>, t [ `` | 다음 탭 |  |
 
+## All files
+
+| Key | Action | Info |
+|-----|--------|-------------|
+| `` / `` | Filter the current view by text |  |
+| `` 0 `` | Focus main view |  |
+| `` w g `` | Filter files by glob |  |
+| `` w s `` | 파일을 필터하기 (Staged/unstaged) |  |
+| `` <enter> `` | Focus file diff / Collapse directory |  |
+| `` e e `` | Edit | Open file in external editor. |
+| `` e o `` | 파일 닫기 | Open file in default application. |
+| `` t t t `` | 파일 트리뷰로 전환 | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
+| `` t t c `` | Collapse all files | Collapse all directories in the files tree |
+| `` t t e `` | Expand all files | Expand all directories in the file tree |
+| `` v b `` | Blame the file |  |
+| `` <left> `` | Collapse directory or select parent |  |
+| `` <right> `` | Expand directory or select first child |  |
+| `` y n `` | Copy file name |  |
+| `` y f `` | Copy absolute path |  |
+| `` y p `` | Relative path |  |
+| `` y c `` | Copy file content |  |
+
 ## Blame
 
 | Key | Action | Info |
@@ -591,6 +613,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | Key | Action | Info |
 |-----|--------|-------------|
 | `` y p `` | 파일명을 클립보드에 복사 |  |
+| `` v f `` | All files |  |
 | `` w g `` | Filter files by glob |  |
 | `` <space> `` | Toggle staging of selected files | Toggle staged for selected file. |
 | `` w s `` | 파일을 필터하기 (Staged/unstaged) |  |

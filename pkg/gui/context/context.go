@@ -31,6 +31,8 @@ const (
 	DIFF_EDITOR_CONTEXT_KEY     types.ContextKey = "diffEditor"
 	// Fork: the paths that differ between two directories.
 	DIR_DIFF_CONTEXT_KEY types.ContextKey = "dirDiff"
+	// Fork: the list of every file of the working tree, see fork_all_files.go.
+	ALL_FILES_CONTEXT_KEY types.ContextKey = "allFiles"
 
 	// these shouldn't really be needed for anything but I'm giving them unique keys nonetheless
 	OPTIONS_CONTEXT_KEY        types.ContextKey = "options"
@@ -126,6 +128,8 @@ type ContextTree struct {
 	DiffEditor     *DiffEditorContext
 	// Fork: the list of n d, see fork_dir_diff.go.
 	DirDiff *DirDiffContext
+	// Fork: the list of every file of the working tree (v f in Files), see fork_all_files.go.
+	AllFiles *AllFilesContext
 }
 
 // the order of this decides which context is initially at the top of its window
@@ -134,6 +138,7 @@ func (self *ContextTree) Flatten() []types.Context {
 		self.Global,
 		self.Status,
 		self.DirDiff,
+		self.AllFiles,
 		self.Snake,
 		self.Submodules,
 		self.Worktrees,
