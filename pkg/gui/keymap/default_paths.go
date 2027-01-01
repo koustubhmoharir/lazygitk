@@ -214,7 +214,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("worktree.switch", "s w")
 	add("diff.commit.external diff.history-file.external diff.ref.external diff.working-file.external", "e d d")
 	add("diff.history-file.working-file", "e d f")
-	add("diff.options-menu", "t d c")
 	add("diff.toggle-whitespace", "t d w")
 	add("diff.context.increase", "t d +")
 	add("diff.context.decrease", "t d -")

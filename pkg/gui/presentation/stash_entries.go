@@ -8,19 +8,15 @@ import (
 	"github.com/samber/lo"
 )
 
-func GetStashEntryListDisplayStrings(stashEntries []*models.StashEntry, diffName string) [][]string {
+func GetStashEntryListDisplayStrings(stashEntries []*models.StashEntry) [][]string {
 	return lo.Map(stashEntries, func(stashEntry *models.StashEntry, _ int) []string {
-		diffed := stashEntry.RefName() == diffName
-		return getStashEntryDisplayStrings(stashEntry, diffed)
+		return getStashEntryDisplayStrings(stashEntry)
 	})
 }
 
 // getStashEntryDisplayStrings returns the display string of branch
-func getStashEntryDisplayStrings(s *models.StashEntry, diffed bool) []string {
+func getStashEntryDisplayStrings(s *models.StashEntry) []string {
 	textStyle := theme.DefaultTextColor
-	if diffed {
-		textStyle = theme.DiffTerminalColor
-	}
 
 	res := make([]string, 0, 3)
 	res = append(res, style.FgCyan.Sprint(s.Recency))

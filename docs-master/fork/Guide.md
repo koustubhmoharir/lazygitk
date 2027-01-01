@@ -111,8 +111,7 @@ question names it, and a second Escape cancels the question. It is asked before
 Escape
 
 - leaves a [comparison of revisions](#comparing-versions), [two files or
-  texts](#comparing-two-files) or [directories](#comparing-directories), or the
-  sticky diffing mode;
+  texts](#comparing-two-files) or [directories](#comparing-directories);
 - leaves a [merge review](#reviewing-a-merge);
 - discards the custom patch, at the top level.
 
@@ -757,7 +756,7 @@ asks first.
 | `y` copy | `n` name, `p` path, `f` absolute path, `c` file content, `h` hash, `i` short hash, `s` subject, `m` message, `b` body, `u` URL, `a` author, `t` tags, `d` diff, `w` all files' diff, `r` pull request URL, `y` confirmation text |
 | `b` branch | `f` fast-forward to upstream, `t` upstream options (Remote branches: set as upstream) |
 | `g` Git | `c` combine, `l` advanced pull, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c` restore file, revert commit; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
-| `t` view and tools | `d` diff display: `c` comparison options, `w` whitespace, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists; `[` and `]` previous, next tab or comparison |
+| `t` view and tools | `d` diff display: `w` whitespace, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists; `[` and `]` previous, next tab or comparison |
 | `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files), `g` file globs (Files and Commit files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
 
 ## How behaviour differs from upstream
@@ -1108,8 +1107,7 @@ stay in place as the text scrolls sideways.
   selection first (t c)", and `d d` takes the selection instead.
 - A commit or folder opens a list of changed files. Enter focuses a file's
   built-in diff. A single file goes straight to the diff. Escape returns to
-  the list or, for a direct file comparison, to where you started. These
-  actions leave sticky diff mode alone.
+  the list or, for a direct file comparison, to where you started.
   Use `d r` in the list or diff to reverse two commits.
 - From a comparison list against Working, `x` takes whole files from the
   left into Working. In a two-commit list `x` is unavailable. Use `g v f`

@@ -276,24 +276,6 @@ func TestRefreshOfSubCommitsDoesNotPublishOverAnotherView(t *testing.T) {
 	assert.NotEmpty(t, f.ui.model.SubCommits)
 }
 
-func TestRefreshShowsTheComparedRevisionOnItsOwnRow(t *testing.T) {
-	f := newCommitsRefreshFixture(t)
-	ids := []string{}
-	for i := range 8 {
-		ids = append(ids, f.commit(i))
-	}
-	list := f.ui.tree.LocalCommits
-	list.ToggleSimplifiedGraph()
-
-	for _, revision := range []string{"HEAD~3", "not a revision"} {
-		f.ui.modes.Diffing.Ref = revision
-		f.refresh()
-
-		list.SetSelection(f.index(ids[4]))
-		assert.Equal(t, revision != "HEAD~3", list.CursorOnCollapsedRow(), revision)
-	}
-}
-
 // Starting a rebase puts update-ref entries between the commits of a run.
 func TestRunIsRestoredAroundPendingEntries(t *testing.T) {
 	pool := &utils.StringPool{}

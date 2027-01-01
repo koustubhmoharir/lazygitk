@@ -85,14 +85,6 @@ func (self *CommitFilesController) commitFilesFolderTask(node *filetree.CommitFi
 	}
 
 	from, to := ctx.GetFromAndToForDiff()
-	if ctx.Comparison == nil {
-		// A reverse diff compares the ends the other way round, as the file's view does.
-		var reverse bool
-		from, reverse = c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
-		if reverse {
-			from, to = to, from
-		}
-	}
 	identity := fmt.Sprintf("commit-files\x00%s\x00%s\x00%s", from, to, dir)
 	return &types.CommitViewTask{
 		Key:        fmt.Sprintf("%s\x00%s\x00%d\x00%t", identity, strings.Join(paths, "\x00"), options.Context, options.IgnoreWhitespace),

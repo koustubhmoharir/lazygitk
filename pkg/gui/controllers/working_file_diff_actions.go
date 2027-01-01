@@ -15,7 +15,7 @@ import (
 // file, or of a directory as a directory diff: d w (HEAD), d s (index) and d c
 // (a typed commit, branch or tag). The left side is the base and the right side the working
 // file. They reuse the historical difftool builders, so Git's literal-pathspec
-// and tracked-file rules apply. Sticky diff mode is deliberately not consulted.
+// and tracked-file rules apply.
 
 func (self *FilesController) workingFileDiffBindings() []*types.Binding {
 	bindings := []*types.Binding{
@@ -109,8 +109,7 @@ func (self *FilesController) diffWorkingFileWithHead(node *filetree.FileNode) er
 }
 
 // diffWorkingFileWithStaged compares the index (left) with the working tree
-// (right). It uses the plain difftool builder with no commit endpoints and does
-// not read sticky diff mode.
+// (right). It uses the plain difftool builder with no commit endpoints.
 func (self *FilesController) diffWorkingFileWithStaged(node *filetree.FileNode) error {
 	if reason := self.workingFileStagedDisabledReason(node); reason != nil {
 		return disabledReasonError(reason)
@@ -167,7 +166,7 @@ func (self *FilesController) builtinDiffWorkingFileWithHead(node *filetree.FileN
 	if err != nil {
 		return err
 	}
-	if node.GetIsFile() && self.context().ShowsBuiltinDiff() && !self.c.Modes().Diffing.Active() {
+	if node.GetIsFile() && self.context().ShowsBuiltinDiff() {
 		self.context().ShowComparisonLeaving(git_commands.ComparisonCommittedWorking, func() {
 			if err := focusMainView(self.c, self.context(), -1); err != nil {
 				self.c.ErrorToast(err.Error())
@@ -186,7 +185,7 @@ func (self *FilesController) builtinDiffWorkingFileWithStaged(node *filetree.Fil
 	if err != nil {
 		return err
 	}
-	if node.GetIsFile() && self.context().ShowsBuiltinDiff() && !self.c.Modes().Diffing.Active() {
+	if node.GetIsFile() && self.context().ShowsBuiltinDiff() {
 		self.context().ShowComparisonLeaving(git_commands.ComparisonStagedWorking, func() {
 			if err := focusMainView(self.c, self.context(), -1); err != nil {
 				self.c.ErrorToast(err.Error())

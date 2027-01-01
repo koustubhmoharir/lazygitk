@@ -84,28 +84,5 @@ var OpenPullRequestOnlyOverACommitsDiff = NewIntegrationTest(NewIntegrationTestA
 			Press(keys.Commits.OpenPullRequestInBrowser)
 
 		t.ExpectToast(Contains("Not available for the custom patch"))
-
-		// In diffing mode the main view shows a diff against another ref rather than
-		// the commit's own, and the pull request has no view of that either.
-		t.Views().Commits().
-			Focus().
-			Press(keys.Universal.DiffingMenu)
-
-		t.ExpectPopup().Menu().
-			Title(Equals("Diffing")).
-			Select(MatchesRegexp(`Diff \w+`)).
-			Confirm()
-
-		t.Views().Commits().
-			SelectNextItem().
-			SelectedLine(Contains("first commit")).
-			Press(keys.Universal.FocusMainView)
-
-		t.Views().Main().
-			IsFocused().
-			SelectionIsActive().
-			Press(keys.Commits.OpenPullRequestInBrowser)
-
-		t.ExpectToast(Contains("Not available in diffing mode"))
 	},
 })

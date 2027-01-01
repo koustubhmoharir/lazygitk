@@ -131,7 +131,7 @@ func (self *BasicCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 			Keys:              opts.GetKeys(opts.Config.Universal.OpenDiffTool),
 			Handler:           self.withItem(self.openDiffTool),
 			GetDisabledReason: self.require(self.singleItemSelected()),
-			Description:       self.c.Tr.HistoricalDiffStickyTool,
+			Description:       self.c.Tr.OpenDiffTool,
 		},
 		{
 			CommandID:         "commit.select-current-branch-history",
@@ -143,7 +143,7 @@ func (self *BasicCommitsController) GetKeybindings(opts types.KeybindingsOpts) [
 		},
 	}
 
-	// Fork direct-diff actions are additive; the existing sticky comparison remains available.
+	// Fork: the comparison keys and the merge review are added to the other bindings.
 	// Fork: expose each captured reset mode as a separately discoverable action.
 	// Fork: the flat `y` copy menu's commit actions (see fork_commit_copy.go).
 	// Fork: Space toggles the commit selection in all three commit lists and t c clears it,
@@ -396,13 +396,11 @@ func (self *BasicCommitsController) checkout(commit *models.Commit) error {
 
 func (self *BasicCommitsController) openDiffTool(commit *models.Commit) error {
 	to := commit.RefName()
-	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(commit.ParentRefName())
 	cmd := self.c.Git().Diff.OpenDiffToolCmdObj(
 		git_commands.DiffToolCmdOptions{
 			Filepath:    ".",
-			FromCommit:  from,
+			FromCommit:  commit.ParentRefName(),
 			ToCommit:    to,
-			Reverse:     reverse,
 			IsDirectory: true,
 			Staged:      false,
 		})

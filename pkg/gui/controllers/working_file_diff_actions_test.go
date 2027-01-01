@@ -16,13 +16,12 @@ import (
 	guicontext "github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
-	"github.com/jesseduffield/lazygit/pkg/gui/modes/diffing"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/stretchr/testify/assert"
 )
 
 // workingFileDiffUI records the difftool commands the Files actions build and
-// serves the model, sticky diff mode and repository generation they read.
+// serves the model and the repository generation they read.
 type workingFileDiffUI struct {
 	types.IGuiCommon
 	git      *commands.GitCommand
@@ -101,7 +100,7 @@ func newWorkingFileDiffFixture(t *testing.T, files []*models.File, branches []*m
 		git:   gitCmd,
 		state: &historicalComparisonState{},
 		model: &types.Model{Files: files, Branches: branches},
-		modes: &types.Modes{Diffing: diffing.New()},
+		modes: &types.Modes{},
 		osCmd: oscommands.NewDummyOSCommand(),
 	}
 	ui.osCmd.SetClipboardWriter(func(text string) error {
@@ -292,26 +291,6 @@ func TestWorkingFileDiffStagedRenameIncludesOldPath(t *testing.T) {
 		t.Fatal(err)
 	}
 	assert.Equal(t, []string{"git", "--literal-pathspecs", "difftool", "--tool=fake", "--no-prompt", fixture.before, "--", "new.txt", "sample.txt"}, fixture.onlyCommand(t))
-}
-
-func TestWorkingFileDiffStickyModeIsIgnored(t *testing.T) {
-	fixture := newWorkingFileDiffFixture(t, workingFileTestFiles(), workingFileTestBranches(""))
-	fixture.ui.model.Branches = workingFileTestBranches(fixture.head)
-	fixture.ui.modes.Diffing.Ref = fixture.before
-	fixture.ui.modes.Diffing.Reverse = true
-	node := fixture.node(t, "sample.txt")
-
-	if err := fixture.controller.diffWorkingFileWithStaged(node); err != nil {
-		t.Fatal(err)
-	}
-	assert.Equal(t, []string{"git", "difftool", "--tool=fake", "--no-prompt", "--", "sample.txt"}, fixture.onlyCommand(t))
-	assert.Contains(t, fixture.ui.commands[0].GetEnvVars(), "GIT_LITERAL_PATHSPECS=1")
-
-	fixture.ui.commands = nil
-	if err := fixture.controller.diffWorkingFileWithHead(node); err != nil {
-		t.Fatal(err)
-	}
-	assert.Equal(t, []string{"git", "--literal-pathspecs", "difftool", "--tool=fake", "--no-prompt", fixture.head, "--", "sample.txt"}, fixture.onlyCommand(t))
 }
 
 func TestWorkingFileDiffUntrackedFileRefused(t *testing.T) {

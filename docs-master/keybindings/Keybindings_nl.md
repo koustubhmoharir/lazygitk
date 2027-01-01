@@ -32,7 +32,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n j `` | Jump to file in diff | Pick one of the files of the diff shown in the main view, and scroll the main view to it. The focus stays in this panel. |
 | `` <esc> `` | Annuleren |  |
 | `` ? `` | Open menu |  |
-| `` t d c `` | Open diff menu | View options relating to diffing two refs e.g. diffing against selected ref, entering ref to diff against, and reversing the diff direction. |
 | `` q `` | Afsluiten |  |
 | `` t a s `` | Pauzeer de applicatie |  |
 | `` t d w `` | Witruimte weergeven in-/uitschakelen | Toggle whether or not whitespace changes are shown in the diff view.<br><br>The default can be changed in the config file with the key 'git.ignoreWhitespaceInDiffView'. |
@@ -214,7 +213,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` e o `` | Open bestand | Open bestand in standaardapplicatie. |
 | `` e e `` | Edit | Open bestand in externe editor. |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | Open externe diff applicatie (git difftool) |  |
 | `` <space>, g h t `` | Toggle bestand inbegrepen in patch | Toggle whether the file is included in the custom patch. See https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` g h a `` | Toggle all files | Add/remove all commit's files to custom patch. See https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
@@ -286,7 +285,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | Open commit in browser |  |
 | `` g m n `` | Verplaats commits naar nieuwe branch | Maak een nieuwe branch en verplaats niet-gepushte commits van de huidige branch hier naar toe. Gebruik dit in het geval dat je deze commits eigenlijk op een nieuwe branch had willen maken.<br><br>Let op dat de selectie genegeerd wordt. De nieuwe branch komt ofwel bovenop de main branch, of bovenop de huidige branch (je kan kiezen). |
 | `` n w `` | New worktree |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | Open externe diff applicatie (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -402,7 +401,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | Open commit in browser |  |
 | `` g m n `` | Verplaats commits naar nieuwe branch | Maak een nieuwe branch en verplaats niet-gepushte commits van de huidige branch hier naar toe. Gebruik dit in het geval dat je deze commits eigenlijk op een nieuwe branch had willen maken.<br><br>Let op dat de selectie genegeerd wordt. De nieuwe branch komt ofwel bovenop de main branch, of bovenop de huidige branch (je kan kiezen). |
 | `` n w `` | New worktree |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | Open externe diff applicatie (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -556,7 +555,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | Open commit in browser |  |
 | `` g m n `` | Verplaats commits naar nieuwe branch | Maak een nieuwe branch en verplaats niet-gepushte commits van de huidige branch hier naar toe. Gebruik dit in het geval dat je deze commits eigenlijk op een nieuwe branch had willen maken.<br><br>Let op dat de selectie genegeerd wordt. De nieuwe branch komt ofwel bovenop de main branch, of bovenop de huidige branch (je kan kiezen). |
 | `` n w `` | New worktree |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | Open externe diff applicatie (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |

@@ -96,7 +96,6 @@ func NewSubCommitsContext(
 			hasRebaseUpdateRefsConfig,
 			c.State().GetRepoState().GetScreenMode() != types.SCREEN_NORMAL,
 			c.Modes().CherryPicking.SelectedHashSet(),
-			c.Modes().Diffing.Ref,
 			"",
 			c.UserConfig().Gui.TimeFormat,
 			c.UserConfig().Gui.ShortTimeFormat,
@@ -264,12 +263,6 @@ func (self *SubCommitsContext) SetLimitCommits(value bool) {
 
 func (self *SubCommitsContext) GetLimitCommits() bool {
 	return self.limitCommits
-}
-
-func (self *SubCommitsContext) GetDiffTerminals() []string {
-	itemId := self.GetSelectedItemId()
-
-	return []string{itemId}
 }
 
 func (self *SubCommitsContext) RefForAdjustingLineNumberInDiff() string {

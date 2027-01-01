@@ -512,7 +512,7 @@ re-apply it if upstream changes that code.
     tips.
   - `GetSelected` in Commits is only the newest commit of a collapsed row. A command for
     one commit must refuse a range (`singleItemSelected`) or use
-    `GetSelectedUnlessCollapsed`, as the diffing menu, the author filters, new worktree
+    `GetSelectedUnlessCollapsed`, as the author filters, new worktree
     and the custom commands' `SelectedCommit` do. Check new upstream commands for this.
   - `SelectCommitByHash` expands the row that hides the commit; `RestoreCursorByHash`
     puts the cursor back on a row without that.
@@ -586,6 +586,30 @@ re-apply it if upstream changes that code.
   (`ForkUnstageSelection`, `WorkingBuiltinReadOnlyReason`, `ForkDiscardChangePrompt`);
   the upstream texts of `english.go` stay. A merge that brings back a line action
   on Git's diff, or a rebase of a commit from its diff, should take it out again.
+- Removed, and to stay removed on merge: Diffing mode, the sticky reference that
+  every list was compared against, set by `t d c` (`diff.options-menu`). That is
+  `controllers/diffing_menu_action.go`, its binding in `global_controller.go`, the
+  `gui/modes/diffing` package, the `Diffing` field of `types.Modes` and its
+  initialisation in `gui.go`, and `ModeDiffing` in `helpers/mode_helper.go` with
+  its case in `fork_leave_confirm.go` (`ModeStatus` keeps `ModeCustomPatch`). Also
+  removed are `helpers/diff_helper.go` `DiffArgs`, `RenderDiff`, `ExitDiffMode`,
+  `CurrentDiffTerminals` and `WithDiffModeCheck`, and with them the
+  `GetDiffTerminals` of `types.DiffableContext` and of the contexts. Each caller of
+  `WithDiffModeCheck` runs its body directly. `RefForAdjustingLineNumberInDiff`
+  stays. The highlight of the compared ref (`diffName`, `diffed`) goes from the
+  branch, remote, tag, stash, reflog and commit lists in `gui/presentation`, with
+  its `diffRef` in the simplified graph and in `refresh_helper.go`, and
+  `CommitLoader.ResolveCommit` (`fork_branch_tips.go`), which only that used.
+  `theme.DiffTerminalColor` stays, as tags use it. `Modes().Diffing.GetFromAndReverseArgsForDiff`
+  is gone from every caller: `from` is what it was, and `reverse` is false. The fork's
+  `ShowLiteralFileDiffCmdObj` and `fileDiffRevisions` lose their `reverse`
+  parameter. Upstream's functions keep theirs (`ShowFileDiffCmdObj`,
+  `GetFilesInDiff`, `PatchBuilder.Start` and `NewPatchRequired`) and get false. The
+  `t d c` key is gone; `Universal.DiffingMenu` and `DiffingMenuAlt` stay as
+  unused key fields, as `Undo` does. `canRebaseDiffFiles` and the main view's pull request check no
+  longer read the mode. Fork texts that lost their last use: none. A merge that
+  brings back a diffing reference, a reverse flag for these diffs, or `t d c`
+  should take it out again.
 - Key configuration is ignored for users, but the integration runner sets
   `LAZYGITK_HONOUR_KEY_CONFIG` (`pkg/integration/components/runner.go`) so
   upstream scenarios that drive legacy key fields run unchanged.
@@ -1142,10 +1166,10 @@ re-apply it if upstream changes that code.
   falls through while a set exists. `pkg/gui/global_handlers.go`
   `getCopySelectedSideContextItemToClipboardDisabledReason` disables `y i`
   then.
-- Escape asks before it closes a comparison, a merge review, the diffing mode or
-  the custom patch (`controllers/fork_leave_confirm.go`). `quit_actions.go`
+- Escape asks before it closes a comparison, a merge review or the custom patch
+  (`controllers/fork_leave_confirm.go`). `quit_actions.go`
   `Escape` and `main_view_controller.go` `escape` call it, and
-  `helpers/mode_helper.go` `ModeStatus` has a `Kind` for the two modes. A mode's
+  `helpers/mode_helper.go` `ModeStatus` has a `Kind` for the custom patch. A mode's
   `Reset` doesn't ask, as the reset button uses it. A new upstream mode that is
   hard to set up again needs a `Kind` too.
 - `controllers/quit_actions.go`: `Escape`, `EscapeEnabled` and
@@ -1847,8 +1871,6 @@ Commit scope filters (`w a`, `w d`, `w b`) are a third kind of filtering mode:
   callbacks receive `land`, which they call once the selection is in place.
 - `helpers/refresh_helper.go`: the commits refresh passes the scope; the
   reflog filters only for a path or author (`HasPathOrAuthorFilter`).
-- `helpers/diff_helper.go`: `DiffArgs` appends the filter path only when one is
-  set.
 - Upstream code that tests `Filtering.Active()` to mean a path or author
   filter should use `HasPathOrAuthorFilter` or `GetPath`.
 
@@ -2656,7 +2678,7 @@ Conflicts there are mechanical; keep upstream's change and re-add the
 metadata:
 
 In `pkg/gui/controllers/`: `confirmation_controller.go`,
-`context_lines_controller.go`, `diffing_menu_action.go`,
+`context_lines_controller.go`,
 `edit_config_action.go`, `filter_controller.go`, `filtering_menu_action.go`,
 `git_flow_controller.go`, `list_controller.go`, `menu_controller.go`,
 `rename_similarity_threshold_controller.go`, `search_controller.go`,

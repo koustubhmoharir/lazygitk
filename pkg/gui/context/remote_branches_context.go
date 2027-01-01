@@ -30,7 +30,7 @@ func NewRemoteBranchesContext(
 	)
 
 	getDisplayStrings := func(_ int, _ int) [][]string {
-		return presentation.GetRemoteBranchListDisplayStrings(viewModel.GetItems(), c.Modes().Diffing.Ref)
+		return presentation.GetRemoteBranchListDisplayStrings(viewModel.GetItems())
 	}
 
 	self := &RemoteBranchesContext{
@@ -107,12 +107,6 @@ func (self *RemoteBranchesContext) GetSelectedRefs() ([]models.Ref, int, int) {
 	})
 
 	return refs, startIdx, endIdx
-}
-
-func (self *RemoteBranchesContext) GetDiffTerminals() []string {
-	itemId := self.GetSelectedItemId()
-
-	return []string{itemId}
 }
 
 func (self *RemoteBranchesContext) RefForAdjustingLineNumberInDiff() string {

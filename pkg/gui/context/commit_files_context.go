@@ -113,10 +113,6 @@ func NewCommitFilesContext(c *ContextCommon) *CommitFilesContext {
 	return ctx
 }
 
-func (self *CommitFilesContext) GetDiffTerminals() []string {
-	return []string{self.GetRef().RefName()}
-}
-
 func (self *CommitFilesContext) RefForAdjustingLineNumberInDiff() string {
 	if refs := self.GetRefRange(); refs != nil {
 		return refs.To.RefName()

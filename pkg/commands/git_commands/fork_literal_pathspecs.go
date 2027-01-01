@@ -35,6 +35,6 @@ func (self *DiffCommands) GetLiteralPathsDiff(staged bool, paths ...string) (str
 // ShowLiteralFileDiffCmdObj is ShowFileDiffCmdObj with literal pathspecs. The
 // file names include the old path of a rename, which Git needs to pair the two
 // ends of it.
-func (self *WorkingTreeCommands) ShowLiteralFileDiffCmdObj(from string, to string, reverse bool, fileNames []string, mode DiffMode) *oscommands.CmdObj {
-	return self.ShowFileDiffCmdObj(from, to, reverse, fileNames, mode).AddEnvVars(literalPathspecsEnv)
+func (self *WorkingTreeCommands) ShowLiteralFileDiffCmdObj(from string, to string, fileNames []string, mode DiffMode) *oscommands.CmdObj {
+	return self.ShowFileDiffCmdObj(from, to, false, fileNames, mode).AddEnvVars(literalPathspecsEnv)
 }

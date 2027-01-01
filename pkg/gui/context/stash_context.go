@@ -32,7 +32,7 @@ func NewStashContext(
 	)
 
 	getDisplayStrings := func(_ int, _ int) [][]string {
-		return presentation.GetStashEntryListDisplayStrings(viewModel.GetItems(), c.Modes().Diffing.Ref)
+		return presentation.GetStashEntryListDisplayStrings(viewModel.GetItems())
 	}
 
 	return &StashContext{
@@ -69,12 +69,6 @@ func (self *StashContext) GetSelectedRef() models.Ref {
 func (self *StashContext) GetSelectedRefRangeForDiffFiles() *types.RefRange {
 	// It doesn't make much sense to show a range diff between two stash entries.
 	return nil
-}
-
-func (self *StashContext) GetDiffTerminals() []string {
-	itemId := self.GetSelectedItemId()
-
-	return []string{itemId}
 }
 
 func (self *StashContext) RefForAdjustingLineNumberInDiff() string {

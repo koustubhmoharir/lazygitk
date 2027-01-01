@@ -31,7 +31,6 @@ func NewBranchesContext(c *ContextCommon) *BranchesContext {
 			c.State().GetItemOperation,
 			c.Model().PullRequestsMap,
 			c.State().GetRepoState().GetScreenMode() != types.SCREEN_NORMAL,
-			c.Modes().Diffing.Ref,
 			c.Views().Branches.InnerWidth()+c.Views().Branches.OriginX(),
 			c.Tr,
 			c.UserConfig(),
@@ -100,19 +99,6 @@ func (self *BranchesContext) GetSelectedRef() models.Ref {
 		return nil
 	}
 	return branch
-}
-
-func (self *BranchesContext) GetDiffTerminals() []string {
-	// for our local branches we want to include both the branch and its upstream
-	branch := self.GetSelected()
-	if branch != nil {
-		names := []string{branch.ID()}
-		if branch.IsTrackingRemote() {
-			names = append(names, branch.ID()+"@{u}")
-		}
-		return names
-	}
-	return nil
 }
 
 func (self *BranchesContext) RefForAdjustingLineNumberInDiff() string {

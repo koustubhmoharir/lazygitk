@@ -254,33 +254,31 @@ func (self *BranchesController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 
 func (self *BranchesController) GetOnRenderToMain() func() {
 	return func() {
-		self.c.Helpers().Diff.WithDiffModeCheck(func() {
-			var task types.UpdateTask
-			branch := self.context().GetSelected()
-			if branch == nil {
-				task = types.NewRenderStringTask(self.c.Tr.NoBranchesThisRepo)
-			} else {
-				cmdObj := self.c.Git().Branch.GetGraphCmdObj(branch.FullRefName())
+		var task types.UpdateTask
+		branch := self.context().GetSelected()
+		if branch == nil {
+			task = types.NewRenderStringTask(self.c.Tr.NoBranchesThisRepo)
+		} else {
+			cmdObj := self.c.Git().Branch.GetGraphCmdObj(branch.FullRefName())
 
-				commandTask := types.NewRunCommandTask(cmdObj.GetCmd())
-				task = commandTask
+			commandTask := types.NewRunCommandTask(cmdObj.GetCmd())
+			task = commandTask
 
-				pr, ok := self.c.Helpers().Host.PullRequestForBranch(branch.Name)
-				if ok && presentation.ShouldShowPrForBranch(pr, branch.Name, self.c.UserConfig()) {
-					header := presentation.FormatPullRequestHeader(pr, self.c.Tr)
-					commandTask.Prefix = types.PrefixForWidth(func(width int) string {
-						return header + strings.Repeat("─", width) + "\n"
-					})
-				}
+			pr, ok := self.c.Helpers().Host.PullRequestForBranch(branch.Name)
+			if ok && presentation.ShouldShowPrForBranch(pr, branch.Name, self.c.UserConfig()) {
+				header := presentation.FormatPullRequestHeader(pr, self.c.Tr)
+				commandTask.Prefix = types.PrefixForWidth(func(width int) string {
+					return header + strings.Repeat("─", width) + "\n"
+				})
 			}
+		}
 
-			self.c.RenderToMainViews(types.RefreshMainOpts{
-				Pair: self.c.MainViewPairs().Normal,
-				Main: &types.ViewUpdateOpts{
-					Title: self.c.Tr.LogTitle,
-					Task:  task,
-				},
-			})
+		self.c.RenderToMainViews(types.RefreshMainOpts{
+			Pair: self.c.MainViewPairs().Normal,
+			Main: &types.ViewUpdateOpts{
+				Title: self.c.Tr.LogTitle,
+				Task:  task,
+			},
 		})
 	}
 }

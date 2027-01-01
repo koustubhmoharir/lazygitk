@@ -112,26 +112,24 @@ func (self *RemotesController) context() *context.RemotesContext {
 
 func (self *RemotesController) GetOnRenderToMain() func() {
 	return func() {
-		self.c.Helpers().Diff.WithDiffModeCheck(func() {
-			var task types.UpdateTask
-			remote := self.context().GetSelected()
-			if remote == nil {
-				task = types.NewRenderStringTask("No remotes")
-			} else {
-				content := fmt.Sprintf("%s\nUrls:\n%s", style.FgGreen.Sprint(remote.Name), strings.Join(remote.Urls, "\n"))
-				if len(remote.PushUrls) > 0 {
-					content += fmt.Sprintf("\nPush Urls:\n%s", strings.Join(remote.PushUrls, "\n"))
-				}
-				task = types.NewRenderStringTask(content)
+		var task types.UpdateTask
+		remote := self.context().GetSelected()
+		if remote == nil {
+			task = types.NewRenderStringTask("No remotes")
+		} else {
+			content := fmt.Sprintf("%s\nUrls:\n%s", style.FgGreen.Sprint(remote.Name), strings.Join(remote.Urls, "\n"))
+			if len(remote.PushUrls) > 0 {
+				content += fmt.Sprintf("\nPush Urls:\n%s", strings.Join(remote.PushUrls, "\n"))
 			}
+			task = types.NewRenderStringTask(content)
+		}
 
-			self.c.RenderToMainViews(types.RefreshMainOpts{
-				Pair: self.c.MainViewPairs().Normal,
-				Main: &types.ViewUpdateOpts{
-					Title: "Remote",
-					Task:  task,
-				},
-			})
+		self.c.RenderToMainViews(types.RefreshMainOpts{
+			Pair: self.c.MainViewPairs().Normal,
+			Main: &types.ViewUpdateOpts{
+				Title: "Remote",
+				Task:  task,
+			},
 		})
 	}
 }

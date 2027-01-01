@@ -3,14 +3,12 @@ package helpers
 import (
 	"errors"
 	"path/filepath"
-	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/commands/patch"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
-	"github.com/jesseduffield/lazygit/pkg/gui/modes/diffing"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
@@ -31,31 +29,6 @@ func NewDiffHelper(c *HelperCommon, diffLineHelper *DiffLineHelper, filesHelper 
 		filesHelper:    filesHelper,
 		externalTool:   externalTool,
 	}
-}
-
-func (self *DiffHelper) DiffArgs() []string {
-	output := []string{"--stat", "-p", self.c.Modes().Diffing.Ref}
-
-	right := self.currentDiffTerminal()
-	if right != "" {
-		output = append(output, right)
-	}
-
-	if self.c.Modes().Diffing.Reverse {
-		output = append(output, "-R")
-	}
-
-	output = append(output, "--")
-
-	file := self.currentlySelectedFilename()
-	if file != "" {
-		output = append(output, file)
-	} else if filterPath := self.c.Modes().Filtering.GetPath(); filterPath != "" {
-		// Fork: a commit scope has no path, so only a path filter adds one.
-		output = append(output, filterPath)
-	}
-
-	return output
 }
 
 // Returns an update task that can be passed to RenderToMainViews to render a
@@ -97,22 +70,20 @@ func (self *DiffHelper) filterPathsForRange(from models.Ref, to models.Ref) []st
 		paths := append(self.FilterPathsForCommit(fromCommit), self.FilterPathsForCommit(toCommit)...)
 		return lo.Uniq(paths)
 	}
-	// If either ref is not a commit (which is possible in sticky diff mode, when
-	// diffing against a branch or tag), we just filter by the filter path; that's the
-	// best we can do in this case.
+	// If either ref is not a commit (for example a branch or tag, when comparing
+	// against one), we just filter by the filter path; that's the best we can do in
+	// this case.
 	return []string{filterPath}
 }
 
 // PlainDiffBetweenRefs returns the diff of the given files between two refs as git
 // writes it, without colour or any drawing of it — what a panel showing
 // a commit's diff hands out as the diff behind its rendering (see
-// types.FocusedMainViewDiffSource). It honours diffing mode, so that the diff is of
-// the same two ends the main view is showing.
+// types.FocusedMainViewDiffSource).
 func (self *DiffHelper) PlainDiffBetweenRefs(from string, to string, paths []string) string {
-	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
 	// An error means there is no diff to be had, which for our purposes is the same
 	// as an empty one.
-	diff, _ := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, reverse, paths, git_commands.DiffModePlain).RunForStdout()
+	diff, _ := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, false, paths, git_commands.DiffModePlain).RunForStdout()
 	return diff
 }
 
@@ -124,12 +95,6 @@ func (self *DiffHelper) FilterPathsForCommit(commit *models.Commit) []string {
 		}
 		return []string{filterPath}
 	}
-	return nil
-}
-
-func (self *DiffHelper) ExitDiffMode() error {
-	self.c.Modes().Diffing = diffing.New()
-	self.c.Refresh(types.RefreshOptions{})
 	return nil
 }
 
@@ -150,74 +115,6 @@ func (self *DiffHelper) RenderToMainAgain() {
 	}
 }
 
-func (self *DiffHelper) RenderDiff() {
-	args := self.DiffArgs()
-	cmdObj := self.c.Git().Diff.DiffCmdObj(args)
-	prefix := style.FgMagenta.Sprintf(
-		"%s %s\n\n",
-		self.c.Tr.ShowingGitDiff,
-		"git diff "+strings.Join(args, " "),
-	)
-	task := types.NewMainViewDiffTaskWithPrefix(cmdObj.GetCmd(), types.StaticPrefix(prefix))
-
-	self.c.RenderToMainViews(types.RefreshMainOpts{
-		Pair: self.c.MainViewPairs().Normal,
-		Main: &types.ViewUpdateOpts{
-			Title:    "Diff",
-			SubTitle: self.IgnoringWhitespaceSubTitle(),
-			Task:     task,
-		},
-	})
-}
-
-// CurrentDiffTerminals returns the current diff terminals of the currently selected item.
-// in the case of a branch it returns both the branch and it's upstream name,
-// which becomes an option when you bring up the diff menu, but when you're just
-// flicking through branches it will be using the local branch name.
-func (self *DiffHelper) CurrentDiffTerminals() []string {
-	c := self.c.Context().CurrentSide()
-
-	if c.GetKey() == "" {
-		return nil
-	}
-
-	switch v := c.(type) {
-	case types.DiffableContext:
-		return v.GetDiffTerminals()
-	}
-
-	return nil
-}
-
-func (self *DiffHelper) currentDiffTerminal() string {
-	names := self.CurrentDiffTerminals()
-	if len(names) == 0 {
-		return ""
-	}
-	return names[0]
-}
-
-func (self *DiffHelper) currentlySelectedFilename() string {
-	currentContext := self.c.Context().Current()
-
-	switch currentContext := currentContext.(type) {
-	case types.IListContext:
-		if lo.Contains([]types.ContextKey{context.FILES_CONTEXT_KEY, context.COMMIT_FILES_CONTEXT_KEY}, currentContext.GetKey()) {
-			return currentContext.GetSelectedItemId()
-		}
-	}
-
-	return ""
-}
-
-func (self *DiffHelper) WithDiffModeCheck(f func()) {
-	if self.c.Modes().Diffing.Active() {
-		self.RenderDiff()
-	} else {
-		f()
-	}
-}
-
 func (self *DiffHelper) IgnoringWhitespaceSubTitle() string {
 	if self.c.UserConfig().Git.IgnoreWhitespaceInDiffView {
 		return self.c.Tr.IgnoreWhitespaceDiffViewSubTitle
@@ -228,13 +125,11 @@ func (self *DiffHelper) IgnoringWhitespaceSubTitle() string {
 
 func (self *DiffHelper) OpenDiffToolForRef(selectedRef models.Ref) error {
 	to := selectedRef.RefName()
-	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff("")
 	cmd := self.c.Git().Diff.OpenDiffToolCmdObj(
 		git_commands.DiffToolCmdOptions{
 			Filepath:    ".",
-			FromCommit:  from,
+			FromCommit:  "",
 			ToCommit:    to,
-			Reverse:     reverse,
 			IsDirectory: true,
 			Staged:      false,
 		})

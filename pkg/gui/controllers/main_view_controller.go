@@ -721,15 +721,11 @@ func (self *MainViewController) discardSelectionDisabledReason() *types.Disabled
 // openPullRequestDisabledReason disables opening a line in the pull request where the
 // pull request has no view of what is on screen. The branch may have no pull request,
 // the commits may be on several branches of a stack and so in several pull requests,
-// and the pane may be showing a diff that is not the commit's own: a diff against
-// another ref, or the custom patch, whose lines sit at the numbers the patch gives them
-// rather than the commit's.
+// and the pane may be showing a diff that is not the commit's own: the custom patch,
+// whose lines sit at the numbers the patch gives them rather than the commit's.
 func (self *MainViewController) openPullRequestDisabledReason() *types.DisabledReason {
 	if reason := self.diffSelectionDisabledReason(); reason != nil {
 		return reason
-	}
-	if self.c.Modes().Diffing.Active() {
-		return &types.DisabledReason{Text: self.c.Tr.NotAvailableInDiffingMode}
 	}
 	if self.c.Helpers().DiffLine.ShowsCustomPatch(self.context.GetView()) {
 		return &types.DisabledReason{Text: self.c.Tr.NotAvailableForCustomPatch}

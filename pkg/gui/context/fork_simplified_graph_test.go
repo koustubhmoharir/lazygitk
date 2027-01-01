@@ -91,7 +91,6 @@ func TestSimplifiedRowsInterestingCommits(t *testing.T) {
 		}},
 		{"HEAD", func(_ *LocalCommitsViewModel, inputs *simplifiedGraphInputs) { inputs.marks.headHash = "h2" }},
 		{"marked base", func(_ *LocalCommitsViewModel, inputs *simplifiedGraphInputs) { inputs.marks.markedBase = "h2" }},
-		{"compared commit", func(_ *LocalCommitsViewModel, inputs *simplifiedGraphInputs) { inputs.marks.diffName = "h2" }},
 		{"pending", func(_ *LocalCommitsViewModel, inputs *simplifiedGraphInputs) {
 			inputs.commits = linearHistory(5)
 			inputs.commits[2].Status = models.StatusConflicted

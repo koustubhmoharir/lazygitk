@@ -32,7 +32,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n j `` | Jump to file in diff | Pick one of the files of the diff shown in the main view, and scroll the main view to it. The focus stays in this panel. |
 | `` <esc> `` | キャンセル |  |
 | `` ? `` | キーバインディングメニューを開く |  |
-| `` t d c `` | 差分オプションを表示 | ２つのrefの差分に関連するオプションを表示します（例：選択したrefとの差分表示、差分を取るrefの入力、差分方向の反転など）。 |
 | `` q `` | 終了 |  |
 | `` t a s `` | Suspend the application |  |
 | `` t d w `` | 空白表示の切り替え | Toggle whether or not whitespace changes are shown in the diff view.<br><br>The default can be changed in the config file with the key 'git.ignoreWhitespaceInDiffView'. |
@@ -164,7 +163,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | ブラウザでコミットを開く |  |
 | `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | 新しいワークツリー |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` t l s `` | 現在のブランチのコミットを選択 |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -199,7 +198,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` e o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
 | `` e e `` | 編集 | 外部エディタでファイルを開きます。 |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` <space>, g h t `` | パッチに含めるファイルを切り替え | ファイルがカスタムパッチに含まれるかどうかを切り替えます。https://github.com/jesseduffield/lazygit#rebase-magic-custom-patchesを参照してください。 |
 | `` g h a `` | すべてのファイルを切り替え | コミットのすべてのファイルをカスタムパッチに追加/削除します。https://github.com/jesseduffield/lazygit#rebase-magic-custom-patchesを参照してください。 |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
@@ -254,7 +253,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | ブラウザでコミットを開く |  |
 | `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | 新しいワークツリー |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` t l s `` | 現在のブランチのコミットを選択 |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -499,7 +498,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | ブラウザでコミットを開く |  |
 | `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | 新しいワークツリー |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` t l s `` | 現在のブランチのコミットを選択 |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |

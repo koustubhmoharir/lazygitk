@@ -40,7 +40,6 @@ func NewReflogCommitsContext(c *ContextCommon) *ReflogCommitsContext {
 			endIdx,
 			c.State().GetRepoState().GetScreenMode() != types.SCREEN_NORMAL,
 			c.Modes().CherryPicking.SelectedHashSet(),
-			c.Modes().Diffing.Ref,
 			time.Now(),
 			c.UserConfig().Gui.TimeFormat,
 			c.UserConfig().Gui.ShortTimeFormat,
@@ -118,12 +117,6 @@ func (self *ReflogCommitsContext) GetSelectedRefRangeForDiffFiles() *types.RefRa
 
 func (self *ReflogCommitsContext) GetCommits() []*models.Commit {
 	return self.getModel()
-}
-
-func (self *ReflogCommitsContext) GetDiffTerminals() []string {
-	itemId := self.GetSelectedItemId()
-
-	return []string{itemId}
 }
 
 func (self *ReflogCommitsContext) RefForAdjustingLineNumberInDiff() string {

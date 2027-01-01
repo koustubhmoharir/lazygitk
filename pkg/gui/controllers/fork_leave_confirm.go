@@ -94,8 +94,6 @@ func leaveFileComparisonByEscape(c *ControllerCommon, then func()) {
 // Escape is not to close by accident.
 func resetModeByEscape(c *ControllerCommon, mode helpers.ModeStatus) error {
 	switch mode.Kind {
-	case helpers.ModeDiffing:
-		confirmByEscape(c, c.Tr.LeaveComparisonConfirmTitle, promptmark.Ref(c.Modes().Diffing.Ref), mode.Reset)
 	case helpers.ModeCustomPatch:
 		count := len(c.Git().Patch.PatchBuilder.FilesInPatch())
 		prompt := c.Tr.CustomPatchHasOneFile

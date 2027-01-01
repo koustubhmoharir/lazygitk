@@ -89,7 +89,6 @@ func TestWorkingFileDiffIndexLiteralPathspec(t *testing.T) {
 
 func TestFilesOpenDiffToolLiteralPathspec(t *testing.T) {
 	fixture := literalPathspecFixture(t)
-	// Diff mode is off, so the route compares the working file with the index.
 	if err := fixture.controller.openDiffTool(fixture.node(t, "a*.txt")); err != nil {
 		t.Fatal(err)
 	}

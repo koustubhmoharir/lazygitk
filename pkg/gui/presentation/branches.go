@@ -35,15 +35,13 @@ func GetBranchListDisplayStrings(
 	getItemOperation func(item types.HasUrn) types.ItemOperation,
 	prs map[string]*models.GithubPullRequest,
 	fullDescription bool,
-	diffName string,
 	viewWidth int,
 	tr *i18n.TranslationSet,
 	userConfig *config.UserConfig,
 	worktrees []*models.Worktree,
 ) [][]string {
 	return lo.Map(branches, func(branch *models.Branch, _ int) []string {
-		diffed := branch.Name == diffName
-		return getBranchDisplayStrings(branch, getItemOperation(branch), fullDescription, diffed, viewWidth, tr, userConfig, worktrees, time.Now(), prs)
+		return getBranchDisplayStrings(branch, getItemOperation(branch), fullDescription, viewWidth, tr, userConfig, worktrees, time.Now(), prs)
 	})
 }
 
@@ -68,7 +66,6 @@ func getBranchDisplayStrings(
 	b *models.Branch,
 	itemOperation types.ItemOperation,
 	fullDescription bool,
-	diffed bool,
 	viewWidth int,
 	tr *i18n.TranslationSet,
 	userConfig *config.UserConfig,
@@ -134,9 +131,6 @@ func getBranchDisplayStrings(
 	}
 
 	nameTextStyle := GetBranchTextStyle(b.Name)
-	if diffed {
-		nameTextStyle = theme.DiffTerminalColor
-	}
 
 	// Don't bother shortening branch names that are already 3 characters or less
 	if utils.StringWidth(displayName) > max(availableWidth, 3) {

@@ -308,7 +308,7 @@ func (self *CommitFilesController) runPreparedHistoricalFileDiff(prepared *git_c
 	}, prepared.Close)
 }
 
-// Fork: built-in comparisons use resolved endpoints without changing sticky diff mode.
+// Fork: built-in comparisons use resolved endpoints.
 func builtinHistoricalRevisionDiff(c *ControllerCommon, oid string, previous bool, paths []string, directory bool) error {
 	resolved, err := c.Git().Diff.ResolveHistoricalDiffCommit(oid)
 	if err != nil {

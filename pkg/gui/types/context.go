@@ -166,12 +166,6 @@ type ISearchableContext interface {
 type DiffableContext interface {
 	Context
 
-	// Returns the current diff terminals of the currently selected item.
-	// in the case of a branch it returns both the branch and it's upstream name,
-	// which becomes an option when you bring up the diff menu, but when you're just
-	// flicking through branches it will be using the local branch name.
-	GetDiffTerminals() []string
-
 	// Returns the ref that should be used for creating a diff of what's
 	// currently shown in the main view against the working directory, in order
 	// to adjust line numbers in the diff to match the current state of the
@@ -184,8 +178,8 @@ type DiffableContext interface {
 // DiffMainViewContext is implemented by the side panel contexts whose focused
 // main view shows a unified diff — files, local commits, sub-commits, reflog,
 // stash, and commit files — as opposed to a commit log or other non-diff content
-// (branches, tags, status, …). It is distinct from DiffableContext, which is
-// about producing a diff between two refs for the diff menu. The focused main
+// (branches, tags, status, …). It is distinct from DiffableContext, which only
+// supplies the ref for adjusting line numbers in a diff. The focused main
 // view shows a selection only for a context that implements this: a selection is
 // only meaningful where there are diff lines to act on (edit one, copy some, jump
 // by hunk or file). The returned type additionally classifies what acting on that

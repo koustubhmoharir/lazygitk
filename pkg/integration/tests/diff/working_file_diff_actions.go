@@ -84,33 +84,6 @@ exit 0
 		t.Views().Files().IsFocused()
 		assertDiffInputs("before\n")
 
-		// Sticky diff mode must not change the Files comparisons.
-		t.Views().Files().Press(keys.Universal.OptionMenu)
-		t.ExpectPopup().Menu().
-			Title(Equals("Keybindings")).
-			Filter("View diffing options").
-			Confirm()
-		t.ExpectPopup().Menu().
-			Title(Equals("Diffing")).
-			Select(Contains("Enter ref")).
-			Confirm()
-		t.ExpectPopup().Prompt().
-			Title(Equals("Enter ref:")).
-			Type("HEAD~1").
-			Confirm()
-
-		t.Views().Files().Press(config.Keybinding{"e"})
-		t.GlobalPress(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"s"})
-		t.Views().Files().IsFocused()
-		assertDiffInputs("staged\n")
-
-		t.Views().Files().Press(config.Keybinding{"e"})
-		t.GlobalPress(config.Keybinding{"d"})
-		t.GlobalPress(config.Keybinding{"w"})
-		t.Views().Files().IsFocused()
-		assertDiffInputs("head\n")
-
 		// The comparisons never touch the repository or the working file.
 		t.FileSystem().FileContent("sample.txt", Equals("working\n"))
 		t.Shell().RunShellCommand("git show :sample.txt > .git/diff-index-content")

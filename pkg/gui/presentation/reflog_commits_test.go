@@ -99,7 +99,6 @@ func TestGetReflogCommitListDisplayStrings(t *testing.T) {
 				s.endIdx,
 				s.fullDescription,
 				set.New[string](),
-				"",
 				s.now,
 				s.timeFormat,
 				s.shortTimeFormat,

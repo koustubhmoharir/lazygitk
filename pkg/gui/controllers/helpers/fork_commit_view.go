@@ -53,7 +53,7 @@ func (self *DiffHelper) CommitViewOptions() types.FileDiffOptions {
 // commitViewTask returns the page of the commit, or of the range when there is one, or nil when
 // the main view shows the commit as a patch.
 func (self *DiffHelper) commitViewTask(commit *models.Commit, refRange *types.RefRange) types.UpdateTask {
-	if !context.ShowsCommitView(self.c.IGuiCommon, commit) {
+	if !context.ShowsCommitView(commit) {
 		return nil
 	}
 	options := self.CommitViewOptions()

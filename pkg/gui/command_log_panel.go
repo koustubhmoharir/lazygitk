@@ -85,9 +85,8 @@ func (gui *Gui) printCommandLogHeader() {
 }
 
 // Fork: tips name effective key labels through keyTip (fork_command_hints.go), which
-// drops a tip whose key has no label. Upstream's tips that don't hold here are left out: comparing two
-// commits with the Diffing mode, pressing Escape repeatedly, and the links to upstream's issues and examples
-// of custom commands, whose keys are ignored.
+// drops a tip whose key has no label. Upstream's tips that don't hold here are left out: pressing Escape
+// repeatedly, and the links to upstream's issues and examples of custom commands, whose keys are ignored.
 func (gui *Gui) getRandomTip() string {
 	tips := []string{
 		// keybindings and lazygitk-specific advice

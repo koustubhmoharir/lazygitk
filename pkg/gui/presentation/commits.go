@@ -49,7 +49,6 @@ func GetCommitListDisplayStrings(
 	hasRebaseUpdateRefsConfig bool,
 	fullDescription bool,
 	cherryPickedCommitHashSet *set.Set[string],
-	diffName string,
 	markedBaseCommit string,
 	timeFormat string,
 	shortTimeFormat string,
@@ -207,7 +206,6 @@ func GetCommitListDisplayStrings(
 			cherryPickedCommitHashSet,
 			isMarkedBaseCommit,
 			willBeRebased,
-			diffName,
 			timeFormat,
 			shortTimeFormat,
 			now,
@@ -438,7 +436,6 @@ func displayCommit(
 	cherryPickedCommitHashSet *set.Set[string],
 	isMarkedBaseCommit bool,
 	willBeRebased bool,
-	diffName string,
 	timeFormat string,
 	shortTimeFormat string,
 	now time.Time,
@@ -451,7 +448,7 @@ func displayCommit(
 ) []string {
 	// Fork: a collapsed row of the simplified graph only says how many commits it holds.
 	if commit.CollapsedCount > 0 {
-		hashColor := getHashColor(commit, diffName, cherryPickedCommitHashSet, bisectStatus, bisectInfo)
+		hashColor := getHashColor(commit, cherryPickedCommitHashSet, bisectStatus, bisectInfo)
 		return displayCollapsedRow(common, commit, hashColor, willBeRebased, graphLine, fullDescription, reservedWidths)
 	}
 
@@ -460,7 +457,7 @@ func displayCommit(
 		bisectString = getBisectStatusColor(bisectStatus).Sprint(bisectText)
 	}
 
-	hashColor := getHashColor(commit, diffName, cherryPickedCommitHashSet, bisectStatus, bisectInfo)
+	hashColor := getHashColor(commit, cherryPickedCommitHashSet, bisectStatus, bisectInfo)
 	hashString := ""
 	if hashText := getHashText(commit, common.UserConfig().Gui.CommitHashLength); hashText != "" {
 		hashString = hashColor.Sprint(hashText)
@@ -568,7 +565,6 @@ func getBisectStatusColor(status BisectStatus) style.TextStyle {
 
 func getHashColor(
 	commit *models.Commit,
-	diffName string,
 	cherryPickedCommitHashSet *set.Set[string],
 	bisectStatus BisectStatus,
 	bisectInfo *git_commands.BisectInfo,
@@ -577,7 +573,6 @@ func getHashColor(
 		return getBisectStatusColor(bisectStatus)
 	}
 
-	diffed := commit.Hash() != "" && commit.Hash() == diffName
 	hashColor := theme.DefaultTextColor
 	switch commit.Status {
 	case models.StatusUnpushed:
@@ -593,9 +588,7 @@ func getHashColor(
 	default:
 	}
 
-	if diffed {
-		hashColor = theme.DiffTerminalColor
-	} else if cherryPickedCommitHashSet.Includes(commit.Hash()) {
+	if cherryPickedCommitHashSet.Includes(commit.Hash()) {
 		hashColor = theme.CherryPickedCommitTextStyle
 	} else if commit.Divergence == models.DivergenceRight && commit.Status != models.StatusMerged {
 		hashColor = style.FgBlue

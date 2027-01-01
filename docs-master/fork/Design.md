@@ -313,9 +313,9 @@ recorded here or in the user guide.
   the same on the current row as on any other.
 - A single file's diff opens in the built-in view. Folders and whole commits
   are shown by their pages in it, and submodules by Git's own diff.
-- Explicit comparisons use the built-in viewer by default and leave sticky
-  diff settings intact. Keep Working on the right. Preview a typed revision
-  against another commit with both subjects and an opportunity to swap.
+- Explicit comparisons use the built-in viewer by default. Keep Working on the
+  right. Preview a typed revision against another commit with both subjects and
+  an opportunity to swap.
   Reserve the file list's `x` for taking files into Working. A whole-file
   restore asks before changing disk and always preserves the index.
 - A built-in comparison starts with a row cursor on the right. Show selections

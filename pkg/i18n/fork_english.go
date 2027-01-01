@@ -820,7 +820,6 @@ type ForkTranslationSet struct {
 	HistoricalDiffWorkingFilePrompt    string
 	HistoricalDiffMissingWorkingFile   string
 	HistoricalDiffDeletedFile          string
-	HistoricalDiffStickyTool           string
 	CompareSinceSplit                  string
 	CompareSinceSplitTitle             string
 	CompareIsCurrentBranch             string
@@ -1981,7 +1980,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		HistoricalDiffWorkingFilePrompt:          "Compare %s at %s with file:",
 		HistoricalDiffMissingWorkingFile:         "The working file is missing. Use Compare with a working file… to choose another file.",
 		HistoricalDiffDeletedFile:                "%s deleted this file, so there is nothing to compare.",
-		HistoricalDiffStickyTool:                 "Diff using current comparison mode",
 		CompareSinceSplit:                        "Changes since it split from the current branch",
 		CompareSinceSplitTitle:                   "%s since it split from %s",
 		CompareIsCurrentBranch:                   "%s is the current branch. Select another one to see its changes since they split.",

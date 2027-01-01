@@ -250,7 +250,6 @@ func NewLocalCommitsContext(c *ContextCommon) *LocalCommitsContext {
 			hasRebaseUpdateRefsConfig,
 			c.State().GetRepoState().GetScreenMode() != types.SCREEN_NORMAL,
 			c.Modes().CherryPicking.SelectedHashSet(),
-			c.Modes().Diffing.Ref,
 			c.Modes().MarkedBaseCommit.GetHash(),
 			c.UserConfig().Gui.TimeFormat,
 			c.UserConfig().Gui.ShortTimeFormat,
@@ -505,12 +504,6 @@ func (self *LocalCommitsContext) SelectCommitByHash(hash string) bool {
 	}
 
 	return false
-}
-
-func (self *LocalCommitsContext) GetDiffTerminals() []string {
-	itemId := self.GetSelectedItemId()
-
-	return []string{itemId}
 }
 
 func (self *LocalCommitsContext) RefForAdjustingLineNumberInDiff() string {

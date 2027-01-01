@@ -39,7 +39,6 @@ func TestGetCommitListDisplayStrings(t *testing.T) {
 		fullDescription           bool
 		cherryPickedCommitHashSet *set.Set[string]
 		markedBaseCommit          string
-		diffName                  string
 		timeFormat                string
 		shortTimeFormat           string
 		now                       time.Time
@@ -601,7 +600,6 @@ func TestGetCommitListDisplayStrings(t *testing.T) {
 					s.hasUpdateRefConfig,
 					s.fullDescription,
 					s.cherryPickedCommitHashSet,
-					s.diffName,
 					s.markedBaseCommit,
 					s.timeFormat,
 					s.shortTimeFormat,

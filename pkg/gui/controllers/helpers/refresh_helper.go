@@ -768,8 +768,6 @@ type capturedCommitState struct {
 	simplifiedGraph bool
 	// Fork: whether w s was on, which a log filter overrides for simplifiedGraph.
 	simplifiedGraphToggle bool
-	// Fork: the diffing reference, which the simplified graph shows.
-	diffRef string
 }
 
 // captureCommitsState reads the commits refresh's model/context/mode inputs
@@ -796,7 +794,6 @@ func (self *RefreshHelper) captureCommitsState() capturedCommitState {
 		simplifiedGraph: self.c.Contexts().LocalCommits.GetSimplifiedGraph() &&
 			self.c.Modes().Filtering.GetPath() == "" && self.c.Modes().Filtering.GetAuthor() == "",
 		simplifiedGraphToggle: self.c.Contexts().LocalCommits.GetSimplifiedGraph(),
-		diffRef:               self.c.Modes().Diffing.Ref,
 	}
 }
 
@@ -891,16 +888,12 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 		return err
 	}
 	workingTreeState := env.git.Status.WorkingTreeState()
-	// Fork: where the branches and tags point, and the compared commit, which the
-	// simplified graph shows.
+	// Fork: where the branches and tags point, which the simplified graph shows.
 	var interesting []string
 	if captured.simplifiedGraph {
 		interesting, err = env.git.Loaders.CommitLoader.GetRefTips()
 		if err != nil {
 			return err
-		}
-		if compared := env.git.Loaders.CommitLoader.ResolveCommit(captured.diffRef); compared != "" {
-			interesting = append(interesting, compared)
 		}
 	}
 
@@ -1161,10 +1154,6 @@ type capturedCommitFilesState struct {
 	comparison *context.Comparison
 	from       string
 	to         string
-	reverse    bool
-	// Fork: the commit's parent, as the commit files panel knows it (not the diff's
-	// from, which a diffing mode can change); see refreshCommitFilesContext.
-	parent string
 	// Whether there is a commit to load the files of at all. The panel is only ever
 	// pointed at one by being entered, and a patch can now be built from a commit's diff
 	// without that — after which anything that refreshes the panel would otherwise be
@@ -1179,7 +1168,7 @@ type capturedCommitFilesState struct {
 // an immutable snapshot. It must run on the UI thread.
 func (self *RefreshHelper) captureCommitFilesState() capturedCommitFilesState {
 	commitFilesContext := self.c.Contexts().CommitFiles
-	// Fork: explicit comparisons stay pinned across refreshes, independent of sticky diff mode.
+	// Fork: explicit comparisons stay pinned across refreshes.
 	if r := commitFilesContext.Comparison; r != nil {
 		return capturedCommitFilesState{comparison: r, hasCommit: true}
 	}
@@ -1188,9 +1177,7 @@ func (self *RefreshHelper) captureCommitFilesState() capturedCommitFilesState {
 	}
 
 	from, to := commitFilesContext.GetFromAndToForDiff()
-	parent := from
-	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
-	return capturedCommitFilesState{from: from, to: to, reverse: reverse, parent: parent, hasCommit: true, fullListing: commitFilesContext.IsFullListing()}
+	return capturedCommitFilesState{from: from, to: to, hasCommit: true, fullListing: commitFilesContext.IsFullListing()}
 }
 
 func (self *RefreshHelper) refreshCommitFilesContext(captured capturedCommitFilesState, env refreshEnv) error {
@@ -1206,7 +1193,7 @@ func (self *RefreshHelper) refreshCommitFilesContext(captured capturedCommitFile
 	if r := captured.comparison; r != nil {
 		files, err = env.git.Loaders.CommitFileLoader.ComparisonFiles(r.RevisionComparison)
 	} else {
-		files, err = env.git.Loaders.CommitFileLoader.GetFilesInDiff(captured.from, captured.to, captured.reverse)
+		files, err = env.git.Loaders.CommitFileLoader.GetFilesInDiff(captured.from, captured.to, false)
 	}
 	if err != nil {
 		return err
@@ -1221,8 +1208,8 @@ func (self *RefreshHelper) refreshCommitFilesContext(captured capturedCommitFile
 			return err
 		}
 		var fromTreeFiles []*models.CommitFile
-		if lo.ContainsBy(files, (*models.CommitFile).Deleted) && captured.parent != models.EmptyTreeCommitHash {
-			fromTreeFiles, err = env.git.Loaders.CommitFileLoader.GetFilesInTree(captured.parent)
+		if lo.ContainsBy(files, (*models.CommitFile).Deleted) && captured.from != models.EmptyTreeCommitHash {
+			fromTreeFiles, err = env.git.Loaders.CommitFileLoader.GetFilesInTree(captured.from)
 			if err != nil {
 				return err
 			}

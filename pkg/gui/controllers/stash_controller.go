@@ -98,31 +98,29 @@ func (self *StashController) GetKeybindings(opts types.KeybindingsOpts) []*types
 
 func (self *StashController) GetOnRenderToMain() func() {
 	return func() {
-		self.c.Helpers().Diff.WithDiffModeCheck(func() {
-			var task types.UpdateTask
-			stashEntry := self.context().GetSelected()
-			if stashEntry == nil {
-				task = types.NewRenderStringTask(self.c.Tr.NoStashEntries)
-			} else if self.context().ShowsBuiltinDiff() {
-				// Fork: the built-in view shows the entry as a page of its files (see fork_commit_view_task.go).
-				task = self.c.Helpers().Diff.StashViewTask(stashEntry)
-			} else {
-				prefix := style.FgYellow.Sprintf("%s\n\n", stashEntry.Description())
-				task = types.NewMainViewDiffTaskWithPrefix(
-					self.c.Git().Stash.ShowStashEntryCmdObj(stashEntry.Index).GetCmd(),
-					types.StaticPrefix(prefix),
-				)
-			}
+		var task types.UpdateTask
+		stashEntry := self.context().GetSelected()
+		if stashEntry == nil {
+			task = types.NewRenderStringTask(self.c.Tr.NoStashEntries)
+		} else if self.context().ShowsBuiltinDiff() {
+			// Fork: the built-in view shows the entry as a page of its files (see fork_commit_view_task.go).
+			task = self.c.Helpers().Diff.StashViewTask(stashEntry)
+		} else {
+			prefix := style.FgYellow.Sprintf("%s\n\n", stashEntry.Description())
+			task = types.NewMainViewDiffTaskWithPrefix(
+				self.c.Git().Stash.ShowStashEntryCmdObj(stashEntry.Index).GetCmd(),
+				types.StaticPrefix(prefix),
+			)
+		}
 
-			self.c.RenderToMainViews(types.RefreshMainOpts{
-				Pair: self.c.MainViewPairs().Normal,
-				Main: &types.ViewUpdateOpts{
-					Title:    "Stash",
-					SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
-					Task:     task,
-				},
-				Secondary: secondaryPatchPanelUpdateOpts(self.c),
-			})
+		self.c.RenderToMainViews(types.RefreshMainOpts{
+			Pair: self.c.MainViewPairs().Normal,
+			Main: &types.ViewUpdateOpts{
+				Title:    "Stash",
+				SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
+				Task:     task,
+			},
+			Secondary: secondaryPatchPanelUpdateOpts(self.c),
 		})
 	}
 }

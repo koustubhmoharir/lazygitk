@@ -142,7 +142,7 @@ func TestBuildCommandTreeOrdersFilesDiffPrefixByDeclaration(t *testing.T) {
 
 func TestBuildCommandTreeOrdersTPrefixByDeclaration(t *testing.T) {
 	ids := []string{
-		"diff.commit.external", "diff.history-file.working-file", "diff.options-menu", "diff.toggle-whitespace", "diff.context.increase",
+		"diff.commit.external", "diff.history-file.working-file", "diff.toggle-whitespace", "diff.context.increase",
 		"filter.open", "file.filter-menu", "ui.file-tree.toggle", "branch.sort-menu",
 		"navigation.diff.next-hunk", "selection.diff.toggle-hunk",
 	}
@@ -159,7 +159,7 @@ func TestBuildCommandTreeOrdersTPrefixByDeclaration(t *testing.T) {
 	// Each group keeps the rank of its first declaration: t d, t t, t s, t n.
 	tPrefix := childTree(t, root, key('t'))
 	assert.Equal(t, []string{"d", "t", "s", "n"}, childLabels(tPrefix))
-	assert.Equal(t, []string{"c", "w", "+"}, childLabels(childTree(t, tPrefix, key('d'))))
+	assert.Equal(t, []string{"w", "+"}, childLabels(childTree(t, tPrefix, key('d'))))
 	assert.Equal(t, []string{"d", "f"}, childLabels(childTree(t, childTree(t, root, key('e')), key('d'))))
 }
 

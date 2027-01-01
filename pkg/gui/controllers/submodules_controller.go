@@ -127,36 +127,34 @@ func (self *SubmodulesController) GetOnDoubleClick() func() error {
 
 func (self *SubmodulesController) GetOnRenderToMain() func() {
 	return func() {
-		self.c.Helpers().Diff.WithDiffModeCheck(func() {
-			var task types.UpdateTask
-			submodule := self.context().GetSelected()
-			if submodule == nil {
-				task = types.NewRenderStringTask("No submodules")
+		var task types.UpdateTask
+		submodule := self.context().GetSelected()
+		if submodule == nil {
+			task = types.NewRenderStringTask("No submodules")
+		} else {
+			// Fork: the path has the colour of a folder; upstream shows it in yellow.
+			prefix := fmt.Sprintf(
+				"Name: %s\nPath: %s\nUrl:  %s\n\n",
+				style.FgGreen.Sprint(submodule.FullName()),
+				theme.Paths.Folder(submodule.FullPath(), theme.DefaultTextColor),
+				style.FgCyan.Sprint(submodule.Url),
+			)
+
+			file := self.c.Helpers().WorkingTree.FileForSubmodule(submodule)
+			if file == nil {
+				task = types.NewRenderStringTask(prefix)
 			} else {
-				// Fork: the path has the colour of a folder; upstream shows it in yellow.
-				prefix := fmt.Sprintf(
-					"Name: %s\nPath: %s\nUrl:  %s\n\n",
-					style.FgGreen.Sprint(submodule.FullName()),
-					theme.Paths.Folder(submodule.FullPath(), theme.DefaultTextColor),
-					style.FgCyan.Sprint(submodule.Url),
-				)
-
-				file := self.c.Helpers().WorkingTree.FileForSubmodule(submodule)
-				if file == nil {
-					task = types.NewRenderStringTask(prefix)
-				} else {
-					cmdObj := self.c.Git().WorkingTree.WorktreeFileDiffCmdObj(file, git_commands.DiffModeRaw, !file.HasUnstagedChanges && file.HasStagedChanges, file.Names())
-					task = types.NewRunCommandTaskWithPrefix(cmdObj.GetCmd(), types.StaticPrefix(prefix))
-				}
+				cmdObj := self.c.Git().WorkingTree.WorktreeFileDiffCmdObj(file, git_commands.DiffModeRaw, !file.HasUnstagedChanges && file.HasStagedChanges, file.Names())
+				task = types.NewRunCommandTaskWithPrefix(cmdObj.GetCmd(), types.StaticPrefix(prefix))
 			}
+		}
 
-			self.c.RenderToMainViews(types.RefreshMainOpts{
-				Pair: self.c.MainViewPairs().Normal,
-				Main: &types.ViewUpdateOpts{
-					Title: "Submodule",
-					Task:  task,
-				},
-			})
+		self.c.RenderToMainViews(types.RefreshMainOpts{
+			Pair: self.c.MainViewPairs().Normal,
+			Main: &types.ViewUpdateOpts{
+				Title: "Submodule",
+				Task:  task,
+			},
 		})
 	}
 }

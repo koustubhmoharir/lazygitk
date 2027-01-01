@@ -2,7 +2,6 @@ package context
 
 import (
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
-	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/stefanhaller/git-todo-parser/todo"
 )
 
@@ -12,29 +11,28 @@ import (
 // the re-rendering on a change of width.
 
 // ShowsCommitView reports whether the main view shows the commit as the built-in view's page.
-// It doesn't for a row of a rebase that is no commit, nor while diffing against a ref.
-func ShowsCommitView(c types.IGuiCommon, commit *models.Commit) bool {
-	return commit != nil && commit.Action != todo.UpdateRef && commit.Action != todo.Exec &&
-		!c.Modes().Diffing.Active()
+// It doesn't for a row of a rebase that is no commit.
+func ShowsCommitView(commit *models.Commit) bool {
+	return commit != nil && commit.Action != todo.UpdateRef && commit.Action != todo.Exec
 }
 
 // ShowsBuiltinDiff reports whether the main view shows the selection in the built-in view.
 func (self *LocalCommitsContext) ShowsBuiltinDiff() bool {
-	return ShowsCommitView(self.ListContextTrait.c.IGuiCommon, self.GetSelected())
+	return ShowsCommitView(self.GetSelected())
 }
 
 // ShowsBuiltinDiff reports whether the main view shows the selection in the built-in view.
 func (self *SubCommitsContext) ShowsBuiltinDiff() bool {
-	return ShowsCommitView(self.c.IGuiCommon, self.GetSelected())
+	return ShowsCommitView(self.GetSelected())
 }
 
 // ShowsBuiltinDiff reports whether the main view shows the selection in the built-in view.
 func (self *ReflogCommitsContext) ShowsBuiltinDiff() bool {
-	return ShowsCommitView(self.ListContextTrait.c.IGuiCommon, self.GetSelected())
+	return ShowsCommitView(self.GetSelected())
 }
 
 // ShowsBuiltinDiff reports whether the main view shows the selected stash entry as the built-in view's page
-// of it, which holds the entry's files (see gui/fork_commit_view_task.go). Diffing mode shows Git's diff instead.
+// of it, which holds the entry's files (see gui/fork_commit_view_task.go).
 func (self *StashContext) ShowsBuiltinDiff() bool {
-	return self.GetSelected() != nil && !self.ListContextTrait.c.Modes().Diffing.Active()
+	return self.GetSelected() != nil
 }

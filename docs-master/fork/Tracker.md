@@ -25,9 +25,6 @@ stash page" and "Folders of a commit's files"). The renderers are removed
 (MergeGuide, "Removed, and to stay removed on merge"), and the scenarios read the
 built-in views.
 
-Task: remove Diffing mode (`t d c`), which the comparison keys replace (Guide,
-"Comparing versions").
-
 ## Slow and frozen operations
 
 Done (Guide, "Stopping a long operation"), except for two checks on Windows, where

@@ -77,7 +77,6 @@ func (gui *Gui) resetHelpersAndControllers() {
 	windowHelper := helpers.NewWindowHelper(helperCommon, viewHelper)
 	modeHelper := helpers.NewModeHelper(
 		helperCommon,
-		diffHelper,
 		customPatchHelper,
 		cherryPickHelper,
 		rebaseHelper,

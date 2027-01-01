@@ -15,21 +15,18 @@ import (
 
 func GetRemoteListDisplayStrings(
 	remotes []*models.Remote,
-	diffName string,
 	getItemOperation func(item types.HasUrn) types.ItemOperation,
 	tr *i18n.TranslationSet,
 	userConfig *config.UserConfig,
 ) [][]string {
 	return lo.Map(remotes, func(remote *models.Remote, _ int) []string {
-		diffed := remote.Name == diffName
-		return getRemoteDisplayStrings(remote, diffed, getItemOperation(remote), tr, userConfig)
+		return getRemoteDisplayStrings(remote, getItemOperation(remote), tr, userConfig)
 	})
 }
 
 // getRemoteDisplayStrings returns the display string of branch
 func getRemoteDisplayStrings(
 	r *models.Remote,
-	diffed bool,
 	itemOperation types.ItemOperation,
 	tr *i18n.TranslationSet,
 	userConfig *config.UserConfig,
@@ -37,9 +34,6 @@ func getRemoteDisplayStrings(
 	branchCount := len(r.Branches)
 
 	textStyle := theme.DefaultTextColor
-	if diffed {
-		textStyle = theme.DiffTerminalColor
-	}
 
 	res := make([]string, 0, 3)
 	if icons.IsIconEnabled() {

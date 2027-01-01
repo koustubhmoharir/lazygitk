@@ -66,24 +66,19 @@ func (self *SwitchToDiffFilesController) diffTarget() *commitDiffTarget {
 	}
 	refRange := self.context.GetSelectedRefRangeForDiffFiles()
 	from, to := context.FromAndToForDiff(ref, refRange)
-	return &commitDiffTarget{from: from, to: to, canRebase: self.canRebase(ref, refRange)}
+	return &commitDiffTarget{from: from, to: to, canRebase: self.canRebase(refRange)}
 }
 
 // canRebase reports whether the given selection is one lazygit may rewrite: the panel
-// has to allow it in the first place, a range of commits can't be rewritten as one,
-// and in diffing mode what the main view shows is a diff against another ref rather
-// than the commit itself, unless that other ref is the selected commit.
-func (self *SwitchToDiffFilesController) canRebase(ref models.Ref, refRange *types.RefRange) bool {
-	return canRebaseDiffFiles(self.c, self.context, ref, refRange)
+// has to allow it in the first place, and a range of commits can't be rewritten as one.
+func (self *SwitchToDiffFilesController) canRebase(refRange *types.RefRange) bool {
+	return canRebaseDiffFiles(self.context, refRange)
 }
 
 // Fork: split from canRebase for the other way into the files, from a commit's page.
-func canRebaseDiffFiles(c *ControllerCommon, context CanSwitchToDiffFiles, ref models.Ref, refRange *types.RefRange) bool {
+func canRebaseDiffFiles(context CanSwitchToDiffFiles, refRange *types.RefRange) bool {
 	if !context.CanRebase() {
 		return false
-	}
-	if c.Modes().Diffing.Active() {
-		return c.Modes().Diffing.Ref == ref.RefName()
 	}
 	return refRange == nil
 }
@@ -155,7 +150,7 @@ func (self *SwitchToDiffFilesController) enterListing(fullListing bool) error {
 	refsRange := self.context.GetSelectedRefRangeForDiffFiles()
 	commitFilesContext := self.c.Contexts().CommitFiles
 
-	canRebase := self.canRebase(ref, refsRange)
+	canRebase := self.canRebase(refsRange)
 	// Fork: see CommitFilesContext.SetGlobAside.
 	commitFilesContext.PutGlobBack()
 

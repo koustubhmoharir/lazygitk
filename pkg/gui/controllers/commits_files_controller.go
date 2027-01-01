@@ -116,7 +116,7 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
 			Verb:              "external-diff-context",
 			Handler:           self.withItem(self.openDiffTool),
 			GetDisabledReason: self.require(self.singleItemSelected(self.changedFileReason)),
-			Description:       self.c.Tr.HistoricalDiffStickyTool,
+			Description:       self.c.Tr.OpenDiffTool,
 		},
 		{
 			Keys:              opts.GetKeys(opts.Config.Universal.Select),
@@ -191,7 +191,7 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
 	)...)
 	// Fork: the flat y copy menu's commit file actions (see fork_commit_files_copy.go).
 	bindings = self.addFlatCopyBindings(bindings)
-	// Fork direct-diff actions are additive; the existing sticky comparison remains available.
+	// Fork: the comparison keys and the merge review are added to the other bindings.
 	historical := append(self.historicalDiffBindings(opts), self.reviewMergeBinding())
 	return self.comparisonBindings(append(historical, bindings...))
 }
@@ -226,7 +226,7 @@ func (self *CommitFilesController) GetOnClick() func(opts gocui.ViewMouseBinding
 
 func (self *CommitFilesController) GetOnRenderToMain() func() {
 	return func() {
-		// Fork: an explicit comparison replaces the normal commit or sticky diff.
+		// Fork: an explicit comparison replaces the normal commit diff.
 		if r := self.context().Comparison; r != nil {
 			self.renderComparison(r)
 			return
@@ -285,9 +285,8 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 		}
 
 		from, to := self.context().GetFromAndToForDiff()
-		from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
 
-		cmdObj := self.c.Git().WorkingTree.ShowLiteralFileDiffCmdObj(from, to, reverse, paths, git_commands.DiffModeRaw)
+		cmdObj := self.c.Git().WorkingTree.ShowLiteralFileDiffCmdObj(from, to, paths, git_commands.DiffModeRaw)
 		task := types.NewMainViewDiffTask(cmdObj.GetCmd())
 
 		self.c.RenderToMainViews(types.RefreshMainOpts{
@@ -308,7 +307,6 @@ func (self *CommitFilesController) GetFocusedMainViewDiffSource() types.FocusedM
 
 func (self *CommitFilesController) copyDiffToClipboard(paths []string, toastMessage string) error {
 	from, to := self.context().GetFromAndToForDiff()
-	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
 
 	// Fork: no paths means no changed file in view (a folder in the full listing), and
 	// an empty pathspec would copy the whole commit, so the diff is empty instead.
@@ -316,7 +314,7 @@ func (self *CommitFilesController) copyDiffToClipboard(paths []string, toastMess
 	if len(paths) > 0 {
 		// Fork: literal pathspecs, so a name such as a*.txt copies only that file's
 		// diff; rename ends and directories are literal too (fork_literal_pathspecs.go).
-		cmdObj := self.c.Git().WorkingTree.ShowLiteralFileDiffCmdObj(from, to, reverse, paths, git_commands.DiffModePlain)
+		cmdObj := self.c.Git().WorkingTree.ShowLiteralFileDiffCmdObj(from, to, paths, git_commands.DiffModePlain)
 		if r := self.context().Comparison; r != nil {
 			if len(paths) == 1 && paths[0] == "." {
 				paths = r.Paths
@@ -486,10 +484,7 @@ func (self *CommitFilesController) canEditFiles(nodes []*filetree.CommitFileNode
 
 func (self *CommitFilesController) openDiffTool(node *filetree.CommitFileNode) error {
 	from, to := self.context().GetFromAndToForDiff()
-	reverse := false
-	if self.context().Comparison == nil {
-		from, reverse = self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
-	} else if from == git_commands.ComparisonIndex {
+	if self.context().Comparison != nil && from == git_commands.ComparisonIndex {
 		from = ""
 	}
 	// Fork: literal pathspecs, so the selected name opens only that file
@@ -499,7 +494,6 @@ func (self *CommitFilesController) openDiffTool(node *filetree.CommitFileNode) e
 			Filepath:    node.GetPath(),
 			FromCommit:  from,
 			ToCommit:    to,
-			Reverse:     reverse,
 			IsDirectory: !node.IsFile(),
 			Staged:      false,
 		})
@@ -558,8 +552,8 @@ func (self *CommitFilesController) toggleForPatch(selectedNodes []*filetree.Comm
 		})
 	}
 
-	from, to, reverse := self.currentFromToReverseForPatchBuilding()
-	mustDiscardPatch := self.c.Git().Patch.PatchBuilder.Active() && self.c.Git().Patch.PatchBuilder.NewPatchRequired(from, to, reverse)
+	from, to := self.context().GetFromAndToForDiff()
+	mustDiscardPatch := self.c.Git().Patch.PatchBuilder.Active() && self.c.Git().Patch.PatchBuilder.NewPatchRequired(from, to, false)
 	return self.c.ConfirmIf(mustDiscardPatch, types.ConfirmOpts{
 		Title:  self.c.Tr.DiscardPatch,
 		Prompt: self.c.Tr.DiscardPatchConfirm,
@@ -588,18 +582,10 @@ func (self *CommitFilesController) startPatchBuilder() error {
 	commitFilesContext := self.context()
 
 	canRebase := commitFilesContext.GetCanRebase()
-	from, to, reverse := self.currentFromToReverseForPatchBuilding()
+	from, to := self.context().GetFromAndToForDiff()
 
-	self.c.Git().Patch.PatchBuilder.Start(from, to, reverse, canRebase)
+	self.c.Git().Patch.PatchBuilder.Start(from, to, false, canRebase)
 	return nil
-}
-
-func (self *CommitFilesController) currentFromToReverseForPatchBuilding() (string, string, bool) {
-	commitFilesContext := self.context()
-
-	from, to := commitFilesContext.GetFromAndToForDiff()
-	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
-	return from, to, reverse
 }
 
 func (self *CommitFilesController) enter(node *filetree.CommitFileNode) error {

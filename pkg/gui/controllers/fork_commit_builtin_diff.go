@@ -23,11 +23,10 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 	}
 
 	from, to := self.context().GetFromAndToForDiff()
-	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(from)
-	oldSide, newSide := fileDiffRevisions(node.File, from, to, reverse)
+	oldSide, newSide := fileDiffRevisions(node.File, from, to)
 
 	// The fallback is the diff of the same paths that Git's own diff would show.
-	cmdObj := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, reverse, self.pathsForDiff(node), git_commands.DiffModeRaw)
+	cmdObj := self.c.Git().WorkingTree.ShowFileDiffCmdObj(from, to, false, self.pathsForDiff(node), git_commands.DiffModeRaw)
 
 	options := builtinDiffOptions(self.c)
 	var oldHash, newHash string
@@ -109,16 +108,13 @@ func builtinDiffOptions(c *ControllerCommon) types.FileDiffOptions {
 }
 
 // fileDiffRevisions returns the two versions of a changed file that its diff compares: the file
-// at from, under its previous path when the commit renamed it, and the file at to. A reverse
-// diff compares them the other way round. A side the revision doesn't have is empty when read.
-func fileDiffRevisions(file *models.CommitFile, from string, to string, reverse bool) (types.FileRevision, types.FileRevision) {
+// at from, under its previous path when the commit renamed it, and the file at to. A side the
+// revision doesn't have is empty when read.
+func fileDiffRevisions(file *models.CommitFile, from string, to string) (types.FileRevision, types.FileRevision) {
 	oldSide := types.FileRevision{Source: types.FileInCommit, Rev: from, Path: file.Path}
 	if file.PreviousPath != "" {
 		oldSide.Path = file.PreviousPath
 	}
 	newSide := types.FileRevision{Source: types.FileInCommit, Rev: to, Path: file.Path}
-	if reverse {
-		return newSide, oldSide
-	}
 	return oldSide, newSide
 }

@@ -307,42 +307,40 @@ func (self *FilesController) GetOnClick() func(opts gocui.ViewMouseBindingOpts) 
 
 func (self *FilesController) GetOnRenderToMain() func() {
 	return func() {
-		self.c.Helpers().Diff.WithDiffModeCheck(func() {
-			node := self.context().GetSelected()
+		node := self.context().GetSelected()
 
-			if node == nil {
-				// Fork: with nothing selected, unsaved edits of a working file are asked about before the
-				// main view is replaced (fork_working_file_diff.go).
-				if renderWorkingFileComparison(self.c, nil) {
-					return
-				}
-				self.renderToMainWithTask(types.NewRenderStringTask(filetree.EmptyListMessage(self.context(), self.c.Tr.NoChangedFiles)))
+		if node == nil {
+			// Fork: with nothing selected, unsaved edits of a working file are asked about before the
+			// main view is replaced (fork_working_file_diff.go).
+			if renderWorkingFileComparison(self.c, nil) {
 				return
 			}
+			self.renderToMainWithTask(types.NewRenderStringTask(filetree.EmptyListMessage(self.context(), self.c.Tr.NoChangedFiles)))
+			return
+		}
 
-			if self.isSubmoduleCommitConflict(node.File) {
-				self.renderSubmoduleConflict(node)
+		if self.isSubmoduleCommitConflict(node.File) {
+			self.renderSubmoduleConflict(node)
+			return
+		}
+
+		if node.File != nil && node.File.HasInlineMergeConflicts {
+			if self.renderInlineMergeConflict(node) {
 				return
 			}
+			// The file is marked as conflicted but has no conflict markers (it
+			// was resolved in an editor), so fall through to show its diff.
+		} else if node.File != nil && node.File.HasMergeConflicts {
+			self.renderNonTextualConflict(node)
+			return
+		}
 
-			if node.File != nil && node.File.HasInlineMergeConflicts {
-				if self.renderInlineMergeConflict(node) {
-					return
-				}
-				// The file is marked as conflicted but has no conflict markers (it
-				// was resolved in an editor), so fall through to show its diff.
-			} else if node.File != nil && node.File.HasMergeConflicts {
-				self.renderNonTextualConflict(node)
-				return
-			}
+		if node.File != nil && node.File.DirectoryKind != models.NotADirectory {
+			self.renderDirectoryEntry(node.File)
+			return
+		}
 
-			if node.File != nil && node.File.DirectoryKind != models.NotADirectory {
-				self.renderDirectoryEntry(node.File)
-				return
-			}
-
-			self.renderWorkingTreeDiff(node)
-		})
+		self.renderWorkingTreeDiff(node)
 	}
 }
 
@@ -1362,20 +1360,13 @@ func (self *FilesController) Open() error {
 }
 
 func (self *FilesController) openDiffTool(node *filetree.FileNode) error {
-	fromCommit := ""
-	reverse := false
-	if self.c.Modes().Diffing.Active() {
-		fromCommit = self.c.Modes().Diffing.Ref
-		reverse = self.c.Modes().Diffing.Reverse
-	}
 	// Fork: literal pathspecs, so the selected name opens only that file
 	// (fork_literal_pathspecs.go).
 	cmd := self.c.Git().Diff.OpenLiteralDiffToolCmdObj(
 		git_commands.DiffToolCmdOptions{
 			Filepath:    node.GetPath(),
-			FromCommit:  fromCommit,
+			FromCommit:  "",
 			ToCommit:    "",
-			Reverse:     reverse,
 			IsDirectory: !node.IsFile(),
 			Staged:      !node.GetHasUnstagedChanges(),
 		})

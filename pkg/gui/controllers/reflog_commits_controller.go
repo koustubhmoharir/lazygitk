@@ -64,25 +64,23 @@ func (self *ReflogCommitsController) GetFocusedMainViewDiffSource() types.Focuse
 
 func (self *ReflogCommitsController) GetOnRenderToMain() func() {
 	return func() {
-		self.c.Helpers().Diff.WithDiffModeCheck(func() {
-			commit := self.context().GetSelected()
-			var task types.UpdateTask
-			if commit == nil {
-				task = types.NewRenderStringTask("No reflog history")
-			} else {
-				// Fork: the same task as Commits shows, which may be the built-in view's page
-				// of the commit.
-				task = self.c.Helpers().Diff.GetUpdateTaskForRenderingCommitsDiff(commit, nil)
-			}
+		commit := self.context().GetSelected()
+		var task types.UpdateTask
+		if commit == nil {
+			task = types.NewRenderStringTask("No reflog history")
+		} else {
+			// Fork: the same task as Commits shows, which may be the built-in view's page
+			// of the commit.
+			task = self.c.Helpers().Diff.GetUpdateTaskForRenderingCommitsDiff(commit, nil)
+		}
 
-			self.c.RenderToMainViews(types.RefreshMainOpts{
-				Pair: self.c.MainViewPairs().Normal,
-				Main: &types.ViewUpdateOpts{
-					Title: self.c.Helpers().Diff.MainViewTitle(task, "Reflog Entry"),
-					Task:  task,
-				},
-				Secondary: secondaryPatchPanelUpdateOpts(self.c),
-			})
+		self.c.RenderToMainViews(types.RefreshMainOpts{
+			Pair: self.c.MainViewPairs().Normal,
+			Main: &types.ViewUpdateOpts{
+				Title: self.c.Helpers().Diff.MainViewTitle(task, "Reflog Entry"),
+				Task:  task,
+			},
+			Secondary: secondaryPatchPanelUpdateOpts(self.c),
 		})
 	}
 }

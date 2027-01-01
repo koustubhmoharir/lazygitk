@@ -26,7 +26,7 @@ func NewRemotesContext(c *ContextCommon) *RemotesContext {
 
 	getDisplayStrings := func(_ int, _ int) [][]string {
 		return presentation.GetRemoteListDisplayStrings(
-			viewModel.GetItems(), c.Modes().Diffing.Ref, c.State().GetItemOperation, c.Tr, c.UserConfig())
+			viewModel.GetItems(), c.State().GetItemOperation, c.Tr, c.UserConfig())
 	}
 
 	return &RemotesContext{
@@ -46,12 +46,6 @@ func NewRemotesContext(c *ContextCommon) *RemotesContext {
 			c: c,
 		},
 	}
-}
-
-func (self *RemotesContext) GetDiffTerminals() []string {
-	itemId := self.GetSelectedItemId()
-
-	return []string{itemId}
 }
 
 func (self *RemotesContext) RefForAdjustingLineNumberInDiff() string {

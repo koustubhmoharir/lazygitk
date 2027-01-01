@@ -31,7 +31,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/highlight"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/cherrypicking"
-	"github.com/jesseduffield/lazygit/pkg/gui/modes/diffing"
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/filtering"
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/marked_base_commit"
 	"github.com/jesseduffield/lazygit/pkg/gui/popup"
@@ -764,7 +763,6 @@ func (gui *Gui) resetState(startArgs appTypes.StartArgs) types.Context {
 		Modes: &types.Modes{
 			Filtering:        filtering.New(startArgs.FilterPath, ""),
 			CherryPicking:    gui.cherryPicking,
-			Diffing:          diffing.New(),
 			MarkedBaseCommit: marked_base_commit.New(),
 		},
 		ScreenMode: initialScreenMode,

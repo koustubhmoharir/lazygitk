@@ -101,7 +101,6 @@ var legacyFields = map[string][]string{
 	"diff.history-file.worktree":                 {"Universal.DiffWithWorkingTree"},
 	"diff.jump-to-file-menu":                     {"Universal.JumpToFile"},
 	"diff.open-line-pull-request":                {"Commits.OpenPullRequestInBrowser"},
-	"diff.options-menu":                          {"Universal.DiffingMenu"},
 	"diff.primary-selection":                     {"Universal.Select"},
 	"diff.ref.external":                          {"Universal.OpenDiffTool"},
 	"diff.rename-threshold.decrease":             {"Universal.DecreaseRenameSimilarityThreshold"},

@@ -44,25 +44,23 @@ func (self *SubCommitsController) context() *context.SubCommitsContext {
 
 func (self *SubCommitsController) GetOnRenderToMain() func() {
 	return func() {
-		self.c.Helpers().Diff.WithDiffModeCheck(func() {
-			commit := self.context().GetSelected()
-			var task types.UpdateTask
-			if commit == nil {
-				task = types.NewRenderStringTask("No commits")
-			} else {
-				refRange := self.context().GetSelectedRefRangeForDiffFiles()
-				task = self.c.Helpers().Diff.GetUpdateTaskForRenderingCommitsDiff(commit, refRange)
-			}
+		commit := self.context().GetSelected()
+		var task types.UpdateTask
+		if commit == nil {
+			task = types.NewRenderStringTask("No commits")
+		} else {
+			refRange := self.context().GetSelectedRefRangeForDiffFiles()
+			task = self.c.Helpers().Diff.GetUpdateTaskForRenderingCommitsDiff(commit, refRange)
+		}
 
-			self.c.RenderToMainViews(types.RefreshMainOpts{
-				Pair: self.c.MainViewPairs().Normal,
-				Main: &types.ViewUpdateOpts{
-					Title:    self.c.Helpers().Diff.MainViewTitle(task, "Commit"),
-					SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
-					Task:     task,
-				},
-				Secondary: secondaryPatchPanelUpdateOpts(self.c),
-			})
+		self.c.RenderToMainViews(types.RefreshMainOpts{
+			Pair: self.c.MainViewPairs().Normal,
+			Main: &types.ViewUpdateOpts{
+				Title:    self.c.Helpers().Diff.MainViewTitle(task, "Commit"),
+				SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
+				Task:     task,
+			},
+			Secondary: secondaryPatchPanelUpdateOpts(self.c),
 		})
 	}
 }

@@ -32,7 +32,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n j `` | Jump to file in diff | Pick one of the files of the diff shown in the main view, and scroll the main view to it. The focus stays in this panel. |
 | `` <esc> `` | 取消 |  |
 | `` ? `` | 打开菜单 |  |
-| `` t d c `` | 打开 diff 菜单 | 查看与比较两个引用相关的选项，例如与选定的 ref 进行比较，输入要比较的 ref，然后反转比较方向。 |
 | `` q `` | 退出 |  |
 | `` t a s `` | 挂起应用程序 |  |
 | `` t d w `` | 切换是否在差异视图中显示空白字符差异 | 切换是否在差异视图中显示空白字符更改。<br><br>默认值可在配置文件中通过键 'git.ignoreWhitespaceInDiffView' 更改。 |
@@ -131,7 +130,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | 在浏览器中打开提交 |  |
 | `` g m n `` | 移动提交至新分支 | 创建一个新分支，并将当前分支未推送的提交移动到该分支。如果您打算开始新工作但忘记先创建新分支，这会很有用。<br><br>请注意，此操作忽略选择，新分支总是从主分支创建或堆叠在当前分支之上（您可以选择哪种方式）。 |
 | `` n w `` | 新建工作树 |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 使用外部差异比较工具(git difftool) |  |
 | `` t l s `` | 选择当前分支的提交 |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -200,7 +199,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | 在浏览器中打开提交 |  |
 | `` g m n `` | 移动提交至新分支 | 创建一个新分支，并将当前分支未推送的提交移动到该分支。如果您打算开始新工作但忘记先创建新分支，这会很有用。<br><br>请注意，此操作忽略选择，新分支总是从主分支创建或堆叠在当前分支之上（您可以选择哪种方式）。 |
 | `` n w `` | 新建工作树 |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 使用外部差异比较工具(git difftool) |  |
 | `` t l s `` | 选择当前分支的提交 |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -269,7 +268,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | 在浏览器中打开提交 |  |
 | `` g m n `` | 移动提交至新分支 | 创建一个新分支，并将当前分支未推送的提交移动到该分支。如果您打算开始新工作但忘记先创建新分支，这会很有用。<br><br>请注意，此操作忽略选择，新分支总是从主分支创建或堆叠在当前分支之上（您可以选择哪种方式）。 |
 | `` n w `` | 新建工作树 |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 使用外部差异比较工具(git difftool) |  |
 | `` t l s `` | 选择当前分支的提交 |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -313,7 +312,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` e o `` | 打开文件 | 使用默认程序打开该文件 |
 | `` e e `` | 编辑(Edit) | 使用外部编辑器打开文件 |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 使用外部差异比较工具(git difftool) |  |
 | `` <space>, g h t `` | 补丁中包含的切换文件 | 切换文件是否包含在自定义补丁中。请参阅 https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches。 |
 | `` g h a `` | 操作所有文件 | 添加或删除所有提交中的文件到自定义的补丁中。请参阅 https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches。 |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |

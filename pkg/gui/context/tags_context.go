@@ -31,7 +31,7 @@ func NewTagsContext(
 		return presentation.GetTagListDisplayStrings(
 			viewModel.GetItems(),
 			c.State().GetItemOperation,
-			c.Modes().Diffing.Ref, c.Tr, c.UserConfig())
+			c.Tr, c.UserConfig())
 	}
 
 	self := &TagsContext{
@@ -85,12 +85,6 @@ func (self *TagsContext) GetSelectedRef() models.Ref {
 		return nil
 	}
 	return tag
-}
-
-func (self *TagsContext) GetDiffTerminals() []string {
-	itemId := self.GetSelectedItemId()
-
-	return []string{itemId}
 }
 
 func (self *TagsContext) RefForAdjustingLineNumberInDiff() string {

@@ -81,32 +81,6 @@ exit 0
 			SelectedLine(Contains("historical"))
 		t.Views().Options().Content(Contains("d w Compare Work"))
 
-		// Set sticky diff state to a different base and direction before checking
-		// that the direct actions continue to use their captured endpoints.
-		t.Views().Commits().Press(keys.Universal.OptionMenu)
-		t.ExpectPopup().Menu().
-			Title(Equals("Keybindings")).
-			Filter("View diffing options").
-			Confirm()
-		t.ExpectPopup().Menu().
-			Title(Equals("Diffing")).
-			Select(Contains("Enter ref")).
-			Confirm()
-		t.ExpectPopup().Prompt().
-			Title(Equals("Enter ref:")).
-			Type("HEAD~1").
-			Confirm()
-
-		t.Views().Commits().Press(keys.Universal.OptionMenu)
-		t.ExpectPopup().Menu().
-			Title(Equals("Keybindings")).
-			Filter("View diffing options").
-			Confirm()
-		t.ExpectPopup().Menu().
-			Title(Equals("Diffing")).
-			Select(Contains("Reverse diff direction")).
-			Confirm()
-
 		t.Views().Commits().
 			Press(config.Keybinding{"e"})
 		t.GlobalPress(config.Keybinding{"d"})

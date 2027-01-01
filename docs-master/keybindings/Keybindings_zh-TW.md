@@ -32,7 +32,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n j `` | Jump to file in diff | Pick one of the files of the diff shown in the main view, and scroll the main view to it. The focus stays in this panel. |
 | `` <esc> `` | 取消 |  |
 | `` ? `` | 開啟選單 |  |
-| `` t d c `` | 開啟差異比較選單 | 檢視與比較兩個引用相關的選項，例如與選定的 ref 進行比較，輸入要比較的 ref，然後反轉比較方向。 |
 | `` q `` | 結束 |  |
 | `` t a s `` | 掛起應用程式 |  |
 | `` t d w `` | 切換是否在差異檢視中顯示空格變更 | 切換是否在差異檢視中顯示空白字元更改。<br><br>預設值可在設定檔中透過鍵 'git.ignoreWhitespaceInDiffView' 更改。 |
@@ -173,7 +172,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | 在瀏覽器中開啟提交 |  |
 | `` g m n `` | 移動提交至新分支 | 建立一個新分支，並將目前分支未推送的提交移動到該分支。如果您打算開始新工作但忘記先建立新分支，這會很有用。<br><br>請注意，此操作忽略選擇，新分支總是從主分支建立或堆疊在目前分支之上（您可以選擇哪種方式）。 |
 | `` n w `` | 新建工作樹 |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 開啟外部差異工具 (git difftool) |  |
 | `` t l s `` | 選擇目前分支的提交 |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -268,7 +267,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | 在瀏覽器中開啟提交 |  |
 | `` g m n `` | 移動提交至新分支 | 建立一個新分支，並將目前分支未推送的提交移動到該分支。如果您打算開始新工作但忘記先建立新分支，這會很有用。<br><br>請注意，此操作忽略選擇，新分支總是從主分支建立或堆疊在目前分支之上（您可以選擇哪種方式）。 |
 | `` n w `` | 新建工作樹 |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 開啟外部差異工具 (git difftool) |  |
 | `` t l s `` | 選擇目前分支的提交 |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -312,7 +311,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` e o `` | 開啟檔案 | 使用預設軟體開啟 |
 | `` e e `` | 編輯 | 使用外部編輯器開啟 |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 開啟外部差異工具 (git difftool) |  |
 | `` <space>, g h t `` | 切換檔案是否包含在補丁中 | 切換檔案是否包含在自定義補丁中。請參閱 https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches。 |
 | `` g h a `` | 切換所有檔案是否包含在補丁中 | 新增或刪除所有提交中的檔案到自定義的補丁中。請參閱 https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches。 |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
@@ -372,7 +371,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | 在瀏覽器中開啟提交 |  |
 | `` g m n `` | 移動提交至新分支 | 建立一個新分支，並將目前分支未推送的提交移動到該分支。如果您打算開始新工作但忘記先建立新分支，這會很有用。<br><br>請注意，此操作忽略選擇，新分支總是從主分支建立或堆疊在目前分支之上（您可以選擇哪種方式）。 |
 | `` n w `` | 新建工作樹 |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | 開啟外部差異工具 (git difftool) |  |
 | `` t l s `` | 選擇目前分支的提交 |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |

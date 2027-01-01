@@ -2,7 +2,6 @@ package helpers
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
@@ -14,7 +13,6 @@ import (
 type ModeHelper struct {
 	c *HelperCommon
 
-	diffHelper                   *DiffHelper
 	customPatchHelper            *CustomPatchHelper
 	cherryPickHelper             *CherryPickHelper
 	mergeAndRebaseHelper         *MergeAndRebaseHelper
@@ -24,7 +22,6 @@ type ModeHelper struct {
 
 func NewModeHelper(
 	c *HelperCommon,
-	diffHelper *DiffHelper,
 	customPatchHelper *CustomPatchHelper,
 	cherryPickHelper *CherryPickHelper,
 	mergeAndRebaseHelper *MergeAndRebaseHelper,
@@ -32,7 +29,6 @@ func NewModeHelper(
 ) *ModeHelper {
 	return &ModeHelper{
 		c:                    c,
-		diffHelper:           diffHelper,
 		customPatchHelper:    customPatchHelper,
 		cherryPickHelper:     cherryPickHelper,
 		mergeAndRebaseHelper: mergeAndRebaseHelper,
@@ -46,7 +42,6 @@ type ModeKind int
 
 const (
 	ModeOther ModeKind = iota
-	ModeDiffing
 	ModeCustomPatch
 )
 
@@ -64,24 +59,6 @@ func (self *ModeHelper) Statuses() []ModeStatus {
 		return nil
 	}
 	return []ModeStatus{
-		{
-			Kind:     ModeDiffing,
-			IsActive: self.c.Modes().Diffing.Active,
-			InfoLabel: func() string {
-				return self.withResetButton(
-					fmt.Sprintf(
-						"%s %s",
-						self.c.Tr.ShowingGitDiff,
-						"git diff "+strings.Join(self.diffHelper.DiffArgs(), " "),
-					),
-					style.FgMagenta,
-				)
-			},
-			CancelLabel: func() string {
-				return self.c.Tr.CancelDiffingMode
-			},
-			Reset: self.diffHelper.ExitDiffMode,
-		},
 		{
 			Kind:     ModeCustomPatch,
 			IsActive: self.c.Git().Patch.PatchBuilder.Active,

@@ -16,13 +16,11 @@ import (
 func GetTagListDisplayStrings(
 	tags []*models.Tag,
 	getItemOperation func(item types.HasUrn) types.ItemOperation,
-	diffName string,
 	tr *i18n.TranslationSet,
 	userConfig *config.UserConfig,
 ) [][]string {
 	return lo.Map(tags, func(tag *models.Tag, _ int) []string {
-		diffed := tag.Name == diffName
-		return getTagDisplayStrings(tag, getItemOperation(tag), diffed, tr, userConfig)
+		return getTagDisplayStrings(tag, getItemOperation(tag), tr, userConfig)
 	})
 }
 
@@ -39,14 +37,10 @@ func TagNameColumn() int {
 func getTagDisplayStrings(
 	t *models.Tag,
 	itemOperation types.ItemOperation,
-	diffed bool,
 	tr *i18n.TranslationSet,
 	userConfig *config.UserConfig,
 ) []string {
 	textStyle := theme.DefaultTextColor
-	if diffed {
-		textStyle = theme.DiffTerminalColor
-	}
 	res := make([]string, 0, 2)
 	if icons.IsIconEnabled() {
 		res = append(res, textStyle.Sprint(icons.IconForTag(t)))

@@ -12,7 +12,7 @@ import (
 	"github.com/samber/lo"
 )
 
-func GetReflogCommitListDisplayStrings(commits []*models.Commit, startIdx int, endIdx int, fullDescription bool, cherryPickedCommitHashSet *set.Set[string], diffName string, now time.Time, timeFormat string, shortTimeFormat string, parseEmoji bool) [][]string {
+func GetReflogCommitListDisplayStrings(commits []*models.Commit, startIdx int, endIdx int, fullDescription bool, cherryPickedCommitHashSet *set.Set[string], now time.Time, timeFormat string, shortTimeFormat string, parseEmoji bool) [][]string {
 	if startIdx >= len(commits) {
 		return nil
 	}
@@ -30,12 +30,10 @@ func GetReflogCommitListDisplayStrings(commits []*models.Commit, startIdx int, e
 	}
 
 	return lo.Map(commits[startIdx:endIdx], func(commit *models.Commit, _ int) []string {
-		diffed := commit.Hash() == diffName
 		cherryPicked := cherryPickedCommitHashSet.Includes(commit.Hash())
 		return displayFunc(commit,
 			reflogCommitDisplayAttributes{
 				cherryPicked:      cherryPicked,
-				diffed:            diffed,
 				parseEmoji:        parseEmoji,
 				timeFormat:        timeFormat,
 				shortTimeFormat:   shortTimeFormat,
@@ -45,11 +43,7 @@ func GetReflogCommitListDisplayStrings(commits []*models.Commit, startIdx int, e
 	})
 }
 
-func reflogHashColor(cherryPicked, diffed bool) style.TextStyle {
-	if diffed {
-		return theme.DiffTerminalColor
-	}
-
+func reflogHashColor(cherryPicked bool) style.TextStyle {
 	hashColor := style.FgBlue
 	if cherryPicked {
 		hashColor = theme.CherryPickedCommitTextStyle
@@ -60,7 +54,6 @@ func reflogHashColor(cherryPicked, diffed bool) style.TextStyle {
 
 type reflogCommitDisplayAttributes struct {
 	cherryPicked    bool
-	diffed          bool
 	parseEmoji      bool
 	timeFormat      string
 	shortTimeFormat string
@@ -80,7 +73,7 @@ func getFullDescriptionDisplayStringsForReflogCommit(c *models.Commit, attrs ref
 		utils.UnixToDateSmart(attrs.now, c.UnixTimestamp, attrs.timeFormat, attrs.shortTimeFormat))
 
 	return []string{
-		reflogHashColor(attrs.cherryPicked, attrs.diffed).Sprint(c.ShortHash()),
+		reflogHashColor(attrs.cherryPicked).Sprint(c.ShortHash()),
 		utils.WithPadding(date, attrs.reservedDateWidth, utils.AlignLeft),
 		theme.DefaultTextColor.Sprint(name),
 	}
@@ -93,7 +86,7 @@ func getDisplayStringsForReflogCommit(c *models.Commit, attrs reflogCommitDispla
 	}
 
 	return []string{
-		reflogHashColor(attrs.cherryPicked, attrs.diffed).Sprint(c.ShortHash()),
+		reflogHashColor(attrs.cherryPicked).Sprint(c.ShortHash()),
 		theme.DefaultTextColor.Sprint(name),
 	}
 }

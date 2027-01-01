@@ -32,7 +32,7 @@ func TestCollapsedRowDisplayStrings(t *testing.T) {
 
 	cmn := common.NewDummyCommon()
 	columns := GetCommitListDisplayStrings(
-		cmn, rows, nil, "master", false, false, set.New[string](), "", "",
+		cmn, rows, nil, "master", false, false, set.New[string](), "",
 		"", "", time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC), false, nil,
 		0, len(rows), true, graph.BoxDrawingSymbols, git_commands.NewNullBisectInfo(),
 	)

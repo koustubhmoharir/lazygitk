@@ -724,36 +724,34 @@ func (self *LocalCommitsController) openPRInBrowser() error {
 
 func (self *LocalCommitsController) GetOnRenderToMain() func() {
 	return func() {
-		self.c.Helpers().Diff.WithDiffModeCheck(func() {
-			var task types.UpdateTask
-			commit := self.context().GetSelected()
-			if commit == nil {
-				task = types.NewRenderStringTask(self.c.Tr.NoCommitsThisBranch)
-			} else if commit.Action == todo.UpdateRef {
-				task = types.NewRenderStringTask(
-					utils.ResolvePlaceholderString(
-						self.c.Tr.UpdateRefHere,
-						map[string]string{
-							"ref": strings.TrimPrefix(commit.Name, "refs/heads/"),
-						}))
-			} else if commit.Action == todo.Exec {
-				task = types.NewRenderStringTask(
-					self.c.Tr.ExecCommandHere + "\n\n" + commit.Name)
-			} else {
-				refRange := self.context().GetSelectedRefRangeForDiffFiles()
-				task = self.c.Helpers().Diff.GetUpdateTaskForRenderingCommitsDiff(commit, refRange)
-			}
+		var task types.UpdateTask
+		commit := self.context().GetSelected()
+		if commit == nil {
+			task = types.NewRenderStringTask(self.c.Tr.NoCommitsThisBranch)
+		} else if commit.Action == todo.UpdateRef {
+			task = types.NewRenderStringTask(
+				utils.ResolvePlaceholderString(
+					self.c.Tr.UpdateRefHere,
+					map[string]string{
+						"ref": strings.TrimPrefix(commit.Name, "refs/heads/"),
+					}))
+		} else if commit.Action == todo.Exec {
+			task = types.NewRenderStringTask(
+				self.c.Tr.ExecCommandHere + "\n\n" + commit.Name)
+		} else {
+			refRange := self.context().GetSelectedRefRangeForDiffFiles()
+			task = self.c.Helpers().Diff.GetUpdateTaskForRenderingCommitsDiff(commit, refRange)
+		}
 
-			self.c.RenderToMainViews(types.RefreshMainOpts{
-				Pair: self.c.MainViewPairs().Normal,
-				Main: &types.ViewUpdateOpts{
-					// Fork: the built-in view's page is titled for what it is.
-					Title:    self.c.Helpers().Diff.MainViewTitle(task, "Patch"),
-					SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
-					Task:     task,
-				},
-				Secondary: secondaryPatchPanelUpdateOpts(self.c),
-			})
+		self.c.RenderToMainViews(types.RefreshMainOpts{
+			Pair: self.c.MainViewPairs().Normal,
+			Main: &types.ViewUpdateOpts{
+				// Fork: the built-in view's page is titled for what it is.
+				Title:    self.c.Helpers().Diff.MainViewTitle(task, "Patch"),
+				SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
+				Task:     task,
+			},
+			Secondary: secondaryPatchPanelUpdateOpts(self.c),
 		})
 	}
 }

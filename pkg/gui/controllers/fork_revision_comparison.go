@@ -15,8 +15,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
-// These actions have their own pinned endpoints. Neither the sticky diff
-// reference is changed to open a comparison.
+// These actions have their own pinned endpoints.
 func openComparison(c *ControllerCommon, left, right string, paths []string, directory bool) error {
 	return openRevisionComparison(c, git_commands.RevisionComparison{Left: left, Right: right, Paths: paths, Single: !directory})
 }
@@ -296,7 +295,7 @@ func (self *CommitFilesController) comparisonBindings(bindings []*types.Binding)
 }
 
 func comparisonSides(r *context.Comparison, file *models.CommitFile) (types.FileRevision, types.FileRevision) {
-	left, right := fileDiffRevisions(file, r.Left, r.Right, false)
+	left, right := fileDiffRevisions(file, r.Left, r.Right)
 	if r.Left == git_commands.ComparisonIndex {
 		left.Source = types.FileInIndex
 		left.Rev = ""

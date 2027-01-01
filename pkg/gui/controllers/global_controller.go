@@ -126,15 +126,6 @@ func (self *GlobalController) GetKeybindings(opts types.KeybindingsOpts) []*type
 			OpensMenu:   true,
 		},
 		{
-			CommandID:   "diff.options-menu",
-			Verb:        "diff-options",
-			Keys:        opts.GetKeys(opts.Config.Universal.DiffingMenu),
-			Handler:     opts.Guards.NoPopupPanel(self.createDiffingMenu),
-			Description: self.c.Tr.ViewDiffingOptions,
-			Tooltip:     self.c.Tr.ViewDiffingOptionsTooltip,
-			OpensMenu:   true,
-		},
-		{
 			CommandID:   "app.quit",
 			Verb:        "quit",
 			Keys:        opts.GetKeys(opts.Config.Universal.Quit),
@@ -275,10 +266,6 @@ func (self *GlobalController) optionsMenuDisabledReason() *types.DisabledReason 
 
 func (self *GlobalController) createFilteringMenu() error {
 	return (&FilteringMenuAction{c: self.c}).Call()
-}
-
-func (self *GlobalController) createDiffingMenu() error {
-	return (&DiffingMenuAction{c: self.c}).Call()
 }
 
 func (self *GlobalController) quit() error {

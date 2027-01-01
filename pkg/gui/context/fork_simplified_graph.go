@@ -33,7 +33,6 @@ type simplifiedGraphMarks struct {
 	headHash   string
 	bisectInfo *git_commands.BisectInfo
 	markedBase string
-	diffName   string
 }
 
 type simplifiedGraph struct {
@@ -81,7 +80,6 @@ func (self *LocalCommitsViewModel) initSimplifiedGraph(c *ContextCommon) {
 					headHash:   model.HeadCommitHash,
 					bisectInfo: model.BisectInfo,
 					markedBase: modes.MarkedBaseCommit.GetHash(),
-					diffName:   modes.Diffing.Ref,
 				},
 				filtered: model.CommitsWereFilteredAtLastRefresh,
 			}
@@ -242,7 +240,7 @@ func (self *LocalCommitsViewModel) interestingCommit(marks simplifiedGraphMarks)
 		}
 
 		if self.simplified.loadedInteresting[hash] || len(commit.Tags) > 0 ||
-			hash == marks.headHash || hash == marks.markedBase || hash == marks.diffName {
+			hash == marks.headHash || hash == marks.markedBase {
 			return true
 		}
 

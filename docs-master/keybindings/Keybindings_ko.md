@@ -32,7 +32,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n j `` | Jump to file in diff | Pick one of the files of the diff shown in the main view, and scroll the main view to it. The focus stays in this panel. |
 | `` <esc> `` | 취소 |  |
 | `` ? `` | 매뉴 열기 |  |
-| `` t d c `` | Diff 메뉴 열기 | View options relating to diffing two refs e.g. diffing against selected ref, entering ref to diff against, and reversing the diff direction. |
 | `` q `` | 종료 |  |
 | `` t a s `` | Suspend the application |  |
 | `` t d w `` | 공백문자를 Diff 뷰에서 표시 여부 전환 | Toggle whether or not whitespace changes are shown in the diff view.<br><br>The default can be changed in the config file with the key 'git.ignoreWhitespaceInDiffView'. |
@@ -138,7 +137,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | 브라우저에서 커밋 열기 |  |
 | `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | New worktree |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | Open external diff tool (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y i `` | Copy abbreviated commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -227,7 +226,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | 브라우저에서 커밋 열기 |  |
 | `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | New worktree |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | Open external diff tool (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -479,7 +478,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e b `` | 브라우저에서 커밋 열기 |  |
 | `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
 | `` n w `` | New worktree |  |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | Open external diff tool (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
 | `` y h `` | Copy commit hash |  |
 | `` y s `` | Copy commit subject |  |
@@ -514,7 +513,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v f `` | Restore files into Working | Restore whole files without changing the index |
 | `` e o `` | 파일 닫기 | Open file in default application. |
 | `` e e `` | Edit | Open file in external editor. |
-| `` e d d `` | Diff using current comparison mode |  |
+| `` e d d `` | Open external diff tool (git difftool) |  |
 | `` <space>, g h t `` | Toggle file included in patch | Toggle whether the file is included in the custom patch. See https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` g h a `` | Toggle all files included in patch | Add/remove all commit's files to custom patch. See https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |

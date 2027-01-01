@@ -134,10 +134,10 @@ func (self *CommitDiffActions) PrimaryAction(pane types.DiffPaneContext, firstBu
 	}
 
 	patchBuilder := self.c.Git().Patch.PatchBuilder
-	from, reverse := self.patchEndpoints(target)
+	from := target.from
 	// A patch is built from one diff, so building from another one means giving up the
 	// patch there is — which the user is asked about, as entering the patch builder asks.
-	mustDiscardPatch := patchBuilder.Active() && patchBuilder.NewPatchRequired(from, target.to, reverse)
+	mustDiscardPatch := patchBuilder.Active() && patchBuilder.NewPatchRequired(from, target.to, false)
 	return self.c.ConfirmIf(mustDiscardPatch, types.ConfirmOpts{
 		Title:  self.c.Tr.DiscardPatch,
 		Prompt: self.c.Tr.DiscardPatchConfirm,
@@ -146,7 +146,7 @@ func (self *CommitDiffActions) PrimaryAction(pane types.DiffPaneContext, firstBu
 				patchBuilder.Reset()
 			}
 			if !patchBuilder.Active() {
-				patchBuilder.Start(from, target.to, reverse, target.canRebase)
+				patchBuilder.Start(from, target.to, false, target.canRebase)
 			}
 
 			err := self.togglePatchLines(selection)
@@ -281,8 +281,7 @@ func (self *CommitDiffActions) PatchInclusion() func(types.DiffLineInfo) bool {
 	if !patchBuilder.Active() || target == nil {
 		return nil
 	}
-	from, reverse := self.patchEndpoints(target)
-	if patchBuilder.NewPatchRequired(from, target.to, reverse) {
+	if patchBuilder.NewPatchRequired(target.from, target.to, false) {
 		return nil
 	}
 
@@ -422,8 +421,7 @@ func (self *CommitDiffActions) filesInDiff() (commitDiffFiles, error) {
 	if target == nil {
 		return nil, nil
 	}
-	from, reverse := self.patchEndpoints(target)
-	files, err := self.c.Git().Loaders.CommitFileLoader.GetFilesInDiff(from, target.to, reverse)
+	files, err := self.c.Git().Loaders.CommitFileLoader.GetFilesInDiff(target.from, target.to, false)
 	if err != nil {
 		return nil, err
 	}
@@ -431,13 +429,6 @@ func (self *CommitDiffActions) filesInDiff() (commitDiffFiles, error) {
 	return lo.SliceToMap(files, func(file *models.CommitFile) (string, *models.CommitFile) {
 		return file.Path, file
 	}), nil
-}
-
-// patchEndpoints gives the two ends of the diff a patch is built from. They are the ends
-// of the diff shown, except in diffing mode, where what is shown is a diff against
-// another ref, possibly the other way around.
-func (self *CommitDiffActions) patchEndpoints(target *commitDiffTarget) (string, bool) {
-	return self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(target.from)
 }
 
 // patchBuilderPath turns the absolute path a diff line carries into the repo-relative
@@ -454,9 +445,8 @@ func (self *CommitDiffActions) showsCustomPatch(pane types.DiffPaneContext) bool
 }
 
 // BlameSides says which two versions of a file the commit's diff compares, for a row of it in path: the
-// commit's file before and after, in any renderer. A diff of a commit range or of a diffing ref is the
-// same pair of trees the main view shows, so a reversed diff's sides are swapped. A custom patch's
-// preview has no such sides, as its lines are the patch's own.
+// commit's file before and after, in any renderer. A diff of a commit range is the same pair of trees
+// the main view shows. A custom patch's preview has no such sides, as its lines are the patch's own.
 func (self *CommitDiffActions) BlameSides(pane types.DiffPaneContext, path string, removed bool) (types.FileRevision, types.FileRevision, bool) {
 	// Fork: the actual compared revisions own the two blame targets.
 	if ctx := self.c.Contexts().CommitFiles; self.panel == ctx && ctx.Comparison != nil && ctx.GetSelectedFile() != nil {
@@ -470,13 +460,12 @@ func (self *CommitDiffActions) BlameSides(pane types.DiffPaneContext, path strin
 	if target == nil {
 		return types.FileRevision{}, types.FileRevision{}, false
 	}
-	from, reverse := self.c.Modes().Diffing.GetFromAndReverseArgsForDiff(target.from)
+	from := target.from
 	oldPath := path
-	// A file the diff renamed is compared with its old path. A reversed diff names the file by its new
-	// path in the old side, so the rename is looked up only in the forward diff. Only a
-	// removed line is blamed under its old path, and the lookup compares the whole commit, so it is left
-	// out for the other rows.
-	if removed && !reverse {
+	// A file the diff renamed is compared with its old path. Only a removed line is blamed
+	// under its old path, and the lookup compares the whole commit, so it is left out for
+	// the other rows.
+	if removed {
 		previous, err := self.c.Git().Diff.PreviousPathOfRange(from, target.to, path)
 		if err == nil && previous != "" {
 			oldPath = previous
@@ -484,8 +473,5 @@ func (self *CommitDiffActions) BlameSides(pane types.DiffPaneContext, path strin
 	}
 	oldSide := types.FileRevision{Source: types.FileInCommit, Rev: from, Path: oldPath}
 	newSide := types.FileRevision{Source: types.FileInCommit, Rev: target.to, Path: path}
-	if reverse {
-		return newSide, oldSide, true
-	}
 	return oldSide, newSide, true
 }
