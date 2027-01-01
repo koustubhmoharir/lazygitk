@@ -26,7 +26,6 @@ var CherryPickMerge = NewIntegrationTest(NewIntegrationTestArgs{
 			Checkout("first-branch")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		baseOID := t.Git().GetCommitHash("first-branch")
 		mergeOID := t.Git().GetCommitHash("master")
 		firstParentOID := t.Git().GetCommitHash("master^1")
 		t.Views().Branches().
@@ -50,9 +49,11 @@ var CherryPickMerge = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// cherry-pick the merge commit, the selected one
 		t.Common().CherryPickSelection(subCommits)
-		t.Common().ChooseFirstCherryPickMergeParent()
-		t.Common().ConfirmCherryPickList("refs/heads/first-branch", baseOID,
-			CherryPickReviewRow(1, mergeOID, "Merge branch 'second-branch'")+" (relative to parent 1: "+firstParentOID+")",
+		t.ExpectPopup().Menu().Title(Equals("Cherry-pick the changes relative to which parent?")).
+			Content(Contains("Parent 1: " + firstParentOID[:8] + " base")).
+			Select(Contains("Parent 1: ")).Confirm()
+		t.Common().ConfirmCherryPickList("refs/heads/first-branch",
+			CherryPickReviewRow(1, mergeOID, "Merge branch 'second-branch'")+" (its changes relative to parent 1, "+firstParentOID[:8]+")",
 		)
 
 		t.Views().Commits().

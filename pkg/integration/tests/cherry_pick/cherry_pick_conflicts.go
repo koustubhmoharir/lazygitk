@@ -18,7 +18,6 @@ var CherryPickConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 		shared.MergeConflictsSetup(shell)
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		firstChangeOID := t.Git().GetCommitHash("first-change-branch")
 		secondChangeOID := t.Git().GetCommitHash("second-change-branch^")
 		unrelatedOID := t.Git().GetCommitHash("second-change-branch")
 		t.Views().Branches().
@@ -45,7 +44,7 @@ var CherryPickConflicts = NewIntegrationTest(NewIntegrationTestArgs{
 			)
 
 		t.Common().CherryPickSelection(subCommits)
-		t.Common().ConfirmCherryPickList("refs/heads/first-change-branch", firstChangeOID,
+		t.Common().ConfirmCherryPickList("refs/heads/first-change-branch",
 			CherryPickReviewRow(1, secondChangeOID, "second change"),
 			CherryPickReviewRow(2, unrelatedOID, "second-change-branch unrelated change"),
 		)

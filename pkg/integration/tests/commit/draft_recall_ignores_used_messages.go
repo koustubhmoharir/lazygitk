@@ -38,8 +38,8 @@ var DraftRecallIgnoresUsedMessages = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(config.Keybinding{"G"})
 		t.ExpectPopup().Menu().Title(Equals("g"))
 		t.Views().Menu().Press(config.Keybinding{"C"})
-		t.ExpectPopup().Confirmation().Title(Equals("Review commit combination")).
-			Content(Contains("commit 2").Contains("commit 3").Contains("Unselected commits remain separate")).
+		t.ExpectPopup().Confirmation().Title(Equals("Combine commits")).
+			Content(Contains("Combine 2 commits into one?").Contains("commit 2").Contains("commit 3")).
 			Confirm()
 
 		t.ExpectPopup().CommitMessagePanel().

@@ -16,6 +16,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 	"github.com/stefanhaller/git-todo-parser/todo"
@@ -1669,7 +1670,7 @@ func (self *LocalCommitsController) notMidRebase(message string) func() *types.D
 
 func (self *LocalCommitsController) canMoveDown(selectedCommits []*models.Commit, startIdx int, endIdx int) *types.DisabledReason {
 	if endIdx >= len(self.c.Model().Commits)-1 {
-		return &types.DisabledReason{Text: self.c.Tr.CannotMoveAnyFurther}
+		return &types.DisabledReason{Text: self.c.Tr.MoveNoRowDown}
 	}
 
 	if self.isRebasing() {
@@ -1677,7 +1678,7 @@ func (self *LocalCommitsController) canMoveDown(selectedCommits []*models.Commit
 		blocks := forkTodoBlocksInView(self.c.Model().Commits)
 		_, end := forkExpandToTodoBlocks(blocks, startIdx, endIdx)
 		if below, ok := forkTodoBlockAt(blocks, end+1); !ok || below.Kind != utils.TodoRowMovable {
-			return &types.DisabledReason{Text: self.c.Tr.CannotMoveAnyFurther}
+			return &types.DisabledReason{Text: self.c.Tr.MoveNoRowDown}
 		}
 	}
 
@@ -1686,7 +1687,7 @@ func (self *LocalCommitsController) canMoveDown(selectedCommits []*models.Commit
 
 func (self *LocalCommitsController) canMoveUp(selectedCommits []*models.Commit, startIdx int, endIdx int) *types.DisabledReason {
 	if startIdx == 0 {
-		return &types.DisabledReason{Text: self.c.Tr.CannotMoveAnyFurther}
+		return &types.DisabledReason{Text: self.c.Tr.MoveNoRowUp}
 	}
 
 	if self.isRebasing() {
@@ -1694,7 +1695,7 @@ func (self *LocalCommitsController) canMoveUp(selectedCommits []*models.Commit, 
 		blocks := forkTodoBlocksInView(self.c.Model().Commits)
 		start, _ := forkExpandToTodoBlocks(blocks, startIdx, endIdx)
 		if above, ok := forkTodoBlockAt(blocks, start-1); !ok || above.Kind != utils.TodoRowMovable {
-			return &types.DisabledReason{Text: self.c.Tr.CannotMoveAnyFurther}
+			return &types.DisabledReason{Text: self.c.Tr.MoveNoRowUp}
 		}
 	}
 
@@ -1727,7 +1728,7 @@ func (self *LocalCommitsController) midRebaseCommandEnabled(selectedCommits []*m
 // Ensures that if we are mid-rebase, we're only selecting commits that can be moved
 func (self *LocalCommitsController) midRebaseMoveCommandEnabled(selectedCommits []*models.Commit, startIdx int, endIdx int) *types.DisabledReason {
 	if self.isCherryPickingOrReverting() {
-		return &types.DisabledReason{Text: self.c.Tr.NotAllowedMidCherryPickOrRevert}
+		return &types.DisabledReason{Text: self.c.Tr.MoveNotDuringCherryPickOrRevert}
 	}
 
 	if !self.isRebasing() {
@@ -1740,17 +1741,29 @@ func (self *LocalCommitsController) midRebaseMoveCommandEnabled(selectedCommits 
 
 	for _, commit := range selectedCommits {
 		if !commit.IsTODO() {
-			return &types.DisabledReason{Text: self.c.Tr.MustSelectTodoCommits}
+			// A commit without an action is one that the rebase has already applied.
+			return &types.DisabledReason{Text: self.c.Tr.MoveAlreadyApplied}
 		}
 
 		// All todo types that can be edited are allowed to be moved, plus
 		// update-ref todos
 		if !isChangeOfRebaseTodoAllowed(commit.Action) && commit.Action != todo.UpdateRef {
-			return &types.DisabledReason{Text: self.c.Tr.ChangingThisActionIsNotAllowed}
+			return moveLineReason(self.c.Tr, commit.Action)
 		}
 	}
 
 	return nil
+}
+
+// moveLineReason says that a todo line of the given command, such as exec, can't be moved. The
+// article follows the name of the command.
+func moveLineReason(tr *i18n.TranslationSet, action todo.TodoCommand) *types.DisabledReason {
+	name := action.String()
+	text := tr.MoveLineA
+	if name != "" && strings.ContainsRune("aeiou", rune(name[0])) {
+		text = tr.MoveLineAn
+	}
+	return &types.DisabledReason{Text: fmt.Sprintf(text, name)}
 }
 
 func (self *LocalCommitsController) canDropCommits(selectedCommits []*models.Commit, startIdx int, endIdx int) *types.DisabledReason {

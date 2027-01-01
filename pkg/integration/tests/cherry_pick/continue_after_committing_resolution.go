@@ -26,7 +26,6 @@ var ContinueAfterCommittingResolution = NewIntegrationTest(NewIntegrationTestArg
 			Commit("main change")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		masterOID := t.Git().GetCommitHash("master")
 		oneOID := t.Git().GetCommitHash("topic^^")
 		twoOID := t.Git().GetCommitHash("topic^")
 		threeOID := t.Git().GetCommitHash("topic")
@@ -54,7 +53,7 @@ var ContinueAfterCommittingResolution = NewIntegrationTest(NewIntegrationTestArg
 			)
 
 		t.Common().CherryPickSelection(subCommits)
-		t.Common().ConfirmCherryPickList("refs/heads/master", masterOID,
+		t.Common().ConfirmCherryPickList("refs/heads/master",
 			CherryPickReviewRow(1, oneOID, "one"),
 			CherryPickReviewRow(2, twoOID, "two"),
 			CherryPickReviewRow(3, threeOID, "three"),

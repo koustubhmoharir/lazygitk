@@ -99,7 +99,7 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("commit-04"),
 			).
 			Tap(func() {
-				t.ExpectToast(Contains("Disabled: Cannot move any further"))
+				t.ExpectToast(Contains("Disabled: There is no pending commit below to move past."))
 			}).
 			Press(keys.Commits.MoveUpCommit).
 			TopLines(
@@ -139,7 +139,7 @@ var MidRebaseRangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.Commits.MoveUpCommit).
 			Tap(func() {
-				t.ExpectToast(Contains("Disabled: Cannot move any further"))
+				t.ExpectToast(Contains("Disabled: There is no pending commit above to move past."))
 			}).
 			TopLines(
 				Contains("─── Pending rebase todos"),

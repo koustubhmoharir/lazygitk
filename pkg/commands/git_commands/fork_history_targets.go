@@ -45,8 +45,33 @@ func (err *CommitsNotInHeadError) Error() string {
 
 // ErrNoOwnCommits is returned by CurrentBranchCommits when the checked-out branch has no commit
 // of its own to rewrite: HEAD is a merge or is already on a main branch, or the walk reaches
-// the root without meeting either.
+// the root without meeting either. The error is a NoOwnCommitsError, which says which it is.
 var ErrNoOwnCommits = errors.New("the checked-out branch has no commits of its own to rewrite")
+
+// ErrRebaseUnbornHead is returned when the checked-out branch has no commits yet, so it has no
+// commits to rebase.
+var ErrRebaseUnbornHead = errors.New("cannot rebase with an unborn HEAD")
+
+// NoOwnCommitsReason says why the checked-out branch has no commits of its own to rewrite.
+type NoOwnCommitsReason int
+
+const (
+	// NoOwnCommitsHeadMerge: HEAD is a merge commit, so no commit follows it on the branch.
+	NoOwnCommitsHeadMerge NoOwnCommitsReason = iota + 1
+	// NoOwnCommitsOnMain: every commit of the branch is already on a main branch.
+	NoOwnCommitsOnMain
+	// NoOwnCommitsRoot: the history reaches a root, or the end of a shallow clone, without a
+	// merge or a main branch, so there is no base.
+	NoOwnCommitsRoot
+)
+
+// NoOwnCommitsError is ErrNoOwnCommits with its reason. It matches ErrNoOwnCommits with errors.Is.
+type NoOwnCommitsError struct {
+	Reason NoOwnCommitsReason
+}
+
+func (err *NoOwnCommitsError) Error() string { return ErrNoOwnCommits.Error() }
+func (err *NoOwnCommitsError) Unwrap() error { return ErrNoOwnCommits }
 
 // ResolveHistoryTargets validates the selected full object IDs and reads from Git which of them
 // lie in the history of HEAD, their order, their parents and the base they are rebased from.
@@ -209,7 +234,7 @@ func (self *RebaseCommands) CurrentBranchCommits(mainBranches *MainBranches) ([]
 		return nil, "", err
 	}
 	if head == "" {
-		return nil, "", errors.New("cannot rebase with an unborn HEAD")
+		return nil, "", ErrRebaseUnbornHead
 	}
 	return self.CommitsOfBranchFrom(strings.ToLower(head), mainBranches)
 }
@@ -236,13 +261,13 @@ func (self *RebaseCommands) CommitsOfBranchFrom(revision string, mainBranches *M
 		}
 	}
 	if len(rows) == 0 {
-		return nil, "", ErrNoOwnCommits
+		return nil, "", &NoOwnCommitsError{Reason: NoOwnCommitsOnMain}
 	}
 	for index, row := range rows {
 		if len(row) > 2 {
 			// A merge commit ends the branch. It is the base, unless it is HEAD itself.
 			if index == 0 {
-				return nil, "", ErrNoOwnCommits
+				return nil, "", &NoOwnCommitsError{Reason: NoOwnCommitsHeadMerge}
 			}
 			return ownOIDs(rows[:index]), row[0], nil
 		}
@@ -250,7 +275,7 @@ func (self *RebaseCommands) CommitsOfBranchFrom(revision string, mainBranches *M
 	last := rows[len(rows)-1]
 	if len(last) < 2 {
 		// The walk reached a root, or a shallow boundary, without a base.
-		return nil, "", ErrNoOwnCommits
+		return nil, "", &NoOwnCommitsError{Reason: NoOwnCommitsRoot}
 	}
 	return ownOIDs(rows), last[1], nil
 }

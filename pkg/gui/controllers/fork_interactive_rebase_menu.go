@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/stefanhaller/git-todo-parser/todo"
 )
 
@@ -71,13 +72,29 @@ func (self *LocalCommitsController) branchInteractiveRebaseItem() (*types.MenuIt
 // as a target of its own. Git finds it; a branch with no base has the reason as its error.
 func (self *LocalCommitsController) captureBranchBase() (*historyTarget, error) {
 	_, base, err := self.c.Git().Rebase.CurrentBranchCommits(self.c.Model().MainBranches)
-	if errors.Is(err, git_commands.ErrNoOwnCommits) {
-		return nil, errors.New(self.c.Tr.CannotQuickStartInteractiveRebase)
+	if errors.Is(err, git_commands.ErrRebaseUnbornHead) {
+		return nil, errors.New(self.c.Tr.RebaseUnbornBranch)
 	}
 	if err != nil {
+		var noOwn *git_commands.NoOwnCommitsError
+		if errors.As(err, &noOwn) {
+			return nil, errors.New(noOwnCommitsText(self.c.Tr, noOwn.Reason))
+		}
 		return nil, err
 	}
 	return captureHistoryTarget(self.c, base)
+}
+
+// noOwnCommitsText says why the checked-out branch has no commits to rebase.
+func noOwnCommitsText(tr *i18n.TranslationSet, reason git_commands.NoOwnCommitsReason) string {
+	switch reason {
+	case git_commands.NoOwnCommitsHeadMerge:
+		return tr.NoOwnCommitsMerge
+	case git_commands.NoOwnCommitsOnMain:
+		return tr.NoOwnCommitsOnMain
+	default:
+		return tr.NoOwnCommitsRoot
+	}
 }
 
 // selectedInteractiveRebaseItem starts the rebase from the selected commits, as edit does

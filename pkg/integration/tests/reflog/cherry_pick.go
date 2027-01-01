@@ -17,7 +17,6 @@ var CherryPick = NewIntegrationTest(NewIntegrationTestArgs{
 		shell.HardReset("HEAD^^")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		destinationOID := t.Git().GetCommitHash("master")
 		threeOID := t.Git().GetCommitHash("HEAD@{1}")
 		reflog := t.Views().ReflogCommits().
 			Focus().
@@ -30,7 +29,7 @@ var CherryPick = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem()
 
 		t.Common().CherryPickSelection(reflog)
-		t.Common().ConfirmCherryPickList("refs/heads/master", destinationOID,
+		t.Common().ConfirmCherryPickList("refs/heads/master",
 			CherryPickReviewRow(1, threeOID, "three"),
 		)
 

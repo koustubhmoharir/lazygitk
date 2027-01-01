@@ -2045,8 +2045,9 @@ that way.
   checked-out branch's history, and names them. Commits in between that are
   not selected stay. The subject comes from that oldest commit and the editable
   description contains every selected commit's full message, oldest first.
-  Merges cannot be crossed. This replaces squash and fixup,
-  which lazygitk does not have.
+  Merges cannot be crossed. In a shallow clone that lacks the parent of the
+  oldest selected commit, it refuses and names that commit. This replaces
+  squash and fixup, which lazygitk does not have.
 - `c p` cherry-picks the selection of the pane it is pressed in: the commits
   selected in Commits, the Shift range in Sub-commits, or in Reflog. It shows
   the exact commits and destination before cherry-picking, and marks those that the

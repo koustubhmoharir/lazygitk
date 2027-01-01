@@ -3,6 +3,8 @@ package git_commands
 import (
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func combineOID(n byte) string { return strings.Repeat(string(n), 40) }
@@ -155,5 +157,26 @@ func TestPlanLinearCombineCanonicalizesObjectIdentity(t *testing.T) {
 	}
 	if _, err := PlanLinearCombine(history, []string{combineOID('a'), strings.ToUpper(combineOID('a'))}); err == nil {
 		t.Fatal("same object in different case was treated as two commits")
+	}
+}
+
+func TestPlanLinearCombineNamesEachRefusal(t *testing.T) {
+	// A merge between the keeper and HEAD is in the way; its rebase is refused.
+	history := combineHistory()
+	history[2].Parents = []string{combineOID('b'), combineOID('9')}
+	_, err := PlanLinearCombine(history, []string{combineOID('b'), combineOID('d')})
+	var refused *CombineHistoryRefusedError
+	if assert.ErrorAs(t, err, &refused) {
+		assert.Equal(t, CombineHistoryMergeInWay, refused.Reason)
+		assert.Equal(t, combineOID('c'), refused.OID)
+	}
+
+	// A selected merge is refused as itself.
+	history = combineHistory()
+	history[3].Parents = []string{combineOID('c'), combineOID('9')}
+	_, err = PlanLinearCombine(history, []string{combineOID('b'), combineOID('d')})
+	if assert.ErrorAs(t, err, &refused) {
+		assert.Equal(t, CombineHistoryMergeSelected, refused.Reason)
+		assert.Equal(t, combineOID('d'), refused.OID)
 	}
 }

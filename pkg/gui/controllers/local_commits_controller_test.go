@@ -1,6 +1,9 @@
 package controllers
 
 import (
+	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
+	"github.com/stefanhaller/git-todo-parser/todo"
 	"testing"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
@@ -43,4 +46,17 @@ func TestFindCommitDragBlock(t *testing.T) {
 
 		assert.False(t, found)
 	})
+}
+
+func TestMoveLineReasonNamesTheCommand(t *testing.T) {
+	tr := i18n.EnglishTranslationSet()
+	assert.Equal(t, "An exec line can't be moved.", moveLineReason(tr, todo.Exec).Text)
+	assert.Equal(t, "A merge line can't be moved.", moveLineReason(tr, todo.Merge).Text)
+}
+
+func TestNoOwnCommitsTextForEachReason(t *testing.T) {
+	tr := i18n.EnglishTranslationSet()
+	assert.Equal(t, "The latest commit is a merge, so there are no commits after it to rebase.", noOwnCommitsText(tr, git_commands.NoOwnCommitsHeadMerge))
+	assert.Equal(t, "All commits of this branch are already on a main branch.", noOwnCommitsText(tr, git_commands.NoOwnCommitsOnMain))
+	assert.Equal(t, "There is no merge or main branch below these commits to start the rebase from. Start from a selected commit instead.", noOwnCommitsText(tr, git_commands.NoOwnCommitsRoot))
 }

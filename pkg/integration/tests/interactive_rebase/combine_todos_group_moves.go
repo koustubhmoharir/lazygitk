@@ -32,7 +32,7 @@ var CombineTodosGroupMoves = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.IsFocused().Press(config.Keybinding{"g"})
 		t.ExpectPopup().Menu().Title(Equals("g"))
 		t.Views().Menu().Press(config.Keybinding{"c"})
-		t.ExpectPopup().Confirmation().Title(Equals("Review commit combination")).Content(Contains("Selected commits, oldest first:")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Combine commits")).Content(Contains("Combine 2 commits into one?")).Confirm()
 		t.ExpectPopup().CommitMessagePanel().
 			InitialText(Contains("commit-03")).
 			Clear().
@@ -58,7 +58,7 @@ var CombineTodosGroupMoves = NewIntegrationTest(NewIntegrationTestArgs{
 			Contains("─── Commits"),
 		)
 		commits.Press(config.Keybinding{"<"})
-		t.ExpectToast(Contains("Disabled: Cannot move any further"))
+		t.ExpectToast(Contains("Disabled: There is no pending commit above to move past."))
 
 		// > moves the group back down.
 		commits.Press(config.Keybinding{">"})
@@ -103,7 +103,7 @@ var CombineTodosGroupMoves = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.IsFocused().Press(config.Keybinding{"g"})
 		t.ExpectPopup().Menu().Title(Equals("g"))
 		t.Views().Menu().Press(config.Keybinding{"c"})
-		t.ExpectPopup().Confirmation().Title(Equals("Review commit combination")).Content(Contains("Selected commits, oldest first:")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Combine commits")).Content(Contains("Combine 2 commits into one?")).Confirm()
 		t.ExpectPopup().CommitMessagePanel().
 			InitialText(Contains("combined subject")).
 			Clear().

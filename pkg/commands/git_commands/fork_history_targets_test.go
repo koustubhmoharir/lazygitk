@@ -201,6 +201,25 @@ func TestCurrentBranchCommitsStopsAtMainBranch(t *testing.T) {
 	gitTest(t, root, "checkout", "-q", mainBranch)
 	_, _, err = commands.CurrentBranchCommits(mains)
 	assert.ErrorIs(t, err, ErrNoOwnCommits)
+	assertNoOwnCommitsReason(t, err, NoOwnCommitsOnMain)
+}
+
+// assertNoOwnCommitsReason checks that err is ErrNoOwnCommits for the given reason.
+func assertNoOwnCommitsReason(t *testing.T, err error, reason NoOwnCommitsReason) {
+	t.Helper()
+	var noOwn *NoOwnCommitsError
+	if assert.ErrorAs(t, err, &noOwn) {
+		assert.Equal(t, reason, noOwn.Reason)
+	}
+}
+
+func TestCurrentBranchCommitsUnbornHead(t *testing.T) {
+	root := t.TempDir()
+	gitTest(t, root, "init", "-q")
+	commands, mains := historyTargetsCommands(t, root, nil)
+
+	_, _, err := commands.CurrentBranchCommits(mains)
+	assert.ErrorIs(t, err, ErrRebaseUnbornHead)
 }
 
 func TestCurrentBranchCommitsStopsAtMergeCommit(t *testing.T) {
@@ -227,6 +246,7 @@ func TestCurrentBranchCommitsStopsAtMergeCommit(t *testing.T) {
 	gitTest(t, root, "reset", "-q", "--hard", merge)
 	_, _, err = commands.CurrentBranchCommits(mains)
 	assert.ErrorIs(t, err, ErrNoOwnCommits)
+	assertNoOwnCommitsReason(t, err, NoOwnCommitsHeadMerge)
 }
 
 func TestCurrentBranchCommitsWithoutMainBranchReachesRoot(t *testing.T) {
@@ -237,4 +257,5 @@ func TestCurrentBranchCommitsWithoutMainBranchReachesRoot(t *testing.T) {
 
 	_, _, err := commands.CurrentBranchCommits(mains)
 	assert.ErrorIs(t, err, ErrNoOwnCommits)
+	assertNoOwnCommitsReason(t, err, NoOwnCommitsRoot)
 }

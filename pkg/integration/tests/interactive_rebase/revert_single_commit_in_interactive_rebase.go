@@ -61,7 +61,7 @@ var RevertSingleCommitInInteractiveRebase = NewIntegrationTest(NewIntegrationTes
 			).
 			Press(keys.Commits.MoveDownCommit).
 			Tap(func() {
-				t.ExpectToast(Equals("Disabled: This action is not allowed while cherry-picking or reverting"))
+				t.ExpectToast(Equals("Disabled: Commits can't be moved during a cherry-pick or revert."))
 			}).
 			Press(keys.Universal.Remove).
 			Tap(func() {

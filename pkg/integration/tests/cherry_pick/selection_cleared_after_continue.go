@@ -20,7 +20,6 @@ var SelectionClearedAfterContinue = NewIntegrationTest(NewIntegrationTestArgs{
 			UpdateFileAndAdd("file", "main\n").Commit("m1")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		masterOID := t.Git().GetCommitHash("master")
 		s1OID := t.Git().GetCommitHash("source~2")
 		s3OID := t.Git().GetCommitHash("source")
 
@@ -32,7 +31,7 @@ var SelectionClearedAfterContinue = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.ExplicitSelection(Contains("s3"), Contains("s1"))
 
 		t.Common().CherryPickSelectionWithDefaultKeys(commits)
-		t.Common().ConfirmCherryPickList("refs/heads/master", masterOID,
+		t.Common().ConfirmCherryPickList("refs/heads/master",
 			CherryPickReviewRow(1, s1OID, "s1"),
 			CherryPickReviewRow(2, s3OID, "s3"),
 		)

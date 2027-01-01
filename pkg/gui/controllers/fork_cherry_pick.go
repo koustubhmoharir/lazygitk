@@ -10,7 +10,10 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
+	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
@@ -89,7 +92,16 @@ func beginForkCherryPickMode(c *ControllerCommon, noCommit bool) error {
 
 func (flow *forkCherryPickFlow) checkRepository() error {
 	if flow.c.Git() != flow.git || flow.c.State().GetRepoGeneration() != flow.generation {
-		return errors.New(flow.c.Tr.BranchSyncRepositoryChanged)
+		return errors.New(flow.c.Tr.CherryPickRepositoryChanged)
+	}
+	return nil
+}
+
+// checkRepositoryAfterRun is checkRepository once the pick has run, when it may have
+// happened in the repository that was left.
+func (flow *forkCherryPickFlow) checkRepositoryAfterRun() error {
+	if flow.c.Git() != flow.git || flow.c.State().GetRepoGeneration() != flow.generation {
+		return errors.New(flow.c.Tr.CherryPickRepositoryChangedAfter)
 	}
 	return nil
 }
@@ -99,7 +111,7 @@ func (flow *forkCherryPickFlow) prepare(changed bool) error {
 		return err
 	}
 	flow.ignoredApproved = false
-	return flow.c.WithWaitingStatus(flow.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.c.WithWaitingStatus(flow.c.Tr.CherryPickChecking, func(gocui.Task) error {
 		if err := flow.checkRepository(); err != nil {
 			return err
 		}
@@ -126,20 +138,7 @@ func (flow *forkCherryPickFlow) review(plan git_commands.CherryPickPlan, changed
 		}
 	}
 	if minimum > 0 && plan.Mainline() == 0 {
-		items := make([]*types.MenuItem, 0, minimum)
-		for parent := 1; parent <= minimum; parent++ {
-			items = append(items, &types.MenuItem{
-				CommandID: "commit.cherry-pick.choose-mainline", Verb: "choose-mainline", Label: fmt.Sprintf(flow.c.Tr.CherryPickMainlineChoice, parent), OpensMenu: true,
-				OnPress: func() error {
-					chosen, err := plan.WithMainline(parent)
-					if err != nil {
-						return err
-					}
-					return flow.review(chosen, changed)
-				},
-			})
-		}
-		return flow.c.Menu(types.CreateMenuOptions{Title: flow.c.Tr.CherryPickMainlineTitle, Prompt: flow.c.Tr.CherryPickMainlinePrompt, Items: items, OnCancel: flow.checkRepository})
+		return flow.chooseMainline(plan, changed, minimum)
 	}
 	if risks := plan.IgnoredFiles(); len(risks) > 0 && !flow.ignoredApproved {
 		flow.c.Confirm(types.ConfirmOpts{
@@ -152,54 +151,125 @@ func (flow *forkCherryPickFlow) review(plan git_commands.CherryPickPlan, changed
 		})
 		return nil
 	}
-	destination := plan.HeadRef()
-	if destination == "" {
-		destination = flow.c.Tr.BranchActionDetachedHead
-	}
-	head := plan.HeadOID()
-	if head == "" {
-		head = flow.c.Tr.BranchActionUnbornHead
-	}
 	// Fork: the picked commits the source list does not show, now, are named in the review. A
 	// filter or the commit limit can hide them, and the pick takes them all the same.
 	shown := make(map[string]bool, len(flow.source.GetCommits()))
 	for _, commit := range flow.source.GetCommits() {
 		shown[commit.Hash()] = true
 	}
+	// A commit the source list does not show is hidden by the filter when the filter is on, and
+	// otherwise is not loaded in the list.
+	filtered := flow.source.GetKey() == context.LOCAL_COMMITS_CONTEXT_KEY && flow.c.Modes().Filtering.Active()
 	notShown := 0
 	lines := make([]string, 0, len(plan.Commits()))
 	for i, commit := range plan.Commits() {
-		line := fmt.Sprintf("%d. %s %s", i+1, promptmark.Hash(commit.OID), commit.Subject)
+		line := reviewedCommitLine(i, len(plan.Commits()), commit.OID, commit.Subject)
 		if len(commit.Parents) > 1 {
-			line += fmt.Sprintf(flow.c.Tr.CherryPickMergeParentDetail, plan.Mainline(), promptmark.Hash(commit.Parents[plan.Mainline()-1]))
+			line += fmt.Sprintf(flow.c.Tr.CherryPickMergeParentDetail, plan.Mainline(), promptmark.Hash(utils.ShortHash(commit.Parents[plan.Mainline()-1])))
 		}
 		if !shown[commit.OID] {
-			line += flow.c.Tr.CherryPickNotInCurrentView
+			if filtered {
+				line += flow.c.Tr.CherryPickHiddenSuffix
+			} else {
+				line += flow.c.Tr.CherryPickNotLoadedSuffix
+			}
 			notShown++
 		}
 		lines = append(lines, line)
 	}
-	title, template := flow.c.Tr.CherryPick, flow.c.Tr.CherryPickReviewPrompt
-	if flow.noCommit {
-		title, template = flow.c.Tr.CherryPickNoCommitTitle, flow.c.Tr.CherryPickNoCommitReviewPrompt
-	}
-	prompt := fmt.Sprintf(template, destination, head, strings.Join(lines, "\n"))
-	if notShown > 0 {
-		prompt = flow.notInCurrentViewNotice(notShown) + "\n\n" + prompt
-	}
+	paragraphs := []string{}
 	if changed {
-		prompt = flow.c.Tr.CherryPickChangedNote + "\n\n" + prompt
+		paragraphs = append(paragraphs, flow.c.Tr.ReviewChangedNote)
 	}
-	flow.c.Confirm(types.ConfirmOpts{Title: title, Prompt: prompt, HandleClose: flow.checkRepository, HandleConfirm: func() error { return flow.apply(plan) }})
+	paragraphs = append(paragraphs, flow.question(plan), strings.Join(lines, "\n"))
+	if notShown > 0 {
+		paragraphs = append(paragraphs, flow.notShownNotice(notShown, filtered))
+	}
+	title := flow.c.Tr.CherryPick
+	if flow.noCommit {
+		title = flow.c.Tr.CherryPickNoCommitTitle
+		paragraphs = append(paragraphs, flow.c.Tr.CherryPickWillBeStaged)
+	}
+	flow.c.Confirm(types.ConfirmOpts{Title: title, Prompt: strings.Join(paragraphs, "\n\n"), HandleClose: flow.checkRepository, HandleConfirm: func() error { return flow.apply(plan) }})
 	return nil
 }
 
-// notInCurrentViewNotice says how many of the commits in the review the source list does not show.
-func (flow *forkCherryPickFlow) notInCurrentViewNotice(count int) string {
-	if count == 1 {
-		return fmt.Sprintf(flow.c.Tr.CherryPickNotInViewOne, count)
+// chooseMainline asks which parent number every merge of the plan is compared with. With one
+// merge, the choices name its parents; with several, they are the same number for each.
+func (flow *forkCherryPickFlow) chooseMainline(plan git_commands.CherryPickPlan, changed bool, minimum int) error {
+	var merges []git_commands.CherryPickCommit
+	for _, commit := range plan.Commits() {
+		if len(commit.Parents) > 1 {
+			merges = append(merges, commit)
+		}
 	}
-	return fmt.Sprintf(flow.c.Tr.CherryPickNotInViewMany, count)
+	prompt := flow.c.Tr.CherryPickMainlinePrompt
+	if len(merges) > 1 {
+		prompt += " " + flow.c.Tr.CherryPickMainlineSameParent
+	}
+	items := make([]*types.MenuItem, 0, minimum)
+	for parent := 1; parent <= minimum; parent++ {
+		label := fmt.Sprintf(flow.c.Tr.CherryPickMainlineChoice, parent)
+		if len(merges) == 1 {
+			parentOID := merges[0].Parents[parent-1]
+			label = fmt.Sprintf(flow.c.Tr.CherryPickMainlineParentOne, parent, utils.ShortHash(parentOID), presentation.CommitSubject(plan.ParentSubject(parentOID)))
+		}
+		items = append(items, &types.MenuItem{
+			CommandID: "commit.cherry-pick.choose-mainline", Verb: "choose-mainline", Label: label, OpensMenu: true,
+			OnPress: func() error {
+				chosen, err := plan.WithMainline(parent)
+				if err != nil {
+					return err
+				}
+				return flow.review(chosen, changed)
+			},
+		})
+	}
+	return flow.c.Menu(types.CreateMenuOptions{Title: flow.c.Tr.CherryPickMainlineTitle, Prompt: prompt, Items: items, OnCancel: flow.checkRepository})
+}
+
+// question asks whether to cherry-pick the commits, or to apply their changes without committing,
+// onto the current branch, or onto the detached HEAD.
+func (flow *forkCherryPickFlow) question(plan git_commands.CherryPickPlan) string {
+	destination := promptmark.Branch(helpers.ShortBranchName(plan.HeadRef()))
+	if plan.HeadRef() == "" {
+		destination = fmt.Sprintf(flow.c.Tr.CherryPickDetachedAt, utils.ShortHash(plan.HeadOID()))
+	}
+	count := len(plan.Commits())
+	switch {
+	case flow.noCommit && count == 1:
+		return fmt.Sprintf(flow.c.Tr.CherryPickNoCommitOneQuestion, destination)
+	case flow.noCommit:
+		return fmt.Sprintf(flow.c.Tr.CherryPickNoCommitManyQuestion, count, destination)
+	case count == 1:
+		return fmt.Sprintf(flow.c.Tr.CherryPickOneQuestion, destination)
+	default:
+		return fmt.Sprintf(flow.c.Tr.CherryPickManyQuestion, count, destination)
+	}
+}
+
+// notShownNotice says how many of the commits in the review the source list does not show.
+func (flow *forkCherryPickFlow) notShownNotice(count int, filtered bool) string {
+	switch {
+	case filtered && count == 1:
+		return fmt.Sprintf(flow.c.Tr.CherryPickHiddenOne, count)
+	case filtered:
+		return fmt.Sprintf(flow.c.Tr.CherryPickHiddenMany, count)
+	case count == 1:
+		return fmt.Sprintf(flow.c.Tr.CherryPickNotLoadedOne, count)
+	default:
+		return fmt.Sprintf(flow.c.Tr.CherryPickNotLoadedMany, count)
+	}
+}
+
+// reviewedCommitLine is a commit in the list of a review: its short hash and its subject, after
+// its number when the list has several.
+func reviewedCommitLine(index int, count int, oid string, subject string) string {
+	line := promptmark.Hash(utils.ShortHash(oid)) + " " + presentation.CommitSubject(subject)
+	if count > 1 {
+		line = fmt.Sprintf("%d. %s", index+1, line)
+	}
+	return line
 }
 
 // markedPaths marks each ignored path in a prompt list.
@@ -238,7 +308,7 @@ func (flow *forkCherryPickFlow) apply(plan git_commands.CherryPickPlan) error {
 		}
 		flow.c.LogAction(flow.c.Tr.Actions.CherryPick)
 		result := cmd.Run()
-		if err := flow.checkRepository(); err != nil {
+		if err := flow.checkRepositoryAfterRun(); err != nil {
 			return errors.Join(result, err)
 		}
 		// Preserve upstream continuation/conflict handling, including picking

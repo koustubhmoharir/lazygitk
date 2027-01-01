@@ -74,7 +74,7 @@ var ForkSubCommitsReflogMultiSelect = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("g"))
 		t.Views().Menu().Press(config.Keybinding{"c"})
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Review commit combination")).
+			Title(Equals("Combine commits")).
 			Content(Contains("delta").Contains("bravo").DoesNotContain("charlie")).
 			Cancel()
 		subCommits.ExplicitSelection(Contains("delta"), Contains("bravo"))

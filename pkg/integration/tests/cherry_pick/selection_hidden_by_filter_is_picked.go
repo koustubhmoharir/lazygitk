@@ -19,7 +19,6 @@ var SelectionHiddenByFilterIsPicked = NewIntegrationTest(NewIntegrationTestArgs{
 			CreateFileAndAdd("m1.txt", "m1\n").Commit("m1")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		masterOID := t.Git().GetCommitHash("master")
 		s1OID := t.Git().GetCommitHash("source~1")
 		s2OID := t.Git().GetCommitHash("source")
 
@@ -48,7 +47,7 @@ var SelectionHiddenByFilterIsPicked = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// c p picks both commits, including the one the filter hid.
 		t.Common().CherryPickSelectionWithDefaultKeys(commits)
-		t.Common().ConfirmCherryPickList("refs/heads/master", masterOID,
+		t.Common().ConfirmCherryPickList("refs/heads/master",
 			CherryPickReviewRow(1, s1OID, "s1"),
 			CherryPickReviewRow(2, s2OID, "s2"),
 		)

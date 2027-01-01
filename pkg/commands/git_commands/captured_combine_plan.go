@@ -7,6 +7,46 @@ import (
 	"strings"
 )
 
+// CombineHistoryRefusal says why a combine of captured commits is refused.
+type CombineHistoryRefusal int
+
+const (
+	// CombineHistoryMergeInWay: a merge commit lies between the selected commits and HEAD, so
+	// the combine would rebase it. OID is the merge.
+	CombineHistoryMergeInWay CombineHistoryRefusal = iota + 1
+	// CombineHistoryMergeSelected: a selected commit is a merge. OID is the merge.
+	CombineHistoryMergeSelected
+	// CombineHistoryNotOneLine: the selected commits are not on one line of history.
+	CombineHistoryNotOneLine
+	// CombineHistoryShallow: the history of a shallow clone ends at the earliest selected
+	// commit, because its parent is not in the clone. OID is that commit.
+	CombineHistoryShallow
+	// CombineHistoryEmptyMessage: the combined commit would have an empty message.
+	CombineHistoryEmptyMessage
+)
+
+// CombineHistoryRefusedError is the refusal to combine captured commits, for the reason the
+// GUI puts in words.
+type CombineHistoryRefusedError struct {
+	Reason CombineHistoryRefusal
+	OID    string
+}
+
+func (err *CombineHistoryRefusedError) Error() string {
+	switch err.Reason {
+	case CombineHistoryMergeInWay:
+		return "combine would rebase the merge commit " + err.OID
+	case CombineHistoryMergeSelected:
+		return "merge commit " + err.OID + " is selected"
+	case CombineHistoryNotOneLine:
+		return "selected commits are not on one line of history"
+	case CombineHistoryShallow:
+		return "the history of this shallow clone ends at " + err.OID
+	default:
+		return "the combined commit needs a message"
+	}
+}
+
 // CapturedCombinePlan binds a pure topology plan to the repository snapshot
 // against which it was reviewed.
 type CapturedCombinePlan struct {
@@ -92,7 +132,7 @@ func (self *RebaseCommands) PrepareCombinePlan(oids []string) (CapturedCombinePl
 			return CapturedCombinePlan{}, err
 		}
 		if !earliestFollowsCandidate {
-			return CapturedCombinePlan{}, fmt.Errorf("selected commits must lie on one ancestry")
+			return CapturedCombinePlan{}, &CombineHistoryRefusedError{Reason: CombineHistoryNotOneLine}
 		}
 		earliest = candidate
 	}
@@ -116,7 +156,14 @@ func (self *RebaseCommands) PrepareCombinePlan(oids []string) (CapturedCombinePl
 	}
 	if len(start.Parents) > 0 {
 		if err := branches.validateLiteralCommitOID(start.Parents[0]); err != nil {
-			return CapturedCombinePlan{}, fmt.Errorf("selected commit parent %q is unavailable (possibly a shallow boundary): %w", start.Parents[0], err)
+			shallow, shallowErr := self.isShallowRepository()
+			if shallowErr != nil {
+				return CapturedCombinePlan{}, shallowErr
+			}
+			if shallow {
+				return CapturedCombinePlan{}, &CombineHistoryRefusedError{Reason: CombineHistoryShallow, OID: earliest}
+			}
+			return CapturedCombinePlan{}, fmt.Errorf("selected commit parent %q is unavailable: %w", start.Parents[0], err)
 		}
 	}
 	args := NewGitCmd("rev-list").Arg("--reverse", "--first-parent", head)
@@ -167,6 +214,16 @@ func (self *RebaseCommands) PrepareCombinePlan(oids []string) (CapturedCombinePl
 		return CapturedCombinePlan{}, err
 	}
 	return CapturedCombinePlan{owner: self.GitCommon, headRef: ref, headOID: strings.ToLower(head), topology: topology, ignoredPaths: ignored, ignoredFingerprint: fingerprint, prepared: true}, nil
+}
+
+// isShallowRepository reports whether the repository is a shallow clone.
+func (self *RebaseCommands) isShallowRepository() (bool, error) {
+	out, err := self.cmd.New(NewGitCmd("rev-parse").Arg("--is-shallow-repository").ToArgv()).
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
+	if err != nil {
+		return false, fmt.Errorf("check for a shallow clone: %w", err)
+	}
+	return strings.TrimSpace(out) == "true", nil
 }
 
 func (self *RebaseCommands) readCombineCommit(oid string) (CombineHistoryCommit, error) {

@@ -10,6 +10,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 )
@@ -47,8 +48,18 @@ func translateHistoryTargetError(c *ControllerCommon, err error) error {
 	if !errors.As(err, &notInHead) {
 		return err
 	}
-	shortOIDs := lo.Map(notInHead.OIDs, func(oid string, _ int) string { return utils.ShortHash(oid) })
-	return fmt.Errorf(c.Tr.CommitsNotInHead, strings.Join(shortOIDs, ", "))
+	return commitsNotInHeadError(c.Tr, notInHead.OIDs)
+}
+
+// commitsNotInHeadError says that the selected commits are not in the checked-out branch's
+// history, so the command can't change them. It names them by their short IDs.
+func commitsNotInHeadError(tr *i18n.TranslationSet, oids []string) error {
+	shortOIDs := lo.Map(oids, func(oid string, _ int) string { return utils.ShortHash(oid) })
+	text := tr.CommitsNotInHeadMany
+	if len(oids) == 1 {
+		text = tr.CommitsNotInHeadOne
+	}
+	return fmt.Errorf(text, strings.Join(shortOIDs, ", "))
 }
 
 // verify reports an error unless the repository, HEAD's ref and HEAD's ID are still the captured

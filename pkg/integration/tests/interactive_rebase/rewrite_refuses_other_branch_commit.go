@@ -18,7 +18,7 @@ var RewriteRefusesOtherBranchCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		otherHead := t.Git().GetCommitHash("other")
 		newerHead := t.Git().GetCommitHash("newer")
 		refusal := func(oid string) string {
-			return "Not in the checked-out branch's history, so this can't change them: " + oid[:7]
+			return "This commit is not on the current branch, so it can't be changed: " + oid[:7]
 		}
 
 		t.Views().Commits().

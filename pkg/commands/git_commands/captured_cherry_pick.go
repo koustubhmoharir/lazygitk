@@ -21,12 +21,14 @@ type CherryPickCommit struct {
 // against which it was reviewed. A detached checkout has an empty HeadRef;
 // an unborn symbolic branch has a HeadRef and empty HeadOID.
 type CherryPickPlan struct {
-	owner                     *GitCommon
-	headRef, headOID          string
-	commits                   []CherryPickCommit
-	ignoredPaths              []string
-	ignoredFingerprint        string
-	mainline                  int
+	owner              *GitCommon
+	headRef, headOID   string
+	commits            []CherryPickCommit
+	ignoredPaths       []string
+	ignoredFingerprint string
+	mainline           int
+	// parentSubjects holds the subjects of the parents of the merges, by parent ID.
+	parentSubjects            map[string]string
 	ignoredApproved, prepared bool
 	// Fork: noCommit stages the changes instead of committing them (see fork_no_commit.go).
 	noCommit bool
@@ -44,6 +46,9 @@ func (plan CherryPickPlan) Commits() []CherryPickCommit {
 }
 func (plan CherryPickPlan) IgnoredFiles() []string { return slices.Clone(plan.ignoredPaths) }
 func (plan CherryPickPlan) Mainline() int          { return plan.mainline }
+
+// ParentSubject is the subject of the commit with the given ID, a parent of a merge in the plan.
+func (plan CherryPickPlan) ParentSubject(oid string) string { return plan.parentSubjects[oid] }
 
 // WithMainline selects one parent number for every merge in this plan.
 func (plan CherryPickPlan) WithMainline(n int) (CherryPickPlan, error) {
@@ -150,11 +155,41 @@ func (self *RebaseCommands) PrepareCherryPickPlan(oids []string) (CherryPickPlan
 			candidates[path] = struct{}{}
 		}
 	}
+	plan.parentSubjects, err = self.cherryPickParentSubjects(plan.commits)
+	if err != nil {
+		return CherryPickPlan{}, err
+	}
 	plan.ignoredPaths, plan.ignoredFingerprint, err = self.ignoredRisksForPaths(candidates)
 	if err != nil {
 		return CherryPickPlan{}, err
 	}
 	return plan, nil
+}
+
+// cherryPickParentSubjects reads the subjects of the parents of the merges among commits, in
+// one Git command.
+func (self *RebaseCommands) cherryPickParentSubjects(commits []CherryPickCommit) (map[string]string, error) {
+	var parents []string
+	for _, commit := range commits {
+		if len(commit.Parents) > 1 {
+			parents = append(parents, commit.Parents...)
+		}
+	}
+	subjects := make(map[string]string, len(parents))
+	if len(parents) == 0 {
+		return subjects, nil
+	}
+	args := NewGitCmd("log").Arg("--no-walk=unsorted", "--no-show-signature", "--format=%H%x1f%s").Arg(parents...).Arg("--").ToArgv()
+	output, diagnostic, err := self.cmd.New(args).SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
+	if err != nil {
+		return nil, fmt.Errorf("read the parents of the merge commits: %w: %s", err, strings.TrimSpace(diagnostic))
+	}
+	for _, line := range strings.Split(output, "\n") {
+		if oid, subject, ok := strings.Cut(line, "\x1f"); ok {
+			subjects[strings.ToLower(oid)] = strings.TrimSuffix(subject, "\r")
+		}
+	}
+	return subjects, nil
 }
 
 func (self *RebaseCommands) capturedCherryPickCommit(oid string) (CherryPickCommit, error) {

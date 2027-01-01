@@ -26,7 +26,6 @@ var CherryPickRange = NewIntegrationTest(NewIntegrationTestArgs{
 			Checkout("first-branch")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		destinationOID := t.Git().GetCommitHash("first-branch")
 		threeOID := t.Git().GetCommitHash("second-branch^")
 		fourOID := t.Git().GetCommitHash("second-branch")
 		t.Views().Branches().
@@ -55,7 +54,7 @@ var CherryPickRange = NewIntegrationTest(NewIntegrationTestArgs{
 			)
 
 		t.Common().CherryPickSelection(subCommits)
-		t.Common().ConfirmCherryPickList("refs/heads/first-branch", destinationOID,
+		t.Common().ConfirmCherryPickList("refs/heads/first-branch",
 			CherryPickReviewRow(1, threeOID, "three"),
 			CherryPickReviewRow(2, fourOID, "four"),
 		)

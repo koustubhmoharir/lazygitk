@@ -48,8 +48,8 @@ var ForkCommandBindingOverrides = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Focus().NavigateToLine(Contains("two")).Press(config.Keybinding{"<shift+up>"})
 		commits.Press(config.Keybinding{"<f6>"})
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Review commit combination")).
-			Content(Contains("Unselected commits remain separate")).
+			Title(Equals("Combine commits")).
+			Content(Contains("Combine 2 commits into one?")).
 			Cancel()
 		if got := t.Git().GetCommitHash("HEAD"); got != head {
 			t.Fail("Cancelling combine review moved HEAD to " + got)

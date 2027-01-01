@@ -38,8 +38,8 @@ var CombineTodosRefusals = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"c"})
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Contains("Already replayed, so it can't be combined now.").
-				Contains("Combine after the rebase is finished:")).
+			Content(Contains("Already applied by the rebase, so it can't be combined now.").
+				Contains("Combine it after the rebase is finished:")).
 			Confirm()
 
 		// Clear the selection by toggling both commits off.

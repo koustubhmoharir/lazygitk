@@ -606,6 +606,7 @@ var tests = []*components.IntegrationTest{
 	interactive_rebase.AmendOlderCommitNothingStaged,
 	interactive_rebase.AmendOlderCommitStagedOneQuestion,
 	interactive_rebase.AmendToIgnoredFileReview,
+	interactive_rebase.CombineQuestionWithPushedCommits,
 	interactive_rebase.CombineSelected,
 	interactive_rebase.CombineTodos,
 	interactive_rebase.CombineTodosConflict,

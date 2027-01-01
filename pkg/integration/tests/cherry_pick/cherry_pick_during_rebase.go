@@ -67,7 +67,7 @@ var CherryPickDuringRebase = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem()
 
 		t.Common().CherryPickSelection(subCommits)
-		t.Common().ConfirmCherryPickList("HEAD (detached)", pausedHeadOID,
+		t.Common().ConfirmCherryPickListOnDetached(pausedHeadOID,
 			CherryPickReviewRow(1, threeOID, "three"),
 		)
 

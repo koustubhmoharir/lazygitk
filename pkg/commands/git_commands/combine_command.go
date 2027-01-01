@@ -18,8 +18,11 @@ func (self *RebaseCommands) CombineCommand(plan CapturedCombinePlan, message str
 	if err := self.CheckCombinePlan(plan); err != nil {
 		return nil, nil, err
 	}
-	if strings.ContainsRune(message, '\x00') || strings.TrimSpace(message) == "" {
-		return nil, nil, fmt.Errorf("the combined commit needs a nonempty message without NUL bytes")
+	if strings.TrimSpace(message) == "" {
+		return nil, nil, &CombineHistoryRefusedError{Reason: CombineHistoryEmptyMessage}
+	}
+	if strings.ContainsRune(message, '\x00') {
+		return nil, nil, fmt.Errorf("the combined commit message contains a NUL byte")
 	}
 	payload := daemon.CombineRebasePayload{KeeperOID: plan.topology.KeeperOID(), Todo: plan.topology.Todo(), Message: message}
 	file, err := os.CreateTemp("", "lazygit-combine-*.json")

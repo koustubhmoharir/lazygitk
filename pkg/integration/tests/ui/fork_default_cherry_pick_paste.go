@@ -49,7 +49,7 @@ var ForkDefaultCherryPickPaste = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.ExplicitSelection(Contains("p3"), Contains("p1"))
 
 		// Review must list p1 before p3 and name master.
-		reviewContent := MatchesRegexp(`(?s)Cherry-pick these commits in this order.*1\. \S+ p1.*2\. \S+ p3`)
+		reviewContent := MatchesRegexp(`(?s)Cherry-pick 2 commits onto master\?.*1\. \S+ p1.*2\. \S+ p3`)
 
 		// Cancelling the review moves nothing and keeps the selection.
 		cherry(commits, "p")

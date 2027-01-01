@@ -33,19 +33,18 @@ type ForkTranslationSet struct {
 	CollapseCommitRow            string
 
 	// Cherry-pick and revert without committing (fork_no_commit.go).
-	CherryPickNoCommitTitle        string
-	CherryPickNoCommitReviewPrompt string
-	RevertNoCommitTitle            string
-	RevertNoCommitPrompt           string
-	NoCommitNotDuringOperation     string
-	ResolveConflictsFirst          string
-	NoCommitStaged                 string
-	NoCommitNothingChanged         string
-	NoCommitConflictTitle          string
-	NoCommitConflict               string
-	NoCommitNotApplied             string
-	NoCommitRefusedFirst           string
-	NoCommitRefusedLater           string
+	CherryPickNoCommitTitle    string
+	RevertNoCommitTitle        string
+	RevertNoCommitPrompt       string
+	NoCommitNotDuringOperation string
+	ResolveConflictsFirst      string
+	NoCommitStaged             string
+	NoCommitNothingChanged     string
+	NoCommitConflictTitle      string
+	NoCommitConflict           string
+	NoCommitNotApplied         string
+	NoCommitRefusedFirst       string
+	NoCommitRefusedLater       string
 
 	// Stop tracking a file (fork_stop_tracking.go).
 	StopTracking                     string
@@ -177,23 +176,18 @@ type ForkTranslationSet struct {
 	MoveCommitsOldBranchNotMoved           string
 	MoveCommitsNotFinishedTitle            string
 	MoveCommitsNotFinishedOutside          string
-	CherryPickChangedNote                  string
 	CherryPickEndedOutsideLazygitk         string
 	CombineSelected                        string
 	CombineSelectCommits                   string
 	CombineChecking                        string
-	CombineIgnoredTitle                    string
 	CombineIgnoredPrompt                   string
 	CombineReviewTitle                     string
-	CombineReviewPrompt                    string
-	CombineChanged                         string
 	CombineFreshReview                     string
 	CombineApplying                        string
 	CombineRepositoryChanged               string
 	CombineKeeperTitle                     string
 	CombineDescriptionTitle                string
 	CombineErrorTitle                      string
-	CombineTodosReviewPrompt               string
 	CombineTodosBranches                   string
 	CombineTodosNotPending                 string
 	CombineTodosStopped                    string
@@ -206,10 +200,6 @@ type ForkTranslationSet struct {
 	CherryPickMainlinePrompt               string
 	CherryPickMainlineChoice               string
 	CherryPickMergeParentDetail            string
-	CherryPickReviewPrompt                 string
-	CherryPickNotInCurrentView             string
-	CherryPickNotInViewOne                 string
-	CherryPickNotInViewMany                string
 	FilteredLogNeedsWholeLog               string
 	FilteredLogSelectRangeAgain            string
 	FilteredLogRemoveAndContinue           string
@@ -395,7 +385,6 @@ type ForkTranslationSet struct {
 	CommitSetCountNotShown                   string
 	CommitSetMissingNotice                   string
 	CommitSetRewrittenNotice                 string
-	CommitsNotInHead                         string
 	CommitScopeNoRef                         string
 	CommitScopeSelectBranch                  string
 	ShowingBranchWithUpstream                string
@@ -1519,6 +1508,53 @@ type ForkTranslationSet struct {
 	NextOccurrence     string
 	PreviousOccurrence string
 	NoOccurrences      string
+
+	// Wording of c p, c n, g c, g i, < and > (see "Wording of messages" in the tracker).
+	ReviewChangedNote                  string
+	CherryPickOneQuestion              string
+	CherryPickManyQuestion             string
+	CherryPickNoCommitOneQuestion      string
+	CherryPickNoCommitManyQuestion     string
+	CherryPickDetachedAt               string
+	CherryPickHiddenOne                string
+	CherryPickHiddenMany               string
+	CherryPickNotLoadedOne             string
+	CherryPickNotLoadedMany            string
+	CherryPickHiddenSuffix             string
+	CherryPickNotLoadedSuffix          string
+	CherryPickWillBeStaged             string
+	CherryPickMainlineSameParent       string
+	CherryPickMainlineParentOne        string
+	CherryPickRepositoryChanged        string
+	CherryPickRepositoryChangedAfter   string
+	CherryPickChecking                 string
+	CombineReviewQuestion              string
+	CombineReplaces                    string
+	CombineRebasedOne                  string
+	CombineRebasedMany                 string
+	CombineStalePrompt                 string
+	CombineEditMessage                 string
+	CommitsNotInHeadOne                string
+	CommitsNotInHeadMany               string
+	CombineMergeInWay                  string
+	CombineMergeSelected               string
+	CombineNotOneLine                  string
+	CombineShallow                     string
+	CombineNeedsMessage                string
+	CombineTodosNotPendingOne          string
+	CombineTodosDisabledForGPG         string
+	CombineNotDuringCherryPickOrRevert string
+	CombineTodosReplaces               string
+	NoOwnCommitsMerge                  string
+	NoOwnCommitsOnMain                 string
+	NoOwnCommitsRoot                   string
+	RebaseUnbornBranch                 string
+	MoveNoRowDown                      string
+	MoveNoRowUp                        string
+	MoveAlreadyApplied                 string
+	MoveNotDuringCherryPickOrRevert    string
+	MoveLineAn                         string
+	MoveLineA                          string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -1593,43 +1629,34 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		MoveCommitsOldBranchNotMoved:             "The moved commits are on %s, but %s was not moved. Git said: %v",
 		MoveCommitsNotFinishedTitle:              "Move commits not finished",
 		MoveCommitsNotFinishedOutside:            "The cherry-picks onto '" + promptmark.Branch("{{.newBranch}}") + "' ended outside lazygitk, so '" + promptmark.Branch("{{.oldBranch}}") + "' was not moved back and still has the commits.",
-		CherryPickChangedNote:                    "The destination or ignored-file risks changed. Review the fresh state before proceeding.",
 		CherryPickEndedOutsideLazygitk:           "The cherry-pick ended outside lazygitk, so the picked commits stay selected.",
 		CombineSelected:                          "Combine selected commits",
-		CombineSelectCommits:                     "Select at least two full commit IDs to combine.",
-		CombineChecking:                          "Inspecting selected commits",
-		CombineIgnoredTitle:                      "Review ignored files before combining commits",
-		CombineIgnoredPrompt:                     "Git " + promptmark.Warn("may overwrite these ignored files") + " while rewriting history. Cancel or explicitly approve this risk:\n%s",
-		CombineReviewTitle:                       "Review commit combination",
-		CombineReviewPrompt:                      promptmark.Label("Current HEAD:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\n" + promptmark.Label("Keeper (earliest selected ancestor):") + " " + promptmark.Hash("%s") + "\nSelected commits, ancestor first:\n%s\n\n" + promptmark.Warn("Git will rewrite the keeper through HEAD.") + " Unselected commits remain separate. Git may stop for conflicts or hooks. No automatic stash, retry or rollback will run.",
-		CombineChanged:                           "The captured history or ignored-file risks changed. Review the fresh state before proceeding.",
-		CombineFreshReview:                       "Capture and review current history again using the same selected commit IDs",
-		CombineApplying:                          "Combining selected commits",
-		CombineRepositoryChanged:                 "The repository changed while reviewing the commit combination.",
-		CombineKeeperTitle:                       "Combined commit summary",
-		CombineDescriptionTitle:                  "Combined commit message (all selected messages, ancestor first)",
-		CombineErrorTitle:                        "Error",
-		CombineTodosReviewPrompt:                 promptmark.Label("The combined commit takes the place of:") + " %s\n" + promptmark.Label("Selected commits, oldest first:") + "\n%s\n\nThis only changes the rebase's plan. The commits are combined when you continue the rebase, and any conflicts are resolved then.",
+		CombineSelectCommits:                     "Select two or more commits to combine.",
+		CombineChecking:                          "Checking the commits to combine",
+		CombineIgnoredPrompt:                     "Combine even if ignored files are overwritten?\n\n" + ignoredOverwriteNote,
+		CombineReviewTitle:                       "Combine commits",
+		CombineFreshReview:                       "Check again",
+		CombineApplying:                          "Combining %d commits",
+		CombineRepositoryChanged:                 "lazygitk switched to another repository, so nothing was combined.",
+		CombineKeeperTitle:                       "Summary of the combined commit",
+		CombineDescriptionTitle:                  "Description (all the messages, oldest first)",
+		CombineErrorTitle:                        "Commits not combined",
 		CombineTodosBranches:                     promptmark.Warn("These branches will contain the combined changes:") + " %s",
-		CombineTodosNotPending:                   "Already replayed, so it can't be combined now. Combine after the rebase is finished: %s",
+		CombineTodosNotPending:                   "Already applied by the rebase, so they can't be combined now. Combine them after the rebase is finished: %s",
 		CombineTodosStopped:                      "The rebase is stopped on this commit's conflicts. Resolve them first.",
 		CombineTodosActionRefused:                "Commit %s is set to %s, which can't be combined. Set it back with %s first.",
 		CombineTodosMergeRefused:                 "A merge commit can't be combined: %s",
 		CombineTodosBetweenRefused:               "A %s line lies between the selected commits. Select commits with no such line between them.",
 		CombineTodosNotCommit:                    "Only commits can be combined, not update-ref or exec lines.",
 		CombineTodosFixedRefused:                 "Commit %s can't be combined: it is a fixup with no commit to go into.",
-		CherryPickMainlineTitle:                  "Choose the merge parent to compare against",
-		CherryPickMainlinePrompt:                 "The selected commits include merges. Choose the parent number used as the baseline for each merge. Pick merges separately if they require different parent numbers.",
-		CherryPickMainlineChoice:                 "Use parent " + promptmark.Count("%d") + " of each selected merge",
-		CherryPickMergeParentDetail:              " (relative to parent %d: %s)",
-		CherryPickNotInCurrentView:               " (not in the current view)",
-		CherryPickNotInViewOne:                   promptmark.Warn("%d of these commits is not in the current view."),
-		CherryPickNotInViewMany:                  promptmark.Warn("%d of these commits are not in the current view."),
+		CherryPickMainlineTitle:                  "Cherry-pick the changes relative to which parent?",
+		CherryPickMainlinePrompt:                 "Parent 1 is usually the branch that was merged into.",
+		CherryPickMainlineChoice:                 "Parent " + promptmark.Count("%d") + " of each merge",
+		CherryPickMergeParentDetail:              " (its changes relative to parent %d, %s)",
 		FilteredLogNeedsWholeLog:                 "This needs the whole log.",
 		FilteredLogSelectRangeAgain:              "Select the range again afterwards.",
 		FilteredLogRemoveAndContinue:             "Remove the filter and continue",
 		FilteredLogRemove:                        "Remove the filter",
-		CherryPickReviewPrompt:                   promptmark.Label("Current destination:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\nCherry-pick these commits in this order:\n%s\n\nGit may stop for conflicts. No automatic stash, retry or rollback will run.",
 		CollapseTreeNode:                         "Collapse directory or select parent",
 		ExpandTreeNode:                           "Expand directory or select first child",
 		ResetQuestion:                            "Reset %s to %s",
@@ -1809,7 +1836,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CommitSetCountNotShown:                   "%d selected, %d not shown",
 		CommitSetMissingNotice:                   "These selected commits no longer exist, so they were removed from the selection: %s",
 		CommitSetRewrittenNotice:                 "No branch, tag or HEAD reaches these selected commits any more, as if they were rewritten outside the selection. They stay selected: %s",
-		CommitsNotInHead:                         "Not in the checked-out branch's history, so this can't change them: %s",
 		CommitScopeNoRef:                         "No branch or tag points at this commit.",
 		CommitScopeSelectBranch:                  "Select a local branch to show it with its upstream.",
 		ShowingBranchWithUpstream:                "Showing %s and %s",
@@ -2502,9 +2528,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RevertCollapsedCommitsPrompt:             "Are you sure you want to revert the %d selected commits?",
 		TitleWithCommitCount:                     "%s (%d commits)",
 		InteractiveRebaseItemWithCount:           "%s (%s)",
-		InteractiveRebaseSelectedTooltip:         "The rebase pauses right after the selected commit so you can change it. If a range is selected, it pauses after each of its commits. Only the commits above the oldest selected commit are replayed.",
-		ReplayCommitsOne:                         promptmark.Count("%d") + " commit to replay",
-		ReplayCommitsMany:                        promptmark.Count("%d") + " commits to replay",
+		InteractiveRebaseSelectedTooltip:         "The rebase pauses right after the selected commit so you can change it. If a range is selected, it pauses after each of its commits. Only the commits above the oldest selected commit are rebased.",
+		ReplayCommitsOne:                         promptmark.Count("%d") + " commit to rebase",
+		ReplayCommitsMany:                        promptmark.Count("%d") + " commits to rebase",
 		StartInteractiveRebaseFirst:              "Start an interactive rebase first",
 		StartInteractiveRebaseFirstWithKey:       "Start an interactive rebase first (%s)",
 		SelectBranchCommitsNotInReflog:           "The reflog has no branch, so it has no branch commits to select",
@@ -2643,19 +2669,18 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		StopTrackingFolderSubmodule:      "It contains a submodule. Remove that in the Submodules tab first.",
 
 		// Cherry-pick and revert without committing (fork_no_commit.go).
-		CherryPickNoCommitTitle:        "Cherry-pick without committing",
-		CherryPickNoCommitReviewPrompt: promptmark.Label("Current destination:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n\nCherry-pick these commits in this order:\n%s\n\nThe changes will be staged, not committed.",
-		RevertNoCommitTitle:            "Revert without committing",
-		RevertNoCommitPrompt:           "Revert these commits in this order:\n%s\n\nThe changes will be staged, not committed.",
-		NoCommitNotDuringOperation:     "Finish or abort the %s first.",
-		ResolveConflictsFirst:          "Resolve the conflicts first.",
-		NoCommitStaged:                 "The changes are staged",
-		NoCommitNothingChanged:         "These commits change nothing here",
-		NoCommitConflictTitle:          "Conflict",
-		NoCommitConflict:               "%s %s has conflicts. Resolve them and commit as usual.",
-		NoCommitNotApplied:             "These commits were not applied:",
-		NoCommitRefusedFirst:           "Nothing was changed. Git said: %s",
-		NoCommitRefusedLater:           "%s %s was not applied. Git said: %s",
+		CherryPickNoCommitTitle:    "Cherry-pick without committing",
+		RevertNoCommitTitle:        "Revert without committing",
+		RevertNoCommitPrompt:       "Revert these commits in this order:\n%s\n\nThe changes will be staged, not committed.",
+		NoCommitNotDuringOperation: "Finish or abort the %s first.",
+		ResolveConflictsFirst:      "Resolve the conflicts first.",
+		NoCommitStaged:             "The changes are staged",
+		NoCommitNothingChanged:     "These commits change nothing here",
+		NoCommitConflictTitle:      "Conflict",
+		NoCommitConflict:           "%s %s has conflicts. Resolve them and commit as usual.",
+		NoCommitNotApplied:         "These commits were not applied:",
+		NoCommitRefusedFirst:       "Nothing was changed. Git said: %s",
+		NoCommitRefusedLater:       "%s %s was not applied. Git said: %s",
 
 		// Fork: n c and n r.
 		CloneRepository:              "Clone repository",
@@ -2792,6 +2817,53 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		IgnoreKeptExplanation:        "{{.rule}} in {{.source}}, line {{.line}}, keeps it from being ignored.",
 		DeleteIgnoredFiltered:        "A filter hides files of this folder. Clear it to delete the folder's ignored files.",
 		DeletingIgnoredFiles:         "Deleting ignored files",
+
+		// Wording of c p, c n, g c, g i, < and >.
+		ReviewChangedNote:                  "The current branch or the ignored files changed, so please check again.",
+		CherryPickOneQuestion:              "Cherry-pick this commit onto %s?",
+		CherryPickManyQuestion:             "Cherry-pick " + promptmark.Count("%d") + " commits onto %s?",
+		CherryPickNoCommitOneQuestion:      "Apply the changes of this commit to %s without committing?",
+		CherryPickNoCommitManyQuestion:     "Apply the changes of " + promptmark.Count("%d") + " commits to %s without committing?",
+		CherryPickDetachedAt:               "the detached HEAD at " + promptmark.Hash("%s"),
+		CherryPickHiddenOne:                promptmark.Warn("%d of these is hidden by the current filter."),
+		CherryPickHiddenMany:               promptmark.Warn("%d of these are hidden by the current filter."),
+		CherryPickNotLoadedOne:             promptmark.Warn("%d of these is not loaded in the list."),
+		CherryPickNotLoadedMany:            promptmark.Warn("%d of these are not loaded in the list."),
+		CherryPickHiddenSuffix:             " (hidden by the filter)",
+		CherryPickNotLoadedSuffix:          " (not loaded in the list)",
+		CherryPickWillBeStaged:             "The changes will be staged.",
+		CherryPickMainlineSameParent:       "The same parent number is used for every merge. To use different ones, cherry-pick them separately.",
+		CherryPickMainlineParentOne:        "Parent %d: " + promptmark.Hash("%s") + " %s",
+		CherryPickRepositoryChanged:        "lazygitk switched to another repository, so nothing was cherry-picked.",
+		CherryPickRepositoryChangedAfter:   "lazygitk switched to another repository before it could check the result of the cherry-pick.",
+		CherryPickChecking:                 "Checking the commits to cherry-pick",
+		CombineReviewQuestion:              "Combine " + promptmark.Count("%d") + " commits into one?",
+		CombineReplaces:                    "The combined commit will take the place of the oldest one.",
+		CombineRebasedOne:                  promptmark.Count("%d") + " other commit will be rebased.",
+		CombineRebasedMany:                 promptmark.Count("%d") + " other commits will be rebased.",
+		CombineStalePrompt:                 "The current branch or the ignored files changed, so nothing was combined. Your message is kept.",
+		CombineEditMessage:                 "Edit the message",
+		CommitsNotInHeadOne:                "This commit is not on the current branch, so it can't be changed: %s",
+		CommitsNotInHeadMany:               "These commits are not on the current branch, so they can't be changed: %s",
+		CombineMergeInWay:                  "These commits can't be combined, because that would rebase the merge %s.",
+		CombineMergeSelected:               "A merge can't be combined: %s",
+		CombineNotOneLine:                  "These commits can't be combined, because they are not on one line of history.",
+		CombineShallow:                     "These commits can't be combined, because the history of this shallow clone ends at %s.",
+		CombineNeedsMessage:                "The combined commit needs a message.",
+		CombineTodosNotPendingOne:          "Already applied by the rebase, so it can't be combined now. Combine it after the rebase is finished: %s",
+		CombineTodosDisabledForGPG:         "Commits can't be combined during a rebase while Git signs commits. If an agent enters your passphrase, set git.overrideGpg to true in the config file.",
+		CombineNotDuringCherryPickOrRevert: "Commits can't be combined during a cherry-pick or revert.",
+		CombineTodosReplaces:               "The combined commit will take the place of the oldest one. The commits will be combined when you continue the rebase.",
+		NoOwnCommitsMerge:                  "The latest commit is a merge, so there are no commits after it to rebase.",
+		NoOwnCommitsOnMain:                 "All commits of this branch are already on a main branch.",
+		NoOwnCommitsRoot:                   "There is no merge or main branch below these commits to start the rebase from. Start from a selected commit instead.",
+		RebaseUnbornBranch:                 "The branch has no commits yet.",
+		MoveNoRowDown:                      "There is no pending commit below to move past.",
+		MoveNoRowUp:                        "There is no pending commit above to move past.",
+		MoveAlreadyApplied:                 "Only commits that the rebase has not applied yet can be moved.",
+		MoveNotDuringCherryPickOrRevert:    "Commits can't be moved during a cherry-pick or revert.",
+		MoveLineAn:                         "An %s line can't be moved.",
+		MoveLineA:                          "A %s line can't be moved.",
 	}
 	// Fork: the message and text filters, and the history search.
 	set.FilterByMessage = "Filter by message"
@@ -2824,7 +2896,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.EditCommit = "Edit (pause the rebase after this commit)"
 	set.EditCommitTooltip = "During an interactive rebase, mark the selected commit so that the rebase pauses after it when you continue, to allow you to make changes."
 	set.QuickStartInteractiveRebaseTooltip = "Choose where the rebase starts. All commits of the branch starts from the base of the branch, which is the first merge commit or main branch commit below it, and pauses before its first commit. From the selected commit pauses right after it, so that you can change it. When the rebase is paused, use the rebase options menu to continue or abort it."
-	set.CannotQuickStartInteractiveRebase = "Cannot start interactive rebase: the HEAD commit is a merge commit or is present on the main branch, so there is no appropriate base commit to start the rebase from. You can start from the selected commit instead."
+	set.CannotCherryPickNonCommit = "Only commits can be cherry-picked, not other lines of a rebase."
 	// Fork: the commit finder finds the commit these changes belong to and shows it; it stages nothing.
 	set.FindBaseCommitForFixup = "Find the commit these changes belong to"
 	set.FindBaseCommitForFixupTooltip = "Find the commit in this branch that these changes belong to, and show it in Commits. It only finds: nothing is staged or changed."

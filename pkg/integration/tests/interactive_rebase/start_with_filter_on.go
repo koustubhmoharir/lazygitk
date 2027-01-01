@@ -61,8 +61,8 @@ var StartWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().
 			Title(Equals("Start interactive rebase")).
 			Lines(
-				Contains("All commits of the branch (3 commits to replay)"),
-				Contains("From the selected commit (2 commits to replay)"),
+				Contains("All commits of the branch (3 commits to rebase)"),
+				Contains("From the selected commit (2 commits to rebase)"),
 				Contains("Cancel"),
 			).
 			Cancel()

@@ -10,7 +10,7 @@ import (
 
 // patchSourceRefusal is the refusal for a source that is not in the checked-out branch's history.
 func patchSourceRefusal(oid string) string {
-	return "Not in the checked-out branch's history, so this can't change them: " + utils.ShortHash(oid)
+	return "This commit is not on the current branch, so it can't be changed: " + utils.ShortHash(oid)
 }
 
 // patchSourceFixture returns the patch menu action for a patch built from ids[1], which is HEAD,

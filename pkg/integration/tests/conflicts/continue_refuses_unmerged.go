@@ -28,7 +28,6 @@ var ContinueRefusesUnmerged = NewIntegrationTest(NewIntegrationTestArgs{
 		oneOID := t.Git().GetCommitHash("topic^^")
 		twoOID := t.Git().GetCommitHash("topic^")
 		threeOID := t.Git().GetCommitHash("topic")
-		masterOID := t.Git().GetCommitHash("master")
 
 		t.Views().Branches().
 			Focus().
@@ -56,7 +55,7 @@ var ContinueRefusesUnmerged = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("c"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
 
-		t.Common().ConfirmCherryPickList("refs/heads/master", masterOID,
+		t.Common().ConfirmCherryPickList("refs/heads/master",
 			CherryPickReviewRow(1, oneOID, "one"),
 			CherryPickReviewRow(2, twoOID, "two"),
 			CherryPickReviewRow(3, threeOID, "three"),

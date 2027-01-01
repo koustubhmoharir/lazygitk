@@ -7,7 +7,7 @@ import (
 )
 
 var SelectionHiddenByFilterNamedInReview = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "c p with a selected commit that a path filter hides names it in the review as not in the current view; cancelling changes nothing",
+	Description: "c p with a selected commit that a path filter hides names it in the review as hidden by the filter; cancelling changes nothing",
 	SetupConfig: shared.UseDefaultKeymap,
 	SetupRepo: func(shell *Shell) {
 		shell.
@@ -37,17 +37,16 @@ var SelectionHiddenByFilterNamedInReview = NewIntegrationTest(NewIntegrationTest
 		commits.Lines(Contains("s1"))
 		commits.Subtitle(Equals("2 selected, 1 not shown"))
 
-		// The review names s2 as not in the current view, and counts it on a line above the list.
+		// The review names s2 as hidden by the filter, and counts it on a line below the list.
 		commits.Press(config.Keybinding{"c"})
 		t.ExpectPopup().Menu().Title(Equals("c"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Cherry-pick")).
-			Content(Contains("1 of these commits is not in the current view.\n\n" +
-				"Current destination: refs/heads/master at " + masterOID + "\n\n" +
-				"Cherry-pick these commits in this order:\n" +
+			Content(Contains("Cherry-pick 2 commits onto master?\n\n" +
 				CherryPickReviewRow(1, s1OID, "s1") + "\n" +
-				CherryPickReviewRow(2, s2OID, "s2") + " (not in the current view)")).
+				CherryPickReviewRow(2, s2OID, "s2") + " (hidden by the filter)\n\n" +
+				"1 of these is hidden by the current filter.")).
 			Cancel()
 
 		// Cancel changes nothing: nothing was picked, and the selection and filter are as they were.

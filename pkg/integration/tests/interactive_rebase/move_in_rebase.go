@@ -56,7 +56,7 @@ var MoveInRebase = NewIntegrationTest(NewIntegrationTestArgs{
 			// assert we can't move past the top
 			Press(keys.Commits.MoveUpCommit).
 			Tap(func() {
-				t.ExpectToast(Contains("Disabled: Cannot move any further"))
+				t.ExpectToast(Contains("Disabled: There is no pending commit above to move past."))
 			}).
 			Lines(
 				Contains("─── Pending rebase todos"),
@@ -87,7 +87,7 @@ var MoveInRebase = NewIntegrationTest(NewIntegrationTestArgs{
 			// assert we can't move past the bottom
 			Press(keys.Commits.MoveDownCommit).
 			Tap(func() {
-				t.ExpectToast(Contains("Disabled: Cannot move any further"))
+				t.ExpectToast(Contains("Disabled: There is no pending commit below to move past."))
 			}).
 			Lines(
 				Contains("─── Pending rebase todos"),

@@ -1,6 +1,9 @@
 package controllers
 
 import (
+	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
+	"github.com/stretchr/testify/assert"
 	"os"
 	"path/filepath"
 	"testing"
@@ -142,4 +145,42 @@ func TestForkCombineTerminalFailureCleansPayloadAndPreservesError(t *testing.T) 
 			}
 		})
 	}
+}
+
+func TestForkCombineRefusalsAreWorded(t *testing.T) {
+	c, _, _, _, _ := forkCherryPickFixture(t)
+	flow := &forkCombineFlow{c: c}
+	short := utils.ShortHash(combineTextOID)
+	cases := map[git_commands.CombineHistoryRefusal]string{
+		git_commands.CombineHistoryMergeInWay:    "These commits can't be combined, because that would rebase the merge " + short + ".",
+		git_commands.CombineHistoryMergeSelected: "A merge can't be combined: " + short,
+		git_commands.CombineHistoryNotOneLine:    "These commits can't be combined, because they are not on one line of history.",
+		git_commands.CombineHistoryShallow:       "These commits can't be combined, because the history of this shallow clone ends at " + short + ".",
+		git_commands.CombineHistoryEmptyMessage:  "The combined commit needs a message.",
+	}
+	for reason, want := range cases {
+		err := flow.planError(&git_commands.CombineHistoryRefusedError{Reason: reason, OID: combineTextOID})
+		assert.EqualError(t, err, want)
+	}
+}
+
+// combineTextOID is a full commit ID for the refusal texts.
+const combineTextOID = "0123456789abcdef0123456789abcdef01234567"
+
+func TestForkCombineNotInHeadTextCountsCommits(t *testing.T) {
+	c, _, _, _, _ := forkCherryPickFixture(t)
+	one := commitsNotInHeadError(c.Tr, []string{combineTextOID})
+	assert.EqualError(t, one, "This commit is not on the current branch, so it can't be changed: 01234567")
+	many := commitsNotInHeadError(c.Tr, []string{combineTextOID, "1123456789abcdef0123456789abcdef01234567"})
+	assert.EqualError(t, many, "These commits are not on the current branch, so they can't be changed: 01234567, 11234567")
+}
+
+func TestForkCombineRewrittenParagraphCountsOthers(t *testing.T) {
+	c, _, _, _, _ := forkCherryPickFixture(t)
+	assert.Equal(t, "The combined commit will take the place of the oldest one.",
+		promptmark.Strip(combineRewrittenParagraph(c.Tr, git_commands.RewrittenCommits{})))
+	assert.Equal(t, "The combined commit will take the place of the oldest one. 1 other commit will be rebased.",
+		promptmark.Strip(combineRewrittenParagraph(c.Tr, git_commands.RewrittenCommits{Others: 1, Count: 2})))
+	assert.Equal(t, "The combined commit will take the place of the oldest one. 4 other commits will be rebased.",
+		promptmark.Strip(combineRewrittenParagraph(c.Tr, git_commands.RewrittenCommits{Others: 4, Count: 5})))
 }

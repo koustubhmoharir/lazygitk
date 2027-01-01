@@ -25,10 +25,10 @@ import (
 func beginCombineTodos(c *ControllerCommon, hashes []string) error {
 	state := c.Model().WorkingTreeStateAtLastCommitRefresh
 	if state.CherryPicking || state.Reverting {
-		return errors.New(c.Tr.NotAllowedMidCherryPickOrRevert)
+		return errors.New(c.Tr.CombineNotDuringCherryPickOrRevert)
 	}
 	if c.Git().Config.NeedsGpgSubprocessForCommit() {
-		return errors.New(c.Tr.DisabledForGPG)
+		return errors.New(c.Tr.CombineTodosDisabledForGPG)
 	}
 	flow := &forkCombineTodosFlow{c: c, git: c.Git(), generation: c.State().GetRepoGeneration(), hashes: slices.Clone(hashes)}
 	return flow.prepare()
@@ -72,16 +72,21 @@ func (flow *forkCombineTodosFlow) review(plan git_commands.CombineTodosPlan) err
 	lines := make([]string, 0, len(messages))
 	for i, hash := range plan.Hashes() {
 		subject, _, _ := strings.Cut(messages[i], "\n")
-		lines = append(lines, fmt.Sprintf("%d. %s %s", i+1, promptmark.Hash(hash), subject))
+		lines = append(lines, reviewedCommitLine(i, len(plan.Hashes()), hash, subject))
 	}
-	prompt := fmt.Sprintf(flow.c.Tr.CombineTodosReviewPrompt, promptmark.Hash(utils.ShortHash(plan.Oldest())), strings.Join(lines, "\n"))
+	paragraphs := []string{
+		fmt.Sprintf(flow.c.Tr.CombineReviewQuestion, len(lines)),
+		strings.Join(lines, "\n"),
+		flow.c.Tr.CombineTodosReplaces,
+	}
 	if refs := plan.UpdateRefs(); len(refs) > 0 {
 		names := make([]string, len(refs))
 		for i, ref := range refs {
 			names[i] = promptmark.Branch(strings.TrimPrefix(ref, "refs/heads/"))
 		}
-		prompt += "\n\n" + fmt.Sprintf(flow.c.Tr.CombineTodosBranches, strings.Join(names, ", "))
+		paragraphs = append(paragraphs, fmt.Sprintf(flow.c.Tr.CombineTodosBranches, strings.Join(names, ", ")))
 	}
+	prompt := strings.Join(paragraphs, "\n\n")
 	flow.c.Confirm(types.ConfirmOpts{
 		Title:       flow.c.Tr.CombineReviewTitle,
 		Prompt:      prompt,
@@ -123,11 +128,12 @@ func (flow *forkCombineTodosFlow) apply(plan git_commands.CombineTodosPlan, mess
 		return err
 	}
 	if flow.started {
-		return errors.New("combine command has already started")
+		return utils.BugError("the combine command has already started")
 	}
 	flow.started = true
 	flow.draft = message
-	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.CombineApplying}, func(gocui.Task) error {
+	progress := fmt.Sprintf(flow.c.Tr.CombineApplying, len(plan.Hashes()))
+	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: progress}, func(gocui.Task) error {
 		if err := flow.checkRepository(); err != nil {
 			flow.c.OnUIThread(func() error { flow.started = false; return err })
 			return nil
@@ -192,7 +198,11 @@ func (flow *forkCombineTodosFlow) translateError(err error) error {
 		for i, hash := range notPending.Hashes {
 			shortOIDs[i] = utils.ShortHash(hash)
 		}
-		return fmt.Errorf(flow.c.Tr.CombineTodosNotPending, strings.Join(shortOIDs, ", "))
+		text := flow.c.Tr.CombineTodosNotPending
+		if len(notPending.Hashes) == 1 {
+			text = flow.c.Tr.CombineTodosNotPendingOne
+		}
+		return fmt.Errorf(text, strings.Join(shortOIDs, ", "))
 	}
 	var refused *utils.ErrCombineRefused
 	if !errors.As(err, &refused) {

@@ -110,9 +110,14 @@ func PlanLinearCombine(history []CombineHistoryCommit, selected []string) (Linea
 			keeperIndex = positions[oid]
 		}
 	}
+	for _, oid := range selected {
+		if len(clonedHistory[positions[strings.ToLower(oid)]].Parents) > 1 {
+			return LinearCombinePlan{}, &CombineHistoryRefusedError{Reason: CombineHistoryMergeSelected, OID: strings.ToLower(oid)}
+		}
+	}
 	for i := keeperIndex; i < len(clonedHistory); i++ {
 		if len(clonedHistory[i].Parents) > 1 {
-			return LinearCombinePlan{}, fmt.Errorf("cannot combine across merge commit %q", clonedHistory[i].OID)
+			return LinearCombinePlan{}, &CombineHistoryRefusedError{Reason: CombineHistoryMergeInWay, OID: clonedHistory[i].OID}
 		}
 	}
 

@@ -59,7 +59,7 @@ var QuickStart = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Equals("Cannot start interactive rebase: the HEAD commit is a merge commit or is present on the main branch, so there is no appropriate base commit to start the rebase from. You can start from the selected commit instead.")).
+			Content(Equals("All commits of this branch are already on a main branch.")).
 			Confirm()
 
 		t.Views().Branches().

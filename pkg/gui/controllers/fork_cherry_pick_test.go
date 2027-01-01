@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"errors"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,8 +14,10 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/common"
+	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/modes/cherrypicking"
+	"github.com/jesseduffield/lazygit/pkg/gui/modes/filtering"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
@@ -45,8 +48,11 @@ func (ui *forkCherryPickTestUI) Context() types.IContextMgr { return ui.contextM
 func (ui *forkCherryPickTestUI) LogAction(string)           {}
 
 // forkCherryPickPickSource is the selected list with a list that can clear its selection,
-// as the real commit list does.
+// as the real commit list does. It is not the Commits list, so a commit it does not show is
+// not loaded in that list, and no filter of the Commits list hides it.
 type forkCherryPickPickSource struct{ *historicalDiffCommitsStub }
+
+func (s forkCherryPickPickSource) GetKey() types.ContextKey { return "" }
 
 func (s forkCherryPickPickSource) GetList() types.IList {
 	return forkCherryPickClearableList{source: s.historicalDiffCommitsStub}
@@ -116,11 +122,11 @@ func TestForkCherryPickSelectedReviewOrdersAndRequiresApproval(t *testing.T) {
 	if len(ui.menus) != 0 {
 		t.Fatal("selected-only flow must not ask which buffer to use")
 	}
-	if first, second := strings.Index(confirm.Prompt, oids[1]), strings.Index(confirm.Prompt, oids[2]); first < 0 || second < first {
+	if first, second := strings.Index(confirm.Prompt, utils.ShortHash(oids[1])), strings.Index(confirm.Prompt, utils.ShortHash(oids[2])); first < 0 || second < first {
 		t.Fatalf("missing ancestor-first exact list: %s", confirm.Prompt)
 	}
-	if !strings.Contains(confirm.Prompt, "refs/heads/destination") || !strings.Contains(confirm.Prompt, oids[0]) {
-		t.Fatalf("missing current destination: %s", confirm.Prompt)
+	if !strings.HasPrefix(promptmark.Strip(confirm.Prompt), "Cherry-pick 2 commits onto destination?\n\n") {
+		t.Fatalf("missing the question with the current branch: %s", confirm.Prompt)
 	}
 	selection.items = []*models.Commit{historicalTestCommit(oids[0])}
 	if selectedRebaseFlowGit(t, root, "rev-parse", "HEAD") != oids[0] {
@@ -172,7 +178,7 @@ func TestForkCherryPickStaleHeadRequiresFreshReview(t *testing.T) {
 	if err := ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if len(ui.confirmations) != 2 || !strings.Contains(ui.confirmations[1].Prompt, changed) || !strings.Contains(ui.confirmations[1].Prompt, oids[1]) {
+	if len(ui.confirmations) != 2 || !strings.HasPrefix(ui.confirmations[1].Prompt, "The current branch or the ignored files changed, so please check again.\n\n") || !strings.Contains(ui.confirmations[1].Prompt, utils.ShortHash(oids[1])) {
 		t.Fatal("missing refreshed exact-list review")
 	}
 	if err := confirm.HandleConfirm(); !errors.Is(err, git_commands.ErrBranchActionChanged) {
@@ -355,24 +361,74 @@ func TestForkCherryPickReviewNamesCommitsNotInView(t *testing.T) {
 	source := ui.contextMgr.current.(forkCherryPickPickSource)
 	ui.contextMgr.current = forkCherryPickShownSource{forkCherryPickPickSource: source, shown: []*models.Commit{historicalTestCommit(oids[2])}}
 
-	// Only the second commit is shown, so the first is named, and the count is singular.
-	// The markers around the count are for the screen, so the text is compared without them.
+	// Only the second commit is shown, so the first is named, and the count is singular. The
+	// list does not show it, and no filter is on, so it is not loaded in the list. The markers
+	// around the count are for the screen, so the text is compared without them.
 	confirm := forkCherryPickReview(t, c, ui)
 	prompt := promptmark.Strip(confirm.Prompt)
-	if !strings.HasPrefix(prompt, "1 of these commits is not in the current view.\n\n") {
-		t.Fatalf("missing singular count above the review: %s", prompt)
+	if !strings.HasSuffix(prompt, "\n\n1 of these is not loaded in the list.") {
+		t.Fatalf("missing singular count after the list: %s", prompt)
 	}
-	if !strings.Contains(prompt, "1. "+oids[1]+" first (not in the current view)\n") {
-		t.Fatalf("hidden row not named: %s", prompt)
+	if !strings.Contains(prompt, "1. "+utils.ShortHash(oids[1])+" first (not loaded in the list)\n") {
+		t.Fatalf("not loaded row not named: %s", prompt)
 	}
-	if strings.Contains(prompt, " second (not in the current view)") {
-		t.Fatalf("shown row named as hidden: %s", prompt)
+	if strings.Contains(prompt, " second (not loaded in the list)") {
+		t.Fatalf("shown row named as not loaded: %s", prompt)
 	}
 
 	// Neither commit is shown, so the count is plural.
 	ui.contextMgr.current = forkCherryPickShownSource{forkCherryPickPickSource: source}
 	confirm = forkCherryPickReview(t, c, ui)
-	if prompt := promptmark.Strip(confirm.Prompt); !strings.HasPrefix(prompt, "2 of these commits are not in the current view.\n\n") {
-		t.Fatalf("missing plural count above the review: %s", prompt)
+	if prompt := promptmark.Strip(confirm.Prompt); !strings.HasSuffix(prompt, "\n\n2 of these are not loaded in the list.") {
+		t.Fatalf("missing plural count after the list: %s", prompt)
+	}
+}
+
+// With the filter of the Commits list on, a commit it does not show is hidden by that filter.
+type forkCherryPickCommitsSource struct{ forkCherryPickShownSource }
+
+func (s forkCherryPickCommitsSource) GetKey() types.ContextKey {
+	return context.LOCAL_COMMITS_CONTEXT_KEY
+}
+
+func TestForkCherryPickReviewNamesCommitsHiddenByFilter(t *testing.T) {
+	c, ui, _, _, oids := forkCherryPickFixture(t)
+	source := ui.contextMgr.current.(forkCherryPickPickSource)
+	ui.contextMgr.current = forkCherryPickCommitsSource{forkCherryPickShownSource{forkCherryPickPickSource: source, shown: []*models.Commit{historicalTestCommit(oids[2])}}}
+	ui.modes.Filtering = filtering.New("some/path", "")
+
+	confirm := forkCherryPickReview(t, c, ui)
+	prompt := promptmark.Strip(confirm.Prompt)
+	if !strings.HasSuffix(prompt, "\n\n1 of these is hidden by the current filter.") {
+		t.Fatalf("missing the count of commits hidden by the filter: %s", prompt)
+	}
+	if !strings.Contains(prompt, "1. "+utils.ShortHash(oids[1])+" first (hidden by the filter)\n") {
+		t.Fatalf("hidden row not named: %s", prompt)
+	}
+}
+
+func TestForkCherryPickQuestionNamesTheDestination(t *testing.T) {
+	c, _, _, root, oids := forkCherryPickFixture(t)
+	flow := &forkCherryPickFlow{c: c, git: c.Git()}
+	question := func(picked []string) string {
+		plan, err := c.Git().Rebase.PrepareCherryPickPlan(picked)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return promptmark.Strip(flow.question(plan))
+	}
+	if got := question(oids[1:]); got != "Cherry-pick 2 commits onto destination?" {
+		t.Fatalf("plural question on a branch: %q", got)
+	}
+	if got := question(oids[1:2]); got != "Cherry-pick this commit onto destination?" {
+		t.Fatalf("singular question on a branch: %q", got)
+	}
+	selectedRebaseFlowGit(t, root, "checkout", "-q", "--detach")
+	if got := question(oids[1:2]); got != "Cherry-pick this commit onto the detached HEAD at "+utils.ShortHash(oids[0])+"?" {
+		t.Fatalf("question on a detached HEAD: %q", got)
+	}
+	flow.noCommit = true
+	if got := question(oids[1:]); got != "Apply the changes of 2 commits to the detached HEAD at "+utils.ShortHash(oids[0])+" without committing?" {
+		t.Fatalf("no-commit question on a detached HEAD: %q", got)
 	}
 }

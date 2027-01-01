@@ -24,7 +24,6 @@ var CherryPickCommitThatBecomesEmpty = NewIntegrationTest(NewIntegrationTestArgs
 			Checkout("master")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		twoChangesOID := t.Git().GetCommitHash("master")
 		singleChangeOID := t.Git().GetCommitHash("branch^")
 		unrelatedChangeOID := t.Git().GetCommitHash("branch")
 		t.Views().Branches().
@@ -51,7 +50,7 @@ var CherryPickCommitThatBecomesEmpty = NewIntegrationTest(NewIntegrationTestArgs
 			)
 
 		t.Common().CherryPickSelection(subCommits)
-		t.Common().ConfirmCherryPickList("refs/heads/master", twoChangesOID,
+		t.Common().ConfirmCherryPickList("refs/heads/master",
 			CherryPickReviewRow(1, singleChangeOID, "single change"),
 			CherryPickReviewRow(2, unrelatedChangeOID, "unrelated change"),
 		)

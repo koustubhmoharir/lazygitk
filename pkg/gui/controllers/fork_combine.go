@@ -12,8 +12,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
-	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 func (self *BasicCommitsController) combineSelectedBinding() *types.Binding {
@@ -113,33 +113,38 @@ func (flow *forkCombineFlow) prepare(changed bool) error {
 			}
 			return err
 		}
-		flow.c.OnUIThread(func() error { return flow.review(plan, changed) })
+		// The rebase that the combine makes is counted here, on the worker, as the review shows it.
+		rewritten, err := flow.git.Branch.CountRewrittenCommits(slices.Clone(flow.oids))
+		if err != nil {
+			if editorPlan != nil {
+				flow.c.OnUIThread(func() error { return flow.recoverDraft(*editorPlan, draft, err) })
+				return nil
+			}
+			return err
+		}
+		flow.c.OnUIThread(func() error { return flow.review(plan, rewritten, changed) })
 		return nil
 	})
 }
 
-func (flow *forkCombineFlow) review(plan git_commands.CapturedCombinePlan, changed bool) error {
+func (flow *forkCombineFlow) review(plan git_commands.CapturedCombinePlan, rewritten git_commands.RewrittenCommits, changed bool) error {
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
 	paths := plan.IgnoredFiles()
 	if len(paths) > 0 {
-		quoted := make([]string, len(paths))
-		for i, path := range paths {
-			quoted[i] = promptmark.QuotedPath(path)
-		}
 		flow.c.Confirm(types.ConfirmOpts{
-			Title:         flow.c.Tr.CombineIgnoredTitle,
-			Prompt:        fmt.Sprintf(flow.c.Tr.CombineIgnoredPrompt, strings.Join(quoted, "\n")),
+			Title:         flow.c.Tr.SelectedRebaseIgnoredTitle,
+			Prompt:        flow.c.Tr.CombineIgnoredPrompt + "\n\n- " + strings.Join(markedPaths(paths), "\n- "),
 			HandleClose:   flow.checkRepository,
-			HandleConfirm: func() error { return flow.reviewApproved(plan.WithIgnoredFilesApproved(), changed) },
+			HandleConfirm: func() error { return flow.reviewApproved(plan.WithIgnoredFilesApproved(), rewritten, changed) },
 		})
 		return nil
 	}
-	return flow.reviewApproved(plan, changed)
+	return flow.reviewApproved(plan, rewritten, changed)
 }
 
-func (flow *forkCombineFlow) reviewApproved(plan git_commands.CapturedCombinePlan, changed bool) error {
+func (flow *forkCombineFlow) reviewApproved(plan git_commands.CapturedCombinePlan, rewritten git_commands.RewrittenCommits, changed bool) error {
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
@@ -148,22 +153,20 @@ func (flow *forkCombineFlow) reviewApproved(plan git_commands.CapturedCombinePla
 	lines := make([]string, 0, len(selected))
 	for i, commit := range selected {
 		subject, _, _ := strings.Cut(commit.Message, "\n")
-		lines = append(lines, fmt.Sprintf("%d. %s %s", i+1, promptmark.Hash(commit.OID), subject))
+		lines = append(lines, reviewedCommitLine(i, len(selected), commit.OID, subject))
 	}
-	headRef := strings.TrimPrefix(plan.HeadRef(), "refs/heads/")
-	if headRef == "" {
-		headRef = flow.c.Tr.BranchActionDetachedHead
-	}
-	prompt := fmt.Sprintf(flow.c.Tr.CombineReviewPrompt, headRef, topology.HeadOID(), topology.KeeperOID(), strings.Join(lines, "\n"))
+	paragraphs := []string{}
 	if changed {
-		prompt = flow.c.Tr.CombineChanged + "\n\n" + prompt
+		paragraphs = append(paragraphs, flow.c.Tr.ReviewChangedNote)
 	}
+	paragraphs = append(paragraphs, fmt.Sprintf(flow.c.Tr.CombineReviewQuestion, len(selected)), strings.Join(lines, "\n"), combineRewrittenParagraph(flow.c.Tr, rewritten))
+	prompt := strings.Join(paragraphs, "\n\n")
 	flow.c.Confirm(types.ConfirmOpts{Title: flow.c.Tr.CombineReviewTitle, Prompt: prompt, HandleClose: flow.checkRepository, HandleConfirm: func() error {
 		if err := flow.checkRepository(); err != nil {
 			return err
 		}
 		if !flow.acceptReviewOnce() {
-			return errors.New("combine review has already been accepted")
+			return utils.BugError("the combine review has already been accepted")
 		}
 		message := flow.draft
 		if message == "" {
@@ -172,6 +175,23 @@ func (flow *forkCombineFlow) reviewApproved(plan git_commands.CapturedCombinePla
 		return flow.openMessageEditor(message, plan)
 	}})
 	return nil
+}
+
+// combineRewrittenParagraph says what the combine does to the commits after the selected ones:
+// the combined commit takes the place of the oldest, and the others are rebased. It names the
+// published commits that the rebase rewrites.
+func combineRewrittenParagraph(tr *i18n.TranslationSet, rewritten git_commands.RewrittenCommits) string {
+	parts := []string{tr.CombineReplaces}
+	switch {
+	case rewritten.Others == 1:
+		parts = append(parts, fmt.Sprintf(tr.CombineRebasedOne, rewritten.Others))
+	case rewritten.Others > 1:
+		parts = append(parts, fmt.Sprintf(tr.CombineRebasedMany, rewritten.Others))
+	}
+	if pushed := helpers.RebasePushedLine(tr, rewritten.Pushed()); pushed != "" {
+		parts = append(parts, pushed)
+	}
+	return strings.Join(parts, " ")
 }
 
 func combineMessage(summary, description string) string {
@@ -185,9 +205,9 @@ func (flow *forkCombineFlow) stale(plan git_commands.CapturedCombinePlan) error 
 	if err := flow.checkRepository(); err != nil {
 		return err
 	}
-	return flow.c.Menu(types.CreateMenuOptions{Title: flow.c.Tr.CombineReviewTitle, Prompt: flow.c.Tr.CombineChanged, Items: []*types.MenuItem{
+	return flow.c.Menu(types.CreateMenuOptions{Title: flow.c.Tr.CombineReviewTitle, Prompt: flow.c.Tr.CombineStalePrompt, Items: []*types.MenuItem{
 		{CommandID: "commit.combine-selected.review-fresh", Verb: "review", Label: flow.c.Tr.CombineFreshReview, OnPress: func() error { return flow.prepare(true) }},
-		{CommandID: "commit.combine-selected.edit-draft", Verb: "edit", Label: flow.c.Tr.Edit, OnPress: func() error { return flow.openMessageEditor(flow.draft, plan) }},
+		{CommandID: "commit.combine-selected.edit-draft", Verb: "edit", Label: flow.c.Tr.CombineEditMessage, OnPress: func() error { return flow.openMessageEditor(flow.draft, plan) }},
 		{CommandID: "commit.combine-selected.cancel-stale", Verb: "cancel", Label: flow.c.Tr.Cancel, OnPress: flow.checkRepository},
 	}})
 }
@@ -218,11 +238,12 @@ func (flow *forkCombineFlow) apply(plan git_commands.CapturedCombinePlan, messag
 		return err
 	}
 	if !flow.claimMutationOnce() {
-		return errors.New("combine command has already started")
+		return utils.BugError("the combine command has already started")
 	}
 	flow.draft = message
 	signing := flow.git.Config.NeedsGpgSubprocessForCommit()
-	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: flow.c.Tr.CombineApplying}, func(gocui.Task) error {
+	progress := fmt.Sprintf(flow.c.Tr.CombineApplying, len(plan.Topology().SelectedOIDs()))
+	return flow.c.WithWaitingStatusBlockingInput(types.WaitingStatusOpts{Message: progress}, func(gocui.Task) error {
 		if err := flow.checkRepository(); err != nil {
 			flow.c.RefreshFromWorker(selectedRebaseRefreshOptions(false))
 			flow.c.OnUIThread(func() error {
@@ -255,18 +276,31 @@ func (flow *forkCombineFlow) apply(plan git_commands.CapturedCombinePlan, messag
 	})
 }
 
-// planError translates the refusal that names the selected commits not in the checked-out
-// history. Other errors are returned as they are.
+// planError translates the refusals of the backend into the GUI's words. Other errors are
+// returned as they are.
 func (flow *forkCombineFlow) planError(err error) error {
 	var notInHead *git_commands.CommitsNotInHeadError
-	if !errors.As(err, &notInHead) {
+	if errors.As(err, &notInHead) {
+		return commitsNotInHeadError(flow.c.Tr, notInHead.OIDs)
+	}
+	var refused *git_commands.CombineHistoryRefusedError
+	if !errors.As(err, &refused) {
 		return err
 	}
-	shortOIDs := make([]string, len(notInHead.OIDs))
-	for i, oid := range notInHead.OIDs {
-		shortOIDs[i] = utils.ShortHash(oid)
+	tr := flow.c.Tr
+	switch refused.Reason {
+	case git_commands.CombineHistoryMergeInWay:
+		return fmt.Errorf(tr.CombineMergeInWay, utils.ShortHash(refused.OID))
+	case git_commands.CombineHistoryMergeSelected:
+		return fmt.Errorf(tr.CombineMergeSelected, utils.ShortHash(refused.OID))
+	case git_commands.CombineHistoryNotOneLine:
+		return errors.New(tr.CombineNotOneLine)
+	case git_commands.CombineHistoryShallow:
+		return fmt.Errorf(tr.CombineShallow, utils.ShortHash(refused.OID))
+	case git_commands.CombineHistoryEmptyMessage:
+		return errors.New(tr.CombineNeedsMessage)
 	}
-	return fmt.Errorf(flow.c.Tr.CommitsNotInHead, strings.Join(shortOIDs, ", "))
+	return err
 }
 
 func (flow *forkCombineFlow) runTerminal(cmd *oscommands.CmdObj, cleanup func()) error {

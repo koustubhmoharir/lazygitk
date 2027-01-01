@@ -110,6 +110,11 @@ func TestCombineCommandRejectsInvalidMessageAndStaleCapture(t *testing.T) {
 		assert.Nil(t, cmd)
 		assert.Nil(t, cleanup)
 	}
+	_, _, err = commands.CombineCommand(plan, " \n")
+	var refused *CombineHistoryRefusedError
+	if assert.ErrorAs(t, err, &refused) {
+		assert.Equal(t, CombineHistoryEmptyMessage, refused.Reason)
+	}
 	capturedCherryPickCommit(t, root, "external", "external\n", "external", capturedCherryPickDate)
 	cmd, cleanup, err := commands.CombineCommand(plan, "approved")
 	assert.ErrorIs(t, err, ErrBranchActionChanged)

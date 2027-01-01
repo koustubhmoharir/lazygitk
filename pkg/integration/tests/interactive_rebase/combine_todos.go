@@ -49,8 +49,9 @@ var CombineTodos = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"c"})
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Review commit combination")).
-			Content(Contains("commit-03").
+			Title(Equals("Combine commits")).
+			Content(Contains("Combine 2 commits into one?").
+				Contains("commit-03").
 				Contains("commit-05").
 				Contains("These branches will contain the combined changes:").
 				Contains("feature")).

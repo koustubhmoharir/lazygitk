@@ -4,6 +4,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 var CherryPickWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
@@ -33,9 +34,9 @@ var CherryPickWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Common().CherryPickSelectionWithDefaultKeys(commits)
 		t.ExpectPopup().Alert().
 			Title(Equals("Cherry-pick")).
-			Content(Contains("Current destination: refs/heads/master at " + masterOID + "\n\nCherry-pick these commits in this order:\n" +
-				CherryPickReviewRow(1, featureOID, "feature commit")).
-				DoesNotContain("not in the current view")).
+			Content(Contains("Cherry-pick this commit onto master?\n\n" +
+				utils.ShortHash(featureOID) + " " + "feature commit").
+				DoesNotContain("not loaded in the list")).
 			Confirm()
 
 		// The pick runs with the filter on, and the filter stays on.

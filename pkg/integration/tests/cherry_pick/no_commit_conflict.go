@@ -6,6 +6,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/shared"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 var NoCommitConflict = NewIntegrationTest(NewIntegrationTestArgs{
@@ -25,7 +26,6 @@ var NoCommitConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			CreateFileAndAdd("file.txt", "master\n").Commit("master change")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		masterOID := t.Git().GetCommitHash("master")
 		sourceOID := t.Git().GetCommitHash("source")
 
 		commits := t.Views().Commits().Focus()
@@ -35,8 +35,8 @@ var NoCommitConflict = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"n"})
 		t.ExpectPopup().Alert().
 			Title(Equals("Cherry-pick without committing")).
-			Content(Contains(fmt.Sprintf("Current destination: refs/heads/master at %s\n\nCherry-pick these commits in this order:\n%s",
-				masterOID, CherryPickReviewRow(1, sourceOID, "source change")))).
+			Content(Contains(fmt.Sprintf("Apply the changes of this commit to master without committing?\n\n%s",
+				utils.ShortHash(sourceOID)+" "+"source change"))).
 			Confirm()
 
 		// The pick stops on the conflict. Nothing is left to continue, so the alert says to resolve and commit.

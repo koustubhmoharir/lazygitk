@@ -67,8 +67,28 @@ func TestCapturedCombineRejectsShallowBoundaryWithMissingParent(t *testing.T) {
 	gitTest(t, root, "-c", "protocol.file.allow=always", "clone", "--depth=2", source, shallow)
 	commands := selectedCommitRebaseCommands(t, shallow)
 	_, err := commands.PrepareCombinePlan([]string{boundary, head})
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "parent")
+	var refused *CombineHistoryRefusedError
+	if assert.ErrorAs(t, err, &refused) {
+		assert.Equal(t, CombineHistoryShallow, refused.Reason)
+		assert.Equal(t, boundary, refused.OID)
+	}
+}
+
+func TestCapturedCombineRefusesCommitsOffOneLine(t *testing.T) {
+	root := initHistoricalRepo(t)
+	base := capturedCherryPickCommit(t, root, "base", "base\n", "base", capturedCherryPickDate)
+	mainBranch := gitTest(t, root, "branch", "--show-current")
+	gitTest(t, root, "checkout", "-qb", "side", base)
+	side := capturedCherryPickCommit(t, root, "side", "side\n", "side", capturedCherryPickDate)
+	gitTest(t, root, "checkout", "-q", mainBranch)
+	head := capturedCherryPickCommit(t, root, "main", "main\n", "main", capturedCherryPickDate)
+	commands := selectedCommitRebaseCommands(t, root)
+
+	_, err := commands.PrepareCombinePlan([]string{side, head})
+	var refused *CombineHistoryRefusedError
+	if assert.ErrorAs(t, err, &refused) {
+		assert.Equal(t, CombineHistoryNotOneLine, refused.Reason)
+	}
 }
 
 func TestCapturedCombineRetainsLiteralRawCommitMessageBytes(t *testing.T) {

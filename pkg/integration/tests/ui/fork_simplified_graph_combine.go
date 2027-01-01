@@ -3,6 +3,7 @@ package ui
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 var ForkSimplifiedGraphCombine = NewIntegrationTest(NewIntegrationTestArgs{
@@ -28,9 +29,9 @@ var ForkSimplifiedGraphCombine = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.ExplicitSelection(Contains("head"), Contains("3 commits"))
 		pressPrefixed(t, commits, "g", "c")
 
-		review := t.ExpectPopup().Confirmation().Title(Equals("Review commit combination"))
+		review := t.ExpectPopup().Confirmation().Title(Equals("Combine commits"))
 		for _, hash := range selected {
-			review.Content(Contains(hash))
+			review.Content(Contains(utils.ShortHash(hash)))
 		}
 		review.Confirm()
 		t.ExpectPopup().CommitMessagePanel().InitialText(Equals("k1")).Confirm()

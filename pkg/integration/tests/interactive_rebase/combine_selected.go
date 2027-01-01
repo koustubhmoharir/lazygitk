@@ -3,6 +3,7 @@ package interactive_rebase
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 var CombineSelected = NewIntegrationTest(NewIntegrationTestArgs{
@@ -35,7 +36,7 @@ var CombineSelected = NewIntegrationTest(NewIntegrationTestArgs{
 			t.Views().Menu().Press(config.Keybinding{"C"})
 		}
 		review := func() *ConfirmationDriver {
-			return t.ExpectPopup().Confirmation().Title(Equals("Review commit combination")).Content(Contains(keeper).Contains(second).Contains(original).Contains("Unselected commits remain separate"))
+			return t.ExpectPopup().Confirmation().Title(Equals("Combine commits")).Content(Contains("Combine 2 commits into one?").Contains(utils.ShortHash(keeper)).Contains(utils.ShortHash(second)))
 		}
 		unchanged := func() {
 			if got := t.Git().GetCommitHash("HEAD"); got != original {
@@ -53,27 +54,26 @@ var CombineSelected = NewIntegrationTest(NewIntegrationTestArgs{
 		panel.Clear().Type("approved combined subject")
 		t.Shell().UpdateFile("tail", "dirty tail\n")
 		panel.Confirm()
-		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("Commit them before you rebase.")).Confirm()
+		t.ExpectPopup().Alert().Title(Equals("Commits not combined")).Content(Contains("Commit them before you rebase.")).Confirm()
 		panel = t.ExpectPopup().CommitMessagePanel().InitialText(Equals("approved combined subject"))
 		unchanged()
 		t.Shell().RunCommand([]string{"git", "checkout", "--", "tail"})
 		t.Shell().EmptyCommit("external after review")
-		freshHead := t.Git().GetCommitHash("HEAD")
 		panel.Confirm()
-		stale := t.ExpectPopup().Menu().Title(Equals("Review commit combination"))
-		t.Views().Menu().Content(Contains("captured history").Contains("changed"))
+		stale := t.ExpectPopup().Menu().Title(Equals("Combine commits"))
+		t.Views().Menu().Content(Contains("The current branch or the ignored files changed"))
 		// A failed fresh capture must retain the draft too, not only a failed
 		// initial execution. No review authorizes an automatic retry.
 		t.Shell().UpdateFile("tail", "dirty during fresh review\n")
-		stale.Select(Contains("Capture and review current history again")).Confirm()
-		t.ExpectPopup().Alert().Title(Equals("Error")).Content(Contains("Commit them before you rebase.")).Confirm()
+		stale.Select(Contains("Check again")).Confirm()
+		t.ExpectPopup().Alert().Title(Equals("Commits not combined")).Content(Contains("Commit them before you rebase.")).Confirm()
 		panel = t.ExpectPopup().CommitMessagePanel().InitialText(Equals("approved combined subject"))
 		t.Shell().RunCommand([]string{"git", "checkout", "--", "tail"})
 		panel.Confirm()
-		t.ExpectPopup().Menu().Title(Equals("Review commit combination")).
-			Select(Contains("Capture and review current history again")).Confirm()
-		t.ExpectPopup().Confirmation().Title(Equals("Review commit combination")).
-			Content(Contains(freshHead).Contains(keeper).Contains(second).Contains("fresh state")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Combine commits")).
+			Select(Contains("Check again")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Combine commits")).
+			Content(Contains(utils.ShortHash(keeper)).Contains(utils.ShortHash(second)).Contains("The current branch or the ignored files changed, so please check again.")).Confirm()
 		t.ExpectPopup().CommitMessagePanel().InitialText(Equals("approved combined subject")).Confirm()
 		// The default full graph also shows the original history retained by
 		// 'unchanged'. Check the rewritten branch independently below.

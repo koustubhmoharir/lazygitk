@@ -23,7 +23,6 @@ var NoCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			CreateFileAndAdd("m1.txt", "m1\n").Commit("m1")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		masterOID := t.Git().GetCommitHash("master")
 		s1OID := t.Git().GetCommitHash("source~1")
 		s2OID := t.Git().GetCommitHash("source")
 
@@ -39,8 +38,7 @@ var NoCommit = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"n"})
 		t.ExpectPopup().Alert().
 			Title(Equals("Cherry-pick without committing")).
-			Content(Contains(fmt.Sprintf("Current destination: refs/heads/master at %s\n\nCherry-pick these commits in this order:\n%s\n%s\n\nThe changes will be staged, not committed.",
-				masterOID,
+			Content(Contains(fmt.Sprintf("Apply the changes of 2 commits to master without committing?\n\n%s\n%s\n\nThe changes will be staged.",
 				CherryPickReviewRow(1, s1OID, "s1"),
 				CherryPickReviewRow(2, s2OID, "s2")))).
 			Confirm()

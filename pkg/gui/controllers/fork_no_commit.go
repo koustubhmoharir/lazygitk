@@ -70,7 +70,7 @@ func (flow *forkCherryPickFlow) runWithoutCommit(cmd *oscommands.CmdObj, plan gi
 	if err != nil {
 		return err
 	}
-	if err := flow.checkRepository(); err != nil {
+	if err := flow.checkRepositoryAfterRun(); err != nil {
 		return err
 	}
 	flow.c.OnUIThread(func() error {

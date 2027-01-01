@@ -21,7 +21,6 @@ var CherryPickAddAddConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			CreateFileAndAdd("added.txt", "master\n").Commit("master adds")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
-		masterOID := t.Git().GetCommitHash("master")
 		sourceOID := t.Git().GetCommitHash("source")
 
 		commits := t.Views().Commits().Focus()
@@ -29,7 +28,7 @@ var CherryPickAddAddConflict = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.ExplicitSelection(Contains("source adds"))
 
 		t.Common().CherryPickSelectionWithDefaultKeys(commits)
-		t.Common().ConfirmCherryPickList("refs/heads/master", masterOID,
+		t.Common().ConfirmCherryPickList("refs/heads/master",
 			CherryPickReviewRow(1, sourceOID, "source adds"),
 		)
 

@@ -3,6 +3,7 @@ package cherry_pick
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 var CherryPick = NewIntegrationTest(NewIntegrationTestArgs{
@@ -27,7 +28,6 @@ var CherryPick = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		baseOID := t.Git().GetCommitHash("master")
-		firstBranchOID := t.Git().GetCommitHash("first-branch")
 		threeOID := t.Git().GetCommitHash("second-branch^")
 		fourOID := t.Git().GetCommitHash("second-branch")
 		t.Views().Branches().
@@ -56,7 +56,7 @@ var CherryPick = NewIntegrationTest(NewIntegrationTestArgs{
 			)
 
 		t.Common().CherryPickSelection(subCommits)
-		t.Common().ConfirmCherryPickList("refs/heads/first-branch", firstBranchOID,
+		t.Common().ConfirmCherryPickList("refs/heads/first-branch",
 			CherryPickReviewRow(1, threeOID, "three"),
 			CherryPickReviewRow(2, fourOID, "four"),
 		)
@@ -87,7 +87,7 @@ var CherryPick = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Common().CherryPickSelection(commits)
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Cherry-pick")).
-			Content(Contains(baseOID).DoesNotContain(threeOID).DoesNotContain(fourOID)).
+			Content(Contains(utils.ShortHash(baseOID)).DoesNotContain(utils.ShortHash(threeOID)).DoesNotContain(utils.ShortHash(fourOID))).
 			Cancel()
 		commits.Lines(
 			Contains("base").IsSelected(),
