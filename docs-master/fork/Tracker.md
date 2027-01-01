@@ -101,13 +101,26 @@ design is shown to the user before it is built. They follow the comparison keys.
      branch:" (with Git's configured default). A folder that is a repository is offered to be
      opened; one inside another repository is asked about, naming that one. It replaces `i`.
    - The new repository opens.
-3. Prune remote-tracking branches that are gone on the server.
+3. Prune remote-tracking branches that are gone on the server. Agreed: `g p` in Remotes and
+   Remote branches.
+   - It asks the server first ("Checking origin" in the status line), then "Remove 4
+     remote-tracking branches that no longer exist on origin?" with their names, and "This
+     would make 2 commits unreachable from any branch." when it applies. Local branches stay.
+   - With nothing to remove: "All branches of origin still exist there".
+   - A fetch doesn't say that branches are gone, since that needs another request.
 4. Search the history for commits that added or removed a text, or by message, also in
    commits that are not loaded.
-5. Set the name and email, for this repository or for all.
-6. Stop tracking a file without ignoring it.
-7. Cherry-pick or revert without committing.
-8. Remove a repository from the recent list.
+5. Set the name and email. Agreed: `g n` opens a menu with the present values and where they
+   come from: `r` Only this repository, `a` All repositories, `d` Remove this repository's own
+   name and email. It is also offered when Git refuses a commit because none is set.
+6. Stop tracking a file without ignoring it. Agreed: "Stop tracking" in the `i` menu. It asks
+   "Stop tracking config.local? It stays on your disk, but anyone who pulls the commit loses
+   their copy."
+7. Cherry-pick or revert without committing. Agreed: `c n` and `g v n`. The list of commits is
+   shown as for `c p`, with "The changes will be staged, not committed." Files gets the focus.
+   After a conflict there is nothing to continue: it is resolved and committed as usual, and
+   the message says so.
+8. Remove a repository from the recent list. Agreed: Delete in the `s r` list, without asking.
 9. Show every file of the working tree. Agreed: `v f` in Files opens a list in place of
    Files in pane 2, titled "All files", and Escape returns.
    - Git's own codes mark the files: `!!` ignored, `??` untracked, blank for unchanged.
@@ -118,7 +131,11 @@ design is shown to the user before it is built. They follow the comparison keys.
      tracked so that the rule has no effect, and when no rule matches.
    - Delete removes ignored files only, after a confirmation with their number and size.
      `i` also offers to stop tracking a file (6). Space on an ignored file asks first.
-10. Move, lock, unlock and repair a worktree.
+10. Move, lock, unlock and repair a worktree. Agreed: F2 opens "Edit feature-x" with
+   - `m` Move (asks for the new folder; the current worktree is opened again there);
+   - `l` Lock, with an optional reason, or Unlock, which shows the reason;
+   - `r` Repair, for a folder that was moved by hand (asks where it is now).
+   The main worktree can't be moved or locked, and the menu says so.
 
 Not chosen: deleting merged branches, stashing selected files, renaming files,
 checking out a pull request, patch files, searching file contents, line history,
