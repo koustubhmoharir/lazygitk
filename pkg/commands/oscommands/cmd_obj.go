@@ -46,6 +46,10 @@ type CmdObj struct {
 
 	// Set by ReturnWithoutPrompt; see PromptsToReturn.
 	subprocessReturn *subprocessReturnPolicy
+
+	// Fork: see CaptureStdout. The pointer is shared with the clones that the
+	// git runner runs, which is where the output is written.
+	capturedStdout *string
 }
 
 type CredentialStrategy int
@@ -256,6 +260,24 @@ func (self *CmdObj) FailOnCredentialRequest() *CmdObj {
 
 func (self *CmdObj) GetCredentialStrategy() CredentialStrategy {
 	return self.credentialStrategy
+}
+
+// Fork: CaptureStdout keeps what the command wrote to stdout, for a command that
+// runs with PromptOnCredentialRequest. That path returns only the error, so the
+// output of a query that needs credentials is read with CapturedStdout after Run.
+func (self *CmdObj) CaptureStdout() *CmdObj {
+	var output string
+	self.capturedStdout = &output
+
+	return self
+}
+
+// Fork: CapturedStdout is the stdout of the last run, when CaptureStdout was called.
+func (self *CmdObj) CapturedStdout() string {
+	if self.capturedStdout == nil {
+		return ""
+	}
+	return *self.capturedStdout
 }
 
 func (self *CmdObj) GetTask() gocui.Task {

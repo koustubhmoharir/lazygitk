@@ -91,18 +91,8 @@ The gaps in common operations are listed below ("Missing operations").
 Chosen by the user from a survey of common tasks that still need a Git command. Each
 design is shown to the user before it is built. They follow the comparison keys.
 
-3. Prune remote-tracking branches that are gone on the server. Agreed: `g p` in Remotes and
-   Remote branches.
-   - It asks the server first ("Checking origin" in the status line), then "Remove 4
-     remote-tracking branches that no longer exist on origin?" with their names, and "This
-     would make 2 commits unreachable from any branch." when it applies. Local branches stay.
-   - With nothing to remove: "All branches of origin still exist there".
-   - A fetch doesn't say that branches are gone, since that needs another request.
 4. Search the history for commits that added or removed a text, or by message, also in
    commits that are not loaded.
-5. Set the name and email. Agreed: `g n` opens a menu with the present values and where they
-   come from: `r` Only this repository, `a` All repositories, `d` Remove this repository's own
-   name and email. It is also offered when Git refuses a commit because none is set.
 6. Stop tracking a file without ignoring it. Agreed: "Stop tracking" in the `i` menu. It asks
    "Stop tracking config.local? It stays on your disk, but anyone who pulls the commit loses
    their copy."
@@ -110,7 +100,6 @@ design is shown to the user before it is built. They follow the comparison keys.
    shown as for `c p`, with "The changes will be staged, not committed." Files gets the focus.
    After a conflict there is nothing to continue: it is resolved and committed as usual, and
    the message says so.
-8. Remove a repository from the recent list. Agreed: Delete in the `s r` list, without asking.
 9. Show every file of the working tree. Agreed: `v f` in Files opens a list in place of
    Files in pane 2, titled "All files", and Escape returns.
    - Git's own codes mark the files: `!!` ignored, `??` untracked, blank for unchanged.

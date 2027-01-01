@@ -22,6 +22,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | チェリーピック |  |
 | `` c c `` | Continue the operation in progress |  |
+| `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | フェッチ | リモートから変更をフェッチします。 |
 | `` : `` | シェルコマンドを実行 | 実行するシェルコマンドを入力するプロンプトを表示します。 |
 | `` g h o `` | カスタムパッチオプションを表示 |  |
@@ -526,6 +527,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 削除 | 選択したリモートを削除します。そのリモートからのリモートブランチを追跡しているローカルブランチは影響を受けません。 |
 | `` <f2> `` | 編集 | 選択したリモートの名前またはURLを編集します。 |
 | `` f `` | フェッチ | リモートリポジトリから更新をフェッチします。これにより、ローカルブランチにマージせずに新しいコミットとブランチを取得します。 |
+| `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
 | `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
 
@@ -551,6 +553,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | 新しいワークツリー |  |
 | `` m `` | マージ | 選択した項目を現在のブランチにマージするためのオプションを表示します（通常のマージ、スカッシュマージ） |
 | `` r `` | Rebase current onto selected branch… | チェックアウトしたブランチを選択したブランチ上にリベースします。 |
+| `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
 | `` <delete> `` | 削除 | リモートからリモートブランチを削除します。 |
 | `` b t `` | アップストリームとして設定 | 選択したリモートブランチをチェックアウトされたブランチのアップストリームとして設定します。 |
 | `` t s o `` | 並び順 |  |

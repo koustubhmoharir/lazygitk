@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -315,15 +316,36 @@ func (self *ReposHelper) CreateRecentReposMenu() error {
 	})
 
 	columnWidths := self.fitRecentRepoColumns(entries)
+	// Fork: Delete takes a repository out of the list (forkRemoveRecentRepo).
+	pathOfItem := map[*types.MenuItem]string{}
 	menuItems := lo.Map(entries, func(entry recentRepoEntry, _ int) *types.MenuItem {
-		return self.recentRepoMenuItem(entry, columnWidths)
+		item := self.recentRepoMenuItem(entry, columnWidths)
+		pathOfItem[item] = entry.path
+		return item
 	})
 
 	return self.c.Menu(types.CreateMenuOptions{
 		Title:           self.c.Tr.RecentRepos,
 		Items:           menuItems,
 		FilterAsYouType: true,
+		HandleDelete: func(item *types.MenuItem) error {
+			return self.forkRemoveRecentRepo(pathOfItem[item])
+		},
 	})
+}
+
+// Fork: forkRemoveRecentRepo takes a path out of the recent repositories, which is
+// all that Delete in the list does; the repository itself is not touched. The first
+// entry is the repository that is open, and it stays.
+func (self *ReposHelper) forkRemoveRecentRepo(path string) error {
+	recent := self.c.GetAppState().RecentRepos
+	index := slices.Index(recent, path)
+	if index <= 0 {
+		return nil
+	}
+	self.c.GetAppState().RecentRepos = slices.Delete(recent, index, index+1)
+	self.c.SaveAppStateAndLogError()
+	return nil
 }
 
 // SwitchToParentRepo switches back to the repo the current submodule was

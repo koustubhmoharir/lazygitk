@@ -70,6 +70,11 @@ func (self *MenuController) GetKeybindings(opts types.KeybindingsOpts) []*types.
 		bindings = append(bindings, self.physicalKeyBindings(opts)...)
 	}
 
+	// Fork: Delete removes the item when the menu has a handler (fork_menu_delete.go).
+	if self.context().OnDelete() != nil {
+		bindings = append(bindings, self.deleteBinding())
+	}
+
 	return bindings
 }
 

@@ -1338,6 +1338,47 @@ type ForkTranslationSet struct {
 	CreateInGitDir               string
 	CreateInsideRepoPrompt       string
 	InvalidBranchName            string
+
+	// Fork: g n, the name and email that commits are made with (controllers/helpers/fork_identity.go).
+	ForkIdentityMenuTitle     string
+	ForkIdentityAction        string
+	ForkIdentityTooltip       string
+	ForkIdentityRemoveLocal   string
+	ForkIdentityOnlyRepo      string
+	ForkIdentityAllRepos      string
+	ForkIdentityBothFrom      string
+	ForkIdentityNameFrom      string
+	ForkIdentityEmailFrom     string
+	ForkIdentityNoName        string
+	ForkIdentityNoEmail       string
+	ForkIdentityNamePrompt    string
+	ForkIdentityEmailPrompt   string
+	ForkIdentitySetToast      string
+	ForkIdentityKeptToast     string
+	ForkIdentityRemovedToast  string
+	ForkIdentityRemovedNone   string
+	ForkIdentityNoNameNow     string
+	ForkIdentityNoEmailNow    string
+	ForkIdentityCommitRefused string
+
+	// Fork: prune of the remote-tracking branches that the remote no longer has (controllers/fork_remote_prune.go).
+	ForkPruneRemote          string
+	ForkPruneTooltip         string
+	ForkPruneAction          string
+	ForkPruneChecking        string
+	ForkPruneNothing         string
+	ForkPruneTitle           string
+	ForkPruneQuestionOne     string
+	ForkPruneQuestionMany    string
+	ForkPruneAndMore         string
+	ForkPruneUnreachableOne  string
+	ForkPruneUnreachableMany string
+	ForkPruneRemovedOne      string
+	ForkPruneRemovedMany     string
+	ForkPruneFailed          string
+
+	// Fork: Delete in a menu with a delete handler (controllers/fork_menu_delete.go).
+	ForkMenuRemoveFromList string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2462,6 +2503,44 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CreateInGitDir:               "{{.path}} is inside a .git folder.",
 		CreateInsideRepoPrompt:       "{{.path}} is inside the repository {{.top}}. Create a separate repository there?",
 		InvalidBranchName:            "{{.name}} isn't a valid branch name.",
+
+		ForkIdentityMenuTitle:     "Name and email",
+		ForkIdentityAction:        "Set the name and email",
+		ForkIdentityTooltip:       "Set the name and email that commits are made with, here or in all repositories.",
+		ForkIdentityRemoveLocal:   "Remove this repository's own name and email",
+		ForkIdentityOnlyRepo:      "Only this repository",
+		ForkIdentityAllRepos:      "All repositories",
+		ForkIdentityBothFrom:      "{{.name}} <{{.email}}>, from {{.origin}}",
+		ForkIdentityNameFrom:      "Name: {{.name}}, from {{.origin}}",
+		ForkIdentityEmailFrom:     "Email: {{.email}}, from {{.origin}}",
+		ForkIdentityNoName:        "No name is set.",
+		ForkIdentityNoEmail:       "No email is set.",
+		ForkIdentityNamePrompt:    "Name:",
+		ForkIdentityEmailPrompt:   "Email:",
+		ForkIdentitySetToast:      "Commits here are now by {{.identity}}",
+		ForkIdentityKeptToast:     "This repository keeps its own: {{.identity}}",
+		ForkIdentityRemovedToast:  "This repository now uses {{.identity}}",
+		ForkIdentityRemovedNone:   "No name or email is set now",
+		ForkIdentityNoNameNow:     "No name is set now.",
+		ForkIdentityNoEmailNow:    "No email is set now.",
+		ForkIdentityCommitRefused: "Git can't commit, because no name or email is set.",
+
+		ForkPruneRemote:          "Prune",
+		ForkPruneTooltip:         "Remove the remote-tracking branches that the remote no longer has. Local branches stay.",
+		ForkPruneAction:          "Prune remote-tracking branches",
+		ForkPruneChecking:        "Checking {{.remote}}",
+		ForkPruneNothing:         "All branches of {{.remote}} still exist there",
+		ForkPruneTitle:           "Prune {{.remote}}",
+		ForkPruneQuestionOne:     "Remove 1 remote-tracking branch that no longer exists on {{.remote}}?",
+		ForkPruneQuestionMany:    "Remove {{.count}} remote-tracking branches that no longer exist on {{.remote}}?",
+		ForkPruneAndMore:         "and {{.count}} more",
+		ForkPruneUnreachableOne:  "This would make 1 commit unreachable from any branch.",
+		ForkPruneUnreachableMany: "This would make {{.count}} commits unreachable from any branch.",
+		ForkPruneRemovedOne:      "Removed 1 remote-tracking branch of {{.remote}}",
+		ForkPruneRemovedMany:     "Removed {{.count}} remote-tracking branches of {{.remote}}",
+		ForkPruneFailed:          "Nothing was removed. Git said: {{.error}}",
+
+		ForkMenuRemoveFromList: "Remove from the list",
 	}
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"

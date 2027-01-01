@@ -20,6 +20,7 @@ type GitCommand struct {
 	Branch         *git_commands.BranchCommands
 	Commit         *git_commands.CommitCommands
 	Config         *git_commands.ConfigCommands
+	Identity       *git_commands.IdentityCommands
 	Custom         *git_commands.CustomCommands
 	Diff           *git_commands.DiffCommands
 	File           *git_commands.FileCommands
@@ -119,6 +120,8 @@ func NewGitCommandAux(
 	statusCommands := git_commands.NewStatusCommands(gitCommon)
 	flowCommands := git_commands.NewFlowCommands(gitCommon)
 	remoteCommands := git_commands.NewRemoteCommands(gitCommon)
+	// Fork: the name and email of commits (git_commands/fork_identity.go).
+	identityCommands := git_commands.NewIdentityCommands(gitCommon)
 	branchCommands := git_commands.NewBranchCommands(gitCommon)
 	syncCommands := git_commands.NewSyncCommands(gitCommon)
 	tagCommands := git_commands.NewTagCommands(gitCommon)
@@ -162,6 +165,7 @@ func NewGitCommandAux(
 		Branch:         branchCommands,
 		Commit:         commitCommands,
 		Config:         configCommands,
+		Identity:       identityCommands,
 		Custom:         customCommands,
 		Diff:           diffCommands,
 		File:           fileCommands,

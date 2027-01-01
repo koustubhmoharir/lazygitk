@@ -22,6 +22,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | 揀選 (Cherry-pick) |  |
 | `` c c `` | Continue the operation in progress |  |
+| `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | 擷取 | 同步遠端異動 |
 | `` : `` | 執行 Shell 命令 | 調出可輸入shell命令執行的提示符。 |
 | `` g h o `` | 檢視自訂補丁選項 |  |
@@ -595,6 +596,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 刪除 | 刪除選中的遠端。從遠端跟蹤遠端分支的任何本地分支都不會受到影響。 |
 | `` <f2> `` | 編輯 | 編輯遠端 |
 | `` f `` | 擷取 | 擷取遠端 |
+| `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
 | `` n f `` | 新增復刻遠端倉庫 | 透過替換 origin URL 中的所有者來快速新增復刻遠端倉庫，並可選擇從新遠端倉庫檢出分支。 |
 | `` / `` | 搜尋 |  |
 
@@ -620,6 +622,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | 新建工作樹 |  |
 | `` m `` | 合併到當前檢出的分支 | 檢視將選中項合併到目前分支的選項(正常合併，壓縮合並) |
 | `` r `` | Rebase current onto selected branch… | 將檢出的分支變基到所選的分支上。 |
+| `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
 | `` <delete> `` | 刪除 | 從遠端刪除遠端分支。 |
 | `` b t `` | 設置為遠端 | 將此分支設為當前分支之遠端 |
 | `` t s o `` | 排序規則 |  |

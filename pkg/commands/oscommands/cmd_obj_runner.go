@@ -299,6 +299,11 @@ func (self *cmdObjRunner) runAndStreamAux(
 
 	self.log.Infof("%s (%s)", cmdObj.ToString(), time.Since(t))
 
+	// Fork: the output is read once the run has finished; see CaptureStdout.
+	if cmdObj.capturedStdout != nil {
+		*cmdObj.capturedStdout = stdout.String()
+	}
+
 	if exitErr != nil {
 		if cmdObj.suppressOutputUnlessError {
 			_, _ = self.guiIO.newCmdWriterFn().Write([]byte(combinedOutput.String()))

@@ -22,6 +22,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | Cherry-pick |  |
 | `` c c `` | Continue the operation in progress |  |
+| `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | Fetch | Fetch changes from remote. |
 | `` : `` | Execute shell command | Bring up a prompt where you can enter a shell command to execute. |
 | `` g h o `` | View custom patch options |  |
@@ -440,6 +441,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | New worktree |  |
 | `` m `` | Merge | View options for merging the selected item into the current branch (regular merge, squash merge) |
 | `` r `` | Rebase current onto selected branch… | Rebase the checked-out branch onto the selected branch. |
+| `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
 | `` <delete> `` | Delete | Delete the remote branch from the remote. |
 | `` b t `` | Set as upstream | Set the selected remote branch as the upstream of the checked-out branch. |
 | `` t s o `` | Sort order |  |
@@ -465,6 +467,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | Remove | Remove the selected remote. Any local branches tracking a remote branch from the remote will be unaffected. |
 | `` <f2> `` | Edit | Edit the selected remote's name or URL. |
 | `` f `` | Fetch | Fetch updates from the remote repository. This retrieves new commits and branches without merging them into your local branches. |
+| `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
 | `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
 | `` / `` | Filter the current view by text |  |
 

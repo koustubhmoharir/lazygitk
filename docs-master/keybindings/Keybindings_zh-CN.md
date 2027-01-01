@@ -22,6 +22,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t d m `` | Detect moved and copied lines |  |
 | `` c p `` | 拣选(Cherry-Pick) |  |
 | `` c c `` | Continue the operation in progress |  |
+| `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | 抓取 | 从远程获取变更 |
 | `` : `` | 执行 Shell 命令 | 调出可输入shell命令执行的提示符。 |
 | `` g h o `` | 查看自定义补丁选项 |  |
@@ -595,6 +596,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <delete> `` | 删除 | 删除选中的远程。从远程跟踪远程分支的任何本地分支都不会受到影响。 |
 | `` <f2> `` | 编辑(Edit) | 编辑远程仓库 |
 | `` f `` | 抓取 | 抓取远程仓库 |
+| `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
 | `` n f `` | 添加复刻远程仓库 | 通过替换 origin URL 中的所有者来快速添加复刻远程仓库，并可选择从新远程仓库检出分支。 |
 | `` / `` | 通过文本过滤当前视图 |  |
 
@@ -620,6 +622,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | 新建工作树 |  |
 | `` m `` | 合并到当前检出的分支 | 查看将选中项合并到当前分支的选项(正常合并，压缩合并) |
 | `` r `` | Rebase current onto selected branch… | 将检出的分支变基到所选的分支上。 |
+| `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
 | `` <delete> `` | 删除 | 从远程删除远程分支。 |
 | `` b t `` | 设置为上游 | 设置为检出分支的上游 |
 | `` t s o `` | 排序 |  |

@@ -88,6 +88,7 @@ in the [design principles](Design.md). The generated per-pane reference is
 | `f` | Fetch `origin`, or the only remote; with several remotes and no `origin`, choose one or all from a menu. In Remotes, fetch the selected remote |
 | `u` | Update the branch chosen as for push. Fetch, then choose what to do |
 | `g l` | Advanced pull with target and integration reviews |
+| `g n` | [Name and email](#name-and-email) for commits: a menu shows the values in effect and where they come from |
 | F5 | Reload all repository state and redraw every pane, drawing the commit graph again; never fetches |
 | `c p` | Cherry-pick the selected commits, after reviewing the list; a successful pick clears the selection, and one that stops on conflicts keeps it |
 | `c c` | Continue the cherry-pick, rebase, merge or revert in progress, from any pane but Files (where `c` does it); refuses while files are unmerged |
@@ -1417,6 +1418,20 @@ URLs. The menu says so, and the remote is edited in the Git configuration.
 A value that is unchanged does nothing. Surrounding spaces are removed, and a
 value that starts with `-` is never read as an option.
 
+#### Pruning remote-tracking branches
+
+`g p` in Remotes prunes the selected remote, and in Remote branches it prunes
+the remote whose branches are listed. Only one remote is pruned at a time.
+lazygitk first asks the server which branches are gone, with "Checking origin"
+in the status line. Then "Prune origin" lists their names, up to 20 with
+"and N more", and asks to confirm. Only the listed remote-tracking branches are
+deleted. Local branches stay. If a branch has moved since the question, nothing
+is removed. When every branch still exists, a toast says so, and nothing is
+asked. A fetch doesn't say that branches are gone.
+
+A pruned branch may have held the only reference to some commits. When so,
+the question says how many commits would become unreachable from any branch.
+
 ### Submodules
 
 A parent records a commit for each submodule, and the submodules follow the
@@ -1962,6 +1977,26 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   stay on disk, empty, beside the files they guard. They are safe to leave.
 - The description box still moves its own cursor with Up and Down.
 
+#### Name and email
+
+`g n` opens "Name and email", with the name and email that commits use now and
+the file that each comes from:
+
+- `r` Only this repository: prompts for the name, then the email, and writes
+  them to the repository's own Git configuration.
+- `a` All repositories: the same, written to the global configuration.
+- `d` Remove this repository's own name and email. It is shown only when the
+  repository has its own. It asks nothing, and the toast says what applies now.
+
+Both prompts start with the value in effect. Surrounding spaces are removed, and
+an empty value is refused. Nothing is written until the second prompt is
+confirmed. Where this repository's own value hides a new global one, the toast
+says so.
+
+When Git refuses a commit, amend or reword because no name or email is set,
+the same menu opens, with "Git can't commit, because no name or email is set."
+above it. Once the values are set, the commit is started again by hand.
+
 ### Sync
 
 - **Choose remote** lists configured remotes and highlights the current choice.
@@ -2119,6 +2154,11 @@ worktree's cancelled drafts, and nothing you type is lost by doing so:
   and background refreshes become available after you open a working tree.
 - [Comparing two files](#comparing-two-files) with `n f` and
   [directories](#comparing-directories) with `n d` work here too.
+- In the recent repositories list (`s r`), Delete removes the highlighted
+  repository from the list, without asking. The repository itself is not
+  touched. The menu stays open with its filter, and the next row is
+  highlighted. While the cursor is inside the filter text, and not at its end,
+  Delete edits that text instead.
 - Press `s n` to open the usual repository path prompt. It starts in the
   launch directory when the workspace is empty, and at the current
   repository's parent otherwise. It lists matching subdirectories as you

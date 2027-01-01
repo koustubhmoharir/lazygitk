@@ -258,6 +258,10 @@ type CreateMenuOptions struct {
 	// menus whose items don't have keybindings of their own, because those keys
 	// would clash with typing.
 	FilterAsYouType bool
+	// Fork: Delete removes the highlighted item from the menu, once HandleDelete
+	// has returned nil. The handler takes the item out of what the menu was made
+	// from, so that it is not offered again. See fork_menu_delete.go.
+	HandleDelete func(item *MenuItem) error
 }
 
 type CreatePopupPanelOpts struct {

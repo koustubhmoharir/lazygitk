@@ -28,6 +28,8 @@ func (self *GlobalController) GetKeybindings(opts types.KeybindingsOpts) []*type
 		forkCherryPickBinding(self.c),
 		// Fork: c c continues the operation in progress from any pane.
 		forkContinueOperationBinding(self.c, opts),
+		// Fork: g n sets the name and email of commits from any pane (fork_identity.go).
+		forkIdentityBinding(self.c, opts),
 		// Fork: palette-only; clears the command usage counts after confirmation.
 		forkResetCommandUsageBinding(self.c),
 		// Fork: f fetches the primary remote from any pane (asking when there are several);

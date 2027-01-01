@@ -1914,6 +1914,32 @@ Commit scope filters (`w a`, `w d`, `w b`) are a third kind of filtering mode:
 scenarios take over 40 seconds when other work is using the machine, whatever
 the test parallelism. Keep this value when upstream changes that line.
 
+### Remote prune and identity
+
+- `g p` in Remotes and Remote branches runs `remote.prune` and
+  `remote-branch.prune` (`controllers/remotes_controller.go`,
+  `remote_branches_controller.go`), both through `fork_remote_prune.go`. The
+  dry run needs credentials, so it goes through the credential path, which
+  returns only the error. `oscommands/cmd_obj.go` keeps the stdout with
+  `CaptureStdout` and `CapturedStdout`. The holder is a pointer, because the git
+  runner runs a clone of the command. Upstream commands do not use it.
+- `g n` is `repo.identity` in `global_controller.go`, and its menu is
+  `helpers/fork_identity.go`. `helpers/gpg_helper.go` opens the same menu when a
+  commit, amend or reword fails because Git has no identity. The editor path
+  for a commit message is not covered.
+- Identity reads and writes are in `git_commands/fork_identity.go`, wired in
+  `git.go` with a `Fork:` comment. A name or email that is empty counts as none.
+
+### Delete in menus
+
+- A menu can pass `HandleDelete` in `types.CreateMenuOptions`. `menu_panel.go`
+  adds `KeyDelete` as an essential key only then, and `menu_controller.go` binds
+  it. `fork_menu_delete.go` in controllers does the removal: with a filter
+  whose cursor is not at the end, Delete is left to the text editor.
+- The recent repositories list sets the handler in `helpers/repos_helper.go`,
+  which removes the entry from the saved recent list and keeps the menu open.
+  The removal changes nothing in the repository.
+
 ### Commit message drafts
 
 Up and Down in the commit message box step through the worktree's cancelled

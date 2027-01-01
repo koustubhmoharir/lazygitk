@@ -56,6 +56,11 @@ func (gui *Gui) createMenu(opts types.CreateMenuOptions) error {
 		}
 	}
 
+	// Fork: Delete is essential in a menu with a delete handler (fork_menu_delete.go).
+	if opts.HandleDelete != nil {
+		essentialKeys = append(essentialKeys, gocui.NewKeyName(gocui.KeyDelete))
+	}
+
 	for _, item := range opts.Items {
 		if item.LabelColumns == nil {
 			item.LabelColumns = []string{item.Label}
@@ -98,6 +103,7 @@ func (gui *Gui) createMenu(opts types.CreateMenuOptions) error {
 	gui.State.Contexts.Menu.SetKeybindingsTakePrecedence(!opts.KeepConflictingKeybindings)
 	gui.State.Contexts.Menu.SetFilterAsYouType(opts.FilterAsYouType)
 	gui.State.Contexts.Menu.SetOnCancel(opts.OnCancel)
+	gui.State.Contexts.Menu.SetOnDelete(opts.HandleDelete)
 	gui.State.Contexts.Menu.SetBeforeAccept(opts.BeforeAccept)
 	gui.State.Contexts.Menu.SetBlockUnmatchedKeys(opts.BlockUnmatchedKeys)
 	// Fork: apply the current choice when the queued menu actually opens.

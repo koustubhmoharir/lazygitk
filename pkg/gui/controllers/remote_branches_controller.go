@@ -93,6 +93,14 @@ func (self *RemoteBranchesController) GetKeybindings(opts types.KeybindingsOpts)
 			DisplayOnScreen: true,
 		},
 		{
+			// Fork: g p prunes the remote whose branches are listed (fork_remote_prune.go).
+			CommandID:   "remote-branch.prune",
+			Verb:        "prune",
+			Handler:     self.prune,
+			Description: self.c.Tr.ForkPruneRemote,
+			Tooltip:     self.c.Tr.ForkPruneTooltip,
+		},
+		{
 			CommandID:         "remote-branch.delete",
 			Verb:              "delete",
 			Keys:              opts.GetKeys(opts.Config.Universal.Remove),
@@ -166,6 +174,15 @@ func (self *RemoteBranchesController) GetOnRenderToMain() func() {
 
 func (self *RemoteBranchesController) context() *context.RemoteBranchesContext {
 	return self.c.Contexts().RemoteBranches
+}
+
+// Fork: prune (g p) acts on the remote whose branches are listed, whatever is selected.
+func (self *RemoteBranchesController) prune() error {
+	remote := self.c.Contexts().RemoteBranches.RemoteName()
+	if remote == "" {
+		return nil
+	}
+	return forkPruneRemote(self.c, remote)
 }
 
 func (self *RemoteBranchesController) delete(selectedBranches []*models.RemoteBranch) error {

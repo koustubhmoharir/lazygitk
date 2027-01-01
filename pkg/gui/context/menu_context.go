@@ -72,6 +72,7 @@ type MenuViewModel struct {
 	filterAsYouType           bool
 	filterStarted             bool
 	onCancel                  func() error
+	onDelete                  func(*types.MenuItem) error // Fork: see fork_menu_delete.go
 	beforeAccept              func() bool
 	blockUnmatchedKeys        []gocui.Key
 	*FilteredListViewModel[*types.MenuItem]
@@ -121,6 +122,11 @@ func (self *MenuViewModel) SetMenuItems(items []*types.MenuItem, columnAlignment
 
 func (self *MenuViewModel) SetOnCancel(onCancel func() error) {
 	self.onCancel = onCancel
+}
+
+// Fork: SetOnDelete sets the handler of Delete; see fork_menu_delete.go.
+func (self *MenuViewModel) SetOnDelete(onDelete func(*types.MenuItem) error) {
+	self.onDelete = onDelete
 }
 
 func (self *MenuViewModel) GetPrompt() string {

@@ -92,6 +92,15 @@ func (self *RemotesController) GetKeybindings(opts types.KeybindingsOpts) []*typ
 			DisplayOnScreen:   true,
 		},
 		{
+			// Fork: g p prunes the branches that the remote no longer has (fork_remote_prune.go).
+			CommandID:         "remote.prune",
+			Verb:              "prune",
+			Handler:           self.withItem(self.prune),
+			GetDisabledReason: self.require(self.singleItemSelected()),
+			Description:       self.c.Tr.ForkPruneRemote,
+			Tooltip:           self.c.Tr.ForkPruneTooltip,
+		},
+		{
 			CommandID:         "remote.add-fork",
 			Verb:              "create-fork-remote",
 			Keys:              opts.GetKeys(opts.Config.Branches.AddForkRemote),
@@ -320,6 +329,11 @@ func (self *RemotesController) remove(remote *models.Remote) error {
 // and then the URL.
 func (self *RemotesController) edit(remote *models.Remote) error {
 	return self.editRemoteMenu(remote)
+}
+
+// Fork: prune (g p), see fork_remote_prune.go.
+func (self *RemotesController) prune(remote *models.Remote) error {
+	return forkPruneRemote(self.c, remote.Name)
 }
 
 func (self *RemotesController) fetch(remote *models.Remote) error {

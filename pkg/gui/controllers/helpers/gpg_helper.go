@@ -74,6 +74,10 @@ func (self *GpgHelper) withGpgHandling(
 			self.c.Refresh(successRefreshOptions)
 		} else {
 			self.c.Refresh(failureRefreshOptions)
+			// Fork: see takeIdentityRefusal.
+			if err == nil && self.takeIdentityRefusal() {
+				return nil
+			}
 		}
 
 		return err
@@ -97,6 +101,10 @@ func (self *GpgHelper) runAndStream(
 			// Fork: a commit that was stopped with Escape did not fail by itself.
 			if errors.Is(err, oscommands.ErrCommandStopped) {
 				return err
+			}
+			// Fork: see takeIdentityRefusal.
+			if self.takeIdentityRefusal() {
+				return nil
 			}
 			return self.commitFailedError(failedAction)
 		}

@@ -188,6 +188,10 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("submodule.bulk-menu", "g u b")
 	add("branch.reset-upstream-menu", "g z u")
 	add("worktree.discard-menu", "g z w")
+	// Fork: g p prunes the remote-tracking branches that the remote no longer has (controllers/fork_remote_prune.go).
+	add("remote.prune remote-branch.prune", "g p")
+	// Fork: g n sets the name and email of commits (controllers/fork_identity.go).
+	add("repo.identity", "g n")
 	// Fork: Enter goes in (the inspection key) in every side pane, Files included.
 	// The projection narrows each pane to its own inspection key
 	// (fork_command_projection.go).
