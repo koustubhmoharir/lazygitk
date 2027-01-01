@@ -61,10 +61,25 @@ func (self *MainViewController) reviewClick(opts gocui.ViewMouseBindingOpts) err
 		self.diffSelectState().Mode = types.DiffSelectModeLine
 		self.selectClickedDiffLine(opts.Y)
 		if gutter {
-			return self.toggleSelectHunk()
+			// A click on a changed line never moves the view, also where its block starts above it. On an
+			// unchanged line the nearest block is selected, which may have to be scrolled to.
+			self.startHunkMode(!self.c.Helpers().DiffLine.IsChangeLine(self.context.GetView(), opts.Y))
 		}
 	}
 	return nil
+}
+
+// startHunkMode selects the change block around the selected line, which the key and a click on a line number
+// do. Leaving the block goes back to that line.
+func (self *MainViewController) startHunkMode(scrollIntoView bool) {
+	line := self.context.GetView().SelectedLineIdx()
+	if review := self.context.Review; review != nil {
+		review.BlockAnchor = line
+	}
+	sel := self.diffSelectState()
+	sel.Mode = types.DiffSelectModeHunk
+	sel.UserEnabledHunkMode = true
+	self.selectHunkAround(line, scrollIntoView)
 }
 
 func (self *MainViewController) textReviewDisabledReason() *types.DisabledReason {

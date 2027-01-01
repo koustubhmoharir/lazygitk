@@ -1136,12 +1136,7 @@ func (self *MainViewController) toggleSelectHunk() error {
 			self.c.Helpers().DiffLine.ShowSelectionAtLine(v, review.BlockAnchor, true)
 		}
 	} else {
-		if review := self.context.Review; review != nil {
-			review.BlockAnchor = v.SelectedLineIdx()
-		}
-		sel.Mode = types.DiffSelectModeHunk
-		sel.UserEnabledHunkMode = true
-		self.selectHunkAround(v.SelectedLineIdx(), true)
+		self.startHunkMode(true)
 	}
 	return nil
 }
