@@ -260,9 +260,11 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("history.collapse-commit-row", "<left>")
 	add("file.filter-menu", "w s")
 	add("file.filter-glob", "w g")
-	// Fork: w p, w u and w c are flat filter keys (fork_flat_filter_keys.go); w o loses its key.
+	// Fork: w p, w u, w m, w t and w c are flat filter keys (fork_flat_filter_keys.go); w o loses its key.
 	add("filter.by-path", "w p")
 	add("filter.by-author", "w u")
+	add("filter.by-message", "w m")
+	add("filter.by-text", "w t")
 	add("filter.clear", "w c")
 	add("ui.file-tree.toggle", "t t t")
 	add("ui.file-tree.collapse-all", "t t c")

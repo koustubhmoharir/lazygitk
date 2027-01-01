@@ -180,13 +180,20 @@ func (self *cmdObjRunner) RunAndProcessLines(cmdObj *CmdObj, onLine func(line st
 
 	lines, linesWriter := io.Pipe()
 	// The command's stderr is discarded, as it was when stdout was read through StdoutPipe.
-	run, err := self.startOutputRun(cmdObj, linesWriter, io.Discard)
+	// Fork: unless its failure is to be reported (see ReportExitError).
+	var stderr bytes.Buffer
+	var stderrWriter io.Writer = io.Discard
+	if cmdObj.reportExitError {
+		stderrWriter = &stderr
+	}
+	run, err := self.startOutputRun(cmdObj, linesWriter, stderrWriter)
 	if err != nil {
 		return err
 	}
 	defer run.end()
 	run.watch()
 
+	stoppedByCaller := false
 	scanner := bufio.NewScanner(lines)
 	scanner.Split(utils.ScanLinesAndTruncateWhenLongerThanBuffer(bufio.MaxScanTokenSize))
 	for scanner.Scan() {
@@ -199,6 +206,7 @@ func (self *cmdObjRunner) RunAndProcessLines(cmdObj *CmdObj, onLine func(line st
 		if stop {
 			// Closing the reader stops the copy, which closes the command's pipe, so the command gets a broken pipe.
 			lines.Close()
+			stoppedByCaller = true
 			break
 		}
 	}
@@ -212,7 +220,14 @@ func (self *cmdObjRunner) RunAndProcessLines(cmdObj *CmdObj, onLine func(line st
 
 	self.log.Infof("%s (%s)", cmdObj.ToString(), time.Since(t))
 
-	return run.stopError(exitErr)
+	if stopErr := run.stopError(exitErr); stopErr != nil {
+		return stopErr
+	}
+	if exitErr != nil && cmdObj.reportExitError && !stoppedByCaller {
+		_, err := sanitisedCommandOutput(bytes.TrimSpace(stderr.Bytes()), exitErr)
+		return err
+	}
+	return nil
 }
 
 func (self *cmdObjRunner) logCmdObj(cmdObj *CmdObj) {

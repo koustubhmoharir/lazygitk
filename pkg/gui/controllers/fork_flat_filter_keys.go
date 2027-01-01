@@ -6,14 +6,15 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 )
 
-// Fork: w p, w u and w c are flat log filter keys from any pane. They replace
+// Fork: w p, w u, w m, w t and w c are flat log filter keys from any pane. They replace
 // the entries of upstream's filtering menu (filtering_menu_action.go), which is left
 // unchanged.
 // w p and w u open the path and author prompts of the filtering menu, prefilled
-// with the selected file or commit author. w c clears the log filter and is
-// offered only while one is active. The filtering menu keeps its command ID for
-// the palette, but w o no longer has a key. The integration point is
-// GlobalController.GetKeybindings.
+// with the selected file or commit author. w m and w t open the message and text
+// prompts (fork_search.go), prefilled with their current values. Each sets only its own
+// filter. w c clears the log filter and is offered only while one is active. The
+// filtering menu keeps its command ID for the palette, but w o no longer has a key.
+// The integration point is GlobalController.GetKeybindings.
 func (self *GlobalController) addFlatFilterBindings(opts types.KeybindingsOpts, bindings []*types.Binding) []*types.Binding {
 	return append(bindings,
 		&types.Binding{
@@ -31,6 +32,24 @@ func (self *GlobalController) addFlatFilterBindings(opts types.KeybindingsOpts, 
 			Description: self.c.Tr.FilterByAuthor,
 			Handler: opts.Guards.NoPopupPanel(func() error {
 				promptFilterAuthor(self.c, selectedFilterAuthor(self.c))
+				return nil
+			}),
+		},
+		&types.Binding{
+			CommandID:   "filter.by-message",
+			Verb:        "filter",
+			Description: self.c.Tr.FilterByMessage,
+			Handler: opts.Guards.NoPopupPanel(func() error {
+				promptFilterMessage(self.c, self.c.Modes().Filtering.GetMessage())
+				return nil
+			}),
+		},
+		&types.Binding{
+			CommandID:   "filter.by-text",
+			Verb:        "filter",
+			Description: self.c.Tr.FilterByText,
+			Handler: opts.Guards.NoPopupPanel(func() error {
+				promptFilterText(self.c, self.c.Modes().Filtering.GetText())
 				return nil
 			}),
 		},
@@ -79,12 +98,13 @@ func selectedFilterAuthor(c *ControllerCommon) string {
 }
 
 // promptFilterPath asks for the path to filter the log by, with initial as the text.
-// It is the menu's path prompt with initial content.
+// It is the menu's path prompt with initial content. An empty answer removes the path filter.
 func promptFilterPath(c *ControllerCommon, initial string) {
 	c.Prompt(types.PromptOpts{
 		FindSuggestionsFunc: c.Helpers().Suggestions.GetFilePathSuggestionsFunc(),
 		Title:               c.Tr.EnterFileName,
 		InitialContent:      initial,
+		AllowEmptyInput:     true,
 		HandleConfirm: func(response string) error {
 			return c.Helpers().Mode.SetFilteringPath(response)
 		},
@@ -92,14 +112,43 @@ func promptFilterPath(c *ControllerCommon, initial string) {
 }
 
 // promptFilterAuthor asks for the author to filter the log by, with initial as the text.
-// It is the menu's author prompt with initial content.
+// It is the menu's author prompt with initial content. An empty answer removes the author filter.
 func promptFilterAuthor(c *ControllerCommon, initial string) {
 	c.Prompt(types.PromptOpts{
 		FindSuggestionsFunc: c.Helpers().Suggestions.GetAuthorsSuggestionsFunc(),
 		Title:               c.Tr.EnterAuthor,
 		InitialContent:      initial,
+		AllowEmptyInput:     true,
 		HandleConfirm: func(response string) error {
 			return c.Helpers().Mode.SetFilteringAuthor(response)
+		},
+	})
+}
+
+// promptFilterMessage asks for the text that the messages of the commits must contain. Spaces
+// at the ends count, and an empty answer removes the message filter.
+func promptFilterMessage(c *ControllerCommon, initial string) {
+	c.Prompt(types.PromptOpts{
+		Title:              c.Tr.FilterMessagePrompt,
+		InitialContent:     initial,
+		AllowEmptyInput:    true,
+		PreserveWhitespace: true,
+		HandleConfirm: func(response string) error {
+			return c.Helpers().Mode.SetFilteringMessage(response)
+		},
+	})
+}
+
+// promptFilterText asks for the text that the commits must add or remove. Spaces at the ends
+// count, and an empty answer removes the text filter.
+func promptFilterText(c *ControllerCommon, initial string) {
+	c.Prompt(types.PromptOpts{
+		Title:              c.Tr.FilterTextPrompt,
+		InitialContent:     initial,
+		AllowEmptyInput:    true,
+		PreserveWhitespace: true,
+		HandleConfirm: func(response string) error {
+			return c.Helpers().Mode.SetFilteringText(response)
 		},
 	})
 }

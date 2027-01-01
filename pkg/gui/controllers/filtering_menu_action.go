@@ -41,8 +41,9 @@ func (self *FilteringMenuAction) Call() error {
 	}
 
 	menuItems := []*types.MenuItem{}
+	// Fork: a path or author is added to the others, and only a commit scope replaces them all.
 	tooltip := ""
-	if self.c.Modes().Filtering.Active() {
+	if self.c.Modes().Filtering.HasCommitScope() {
 		tooltip = self.c.Tr.WillCancelExistingFilterTooltip
 	}
 
@@ -83,6 +84,7 @@ func (self *FilteringMenuAction) Call() error {
 			self.c.Prompt(types.PromptOpts{
 				FindSuggestionsFunc: self.c.Helpers().Suggestions.GetFilePathSuggestionsFunc(),
 				Title:               self.c.Tr.EnterFileName,
+				AllowEmptyInput:     true,
 				HandleConfirm: func(response string) error {
 					return self.c.Helpers().Mode.SetFilteringPath(response)
 				},
@@ -101,6 +103,7 @@ func (self *FilteringMenuAction) Call() error {
 			self.c.Prompt(types.PromptOpts{
 				FindSuggestionsFunc: self.c.Helpers().Suggestions.GetAuthorsSuggestionsFunc(),
 				Title:               self.c.Tr.EnterAuthor,
+				AllowEmptyInput:     true,
 				HandleConfirm: func(response string) error {
 					return self.c.Helpers().Mode.SetFilteringAuthor(response)
 				},

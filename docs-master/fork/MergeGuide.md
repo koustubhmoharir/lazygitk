@@ -468,6 +468,14 @@ re-apply it if upstream changes that code.
   in `context_config.go`. In `layout.go`, resize empty panes without calling
   Git-backed renderers. Skip repository mode checks in `options_map.go` and
   `controllers/helpers/mode_helper.go`.
+- Text and message filters (`modes/filtering/fork_search.go`,
+  `fork_history_search.go`; `types.Modes.HistorySearch`): the search session is
+  pure state on the UI thread. `helpers/fork_history_search.go` runs the search on a
+  worker and adds its commits on the UI thread in batches; `refresh_helper.go`
+  sends a text-only filter to `refreshHistorySearch`, and any other refresh while a
+  search runs waits for it. `mode_helper.go` `changeFilteringWithLayout` ends the
+  search before the filter changes. In Commits, `quit_actions.go` gives Escape to
+  a running search first.
 - `controllers.go` attaches the popup controllers first. `keybindings.go`
   limits commands to startup actions and popup controls until a repository
   opens, except during a [comparison of two files](#comparing-two-files).
@@ -842,6 +850,20 @@ re-apply it if upstream changes that code.
   interpretation.
 - `git_commands/working_tree.go` (replacement): `OpenMergeToolCmdObj`, which ran
   `git mergetool` with no paths, is removed.
+- `git_commands/commit_loader.go`: `GetCommitsOptions` carries the message and
+  text filters (`FilterMessage`, `FilterText`); `getLogCmd` appends
+  `historyFilterArgs` (`fork_history_search.go`) after `--author`, and `GetCommits`
+  skips the rebase rows while either is set. `fork_history_search.go` holds the
+  argv of the text and message searches (`HistorySearchArgs`, which Escape matches
+  against the running commands, so change both together), the tips they search
+  (`HistorySearchTips`, per ref, or all refs) and `StreamHistorySearch`, which
+  feeds the tips and the covered ones on stdin with `--stdin --ignore-missing`.
+  `CmdObj.ReportExitError` (`oscommands/cmd_obj.go`) makes `RunAndProcessLines`
+  return the error of a failed command, which the search needs; other callers
+  still get none.
+  Regular expressions are escaped by `messageGrepPattern`; `--basic-regexp` also
+  applies to `--author`, so under a non-basic `grep.patternType` an author filter
+  next to a message filter matches differently from an author filter alone.
 - `git_commands/commit_loader.go`: `GetCommitsOptions` carries the commit
   scope (`ScopeHashes`, `ScopeDescendants`, `ScopeRef`, `ScopeTips`). `GetCommits`
   loads a scoped list with `loadCommitScope` and skips rebase todos for it;
@@ -1068,7 +1090,7 @@ re-apply it if upstream changes that code.
   (`fork_continue_operation.go`), fetch (`fork_fetch.go`, with the palette's Fetch all remotes)
   and usage reset. `GetKeybindings` wraps its
   list in `addFlatFilterBindings` (`fork_flat_filter_keys.go`), which adds
-  `w p`, `w u` and `w c`; their prompts copy those of upstream's filtering
+  `w p`, `w u`, `w m`, `w t` and `w c`; their prompts copy those of upstream's filtering
   menu (`filtering_menu_action.go`), so check them against it when merging.
   `filter.options-menu` keeps its command but has no default key.
 - `controllers/files_controller.go`: adds the flat copy menu, `d w`/`d s`/`d c`
@@ -2664,6 +2686,11 @@ The commit view (the built-in view's page of a whole commit):
   which Git removes when it stops.
 
 ### Stopping a running command
+
+A running history search (`w m`, `w t`) is stopped by Escape too: its process is the
+one in `RunningCommands` whose arguments equal `HistorySearchArgs`
+(`helpers/fork_history_search.go`, `stopHistorySearchCommand`). Its stop is not an
+error; the toast says that older commits may be missing.
 
 Escape stops the Git command that the status line names (see the user guide,
 "Stopping a long operation"). The status line shows the time and command after

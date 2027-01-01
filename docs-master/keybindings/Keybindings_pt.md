@@ -40,6 +40,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e a `` | Editar arquivo de configuração | Abrir arquivo no editor externo. |
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
+| `` w m `` | Filter by message |  |
+| `` w t `` | Filter by added or removed text |  |
 | `` w c `` | Clear the log filter |  |
 | `` <f10> `` | Context menu |  |
 

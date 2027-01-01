@@ -44,7 +44,7 @@ var ForkSimplifiedGraphFilters = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Prompt().Title(Equals("Enter path:")).Type("p1.txt").Confirm()
 		commits.IsFocused().Lines(Contains("p1"))
 		pressPrefixed(t, commits, "w", "s")
-		t.ExpectToast(Equals("Disabled: A log filtered by path or author has no graph"))
+		t.ExpectToast(Equals("Disabled: A log filtered by message, text, path or author has no graph"))
 		t.Views().Menu().Press(esc)
 		commits.IsFocused().Lines(Contains("p1"))
 

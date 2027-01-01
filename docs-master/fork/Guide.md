@@ -852,7 +852,7 @@ asks first.
 | `b` branch | `f` fast-forward to upstream, `t` upstream options (Remote branches: set as upstream) |
 | `g` Git | `c` combine, `l` advanced pull, `i` interactive rebase, `b` bisect, `o` merge/rebase options, `y` git-flow; `v f`/`v c`/`v n` restore file, revert commit, revert without committing; `r p`/`r b` pick, rebase base; `m n` move commits to new branch; `e n`/`e a`/`e p` commit without hooks, commit attributes, mark for editing during a paused rebase; `s s`/`s o`/`s a`/`s p` stash, stash options, apply, pop; `h s`/`h u`/`h t`/`h a`/`h o` stage, unstage, patch toggle, patch all, patch options; `h c`/`h p`/`h b` conflict options, pick hunk, pick both; `u s`/`u i`/`u b` submodule update, init, bulk; `z u`/`z w` upstream reset, working-tree reset |
 | `t` view and tools | `d` diff display: `w` whitespace, `+`/`-` context, `a` whole file in the built-in view, `s` layout (automatic, side by side, inline), `>`/`<` rename threshold, `m` detect moved and copied lines (in the blame); `t` tree: `t` toggle, `c` collapse all, `e` expand all; `l` log: `n`/`p` all-branch logs, `o` log options, `c` command log options, `s` select branch commits; `s o` sort order; `a` app: `u` check update, `s` suspend, `q` quit without changing directory, `g` game; `n`/`p` next/previous: `h` hunk, `f` file, `c` conflict, `d` diff pane, `j` jump to file; `h r` range selection in lists; `[` and `]` previous, next tab or comparison |
-| `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files), `g` file globs (Files and Commit files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `c` clear the log filter (while one is active) |
+| `w` filters | `a` ancestors, `d` descendants of the selected commits (Commits); `b` branch / tag (Commits, Branches, Remote branches, Tags); `v` show in Commits (Branches, Remote branches, Tags, Reflog, Sub-commits); `s` file status (Files), `g` file globs (Files and Commit files); from any pane `p` filter the log by path (prefilled with the selected file), `u` by author (prefilled with the selected commit's author), `m` by message, `t` by added or removed text, `c` clear the log filter (while one is active) |
 
 ## How behaviour differs from upstream
 
@@ -1707,6 +1707,26 @@ in any order. With only exclusions, all files start included.
   prompt prefilled from the selected file or the selected commit's author;
   `w c` clears whichever log filter is active. Upstream's filtering menu has
   no key; it is still in the palette.
+- `w m` asks "Commits whose message contains:". It ignores case. `w t` asks
+  "Commits that add or remove:" and shows the commits that changed how often
+  the text occurs in a file. It is case-sensitive, and it ignores merges. Both
+  take the text literally (no regular expressions), and search the whole
+  history of the log, also commits that are not loaded yet.
+- `w t` can take long in a big repository, so it runs in the background unless a
+  path is set too, which makes it fast. The status bar says "Searching the
+  history", and commits are added to the list as they are found. In Commits,
+  Escape stops the search and keeps what was found: "Search stopped, so older
+  commits may be missing". The filter's label then ends with "stopped", and a
+  second Escape removes the filter. After a commit or a fetch, only the new
+  commits are searched, or none if the search was stopped.
+- The filters combine. Path, author, message and text each replace only a filter
+  of their own kind, so `w m` keeps a path or author that is set. Emptying a
+  prompt removes that one filter. `w c` removes all of them, and `w a`, `w d`
+  and `w b` replace them all. The status bar names them, for example "Message:
+  retry · Path: src/a.go · Author: Ann", or "Filtering by 'Ann'" for a path or an
+  author alone. While any of them is set the graph
+  is not drawn, the rebase rows are hidden, and the simplified graph is not
+  available. Sub-commits and the reflog keep only path and author.
 - `w v` shows the selected branch's, tag's or entry's commit in Commits, from
   Branches (including the detached HEAD entry, whose commit is HEAD's), Remote
   branches, Tags, Reflog and Sub-commits. The cursor moves to

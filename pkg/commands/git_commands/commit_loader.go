@@ -87,6 +87,11 @@ type GetCommitsOptions struct {
 	// Fork: when set, the list holds only the commits from this one up to RefName
 	// (see fork_commit_range.go).
 	OldestCommit string
+
+	// Fork: the message and text filters (see fork_history_search.go). FilterText is
+	// only loaded with a path here; without one, the search session loads it.
+	FilterMessage string
+	FilterText    string
 }
 
 // GetCommits obtains the commits of the current branch
@@ -94,7 +99,8 @@ func (self *CommitLoader) GetCommits(opts GetCommitsOptions) ([]*models.Commit, 
 	commits := []*models.Commit{}
 
 	// Fork: a commit scope lists only commits, so rebase todos are not merged in.
-	if opts.IncludeRebaseCommits && opts.FilterPath == "" && !opts.hasCommitScope() {
+	// Fork: a message or text filter lists only commits, as a path filter does.
+	if opts.IncludeRebaseCommits && opts.FilterPath == "" && !opts.hasCommitScope() && !opts.hasMessageOrText() {
 		var err error
 		commits, err = self.MergeRebasingCommits(opts.HashPool, commits)
 		if err != nil {
@@ -668,6 +674,7 @@ func (self *CommitLoader) getLogCmd(opts GetCommitsOptions) *oscommands.CmdObj {
 		Arg(prettyFormat).
 		Arg("--abbrev=40").
 		ArgIf(opts.FilterAuthor != "", "--author="+opts.FilterAuthor).
+		Arg(historyFilterArgs(opts)...).
 		ArgIf(scope.limit, "-300").
 		ArgIf(opts.FilterPath != "", "--follow", "--name-status").
 		Arg("--no-show-signature").

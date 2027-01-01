@@ -34,6 +34,9 @@ type CmdObj struct {
 	// see DisableLockRetries()
 	disableLockRetries bool
 
+	// Fork: see ReportExitError()
+	reportExitError bool
+
 	// if set to true, it means we might be asked to enter a username/password by this command.
 	credentialStrategy CredentialStrategy
 	task               gocui.Task
@@ -195,6 +198,14 @@ func (self *CmdObj) ShouldUsePty() bool {
 // but adding support is trivial)
 func (self *CmdObj) IgnoreEmptyError() *CmdObj {
 	self.ignoreEmptyError = true
+
+	return self
+}
+
+// Fork: ReportExitError makes RunAndProcessLines return an error, with what the command wrote
+// to stderr, when the command fails. Without it, a failure looks like the end of the output.
+func (self *CmdObj) ReportExitError() *CmdObj {
+	self.reportExitError = true
 
 	return self
 }

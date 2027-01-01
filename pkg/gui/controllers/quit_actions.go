@@ -67,6 +67,12 @@ func (self *QuitActions) confirmQuitDuringUpdate() error {
 func (self *QuitActions) Escape() error {
 	// If you make changes to this function, be sure to update EscapeEnabled and EscapeDescription accordingly.
 
+	// Fork: in Commits, Escape stops a history search that runs, before anything else (fork_history_search.go).
+	if self.historySearchEscapeEnabled() {
+		self.c.Helpers().Mode.StopHistorySearch()
+		return nil
+	}
+
 	// Fork: Escape stops a deletion of ignored files that runs, before its next file (fork_all_files_delete.go).
 	if self.c.Contexts().AllFiles.StopDeleting() {
 		return nil
@@ -171,6 +177,10 @@ func (self *QuitActions) EscapeEnabled() bool {
 	if self.deletingEscapeEnabled() {
 		return true
 	}
+	// Fork: a history search that runs is stopped by Escape (see Escape).
+	if self.historySearchEscapeEnabled() {
+		return true
+	}
 
 	currentContext := self.c.Context().Current()
 
@@ -238,6 +248,9 @@ func (self *QuitActions) EscapeDescription() string {
 	// Fork: see deletingEscapeDescription.
 	if description, ok := self.deletingEscapeDescription(); ok {
 		return description
+	}
+	if self.historySearchEscapeEnabled() {
+		return self.c.Tr.StopSearching
 	}
 
 	currentContext := self.c.Context().Current()

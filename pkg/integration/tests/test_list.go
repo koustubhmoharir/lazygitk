@@ -17,7 +17,9 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/file"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/filter_and_search"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/filter_by_author"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/filter_by_message"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/filter_by_path"
+	"github.com/jesseduffield/lazygit/pkg/integration/tests/filter_by_text"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/interactive_rebase"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/main_view"
 	"github.com/jesseduffield/lazygit/pkg/integration/tests/misc"
@@ -565,6 +567,9 @@ var tests = []*components.IntegrationTest{
 	filter_and_search.UnboundActionFromPalette,
 	filter_by_author.SelectAuthor,
 	filter_by_author.TypeAuthor,
+	filter_by_message.CombineWithAuthor,
+	filter_by_message.CombineWithPath,
+	filter_by_message.TypeMessage,
 	filter_by_path.CliArg,
 	filter_by_path.DropCommitInFilteringMode,
 	filter_by_path.KeepSameCommitSelectedOnExit,
@@ -575,6 +580,10 @@ var tests = []*components.IntegrationTest{
 	filter_by_path.SelectFilteredFileWhenEnteringCommitNoRootItem,
 	filter_by_path.ShowDiffsForRenamedFile,
 	filter_by_path.TypeFile,
+	filter_by_text.CommitDuringFilter,
+	filter_by_text.EmptyPromptRemovesText,
+	filter_by_text.FindAddedAndRemoved,
+	filter_by_text.TextWithPath,
 	interactive_rebase.AdvancedInteractiveRebase,
 	interactive_rebase.AmendCommitWithConflict,
 	interactive_rebase.AmendFirstCommit,

@@ -2,6 +2,7 @@ package helpers
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
@@ -73,7 +74,7 @@ func (self *ModeHelper) Statuses() []ModeStatus {
 		{
 			IsActive: self.c.Modes().Filtering.Active,
 			InfoLabel: func() string {
-				return self.withResetButton(self.filterDescription(false), style.FgRed)
+				return self.withResetButton(self.filterLabel(), style.FgRed)
 			},
 			CancelLabel: func() string {
 				return self.c.Tr.ExitFilterMode
@@ -157,22 +158,52 @@ func (self *ModeHelper) withResetButton(content string, textStyle style.TextStyl
 // filterDescription describes the active log filter in plain text, as the status bar
 // shows it without the reset button. With marked, its values are marked for a prompt
 // (see promptmark). The status bar and the show-in-Commits question both use it.
-// Fork: a commit scope describes itself (fork_commit_scope_filter.go).
+// Fork: a commit scope describes itself (fork_commit_scope_filter.go). One path or
+// author alone is described as upstream does; otherwise every filter that is set is
+// named, in the order message, text, path, author.
 func (self *ModeHelper) filterDescription(marked bool) string {
 	if self.c.Modes().Filtering.HasCommitScope() {
 		return self.commitScopeDescription(marked)
 	}
-	path := self.c.Modes().Filtering.GetPath()
-	content := lo.Ternary(path != "", path, self.c.Modes().Filtering.GetAuthor())
-	if !marked {
+	filtering := self.c.Modes().Filtering
+	path, author := filtering.GetPath(), filtering.GetAuthor()
+	if !filtering.HasMessageOrTextFilter() && (path == "" || author == "") {
+		// A prompt marks a path and drops the quotes; promptmark has no author role, so
+		// an author keeps them.
+		if path != "" && marked {
+			return fmt.Sprintf("%s %s", self.c.Tr.FilteringBy, promptmark.Path(path))
+		}
+		content := lo.Ternary(path != "", path, author)
 		return fmt.Sprintf("%s '%s'", self.c.Tr.FilteringBy, content)
 	}
-	// A prompt marks a path and drops the quotes; promptmark has no author role, so
-	// an author keeps them.
-	if path != "" {
-		return fmt.Sprintf("%s %s", self.c.Tr.FilteringBy, promptmark.Path(path))
+
+	parts := []string{}
+	if message := filtering.GetMessage(); message != "" {
+		parts = append(parts, fmt.Sprintf(self.c.Tr.FilterMessageLabel, message))
 	}
-	return fmt.Sprintf("%s '%s'", self.c.Tr.FilteringBy, content)
+	if text := filtering.GetText(); text != "" {
+		parts = append(parts, fmt.Sprintf(self.c.Tr.FilterTextLabel, text))
+	}
+	if path != "" {
+		parts = append(parts, fmt.Sprintf(self.c.Tr.FilterPathLabel, markValue(marked, promptmark.Path, path)))
+	}
+	if author != "" {
+		parts = append(parts, fmt.Sprintf(self.c.Tr.FilterAuthorLabel, author))
+	}
+	return strings.Join(parts, filterLabelSeparator)
+}
+
+// filterLabelSeparator joins the filters that a label names.
+const filterLabelSeparator = " · "
+
+// filterLabel is the status bar's label of the log filter. Fork: it ends with "stopped" when a
+// history search was stopped or failed, so that the list is known to be incomplete.
+func (self *ModeHelper) filterLabel() string {
+	label := self.filterDescription(false)
+	if session := self.c.Modes().HistorySearch; session != nil && session.Interrupted() {
+		label += filterLabelSeparator + self.c.Tr.FilterSearchStopped
+	}
+	return label
 }
 
 // markValue returns s marked with role when marked is set, and s as it is otherwise, so
@@ -212,11 +243,24 @@ func (self *ModeHelper) SetFilteringAuthor(author string) error {
 	})
 }
 
+// SetFilteringMessage and SetFilteringText set the message and text filters, which are
+// fork filters (fork_search.go). Each replaces only its own kind.
+func (self *ModeHelper) SetFilteringMessage(message string) error {
+	return self.setFiltering(func() {
+		self.c.Modes().Filtering.SetMessage(message)
+	})
+}
+
+func (self *ModeHelper) SetFilteringText(text string) error {
+	return self.setFiltering(func() {
+		self.c.Modes().Filtering.SetText(text)
+	})
+}
+
 func (self *ModeHelper) setFiltering(setFilter func()) error {
 	return self.changeFiltering(
 		func() {
-			// Whatever we were filtering by before is replaced, not added to
-			self.c.Modes().Filtering.Reset()
+			// Fork: setting a filter replaces only the same kind; the others stay (see fork_search.go).
 			setFilter()
 			self.c.Modes().Filtering.SetSelectedCommitHash(
 				self.c.Contexts().LocalCommits.GetSelectedCommitHash())
@@ -302,8 +346,9 @@ func (self *ModeHelper) pathFilteringLayout(filtering bool) {
 // selectCommit calls land once the selection is in place. Fork: it may first load
 // the commit list further, so land can run later, on the UI thread.
 func (self *ModeHelper) changeFilteringWithLayout(setFilter func(), selectCommit func(land func()), layout func(filtering bool)) error {
-	// Fork: see endRunsBeforeFilterChange.
+	// Fork: see endRunsBeforeFilterChange. A history search of the old filter ends, without a toast.
 	self.endRunsBeforeFilterChange()
+	endHistorySearch(self.c)
 	setFilter()
 
 	filtering := self.c.Modes().Filtering.Active()

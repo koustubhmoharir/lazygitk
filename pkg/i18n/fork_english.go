@@ -1490,6 +1490,23 @@ type ForkTranslationSet struct {
 	IgnoreKeptExplanation        string
 	DeleteIgnoredFiltered        string
 	DeletingIgnoredFiles         string
+
+	// Fork: the message and text filters, and the history search (fork_search.go,
+	// fork_history_search.go).
+	FilterByMessage     string
+	FilterByText        string
+	FilterMessagePrompt string
+	FilterTextPrompt    string
+	FilterMessageLabel  string
+	FilterTextLabel     string
+	FilterPathLabel     string
+	FilterAuthorLabel   string
+	FilterSearchStopped string
+	SearchingHistory    string
+	SearchStoppedToast  string
+	StopSearching       string
+	NoCommitFound       string
+	SearchingCommits    string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2550,7 +2567,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CollapsedCommitCount:                     "%d commits",
 		ListRowCommits:                           "List the row's commits",
 		SimplifiedGraph:                          "Simplified graph",
-		SimplifiedGraphWithLogFilter:             "A log filtered by path or author has no graph",
+		SimplifiedGraphWithLogFilter:             "A log filtered by message, text, path or author has no graph",
 		ExpandCommitRow:                          "Expand collapsed commits",
 		CollapseCommitRow:                        "Collapse commits",
 		EditURLMenuTitle:                         "Edit %s",
@@ -2760,6 +2777,21 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DeleteIgnoredFiltered:        "A filter hides files of this folder. Clear it to delete the folder's ignored files.",
 		DeletingIgnoredFiles:         "Deleting ignored files",
 	}
+	// Fork: the message and text filters, and the history search.
+	set.FilterByMessage = "Filter by message"
+	set.FilterByText = "Filter by added or removed text"
+	set.FilterMessagePrompt = "Commits whose message contains:"
+	set.FilterTextPrompt = "Commits that add or remove:"
+	set.FilterMessageLabel = "Message: %s"
+	set.FilterTextLabel = "Text: %s"
+	set.FilterPathLabel = "Path: %s"
+	set.FilterAuthorLabel = "Author: %s"
+	set.FilterSearchStopped = "stopped"
+	set.SearchingHistory = "Searching the history"
+	set.SearchStoppedToast = "Search stopped, so older commits may be missing"
+	set.StopSearching = "Stop searching"
+	set.NoCommitFound = "No commit found"
+	set.SearchingCommits = "Searching…"
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Filtered log"
 	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"

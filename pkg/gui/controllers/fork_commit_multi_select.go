@@ -245,3 +245,9 @@ func (self *QuitActions) forkCommitsContextIfCurrent() (context.CommitSetContext
 	}
 	return nil, false
 }
+
+// historySearchEscapeEnabled reports whether Escape stops a history search: one runs, and its
+// list, Commits, is focused. In a commit opened from the list, Escape goes back to it.
+func (self *QuitActions) historySearchEscapeEnabled() bool {
+	return self.c.Context().Current().GetKey() == context.LOCAL_COMMITS_CONTEXT_KEY && self.c.Helpers().Mode.HistorySearchRunning()
+}

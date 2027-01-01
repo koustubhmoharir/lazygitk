@@ -73,7 +73,8 @@ func (self *LocalCommitsController) addSimplifiedGraphBinding(bindings []*types.
 		Description: self.c.Tr.SimplifiedGraph,
 		Handler:     self.toggleSimplifiedGraph,
 		GetDisabledReason: func() *types.DisabledReason {
-			if self.c.Modes().Filtering.GetPath() != "" || self.c.Modes().Filtering.GetAuthor() != "" {
+			filter := self.c.Modes().Filtering
+			if filter.GetPath() != "" || filter.GetAuthor() != "" || filter.HasMessageOrTextFilter() {
 				return &types.DisabledReason{Text: self.c.Tr.SimplifiedGraphWithLogFilter}
 			}
 			return nil

@@ -729,7 +729,8 @@ func (self *LocalCommitsController) GetOnRenderToMain() func() {
 		var task types.UpdateTask
 		commit := self.context().GetSelected()
 		if commit == nil {
-			task = types.NewRenderStringTask(self.c.Tr.NoCommitsThisBranch)
+			// Fork: a message or text filter says that no commit matches (see ModeHelper.CommitsEmptyText).
+			task = types.NewRenderStringTask(self.c.Helpers().Mode.CommitsEmptyText())
 		} else if commit.Action == todo.UpdateRef {
 			task = types.NewRenderStringTask(
 				utils.ResolvePlaceholderString(

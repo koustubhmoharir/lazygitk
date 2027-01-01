@@ -393,6 +393,8 @@ func (self *RefreshHelper) performRefresh(options types.RefreshOptions, calledFr
 		var capturedCommits capturedCommitState
 		if !self.captureOnUIThread(calledFromWorker, env.background, func() {
 			capturedCommits = self.captureCommitsState()
+			// Fork: a history search that the filter does not need ends here.
+			self.endUnneededHistorySearch()
 		}) {
 			return
 		}
@@ -759,6 +761,9 @@ type capturedCommitState struct {
 	mainBranches         *git_commands.MainBranches
 	hashPool             *utils.StringPool
 	parentIsLocalCommits bool
+	// Fork: the message and text filters (see fork_history_search.go).
+	filterMessage string
+	filterText    string
 	// Fork: the commit scope filter (see fork_commit_scope.go).
 	scopeHashes      []string
 	scopeRefs        []string
@@ -768,6 +773,12 @@ type capturedCommitState struct {
 	simplifiedGraph bool
 	// Fork: whether w s was on, which a log filter overrides for simplifiedGraph.
 	simplifiedGraphToggle bool
+}
+
+// filtered reports whether the commits are filtered, which takes away the graph.
+// Fork: the message and text filters count too.
+func (captured capturedCommitState) filtered() bool {
+	return captured.filterPath != "" || captured.filterAuthor != "" || captured.filterMessage != "" || captured.filterText != ""
 }
 
 // captureCommitsState reads the commits refresh's model/context/mode inputs
@@ -783,6 +794,8 @@ func (self *RefreshHelper) captureCommitsState() capturedCommitState {
 		showWholeGitGraph:    self.c.Contexts().LocalCommits.GetShowWholeGitGraph(),
 		filterPath:           self.c.Modes().Filtering.GetPath(),
 		filterAuthor:         self.c.Modes().Filtering.GetAuthor(),
+		filterMessage:        self.c.Modes().Filtering.GetMessage(),
+		filterText:           self.c.Modes().Filtering.GetText(),
 		mainBranches:         self.c.Model().MainBranches,
 		hashPool:             self.c.Model().HashPool,
 		parentIsLocalCommits: parentCtx != nil && parentCtx.GetKey() == context.LOCAL_COMMITS_CONTEXT_KEY,
@@ -790,15 +803,21 @@ func (self *RefreshHelper) captureCommitsState() capturedCommitState {
 		scopeRefs:            scope.Refs,
 		scopeDescendants:     scope.Descendants,
 		scopeRef:             scope.Ref,
-		// Fork: a log filtered by path or author has no graph.
+		// Fork: a log filtered by path, author, message or text has no graph.
 		simplifiedGraph: self.c.Contexts().LocalCommits.GetSimplifiedGraph() &&
-			self.c.Modes().Filtering.GetPath() == "" && self.c.Modes().Filtering.GetAuthor() == "",
+			self.c.Modes().Filtering.GetPath() == "" && self.c.Modes().Filtering.GetAuthor() == "" &&
+			!self.c.Modes().Filtering.HasMessageOrTextFilter(),
 		simplifiedGraphToggle: self.c.Contexts().LocalCommits.GetSimplifiedGraph(),
 	}
 }
 
 func (self *RefreshHelper) refreshCommitsAndCommitFiles(captured capturedCommitState, commitSelection types.CommitSelectionBehavior, env refreshEnv) {
-	_ = self.refreshCommitsWithLimit(captured, commitSelection, env)
+	// Fork: a text filter without a path is searched for by a history search (see fork_history_search.go).
+	if captured.filterText != "" && captured.filterPath == "" {
+		self.refreshHistorySearch(captured, commitSelection, env)
+	} else {
+		_ = self.refreshCommitsWithLimit(captured, commitSelection, env)
+	}
 	if captured.parentIsLocalCommits {
 		// This makes sense when we've e.g. just amended a commit, meaning we get a new commit hash at the same position.
 		// However if we've just added a brand new commit, it pushes the list down by one and so we would end up
@@ -855,24 +874,51 @@ func (self *RefreshHelper) determineCheckedOutRef(env refreshEnv) models.Ref {
 	return nil
 }
 
+// loadedCommits is what a commits refresh reads from git before it applies the list.
+type loadedCommits struct {
+	commits          []*models.Commit
+	bisectInfo       *git_commands.BisectInfo
+	checkedOutRef    models.Ref
+	headCommitHash   string
+	workingTreeState models.WorkingTreeState
+	// interesting holds where the branches and tags point, for the simplified graph.
+	interesting []string
+}
+
 func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState, commitSelection types.CommitSelectionBehavior, env refreshEnv) error {
+	loaded, err := self.loadCommitsForRefresh(captured, env, false)
+	if err != nil {
+		return err
+	}
+	self.applyLoadedCommits(captured, commitSelection, env, loaded, nil)
+	self.refreshView(self.c.Contexts().LocalCommits, env)
+	return nil
+}
+
+// loadCommitsForRefresh reads the commits of captured from git. It runs on the worker.
+// Fork: with session set, it reads the list of a history search (see fork_history_search.go):
+// without the text filter, which the search finds itself, and without the limit.
+func (self *RefreshHelper) loadCommitsForRefresh(captured capturedCommitState, env refreshEnv, session bool) (loadedCommits, error) {
 	checkedOutRef := self.determineCheckedOutRef(env)
 	refName, bisectInfo := self.refForLog(env)
 	// Fork: read HEAD's commit here, on the worker, so that SelectHeadCommit can select
 	// it by hash; see Model.HeadCommitHash.
 	_, headCommitHash, err := env.git.Branch.CurrentHead()
 	if err != nil {
-		return err
+		return loadedCommits{}, err
 	}
 	commits, err := env.git.Loaders.CommitLoader.GetCommits(
 		git_commands.GetCommitsOptions{
 			// Fork: the simplified graph shows the whole log, also after a checkout or
 			// reset has put the limit back.
-			Limit:                captured.limitCommits && !captured.simplifiedGraph,
-			TopoOrder:            captured.simplifiedGraph,
-			FilterPath:           captured.filterPath,
-			FilterAuthor:         captured.filterAuthor,
-			IncludeRebaseCommits: true,
+			Limit:         captured.limitCommits && !captured.simplifiedGraph && !session,
+			TopoOrder:     captured.simplifiedGraph,
+			FilterPath:    captured.filterPath,
+			FilterAuthor:  captured.filterAuthor,
+			FilterMessage: captured.filterMessage,
+			FilterText:    lo.Ternary(session, "", captured.filterText),
+			// Fork: a message or text filter has no rebase rows (see GetCommits).
+			IncludeRebaseCommits: captured.filterMessage == "" && captured.filterText == "",
 			RefName:              refName,
 			RefForPushedStatus:   checkedOutRef,
 			All:                  captured.showWholeGitGraph,
@@ -885,7 +931,7 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 		},
 	)
 	if err != nil {
-		return err
+		return loadedCommits{}, err
 	}
 	workingTreeState := env.git.Status.WorkingTreeState()
 	// Fork: where the branches and tags point, which the simplified graph shows.
@@ -893,11 +939,38 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 	if captured.simplifiedGraph {
 		interesting, err = env.git.Loaders.CommitLoader.GetRefTips()
 		if err != nil {
-			return err
+			return loadedCommits{}, err
 		}
 	}
 
+	return loadedCommits{
+		commits:          commits,
+		bisectInfo:       bisectInfo,
+		checkedOutRef:    checkedOutRef,
+		headCommitHash:   headCommitHash,
+		workingTreeState: workingTreeState,
+		interesting:      interesting,
+	}, nil
+}
+
+// applyLoadedCommits puts the commits of loaded on the screen, on the UI thread. keep, when
+// set, picks the commits to show from the loaded ones, or refuses the whole list with ok
+// false; a history search uses it (see fork_history_search.go).
+func (self *RefreshHelper) applyLoadedCommits(captured capturedCommitState, commitSelection types.CommitSelectionBehavior, env refreshEnv, loaded loadedCommits, keep func([]*models.Commit) ([]*models.Commit, bool)) {
+	checkedOutRef := loaded.checkedOutRef
+	bisectInfo := loaded.bisectInfo
+	headCommitHash := loaded.headCommitHash
+	workingTreeState := loaded.workingTreeState
+	interesting := loaded.interesting
+
 	self.onUIThreadUnlessRepoChanged(env, func() {
+		commits := loaded.commits
+		if keep != nil {
+			var ok bool
+			if commits, ok = keep(commits); !ok {
+				return
+			}
+		}
 		// Fork: w s was pressed while this loaded, which started a newer load.
 		if captured.simplifiedGraphToggle != self.c.Contexts().LocalCommits.GetSimplifiedGraph() {
 			return
@@ -915,7 +988,7 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 		self.c.Model().BisectInfo = bisectInfo
 		self.c.Model().Commits = commits
 		self.c.Model().HeadCommitHash = headCommitHash
-		self.c.Model().CommitsWereFilteredAtLastRefresh = captured.filterPath != "" || captured.filterAuthor != ""
+		self.c.Model().CommitsWereFilteredAtLastRefresh = captured.filtered()
 		self.RefreshAuthors(commits)
 		self.c.Model().WorkingTreeStateAtLastCommitRefresh = workingTreeState
 		if checkedOutRef != nil {
@@ -964,8 +1037,6 @@ func (self *RefreshHelper) refreshCommitsWithLimit(captured capturedCommitState,
 		self.checkSelectedCommitsAfterRefresh(env, self.c.Contexts().LocalCommits, commits)
 	})
 
-	self.refreshView(self.c.Contexts().LocalCommits, env)
-	return nil
 }
 
 // findHeadCommitIdx returns the index of the commit with the given hash, skipping

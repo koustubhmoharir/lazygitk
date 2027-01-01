@@ -28,8 +28,13 @@ func (s CommitScope) Active() bool {
 	return len(s.Hashes) > 0 || len(s.Refs) > 0 || s.Ref != ""
 }
 
-// SetCommitScope sets the scope. The mode keeps its own copy of the hashes and refs.
+// SetCommitScope sets the scope in place of the path, author, message and text filters,
+// and the mode keeps its own copy of the hashes and refs.
 func (m *Filtering) SetCommitScope(scope CommitScope) {
+	m.path = ""
+	m.author = ""
+	m.message = ""
+	m.text = ""
 	m.commitScope = CommitScope{
 		Hashes:      slices.Clone(scope.Hashes),
 		Refs:        slices.Clone(scope.Refs),
