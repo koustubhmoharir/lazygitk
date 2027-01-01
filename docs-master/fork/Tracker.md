@@ -117,9 +117,16 @@ design is shown to the user before it is built. They follow the comparison keys.
 6. Stop tracking a file without ignoring it.
 7. Cherry-pick or revert without committing.
 8. Remove a repository from the recent list.
-9. Show every file of the working tree in Files, marked as tracked, untracked or
-   ignored, and say which rule ignores one. Selected ignored files can be deleted,
-   after a confirmation.
+9. Show every file of the working tree. Agreed: `v f` in Files opens a list in place of
+   Files in pane 2, titled "All files", and Escape returns.
+   - Git's own codes mark the files: `!!` ignored, `??` untracked, blank for unchanged.
+     An ignored folder is one closed row, read only when it is expanded. `w s` shows
+     only tracked, untracked or ignored files.
+   - Pane 0's subtitle names the rule that ignores the file. `v i` explains it and opens
+     the rule in the editor, also when a folder above is ignored, when the file is
+     tracked so that the rule has no effect, and when no rule matches.
+   - Delete removes ignored files only, after a confirmation with their number and size.
+     `i` also offers to stop tracking a file (6). Space on an ignored file asks first.
 10. Move, lock, unlock and repair a worktree.
 
 Not chosen: deleting merged branches, stashing selected files, renaming files,
