@@ -39,8 +39,8 @@ var DiscardRenamedFile = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Discard file changes")).
-			Content(Contains("Are you sure you want to discard changes to the selected file(s) from this commit?")).
+			Title(Equals("Remove from commit")).
+			Content(Equals("Remove the changes to renamed from " + t.Git().GetCommitHash("HEAD")[:8] + " \"rename with modification\"? The change will be lost.")).
 			Confirm()
 
 		// The rename is undone: the commit no longer touches any file. (If only

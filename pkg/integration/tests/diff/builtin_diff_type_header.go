@@ -25,7 +25,8 @@ var BuiltinDiffTypeHeader = NewIntegrationTest(NewIntegrationTestArgs{
 		// A click on the second tab leaves the editor for that comparison, and asks first.
 		t.Views().DiffEditor().Click(40, -1)
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("→ Discard")).
 			Confirm()
 		t.Views().Main().IsFocused().

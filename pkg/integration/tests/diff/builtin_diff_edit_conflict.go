@@ -31,8 +31,9 @@ var BuiltinDiffEditConflict = NewIntegrationTest(NewIntegrationTestArgs{
 		// Saving asks, and Cancel keeps the edit and leaves the external change alone.
 		t.Views().Main().Press(config.Keybinding{"<c-s>"})
 		t.ExpectPopup().Menu().
-			Title(Contains("The Working side changed since it was loaded")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("File changed")).
+			Content(Contains("The working file has changed since you started editing.")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.FileSystem().FileContent("notes.txt", Equals(externalChange))
 		t.Views().Main().Content(Contains("unstaged fifteen"))
@@ -40,8 +41,9 @@ var BuiltinDiffEditConflict = NewIntegrationTest(NewIntegrationTestArgs{
 		// Saving again, and Overwrite writes the edit over the external change.
 		t.Views().Main().Press(config.Keybinding{"<c-s>"})
 		t.ExpectPopup().Menu().
-			Title(Contains("The Working side changed since it was loaded")).
-			Select(Contains("Overwrite the other change")).
+			Title(Equals("File changed")).
+			Content(Contains("The working file has changed since you started editing.")).
+			Select(Contains("Overwrite it with your edits")).
 			Confirm()
 		t.FileSystem().FileContent("notes.txt", Equals(ourSave))
 	},

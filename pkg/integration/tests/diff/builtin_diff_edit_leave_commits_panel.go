@@ -29,8 +29,9 @@ var BuiltinDiffEditLeaveCommitsPanel = NewIntegrationTest(NewIntegrationTestArgs
 		// 4 moves the focus to Commits, and the question is asked once. Cancel keeps the view in focus.
 		t.Views().Main().Press(config.Keybinding{"4"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused()
 		t.Views().Main().Content(DoesNotContain("- line 15"))
@@ -39,7 +40,8 @@ var BuiltinDiffEditLeaveCommitsPanel = NewIntegrationTest(NewIntegrationTestArgs
 		// view.
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("Discard")).
 			Confirm()
 		t.Views().Files().IsFocused()

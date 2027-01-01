@@ -191,6 +191,7 @@ func TestHistoricalFileDiffGuards(t *testing.T) {
 		showTree  bool
 		previous  bool
 		arbitrary bool
+		wantText  string
 		selection int
 		multi     bool
 		refRange  bool
@@ -201,13 +202,13 @@ func TestHistoricalFileDiffGuards(t *testing.T) {
 		{name: "invalid full hash", ref: historicalTestCommit("HEAD"), files: []*models.CommitFile{{Path: "a.txt"}}},
 		{name: "ref range", ref: commit, files: []*models.CommitFile{{Path: "a.txt"}}, refRange: true},
 		{name: "missing node", ref: commit},
-		{name: "multiple nodes", ref: commit, files: []*models.CommitFile{{Path: "a.txt"}, {Path: "b.txt"}}, multi: true},
+		{name: "multiple nodes", ref: commit, files: []*models.CommitFile{{Path: "a.txt"}, {Path: "b.txt"}}, multi: true, wantText: "Several files are selected. Only one can be compared at a time."},
 		{name: "directory direct diff", ref: commit, files: []*models.CommitFile{{Path: "dir/a.txt"}}, showTree: true, wantOK: true},
-		{name: "directory arbitrary file disabled", ref: commit, files: []*models.CommitFile{{Path: "dir/a.txt"}}, showTree: true, arbitrary: true},
+		{name: "directory arbitrary file disabled", ref: commit, files: []*models.CommitFile{{Path: "dir/a.txt"}}, showTree: true, arbitrary: true, wantText: "Select a file. A folder can't be compared this way."},
 		{name: "deleted previous allowed", ref: commit, files: []*models.CommitFile{{Path: "gone.txt", ChangeStatus: "D"}}, previous: true, wantOK: true},
-		{name: "deleted worktree disabled", ref: commit, files: []*models.CommitFile{{Path: "gone.txt", ChangeStatus: "D"}}},
-		{name: "deleted arbitrary disabled", ref: commit, files: []*models.CommitFile{{Path: "gone.txt", ChangeStatus: "D"}}, arbitrary: true},
-		{name: "root previous disabled", ref: root, files: []*models.CommitFile{{Path: "a.txt"}}, previous: true},
+		{name: "deleted worktree disabled", ref: commit, files: []*models.CommitFile{{Path: "gone.txt", ChangeStatus: "D"}}, wantText: "01234567 deleted this file, so there is nothing to compare."},
+		{name: "deleted arbitrary disabled", ref: commit, files: []*models.CommitFile{{Path: "gone.txt", ChangeStatus: "D"}}, arbitrary: true, wantText: "01234567 deleted this file, so there is nothing to compare."},
+		{name: "root previous disabled", ref: root, files: []*models.CommitFile{{Path: "a.txt"}}, previous: true, wantText: "This is the first commit, so there is no previous commit to compare it with."},
 		{name: "valid single file", ref: commit, files: []*models.CommitFile{{Path: "a.txt"}}, arbitrary: true, wantOK: true},
 	}
 	for _, tc := range tests {
@@ -225,6 +226,9 @@ func TestHistoricalFileDiffGuards(t *testing.T) {
 			reason := controller.canHistoricalFileDiff(tc.previous, tc.arbitrary)
 			if (reason == nil) != tc.wantOK {
 				t.Fatalf("disabled reason = %v, want allowed %v", reason, tc.wantOK)
+			}
+			if tc.wantText != "" && reason.Text != tc.wantText {
+				t.Fatalf("disabled reason = %q, want %q", reason.Text, tc.wantText)
 			}
 		})
 	}

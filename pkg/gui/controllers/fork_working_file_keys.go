@@ -156,7 +156,12 @@ func (self *MainViewController) redoWorkingFileEditDisabledReason() *types.Disab
 
 // activeSideName names the side that the edit keys act on, for the reasons they give.
 func (self *MainViewController) activeSideName(session *filediff.EditSession) string {
-	return newWorkingFileEditor(self.c).sideName(session, session.Active())
+	return newWorkingFileEditor(self.c).editedSideName(session, session.Active())
+}
+
+// activeSentenceSideName is activeSideName at the start of a sentence.
+func (self *MainViewController) activeSentenceSideName(session *filediff.EditSession) string {
+	return newWorkingFileEditor(self.c).sentenceSideName(session, session.Active())
 }
 
 func (self *MainViewController) saveWorkingFileSide() error {
@@ -178,7 +183,7 @@ func (self *MainViewController) saveWorkingFileSideDisabledReason() *types.Disab
 		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
 	}
 	if !session.Modified(session.Active()) {
-		return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.WorkingNothingToSave, self.activeSideName(session))}
+		return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.WorkingNothingToSave, self.activeSentenceSideName(session))}
 	}
 	return nil
 }

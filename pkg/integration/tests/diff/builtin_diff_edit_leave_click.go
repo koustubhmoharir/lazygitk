@@ -27,8 +27,9 @@ var BuiltinDiffEditLeaveClick = NewIntegrationTest(NewIntegrationTestArgs{
 		// Cancel: the click is not carried out, so notes.txt stays selected with the view on it.
 		t.Views().Files().FocusInAndClick(1, 2)
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused()
 		t.Views().Files().SelectedLine(Contains("notes.txt"))
@@ -37,7 +38,8 @@ var BuiltinDiffEditLeaveClick = NewIntegrationTest(NewIntegrationTestArgs{
 		// Discard: other.txt is selected and its own diff is shown, with no trace of the dropped edit.
 		t.Views().Files().FocusInAndClick(1, 2)
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("Discard")).
 			Confirm()
 		t.Views().Files().SelectedLine(Contains("other.txt"))

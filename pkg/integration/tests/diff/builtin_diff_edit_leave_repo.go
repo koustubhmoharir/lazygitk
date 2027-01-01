@@ -33,8 +33,9 @@ var BuiltinDiffEditLeaveRepo = NewIntegrationTest(NewIntegrationTestArgs{
 		// Status is the panel of the repository switch. Leaving to it asks once; Cancel stays here.
 		t.Views().Main().Press(config.Keybinding{"1"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused()
 		t.Views().Main().Content(DoesNotContain("- line 15")).Content(Contains("unstaged fifteen"))
@@ -43,7 +44,8 @@ var BuiltinDiffEditLeaveRepo = NewIntegrationTest(NewIntegrationTestArgs{
 		// Save writes the side, and Status has the focus, from where the repository is switched.
 		t.Views().Main().Press(config.Keybinding{"1"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("1 → Save")).
 			Confirm()
 		t.Views().Status().IsFocused()

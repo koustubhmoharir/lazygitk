@@ -78,7 +78,7 @@ exit 0
 		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"c"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("Compare commit hash (left) with working file (right)")).
+			Title(Equals("Compare sample.txt with commit:")).
 			Type(beforeHash[:7]).
 			Confirm()
 		t.Views().Files().IsFocused()

@@ -48,7 +48,7 @@ var CompareFilesErrors = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().DiffEditor().IsFocused().Press(config.Keybinding{"X"})
 		t.Shell().UpdateFile("two.txt", "elsewhere\n")
 		t.Views().DiffEditor().Press(config.Keybinding{"<c-s>"})
-		t.ExpectPopup().Menu().Title(Contains("two.txt")).Select(Contains("Reload")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("File changed")).Content(Contains("two.txt has changed since you started editing.")).Select(Contains("Reload")).Confirm()
 		t.Views().DiffEditor().IsFocused().Content(Contains("elsewhere").DoesNotContain("Xtwo"))
 		t.FileSystem().FileContent("two.txt", Equals("elsewhere\n"))
 		t.Views().DiffEditor().PressEscape()

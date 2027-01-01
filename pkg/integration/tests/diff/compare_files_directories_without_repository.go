@@ -63,10 +63,10 @@ var CompareFilesDirectoriesWithoutRepository = NewIntegrationTest(NewIntegration
 		t.FileSystem().FileContent("../plain/two/file.txt", Equals("Xtwo\n"))
 
 		t.Views().Main().IsFocused().Press(config.Keybinding{"q"})
-		t.ExpectPopup().Menu().Title(Contains("Unsaved changes to two/file.txt")).
-			Select(Contains("Cancel, and keep editing")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Unsaved changes")).Content(Contains("Save the changes to two/file.txt?")).
+			Select(Contains("Keep editing")).Confirm()
 		t.Views().Main().IsFocused().PressEscape()
-		t.ExpectPopup().Menu().Title(Contains("Unsaved changes to two/file.txt")).
+		t.ExpectPopup().Menu().Title(Equals("Unsaved changes")).Content(Contains("Save the changes to two/file.txt?")).
 			Select(Contains("→ Save")).Confirm()
 		// The edit was asked about on the way to the list, so leaving asks only to be confirmed.
 		t.Views().DirDiff().IsFocused().PressEscape()

@@ -84,15 +84,17 @@ var CompareFiles = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to right.txt")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to right.txt?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused().Title(Equals("left.txt ↔ right.txt*"))
 		t.Views().Files().IsInvisible()
 
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to right.txt")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to right.txt?")).
 			Select(Contains("Discard")).
 			Confirm()
 		t.Views().Status().IsFocused().IsVisible()

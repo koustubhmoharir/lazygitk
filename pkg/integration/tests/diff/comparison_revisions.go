@@ -19,7 +19,7 @@ var ComparisonRevisions = NewIntegrationTest(NewIntegrationTestArgs{
 		first := t.Git().GetCommitHash("HEAD~1")
 		t.Views().Commits().Focus().NavigateToLine(Contains("second subject")).Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"c"})
-		t.ExpectPopup().Prompt().Title(Contains("Compare selected")).Type(first[:7]).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Compare " + second[:8] + " with commit:")).Type(first[:7]).Confirm()
 		t.ExpectPopup().Menu().Title(Equals("Compare revisions"))
 		t.Views().Menu().Content(MatchesRegexp(`LEFT: [^\n]*second subject`).Contains("first subject"))
 		t.Views().Menu().Press(config.Keybinding{"s"})

@@ -47,8 +47,8 @@ var DiscardSubmoduleChanges = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Discard file changes")).
-			Content(Contains("Are you sure you want to discard changes to the selected file(s) from this commit?")).
+			Title(Equals("Remove from commit")).
+			Content(Equals("Remove the changes to submodule from " + t.Git().GetCommitHash("HEAD")[:8] + " \"Update submodule again\"? The change will be lost.")).
 			Confirm()
 
 		t.Shell().RunCommand([]string{"git", "submodule", "update"})

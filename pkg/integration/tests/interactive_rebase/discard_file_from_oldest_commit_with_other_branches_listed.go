@@ -31,8 +31,8 @@ var DiscardFileFromOldestCommitWithOtherBranchesListed = NewIntegrationTest(NewI
 		// Discarding from a commit has no key: it runs from the palette, with its confirmation.
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Discard file changes")).
-			Content(Contains("Are you sure you want to discard changes to the selected file(s) from this commit?")).
+			Title(Equals("Remove from commit")).
+			Content(Equals("Remove the changes to f1.txt from " + t.Git().GetCommitHash("feature~2")[:8] + " \"f1\"? The change will be lost.\n\nThe 2 commits after it will be rebased, which may cause conflicts.")).
 			Confirm()
 
 		// f1 stays, now without its file, and the branch sits on the same base.

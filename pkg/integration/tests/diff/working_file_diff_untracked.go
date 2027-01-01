@@ -37,19 +37,19 @@ var WorkingFileDiffUntracked = NewIntegrationTest(NewIntegrationTestArgs{
 		// open, as for any disabled menu item, until Escape closes it.
 		t.Views().Files().Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
-		t.ExpectToast(Equals("Disabled: untracked file: Git has no base version to compare"))
+		t.ExpectToast(Equals("Disabled: This file is untracked, so there is no committed version to compare it with."))
 		t.ExpectPopup().Menu().Title(Equals("d")).Cancel()
 		t.Views().Files().IsFocused()
 
 		t.Views().Files().Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"s"})
-		t.ExpectToast(Equals("Disabled: untracked file: Git has no base version to compare"))
+		t.ExpectToast(Equals("Disabled: This file is untracked, so there is no committed version to compare it with."))
 		t.ExpectPopup().Menu().Title(Equals("d")).Cancel()
 		t.Views().Files().IsFocused()
 
 		t.Views().Files().Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"c"})
-		t.ExpectToast(Equals("Disabled: untracked file: Git has no base version to compare"))
+		t.ExpectToast(Equals("Disabled: This file is untracked, so there is no committed version to compare it with."))
 		t.ExpectPopup().Menu().Title(Equals("d")).Cancel()
 		t.Views().Files().IsFocused()
 
@@ -57,7 +57,7 @@ var WorkingFileDiffUntracked = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("staged.txt"))
 		t.Views().Files().Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"s"})
-		t.ExpectToast(Equals("Disabled: no unstaged changes"))
+		t.ExpectToast(Equals("Disabled: This file has no unstaged changes."))
 		t.ExpectPopup().Menu().Title(Equals("d")).Cancel()
 		t.Views().Files().IsFocused()
 	},

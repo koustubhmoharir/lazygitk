@@ -28,15 +28,17 @@ var BuiltinDiffEditCommittedOutside = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().Press(config.Keybinding{"<f5>"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().Content(Contains("+ line 15")).Content(DoesNotContain("- line 15"))
 		t.FileSystem().FileContent("notes.txt", Equals(notesWith("line 5", "unstaged fifteen")))
 
 		t.Views().Main().Press(config.Keybinding{"<f5>"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("Discard")).
 			Confirm()
 		t.Views().Main().Content(Contains("No changed files"))

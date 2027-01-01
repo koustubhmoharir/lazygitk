@@ -19,8 +19,9 @@ var SyntaxLanguageKeepsEdits = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().DiffEditor().PressEscape()
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().
 			IsFocused().

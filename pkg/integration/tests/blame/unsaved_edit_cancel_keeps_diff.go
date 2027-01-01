@@ -33,7 +33,7 @@ var UnsavedEditCancelKeepsDiff = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"b"})
 		t.ExpectPopup().Menu().
 			Title(Contains("Unsaved changes")).
-			Select(Contains("Cancel, and keep editing")).
+			Select(Contains("Keep editing")).
 			Confirm()
 
 		t.Views().Main().

@@ -369,14 +369,18 @@ func (self *CommitFilesController) openCopyMenu() error {
 }
 
 func (self *CommitFilesController) discard(selectedNodes []*filetree.CommitFileNode) error {
-	prompt := lo.Ternary(self.c.Git().Patch.PatchBuilder.Active(),
-		self.c.Tr.DiscardFileChangesPromptResetPatch,
-		self.c.Tr.DiscardFileChangesPrompt)
-
 	// Fork: the commit is the one whose files this pane shows, and its targets are captured when the
 	// command starts; see fork_history_target.go.
 	_, to := self.context().GetFromAndToForDiff()
 	target, err := captureHistoryTarget(self.c, to)
+	if err != nil {
+		return err
+	}
+
+	// Fork: only the changed files under the selection are discarded; unchanged ones are not. The
+	// question names exactly those files; see fork_discard_from_commit_prompt.go.
+	files := self.changedFilesUnder(normalisedSelectedCommitFileNodes(selectedNodes))
+	prompt, err := self.discardFromCommitQuestion(target, files)
 	if err != nil {
 		return err
 	}
@@ -390,10 +394,7 @@ func (self *CommitFilesController) discard(selectedNodes []*filetree.CommitFileN
 				HideWorkingTreeState: true,
 			}, func(gocui.Task) error {
 				var filePaths []string
-				selectedNodes = normalisedSelectedCommitFileNodes(selectedNodes)
-
-				// Fork: only the changed files under the selection; unchanged ones are not discarded.
-				for _, file := range self.changedFilesUnder(selectedNodes) {
+				for _, file := range files {
 					// For a rename we discard both the new and the old path,
 					// so that the new file is removed and the old one is
 					// restored.

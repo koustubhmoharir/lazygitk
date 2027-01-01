@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 type historicalCommitComparisonTarget struct {
@@ -80,7 +81,7 @@ func newHistoricalCommitComparisonTarget(c *ControllerCommon, oid string, paths 
 
 func (target *historicalCommitComparisonTarget) prompt(external bool) {
 	promptPastedHistoricalCommitWithInput(target.c, target.git, target.generation,
-		fmt.Sprintf(target.c.Tr.HistoricalDiffCommitPrompt, target.selected), target.input,
+		fmt.Sprintf(target.c.Tr.HistoricalDiffCommitPrompt, utils.ShortHash(target.selected)), target.input,
 		func(input string, right git_commands.HistoricalDiffCommit) error {
 			target.input = input
 			return previewHistoricalComparison(target.c, target.left, right, target.paths, func(left, right git_commands.HistoricalDiffCommit) error {

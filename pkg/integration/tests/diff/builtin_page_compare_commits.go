@@ -22,9 +22,10 @@ var BuiltinPageCompareCommits = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		first := t.Git().GetCommitHash("HEAD~1")
+		second := t.Git().GetCommitHash("HEAD")
 		t.Views().Commits().Focus().NavigateToLine(Contains("second")).Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"c"})
-		t.ExpectPopup().Prompt().Title(Contains("Compare selected")).Type(first[:7]).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Compare " + second[:8] + " with commit:")).Type(first[:7]).Confirm()
 		t.ExpectPopup().Menu().Title(Equals("Compare revisions"))
 		t.Views().Menu().PressEnter()
 

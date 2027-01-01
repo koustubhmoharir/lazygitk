@@ -39,16 +39,19 @@ var BuiltinDiffEditLeaveRefusedSave = NewIntegrationTest(NewIntegrationTestArgs{
 		// discard, which is only carried out once every save has gone through; Staged's save is refused.
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("2 → Discard")).
 			Confirm()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Staged")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the staged version?")).
 			Select(Contains("1 → Save")).
 			Confirm()
 		t.ExpectPopup().Menu().
-			Title(Contains("The Staged side changed since it was loaded")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("File changed")).
+			Content(Contains("The staged version has changed since you started editing.")).
+			Select(Contains("Keep editing")).
 			Confirm()
 
 		// Nothing was discarded: the Working edit is on screen, the file keeps its content, and the index

@@ -19,7 +19,8 @@ var CompareFilesScratchLeaving = NewIntegrationTest(NewIntegrationTestArgs{
 		absolute, _ := filepath.Abs(".")
 		unsaved := func(name string, choice string) {
 			t.ExpectPopup().Menu().
-				Title(Contains("Unsaved changes to " + name)).
+				Title(Equals("Unsaved changes")).
+				Content(Contains("Save the changes to " + name + "?")).
 				Select(Contains(choice)).
 				Confirm()
 		}

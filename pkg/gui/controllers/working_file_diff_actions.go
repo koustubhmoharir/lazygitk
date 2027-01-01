@@ -2,11 +2,13 @@ package controllers
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 )
 
 // Fork: Files-panel built-in and external comparisons of the selected working-tree
@@ -128,6 +130,11 @@ func (self *FilesController) diffWorkingFileWithStaged(node *filetree.FileNode) 
 	}, nil)
 }
 
+// workingFileCommitPromptTitle is the question of comparing the file or folder with a commit.
+func workingFileCommitPromptTitle(tr *i18n.TranslationSet, node *filetree.FileNode) string {
+	return fmt.Sprintf(tr.WorkingFileCommitPrompt, node.GetPath())
+}
+
 // promptWorkingFileCommitDiff asks for a commit hash and compares it (left)
 // with the working tree (right). The selection is captured before the prompt.
 func (self *FilesController) promptWorkingFileCommitDiff(node *filetree.FileNode) error {
@@ -141,7 +148,7 @@ func (self *FilesController) promptWorkingFileCommitDiff(node *filetree.FileNode
 	directory := !node.GetIsFile()
 	git := self.c.Git()
 	generation := self.c.State().GetRepoGeneration()
-	promptPastedHistoricalCommit(self.c, git, generation, self.c.Tr.WorkingFileCommitPrompt,
+	promptPastedHistoricalCommit(self.c, git, generation, workingFileCommitPromptTitle(self.c.Tr, node),
 		func(left git_commands.HistoricalDiffCommit) error {
 			return runHistoricalRevisionDiff(self.c, left.OID, false, paths, directory)
 		})
@@ -199,7 +206,7 @@ func (self *FilesController) builtinPromptWorkingFileCommitDiff(node *filetree.F
 		return err
 	}
 	git, generation := self.c.Git(), self.c.State().GetRepoGeneration()
-	promptPastedHistoricalCommit(self.c, git, generation, self.c.Tr.WorkingFileCommitPrompt, func(left git_commands.HistoricalDiffCommit) error {
+	promptPastedHistoricalCommit(self.c, git, generation, workingFileCommitPromptTitle(self.c.Tr, node), func(left git_commands.HistoricalDiffCommit) error {
 		return openComparison(self.c, left.OID, "", paths, !node.GetIsFile())
 	})
 	return nil

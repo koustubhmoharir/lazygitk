@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
@@ -231,8 +233,8 @@ func (e workingFileEditor) afterWrite(session *filediff.EditSession, side filedi
 func (e workingFileEditor) askSideChanged(session *filediff.EditSession, side filediff.Side, done func(), keep func()) {
 	tr := e.c.Tr
 	err := e.c.Menu(types.CreateMenuOptions{
-		Title:  fmt.Sprintf(tr.WorkingChangedTitle, e.sideName(session, side)),
-		Prompt: tr.WorkingChangedPrompt,
+		Title:  tr.WorkingChangedTitle,
+		Prompt: fmt.Sprintf(tr.WorkingChangedPrompt, e.sentenceSideName(session, side)),
 		Items: []*types.MenuItem{
 			{Label: tr.WorkingChangedOverwrite, OnPress: func() error {
 				e.afterWrite(session, side, e.writeSide(session, side, true), done, keep)
@@ -324,6 +326,30 @@ func (e workingFileEditor) sideName(session *filediff.EditSession, side filediff
 	return tr.WorkingSideCommitted
 }
 
+// editedSideName names a side in the middle of a sentence: "the working file", "the staged version",
+// or the file's name as fileSideName gives it for a comparison of files.
+func (e workingFileEditor) editedSideName(session *filediff.EditSession, side filediff.Side) string {
+	tr := e.c.Tr
+	switch {
+	case session.OfFiles():
+		return fileSideName(tr, session, side)
+	case session.IsIndexSide(side):
+		return tr.WorkingSideStagedVersion
+	}
+	return tr.WorkingSideWorkingFile
+}
+
+// sentenceSideName is editedSideName at the start of a sentence, where the side's name is capitalised.
+// A file's name is kept as it is.
+func (e workingFileEditor) sentenceSideName(session *filediff.EditSession, side filediff.Side) string {
+	name := e.editedSideName(session, side)
+	if session.OfFiles() {
+		return name
+	}
+	first, size := utf8.DecodeRuneInString(name)
+	return string(unicode.ToUpper(first)) + name[size:]
+}
+
 // unsavedSides returns the sides with unsaved edits, the active side first.
 func (e workingFileEditor) unsavedSides(session *filediff.EditSession) []filediff.Side {
 	var sides []filediff.Side
@@ -396,10 +422,9 @@ func (e workingFileEditor) answerUnsaved(session *filediff.EditSession, done fun
 			e.carryOut(session, sides, answers, done, keep)
 			return
 		}
-		name := e.sideName(session, sides[i])
 		err := e.c.Menu(types.CreateMenuOptions{
-			Title:  fmt.Sprintf(tr.WorkingUnsavedTitle, name),
-			Prompt: fmt.Sprintf(tr.WorkingUnsavedPrompt, name),
+			Title:  tr.WorkingUnsavedTitle,
+			Prompt: fmt.Sprintf(tr.WorkingUnsavedPrompt, e.editedSideName(session, sides[i])),
 			Items: []*types.MenuItem{
 				{Label: tr.WorkingUnsavedSave, OnPress: func() error {
 					answers[i] = answerSave

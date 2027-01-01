@@ -26,7 +26,8 @@ var CompareFilesScratchWithoutRepository = NewIntegrationTest(NewIntegrationTest
 		t.Views().DiffEditor().PressEscape()
 		t.Views().Main().IsFocused().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Untitled right")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to Untitled right?")).
 			Select(Contains("→ Save")).
 			Confirm()
 		t.ExpectPopup().Prompt().Title(Equals("Save Untitled right as")).Type("typed.txt").Confirm()

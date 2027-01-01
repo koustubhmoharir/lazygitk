@@ -26,8 +26,9 @@ var BuiltinDiffEditConflictReload = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().Press(config.Keybinding{"<c-s>"})
 		t.ExpectPopup().Menu().
-			Title(Contains("The Working side changed since it was loaded")).
-			Select(Contains("Reload it and lose my edits")).
+			Title(Equals("File changed")).
+			Content(Contains("The working file has changed since you started editing.")).
+			Select(Contains("Reload it and lose your edits")).
 			Confirm()
 		t.Views().Main().Content(Contains("outside five")).Content(DoesNotContain("unstaged fifteen"))
 		t.FileSystem().FileContent("notes.txt", Equals(notesWith("outside five", "outside fifteen")))

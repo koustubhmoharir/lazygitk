@@ -173,9 +173,9 @@ func TestWorkingFileDiffDisabledReasons(t *testing.T) {
 		{Path: "new.txt", Tracked: false, HasUnstagedChanges: true},
 		{Path: "dir/a.txt", Tracked: true, HasStagedChanges: true},
 	}
-	const untracked = "untracked file: Git has no base version to compare"
-	const noUnstaged = "no unstaged changes"
-	const unborn = "HEAD has no commit yet"
+	const untracked = "This file is untracked, so there is no committed version to compare it with."
+	const noUnstaged = "This file has no unstaged changes."
+	const unborn = "There are no commits yet, so there is nothing to compare with."
 	tests := []struct {
 		name     string
 		branches []*models.Branch
@@ -341,8 +341,8 @@ func TestWorkingFileDiffCommitHashValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	prompt := fixture.ui.prompts[0]
-	if prompt.Title != fixture.controller.c.Tr.WorkingFileCommitPrompt {
-		t.Fatalf("prompt title = %q", prompt.Title)
+	if title := prompt.Title; title != "Compare sample.txt with commit:" {
+		t.Fatalf("prompt title = %q", title)
 	}
 	for _, input := range []string{"", "HEAD", "zz12", "abc", strings.Repeat("a", 65)} {
 		if err := prompt.HandleConfirm(input); err == nil {

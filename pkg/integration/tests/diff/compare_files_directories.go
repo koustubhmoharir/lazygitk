@@ -68,12 +68,12 @@ var CompareFilesDirectories = NewIntegrationTest(NewIntegrationTestArgs{
 		// Unsaved edits are asked about on the way back to the list, by Escape or by the mouse.
 		t.Views().DiffEditor().Press(config.Keybinding{"Z"}).PressEscape()
 		t.Views().Main().IsFocused().PressEscape()
-		t.ExpectPopup().Menu().Title(Contains("Unsaved changes to left/a.txt")).
-			Select(Contains("Cancel, and keep editing")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Unsaved changes")).Content(Contains("Save the changes to left/a.txt?")).
+			Select(Contains("Keep editing")).Confirm()
 		t.Views().Main().IsFocused().Title(Equals("left/a.txt* ↔ right/a.txt"))
 		t.Views().DirDiff().Click(3, 5)
-		t.ExpectPopup().Menu().Title(Contains("Unsaved changes to left/a.txt")).
-			Select(Contains("Cancel, and keep editing")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Unsaved changes")).Content(Contains("Save the changes to left/a.txt?")).
+			Select(Contains("Keep editing")).Confirm()
 		t.Views().Main().IsFocused().Title(Equals("left/a.txt* ↔ right/a.txt"))
 		t.Views().DirDiff().Lines(
 			Contains("▼ /"),
@@ -84,7 +84,7 @@ var CompareFilesDirectories = NewIntegrationTest(NewIntegrationTestArgs{
 			Contains("A new.txt"),
 		)
 		t.Views().Main().PressEscape()
-		t.ExpectPopup().Menu().Title(Contains("Unsaved changes to left/a.txt")).
+		t.ExpectPopup().Menu().Title(Equals("Unsaved changes")).Content(Contains("Save the changes to left/a.txt?")).
 			Select(Contains("Discard")).Confirm()
 		t.Views().DirDiff().IsFocused()
 		t.FileSystem().FileContent("left/a.txt", Equals("Lleft a\nshared\n"))

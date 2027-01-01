@@ -40,12 +40,14 @@ var BuiltinDiffEditLeaveTwoSides = NewIntegrationTest(NewIntegrationTestArgs{
 		// Escape asks about the first unsaved side: Discard it. Then the second: Cancel.
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("Discard")).
 			Confirm()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the staged version?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 
 		// Cancel in the second question changes nothing: the focus stays in the view, both edits

@@ -18,8 +18,9 @@ var BuiltinDiffTypeChangedCancel = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Shell().UpdateFile("notes.txt", notesWith("changed outside", "line 15"))
 		t.Views().DiffEditor().Press(config.Keybinding{"<c-s>"})
 		t.ExpectPopup().Menu().
-			Title(Contains("The Working side changed since it was loaded")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("File changed")).
+			Content(Contains("The working file has changed since you started editing.")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().DiffEditor().IsFocused()
 		t.Views().DiffEditor().Content(Contains("Xline five"))

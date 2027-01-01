@@ -24,7 +24,7 @@ var BuiltinDiffEditNothingToUndo = NewIntegrationTest(NewIntegrationTestArgs{
 
 		openBuiltinWorkingFile(t, "notes.txt")
 		pressEditPath(t, t.Views().Main(), "z", "u")
-		t.ExpectToast(Contains("Nothing to undo in the Working side"))
+		t.ExpectToast(Contains("Nothing to undo in the working file."))
 
 		// Nothing moved: the same commit is checked out, and the reflog has the same entries.
 		t.Shell().RunShellCommand(`[ "$(git rev-parse HEAD)" = "$(cat head-before)" ] && [ "$(git reflog --format=%H)" = "$(cat reflog-before)" ] && echo same > unchanged-check`)

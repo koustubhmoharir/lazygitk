@@ -30,8 +30,9 @@ var BuiltinDiffEditConflictIndex = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().Press(config.Keybinding{"<c-s>"})
 		t.ExpectPopup().Menu().
-			Title(Contains("The Staged side changed since it was loaded")).
-			Select(Contains("Reload it and lose my edits")).
+			Title(Equals("File changed")).
+			Content(Contains("The staged version has changed since you started editing.")).
+			Select(Contains("Reload it and lose your edits")).
 			Confirm()
 		t.Views().Main().Content(Contains("outside five")).Content(DoesNotContain("No changes between"))
 		dumpToFile(t, "git show :notes.txt", "index-notes.txt")

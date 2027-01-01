@@ -24,8 +24,9 @@ var BuiltinDiffEditLeaveQuit = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().Press(config.Keybinding{"q"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused()
 		t.Views().Main().Content(DoesNotContain("- line 15")).Content(Contains("unstaged fifteen"))
@@ -33,7 +34,8 @@ var BuiltinDiffEditLeaveQuit = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Main().Press(config.Keybinding{"q"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("Discard")).
 			Confirm()
 	},

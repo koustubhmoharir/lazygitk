@@ -805,6 +805,8 @@ type ForkTranslationSet struct {
 	HistoricalDiffRootCommit           string
 	HistoricalDiffSingleCommitOnly     string
 	HistoricalDiffFileOnly             string
+	HistoricalDiffRootSelected         string
+	HistoricalDiffSelectFile           string
 	HistoricalDiffWorkingFilePrompt    string
 	HistoricalDiffMissingWorkingFile   string
 	HistoricalDiffDeletedFile          string
@@ -975,6 +977,8 @@ type ForkTranslationSet struct {
 	WorkingSideCommitted            string
 	WorkingSideStaged               string
 	WorkingSideWorking              string
+	WorkingSideWorkingFile          string
+	WorkingSideStagedVersion        string
 	WorkingComparisonLabel          string
 	WorkingComparisonNoChanges      string
 	WorkingComparisonHiddenStaged   string
@@ -1007,6 +1011,13 @@ type ForkTranslationSet struct {
 	WorkingChangedOverwrite         string
 	WorkingChangedReload            string
 	WorkingChangedCancel            string
+
+	// Fork: discarding files from a commit (fork_discard_from_commit_prompt.go).
+	DiscardFromCommitOnePrompt   string
+	DiscardFromCommitManyPrompt  string
+	DiscardFromCommitRebasedOne  string
+	DiscardFromCommitRebasedMany string
+	DiscardFromCommitCustomPatch string
 
 	// Interactive rebase menu (g i): its two starts, and the reason that edit and move
 	// are disabled outside a rebase.
@@ -1792,23 +1803,25 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DiffWithWorkingTree:                      "Diff with working tree",
 		DiffWithPreviousCommit:                   "Diff with previous commit",
 		DiffWithSelectedCommit:                   "Diff with commit…",
-		HistoricalDiffCommitPrompt:               "Compare selected %s (left) with commit hash (right)",
+		HistoricalDiffCommitPrompt:               "Compare %s with commit:",
 		DiffWithWorkingFile:                      "Diff with working file…",
 		HistoricalDiffMissingSelection:           "Select a commit to compare.",
-		HistoricalDiffRootCommit:                 "This commit has no available first parent to compare.",
-		HistoricalDiffSingleCommitOnly:           "Select exactly one commit to compare.",
-		HistoricalDiffFileOnly:                   "Select a single historical file.",
-		HistoricalDiffWorkingFilePrompt:          "Compare %s:%s with working file (inside worktree)",
+		HistoricalDiffRootCommit:                 "This is the first commit, so there is no previous commit to compare it with.",
+		HistoricalDiffSingleCommitOnly:           "Several commits are selected. Only one can be compared at a time.",
+		HistoricalDiffFileOnly:                   "Several files are selected. Only one can be compared at a time.",
+		HistoricalDiffRootSelected:               "The top folder can't be compared this way. Select a file or folder in it.",
+		HistoricalDiffSelectFile:                 "Select a file. A folder can't be compared this way.",
+		HistoricalDiffWorkingFilePrompt:          "Compare %s at %s with file:",
 		HistoricalDiffMissingWorkingFile:         "The working file is missing. Use Diff with working file… to choose another file.",
-		HistoricalDiffDeletedFile:                "This file was deleted in the selected commit; there is no historical blob to compare.",
+		HistoricalDiffDeletedFile:                "%s deleted this file, so there is nothing to compare.",
 		HistoricalDiffStickyTool:                 "Diff using current comparison mode",
 		DiffWorkingFileWithHead:                  "Diff with HEAD",
 		DiffWorkingFileWithStaged:                "Diff with staged version",
 		DiffWorkingFileWithCommit:                "Diff with commit…",
-		WorkingFileCommitPrompt:                  "Compare commit hash (left) with working file (right)",
-		WorkingFileUntracked:                     "untracked file: Git has no base version to compare",
-		WorkingFileNoUnstagedChanges:             "no unstaged changes",
-		WorkingFileUnbornHead:                    "HEAD has no commit yet",
+		WorkingFileCommitPrompt:                  "Compare %s with commit:",
+		WorkingFileUntracked:                     "This file is untracked, so there is no committed version to compare it with.",
+		WorkingFileNoUnstagedChanges:             "This file has no unstaged changes.",
+		WorkingFileUnbornHead:                    "There are no commits yet, so there is nothing to compare with.",
 		WorkingFileNoPathsMatchFilter:            "no files in this directory match the current filter",
 		CopyCommitHash:                           "Copy commit hash",
 		CopyAbbreviatedCommitHash:                "Copy abbreviated commit hash",
@@ -1966,6 +1979,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorkingSideCommitted:                     "Committed",
 		WorkingSideStaged:                        "Staged",
 		WorkingSideWorking:                       "Working",
+		WorkingSideWorkingFile:                   "the working file",
+		WorkingSideStagedVersion:                 "the staged version",
 		WorkingComparisonLabel:                   "%s ↔ %s",
 		WorkingComparisonNoChanges:               "No changes between %s and %s",
 		WorkingComparisonHiddenStaged:            "staged changes undone in the working file are hidden; %s shows them",
@@ -1974,9 +1989,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorkingEditUnavailable:                   "Git's diff of this file can't be edited; the built-in view shows it only for text files",
 		WorkingTakeLines:                         "Take the other side's lines",
 		WorkingTakeLinesTooltip:                  "Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side.",
-		WorkingNothingToSave:                     "Nothing to save: the %s side has no unsaved changes",
-		WorkingNothingToUndo:                     "Nothing to undo in the %s side",
-		WorkingNothingToRedo:                     "Nothing to redo in the %s side",
+		WorkingNothingToSave:                     "%s has no unsaved changes.",
+		WorkingNothingToUndo:                     "Nothing to undo in %s.",
+		WorkingNothingToRedo:                     "Nothing to redo in %s.",
 		SaveWorkingSide:                          "Save the side",
 		UndoWorkingEdit:                          "Undo edit",
 		RedoWorkingEdit:                          "Redo edit",
@@ -1988,16 +2003,21 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorkingUnsavedSides:                      "unsaved: %s",
 		WorkingSaveDeletesFile:                   "saving deletes the file from disk",
 		WorkingSaveRemovesFromIndex:              "saving takes the file out of the index",
-		WorkingUnsavedTitle:                      "Unsaved changes to %s",
-		WorkingUnsavedPrompt:                     "The %s side has changes that are not saved. Save them, discard them, or keep editing?",
+		WorkingUnsavedTitle:                      "Unsaved changes",
+		WorkingUnsavedPrompt:                     "Save the changes to %s?",
 		WorkingUnsavedSave:                       "Save",
 		WorkingUnsavedDiscard:                    "Discard",
-		WorkingUnsavedCancel:                     "Cancel, and keep editing",
-		WorkingChangedTitle:                      "The %s side changed since it was loaded",
-		WorkingChangedPrompt:                     "Saving would overwrite that change. Overwrite it, reload the side and lose your edits, or cancel and keep editing?",
-		WorkingChangedOverwrite:                  "Overwrite the other change",
-		WorkingChangedReload:                     "Reload it and lose my edits",
-		WorkingChangedCancel:                     "Cancel, and keep editing",
+		WorkingUnsavedCancel:                     "Keep editing",
+		WorkingChangedTitle:                      "File changed",
+		WorkingChangedPrompt:                     "%s has changed since you started editing.",
+		WorkingChangedOverwrite:                  "Overwrite it with your edits",
+		WorkingChangedReload:                     "Reload it and lose your edits",
+		WorkingChangedCancel:                     "Keep editing",
+		DiscardFromCommitOnePrompt:               "Remove the changes to %s from %s? The change will be lost.",
+		DiscardFromCommitManyPrompt:              "Remove the changes to " + promptmark.Count("%d") + " files from %s? The changes will be lost.",
+		DiscardFromCommitRebasedOne:              "The commit after it will be rebased, which may cause conflicts.",
+		DiscardFromCommitRebasedMany:             "The " + promptmark.Count("%d") + " commits after it will be rebased, which may cause conflicts.",
+		DiscardFromCommitCustomPatch:             promptmark.Warn("The custom patch you are building will be discarded."),
 		InteractiveRebaseBranchItem:              "All commits of the branch",
 		InteractiveRebaseSelectedItem:            "From the selected commit",
 		InteractiveRebaseCollapsedItem:           "From the %d selected commits",
@@ -2206,6 +2226,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.DiscardManyConflictedRestored = "%d conflicted files will go back to the version of the current side."
 	set.DiscardOneConflictedDeleted = promptmark.Warn("1 conflicted file will be deleted, since the current side does not have it.")
 	set.DiscardManyConflictedDeleted = promptmark.Warn("%d conflicted files will be deleted, since the current side does not have them.")
+	// Fork: the title of discarding files from a commit (commits_files_controller.go).
+	set.DiscardFileChangesTitle = "Remove from commit"
 	// Fork: mark values and warnings in upstream prompts without changing their text.
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)

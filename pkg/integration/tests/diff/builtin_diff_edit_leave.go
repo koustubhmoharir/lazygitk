@@ -28,8 +28,9 @@ var BuiltinDiffEditLeave = NewIntegrationTest(NewIntegrationTestArgs{
 		// Escape asks before leaving, and Cancel stays in the view with the edit.
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused()
 		pressEditPath(t, t.Views().Main(), "z", "u")
@@ -39,7 +40,8 @@ var BuiltinDiffEditLeave = NewIntegrationTest(NewIntegrationTestArgs{
 		// Escape again, and Discard drops the edit and leaves the view.
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("Discard")).
 			Confirm()
 		t.Views().Files().IsFocused()

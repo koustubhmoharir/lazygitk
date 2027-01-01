@@ -90,7 +90,6 @@ var upstreamPromptMarks = []upstreamPromptMark{
 	{func(s *TranslationSet) *string { return &s.NukeTreeConfirmation }, "which is not undoable", promptmark.Warn, "", false},
 	{func(s *TranslationSet) *string { return &s.ResetHardConfirmation }, "which is not undoable", promptmark.Warn, "", false},
 
-	{func(s *TranslationSet) *string { return &s.DiscardFileChangesPromptResetPatch }, "This will reset the active custom patch", promptmark.Warn, "", false},
 	{func(s *TranslationSet) *string { return &s.DiscardLinesFromCommitPromptWithReset }, "This will reset the active custom patch", promptmark.Warn, "", false},
 
 	{func(s *TranslationSet) *string { return &s.ForcePushBranchesPrompt }, "{{.branches}}", promptmark.Branch, "", false},

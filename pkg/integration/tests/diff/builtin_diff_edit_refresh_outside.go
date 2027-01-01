@@ -31,7 +31,7 @@ var BuiltinDiffEditRefreshOutside = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The undo history of the saved edit is gone with the old content.
 		pressEditPath(t, t.Views().Main(), "z", "u")
-		t.ExpectToast(Equals("Disabled: Nothing to undo in the Working side"))
+		t.ExpectToast(Equals("Disabled: Nothing to undo in the working file."))
 		t.Views().Main().Content(Contains("+ outside fifteen"))
 		t.FileSystem().FileContent("notes.txt", Equals(notesWith("outside five", "outside fifteen")))
 	},

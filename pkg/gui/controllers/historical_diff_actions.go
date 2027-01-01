@@ -11,6 +11,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
@@ -88,6 +89,11 @@ func (self *BasicCommitsController) diffCommitWithPrevious() error {
 		return disabledReasonError(reason)
 	}
 	return runHistoricalRevisionDiff(self.c, commit.Hash(), true, []string{"."}, true)
+}
+
+// historicalDeletedFileText says that the commit deleted the file, so that there is nothing to compare.
+func historicalDeletedFileText(tr *i18n.TranslationSet, oid string) string {
+	return fmt.Sprintf(tr.HistoricalDiffDeletedFile, utils.ShortHash(oid))
 }
 
 func disabledReasonError(reason *types.DisabledReason) error {
@@ -172,7 +178,7 @@ func (self *CommitFilesController) captureHistoricalFileSelection() (*historical
 	node := nodes[0]
 	path := node.GetPath()
 	if path == "" {
-		return nil, &types.DisabledReason{Text: self.c.Tr.HistoricalDiffFileOnly}
+		return nil, &types.DisabledReason{Text: self.c.Tr.HistoricalDiffRootSelected}
 	}
 	selection := &historicalDiffSelection{
 		oid: commit.Hash(), path: path, isFile: node.IsFile(), parents: append([]string(nil), commit.Parents()...),
@@ -200,10 +206,10 @@ func (self *CommitFilesController) canHistoricalFileDiff(previous, arbitrary boo
 		}
 	}
 	if arbitrary && !selection.isFile {
-		return &types.DisabledReason{Text: self.c.Tr.HistoricalDiffFileOnly}
+		return &types.DisabledReason{Text: self.c.Tr.HistoricalDiffSelectFile}
 	}
 	if !previous && selection.isFile && selection.deleted {
-		return &types.DisabledReason{Text: self.c.Tr.HistoricalDiffDeletedFile}
+		return &types.DisabledReason{Text: historicalDeletedFileText(self.c.Tr, selection.oid)}
 	}
 	return nil
 }
@@ -219,7 +225,7 @@ func (self *CommitFilesController) diffHistoricalFileWithWorktree() error {
 		return disabledReasonError(reason)
 	}
 	if selection.deleted {
-		return fmt.Errorf("%s", self.c.Tr.HistoricalDiffDeletedFile)
+		return fmt.Errorf("%s", historicalDeletedFileText(self.c.Tr, selection.oid))
 	}
 	if selection.isFile {
 		return self.runHistoricalFileDiff(selection.oid, selection.path, selection.path)
@@ -248,12 +254,12 @@ func (self *CommitFilesController) promptHistoricalFileWorkingDiff() error {
 		return disabledReasonError(reason)
 	}
 	if !selection.isFile {
-		return fmt.Errorf("%s", self.c.Tr.HistoricalDiffFileOnly)
+		return fmt.Errorf("%s", self.c.Tr.HistoricalDiffSelectFile)
 	}
 	if selection.deleted {
-		return fmt.Errorf("%s", self.c.Tr.HistoricalDiffDeletedFile)
+		return fmt.Errorf("%s", historicalDeletedFileText(self.c.Tr, selection.oid))
 	}
-	title := fmt.Sprintf(self.c.Tr.HistoricalDiffWorkingFilePrompt, utils.ShortHash(selection.oid), selection.path)
+	title := fmt.Sprintf(self.c.Tr.HistoricalDiffWorkingFilePrompt, selection.path, utils.ShortHash(selection.oid))
 	paths := self.c.Git().RepoPaths
 	self.c.Prompt(types.PromptOpts{
 		Title: title, InitialContent: selection.path, PreserveWhitespace: true,

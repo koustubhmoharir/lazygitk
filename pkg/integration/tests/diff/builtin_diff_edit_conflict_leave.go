@@ -27,12 +27,14 @@ var BuiltinDiffEditConflictLeave = NewIntegrationTest(NewIntegrationTestArgs{
 		// Escape asks; Save is refused by the conflict question, and Cancel there keeps the editor.
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("1 → Save")).
 			Confirm()
 		t.ExpectPopup().Menu().
-			Title(Contains("The Working side changed since it was loaded")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("File changed")).
+			Content(Contains("The working file has changed since you started editing.")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused()
 		t.Views().Main().Content(DoesNotContain("- line 15")).Content(Contains("+ unstaged fifteen"))

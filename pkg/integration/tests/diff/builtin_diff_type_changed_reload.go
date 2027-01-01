@@ -18,8 +18,9 @@ var BuiltinDiffTypeChangedReload = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Shell().UpdateFile("notes.txt", notesWith("changed outside", "line 15"))
 		t.Views().DiffEditor().Press(config.Keybinding{"<c-s>"})
 		t.ExpectPopup().Menu().
-			Title(Contains("The Working side changed since it was loaded")).
-			Select(Contains("Reload it and lose my edits")).
+			Title(Equals("File changed")).
+			Content(Contains("The working file has changed since you started editing.")).
+			Select(Contains("Reload it and lose your edits")).
 			Confirm()
 		t.Views().DiffEditor().IsFocused()
 		t.Views().DiffEditor().Content(Contains("changed outside")).Content(DoesNotContain("Xline five"))

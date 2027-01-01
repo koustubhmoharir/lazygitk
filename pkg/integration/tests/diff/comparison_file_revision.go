@@ -18,11 +18,11 @@ var ComparisonFileRevision = NewIntegrationTest(NewIntegrationTestArgs{
 		hash := t.Git().GetCommitHash("HEAD")
 		t.Views().Files().Focus().NavigateToLine(Contains("notes.txt")).Press(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"c"})
-		t.ExpectPopup().Prompt().Title(Contains("Compare commit hash")).Type(hash[:7]).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Compare notes.txt with commit:")).Type(hash[:7]).Confirm()
 		t.Views().Main().IsFocused().NavigateToLine(Contains("- line 15")).Press(config.Keybinding{"x"})
 		// With unsaved edits, their question is the only one.
 		t.Views().Main().PressEscape()
-		t.ExpectPopup().Menu().Title(Contains("Unsaved changes to Working")).Select(Contains("Cancel, and keep editing")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Unsaved changes")).Content(Contains("Save the changes to the working file?")).Select(Contains("Keep editing")).Confirm()
 		t.Views().Main().IsFocused().Press(config.Keybinding{"<c-s>"})
 		t.FileSystem().FileContent("notes.txt", Equals(notesWith("staged five", "line 15\nunstaged fifteen")))
 		t.Views().Main().PressEscape()

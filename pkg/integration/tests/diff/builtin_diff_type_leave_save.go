@@ -19,7 +19,8 @@ var BuiltinDiffTypeLeaveSave = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().DiffEditor().PressEscape()
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("→ Save")).
 			Confirm()
 		t.Views().Files().IsFocused()

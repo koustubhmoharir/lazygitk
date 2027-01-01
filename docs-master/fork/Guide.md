@@ -412,7 +412,7 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
   when that line is still selected.
 - Leaving the editor for the Files panel, another tab of the main view, or the
   repository's other views asks the question about unsaved edits, the same as the
-  view does, and Cancel returns to the editor where it was. Going back to the diff with
+  view does, and Keep editing returns to the editor where it was. Going back to the diff with
   Escape never asks. A popup over the editor is not leaving it.
 - Each side has its own undo history. Undoing a saved change makes the side
   unsaved again.
@@ -437,16 +437,16 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
   umask, and as root the owner that a
   [copy](#copying-and-deleting-files) would give it.
 - If the side changed on disk or in the index since the view read it, Ctrl+S
-  asks: overwrite the other change, reload the side and lose the edits, or
-  cancel and keep editing.
+  asks: overwrite it with your edits, reload it and lose your edits, or keep
+  editing.
 - The subtitle names the side being edited, lists the sides with unsaved edits,
   and warns when saving a side would delete the file from the disk or the index.
   That happens when `x` empties a file that the other side does not have, such as
   an untracked file; otherwise an emptied file stays as an empty file.
 - Leaving the view with unsaved edits asks one question per side with edits.
-  The options are save, discard, or cancel and keep editing, and Save is selected
-  first. Nothing is done until every side is answered. Cancel brings back the
-  same file, comparison, focus and line.
+  The options are save, discard, or keep editing, and Save is selected
+  first. Nothing is done until every side is answered. Keep editing brings back
+  the same file, comparison, focus and line.
 
 ### Resolving conflicted files
 
@@ -520,7 +520,7 @@ select its lines and press `x i` or `x a`.
 | Alt+X, Alt+B, Alt+[, Alt+] | Take menu, block selection, previous or next region while editing |
 | Ctrl+Z, Ctrl+Y | Undo or redo a take or text edit |
 | Ctrl+S | Save Work, retaining untouched marker regions exactly |
-| Escape | Clear a selection, leave Edit, leave a pair, or go back. Unsaved changes offer Cancel, Save or Discard |
+| Escape | Clear a selection, leave Edit, leave a pair, or go back. Unsaved changes offer Keep editing, Save or Discard |
 
 Each take is one unsaved edit. Resolve a placeholder before replacing just
 part of it. If marker boundaries cannot be matched safely, the editor
@@ -1131,7 +1131,7 @@ It needs no repository and also works in the empty workspace.
   refreshes do not disturb the comparison.
 - If an operation started before the comparison takes you to a side pane, as
   "View conflicts" after a merge does, the comparison is left first, asking
-  about unsaved sides. Cancel keeps it and stays where you are.
+  about unsaved sides. Keep editing keeps it and stays where you are.
 
 ### Comparing typed text
 
@@ -1197,7 +1197,7 @@ also works in the empty workspace.
 - Escape goes from the editor to the diff, to the list and to Status. In the
   list it first clears a range, search, glob or filter, and leaving the
   comparison is then confirmed. Leaving a file's diff with unsaved
-  edits asks about them; Cancel stays on the file. Where unsaved edits are asked
+  edits asks about them; Keep editing stays on the file. Where unsaved edits are asked
   about, that is the only question. Quitting doesn't ask to confirm.
 
 #### Copying and deleting files

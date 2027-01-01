@@ -26,8 +26,9 @@ var BuiltinDiffEditLeaveTab = NewIntegrationTest(NewIntegrationTestArgs{
 		// Ctrl+PageDown asks once. Cancel keeps Committed ↔ Working, with the edit on screen.
 		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused()
 		t.Views().Main().Content(DoesNotContain("- line 15")).Content(Contains("unstaged fifteen"))
@@ -37,7 +38,8 @@ var BuiltinDiffEditLeaveTab = NewIntegrationTest(NewIntegrationTestArgs{
 		// the staged version, which has no unstaged line.
 		t.Views().Main().Press(config.Keybinding{"<c-pgdown>"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("1 → Save")).
 			Confirm()
 		t.Views().Main().Content(Contains("+ staged five")).Content(DoesNotContain("unstaged fifteen"))

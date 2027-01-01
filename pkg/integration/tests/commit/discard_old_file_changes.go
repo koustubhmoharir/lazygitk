@@ -59,8 +59,8 @@ var DiscardOldFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Discard file changes")).
-			Content(Equals("Are you sure you want to discard changes to the selected file(s) from this commit?\n\nThis action will start a rebase, reverting these file changes. Be aware that if subsequent commits depend on these changes, you may need to resolve conflicts.")).
+			Title(Equals("Remove from commit")).
+			Content(Equals("Remove the changes to dir1/d1_file0 from " + t.Git().GetCommitHash("HEAD~2")[:8] + " \"remove one file from this commit\"? The change will be lost.\n\nThe 2 commits after it will be rebased, which may cause conflicts.")).
 			Confirm()
 
 		t.Views().CommitFiles().
@@ -104,8 +104,8 @@ var DiscardOldFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Discard file changes")).
-			Content(Equals("Are you sure you want to discard changes to the selected file(s) from this commit?\n\nThis action will start a rebase, reverting these file changes. Be aware that if subsequent commits depend on these changes, you may need to resolve conflicts.")).
+			Title(Equals("Remove from commit")).
+			Content(Equals("Remove the changes to 4 files from " + t.Git().GetCommitHash("HEAD~1")[:8] + " \"remove four files from this commit\"? The changes will be lost.\n\nThe commit after it will be rebased, which may cause conflicts.")).
 			Confirm()
 
 		t.Views().CommitFiles().
@@ -165,8 +165,8 @@ var DiscardOldFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Discard").Confirm()
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Discard file changes")).
-			Content(Equals("Are you sure you want to discard changes to the selected file(s) from this commit?\n\nThis action will start a rebase, reverting these file changes. Be aware that if subsequent commits depend on these changes, you may need to resolve conflicts.\n\nNote: This will reset the active custom patch!")).
+			Title(Equals("Remove from commit")).
+			Content(Equals("Remove the changes to 3 files from " + t.Git().GetCommitHash("HEAD")[:8] + " \"remove changes in multiple dirs from this commit\"? The changes will be lost.\n\nThe custom patch you are building will be discarded.")).
 			Confirm()
 
 		// "Building patch" will still be in this view if the patch isn't reset properly

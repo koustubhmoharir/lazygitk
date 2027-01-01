@@ -37,8 +37,9 @@ var BuiltinFolderPageEditEscape = NewIntegrationTest(NewIntegrationTestArgs{
 		// Escape asks before it leaves the edit, and Cancel stays in the file.
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().
 			IsFocused().
@@ -47,7 +48,8 @@ var BuiltinFolderPageEditEscape = NewIntegrationTest(NewIntegrationTestArgs{
 		// Discard drops the edit and goes back to the folder's page, where the line was left.
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("Discard")).
 			Confirm()
 		t.Views().Main().

@@ -30,8 +30,9 @@ var BuiltinDiffEditLeavePanel = NewIntegrationTest(NewIntegrationTestArgs{
 		// Panel 2 is Files: one question, and Cancel keeps the view, its edit and its line.
 		t.Views().Main().Press(config.Keybinding{"2"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused()
 		t.Views().Main().Content(DoesNotContain("- line 15"))
@@ -40,7 +41,8 @@ var BuiltinDiffEditLeavePanel = NewIntegrationTest(NewIntegrationTestArgs{
 		// Panel 2 again, and Discard leaves the view. The view is drawn again without the dropped edit.
 		t.Views().Main().Press(config.Keybinding{"2"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("Discard")).
 			Confirm()
 		t.Views().Files().IsFocused()

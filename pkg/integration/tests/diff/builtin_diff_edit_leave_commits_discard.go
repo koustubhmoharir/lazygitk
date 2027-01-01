@@ -27,8 +27,9 @@ var BuiltinDiffEditLeaveCommitsDiscard = NewIntegrationTest(NewIntegrationTestAr
 
 		t.Views().Main().Press(config.Keybinding{"4"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused()
 
@@ -41,15 +42,17 @@ var BuiltinDiffEditLeaveCommitsDiscard = NewIntegrationTest(NewIntegrationTestAr
 		// Escape asks, and Cancel keeps the view.
 		t.Views().Main().PressEscape()
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
-			Select(Contains("Cancel, and keep editing")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
+			Select(Contains("Keep editing")).
 			Confirm()
 		t.Views().Main().IsFocused()
 
 		// 4 asks again; Discard shows the commit's diff with Commits focused.
 		t.Views().Main().Press(config.Keybinding{"4"})
 		t.ExpectPopup().Menu().
-			Title(Contains("Unsaved changes to Working")).
+			Title(Equals("Unsaved changes")).
+			Content(Contains("Save the changes to the working file?")).
 			Select(Contains("Discard")).
 			Confirm()
 		t.Views().Commits().IsFocused()
