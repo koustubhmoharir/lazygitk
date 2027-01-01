@@ -92,7 +92,18 @@ Chosen by the user from a survey of common tasks that still need a Git command. 
 design is shown to the user before it is built. They follow the comparison keys.
 
 4. Search the history for commits that added or removed a text, or by message, also in
-   commits that are not loaded.
+   commits that are not loaded. Agreed: `w m` "Commits whose message contains:" (ignores case)
+   and `w t` "Commits that add or remove:" (`git log -S`, case-sensitive), from any pane, as
+   `w p` and `w u`. The text is literal; regular expressions are left out at first.
+   - It searches the whole history of what Commits shows. Message, text, path and author
+     combine, so a second one no longer replaces the first. The filters for ancestors,
+     descendants and a branch still replace the others. The title names all of them:
+     "Message: retry · Author: Ann".
+   - Commits appear as they are found, and the status line shows the time. Escape stops and
+     keeps what was found: "Search stopped, so older commits may be missing".
+   - After a commit or fetch, only new commits are checked.
+   - Opening a commit after `w t` goes to the first occurrence; `n` and `N` go to the next
+     and previous.
 6. Stop tracking a file without ignoring it. Agreed: "Stop tracking" in the `i` menu. It asks
    "Stop tracking config.local? It stays on your disk, but anyone who pulls the commit loses
    their copy."
