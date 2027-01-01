@@ -167,6 +167,9 @@ type IGuiCommon interface {
 
 	// Returns true if we're running an integration test
 	RunningIntegrationTest() bool
+	// Fork: runs f, which shows the item that the cursor of a list moved to. The main view reads the item only
+	// once the cursor rests.
+	MoveInList(f func())
 
 	// Returns true if we're in a demo recording/playback
 	InDemo() bool

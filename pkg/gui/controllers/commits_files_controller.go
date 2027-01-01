@@ -25,6 +25,9 @@ type CommitFilesController struct {
 
 	// what this panel offers on the diff it shows in the focused main view
 	diffActions *CommitDiffActions
+
+	// Fork: the last title of a file's diff, by the versions it compares (fork_commit_builtin_diff.go).
+	lastDiffTitle struct{ versions, title string }
 }
 
 var _ types.IController = &CommitFilesController{}

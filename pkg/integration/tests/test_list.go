@@ -250,6 +250,7 @@ var tests = []*components.IntegrationTest{
 	commit.Highlight,
 	commit.KeepClickedCommitSelectedAfterFocusIn,
 	commit.KeepSelectedCommitAfterExternalCommit,
+	commit.MoveThroughFilesLoadsLast,
 	commit.NewBranch,
 	commit.PasteCommitMessage,
 	commit.PasteCommitMessageOverExisting,

@@ -784,6 +784,8 @@ asks first.
 
 ### Browsing a commit's files
 
+- While you move through this or any other list, the main view keeps what it
+  shows. It loads the selected item once the cursor has rested for 0.2 seconds.
 - Enter on a commit in Commits or Sub-commits, or on a stash entry, lists the
   files it changed. Enter in Reflog lists the commits up to the entry, and Enter
   on one of those its files. `v` opens a menu: `d` lists the changed files,

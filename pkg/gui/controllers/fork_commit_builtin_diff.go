@@ -73,19 +73,28 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 		},
 	}
 
+	// The files of a commit mostly compare the same two versions, so the title stays while a move to
+	// another file waits to be read.
+	versions := fmt.Sprintf("%d %s\x00%d %s", oldSide.Source, oldSide.Rev, newSide.Source, newSide.Rev)
+	title := "…"
+	if self.lastDiffTitle.versions == versions {
+		title = self.lastDiffTitle.title
+	}
+
 	view := self.c.MainViewPairs().Normal.Main.GetView()
 	manager := self.c.GetOrCreateViewBufferManagerForView(view)
 	manager.AddPaintHookForNextTask(task.Key, func() {
 		view.Title = "…"
 		if oldHash != "" && newHash != "" {
 			view.Title = fmt.Sprintf("%s vs %s", oldHash, newHash)
+			self.lastDiffTitle.versions, self.lastDiffTitle.title = versions, view.Title
 		}
 	}, func() {})
 
 	self.c.RenderToMainViews(types.RefreshMainOpts{
 		Pair: self.c.MainViewPairs().Normal,
 		Main: &types.ViewUpdateOpts{
-			Title:    "…",
+			Title:    title,
 			SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
 			Task:     task,
 		},

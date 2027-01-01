@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/tasks"
+	"os"
 )
 
 // hacking this by including the gui struct for now until we split more things out
@@ -236,6 +237,19 @@ func (self *guiCommon) GetInitialKeybindingsWithCustomCommands() ([]*types.Bindi
 
 func (self *guiCommon) AfterLayout(f func() error) {
 	self.gui.afterLayout(f)
+}
+
+// Fork: see SettleNextTasks in pkg/tasks/fork_settle.go. Scenarios move through lists all the time, one step after
+// the other is shown, so they would only get slower.
+func (self *guiCommon) MoveInList(f func()) {
+	if self.RunningIntegrationTest() && os.Getenv("LAZYGITK_TEST_SETTLE") == "" {
+		f()
+		return
+	}
+	normal := self.gui.State.Contexts.Normal
+	self.gui.getManager(normal.GetView()).SettleNextTasks(func() {
+		self.gui.getManager(self.gui.State.Contexts.NormalSecondary.GetView()).SettleNextTasks(f)
+	})
 }
 
 func (self *guiCommon) RunningIntegrationTest() bool {

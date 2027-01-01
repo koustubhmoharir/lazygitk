@@ -17,6 +17,7 @@ func (gui *Gui) newLoadedStringTask(view *gocui.View, task *types.LoadedStringTa
 	manager.DropRestoreForNextTask()
 
 	f := func(opts tasks.TaskOpts) error {
+		opts.WaitToSettle()
 		title, text := task.Load()
 		// A newer render asked for the view while this one loaded; its text is stale.
 		select {

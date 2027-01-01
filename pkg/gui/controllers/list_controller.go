@@ -136,7 +136,8 @@ func (self *ListController) handleLineChangeAux(f func(int), change int) error {
 			self.context.SetNeedRerenderVisibleLines()
 		}
 
-		self.context.HandleFocus(types.OnFocusOpts{})
+		// Fork: the main view waits for the cursor to rest.
+		self.c.MoveInList(func() { self.context.HandleFocus(types.OnFocusOpts{}) })
 	} else {
 		// If the selection did not change (because, for example, we are at the top of the list and
 		// press up), we still want to ensure that the selection is visible. This is useful after
@@ -208,7 +209,8 @@ func (self *ListController) handlePageChange(delta int) error {
 	// This function scrolls the view itself, keeping the selection at the edge of
 	// the viewport rather than in its middle, so the scroll position is ours to
 	// maintain, not the focus mechanism's.
-	self.context.HandleFocus(types.OnFocusOpts{KeepScrollPosition: true})
+	// Fork: the main view waits for the cursor to rest.
+	self.c.MoveInList(func() { self.context.HandleFocus(types.OnFocusOpts{KeepScrollPosition: true}) })
 
 	return nil
 }

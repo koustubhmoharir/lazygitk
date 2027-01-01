@@ -159,6 +159,9 @@ type ViewBufferManager struct {
 	// want to throttle the spawning of processes. Atomic because it's set
 	// from one task's stop goroutine and read when the next task starts.
 	throttle atomic.Bool
+
+	// Fork: whether the tasks asked for now wait before they read anything (fork_settle.go).
+	settleTasks atomic.Bool
 }
 
 type LinesToRead struct {
@@ -575,6 +578,9 @@ func (self *ViewBufferManager) NewCmdTask(start func() (Cmd, io.Reader), prefix 
 		if !self.newContentPending.Load() {
 			initialRequest = linesToRead.includingLinesAboveView()
 		}
+
+		// Fork: a task that is replaced while it waits reads nothing.
+		opts.WaitToSettle()
 
 		if self.throttle.Load() {
 			self.Log.Info("throttling task")
@@ -1013,12 +1019,17 @@ type TaskOpts struct {
 
 	// The task's place in the order of the view's tasks (see ReserveTask).
 	taskID int
+
+	// Fork: see WaitToSettle.
+	settle bool
 }
 
 // A TaskReservation holds a task's place in the order of the view's tasks, from
 // when the task is asked for until it is created. See ReserveTask.
 type TaskReservation struct {
 	taskID int
+	// Fork: see SettleNextTasks.
+	settle bool
 }
 
 // ReserveTask gives a task its place in the order of the view's tasks, for a task
@@ -1032,7 +1043,7 @@ func (self *ViewBufferManager) ReserveTask() TaskReservation {
 	self.newTaskID++
 	// Whoever asks for content to be read from now on is asking for this task's.
 	self.readRequests.hold()
-	return TaskReservation{taskID: self.newTaskID}
+	return TaskReservation{taskID: self.newTaskID, settle: self.settleTasks.Load()}
 }
 
 // IsSuperseded reports whether another task has been asked for since the
@@ -1098,6 +1109,8 @@ func (self *ViewBufferManager) NewReservedTask(reservation TaskReservation, f fu
 			self.newContentPending.Store(true)
 		}
 		self.keepScrollForNextTask = false
+		// Fork: content the view shows already is read at once.
+		settle := reservation.settle && self.taskKey != key
 		self.taskKey = key
 
 		self.taskIDMutex.Unlock()
@@ -1131,7 +1144,7 @@ func (self *ViewBufferManager) NewReservedTask(reservation TaskReservation, f fu
 
 		self.waitingMutex.Unlock()
 
-		if err := f(TaskOpts{Stop: stop, InitialContentLoaded: completeGocuiTask, taskID: taskID}); err != nil {
+		if err := f(TaskOpts{Stop: stop, InitialContentLoaded: completeGocuiTask, taskID: taskID, settle: settle}); err != nil {
 			self.Log.Error(err) // might need an onError callback
 		}
 
