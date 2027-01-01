@@ -125,7 +125,7 @@ var CompareFilesScratch = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().IsFocused().Press(config.Keybinding{"<f5>"})
 		t.Views().Main().Content(Contains("outside"))
 		t.Views().Main().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("existing.txt ↔ right.txt")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of existing.txt with right.txt.")).Confirm()
 		t.Views().Status().IsFocused()
 	},
 })

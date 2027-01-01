@@ -663,11 +663,16 @@ compares its two visible versions.
 Press `d m` on a two-parent merge in Commits, or on one of its files in
 Commit files. The picker shows each hash, branch and subject on one line,
 shortening long subjects with an ellipsis. Choose
-`m` for the recorded result, `c` for another commit hash or `w` for Work.
+`m` for the recorded result, `c` for another commit or `w` for Work.
 J and K are the first and second parents. Historical review requires a
 single merge base. It treats marker-looking text literally. A commit that is
 not a merge, or has more than two parents, and a merge with no common history
 or several merge bases, cannot be reviewed, and the reason is shown.
+
+`c` suggests the commits made after the merge, oldest first, each with its
+short hash and subject. Typing keeps the commits whose hash or subject
+contains the text, ignoring case, and the list shows up to 300 of them.
+Pick one, or confirm a commit hash, branch or tag that you typed.
 
 From Commits, the merge file tree replaces the commit list. Selecting a
 file previews it in pane 0. Enter opens it in Full. Escape returns to the
@@ -676,6 +681,11 @@ The first two status characters
 show additions, modifications, deletions or no change relative to Base.
 The third shows whether Final equals J, K, both (`=`), Base (`B`) or none
 (`*`).
+
+Above the files, J and K show the parents, and F shows Final when it is not
+the merge commit: its short hash and subject, or `Working tree`. The rows
+scroll with the list, can't be selected, and stay when a filter hides every
+file.
 
 Use `w s` to filter the merge file list. Each parent row shows the short
 hash, branch if available and as much of the commit subject as fits on

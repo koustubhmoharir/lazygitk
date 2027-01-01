@@ -52,7 +52,7 @@ var ComparisonRevisions = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Confirmation().Title(Contains("Restore")).Content(Contains("second subject")).Confirm()
 		t.FileSystem().FileContent("notes.txt", Equals("second\n"))
 		// Leaving the list is confirmed. A second Escape cancels the question.
-		sides := first[:8] + " ↔ " + second[:8]
+		sides := "This closes the comparison of " + first[:8] + " with " + second[:8] + "."
 		t.Views().CommitFiles().PressEscape()
 		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals(sides)).Cancel()
 		t.Views().CommitFiles().IsFocused().Title(Contains(first[:8] + " vs " + second[:8])).PressEscape()

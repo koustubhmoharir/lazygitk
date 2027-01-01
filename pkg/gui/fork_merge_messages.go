@@ -59,6 +59,8 @@ func mergegitMessage(tr *i18n.TranslationSet, e mergegit.Refusal) string {
 		return fmt.Sprintf(tr.MergeFolderNotInRepo, presentation.MergeSafe(e.Folder), path)
 	case mergegit.NotHash:
 		return tr.MergeNotHash
+	case mergegit.NoSuchCommit:
+		return fmt.Sprintf(tr.MergeNoSuchCommit, path)
 	case mergegit.NotMerge:
 		return tr.MergeNotMerge
 	case mergegit.TooManyParents:

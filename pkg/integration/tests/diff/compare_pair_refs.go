@@ -39,7 +39,7 @@ var ComparePairRefs = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().PressEnter()
 		t.Views().CommitFiles().IsFocused().Title(Contains("master vs feature"))
 		t.Views().CommitFiles().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("master ↔ feature")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of master with feature.")).Confirm()
 		branches.IsFocused().Press(config.Keybinding{"<esc>"})
 		branches.ExplicitSelection()
 
@@ -52,7 +52,7 @@ var ComparePairRefs = NewIntegrationTest(NewIntegrationTestArgs{
 		t.GlobalPress(config.Keybinding{"d"})
 		t.Views().CommitFiles().IsFocused().Title(Contains("old vs feature"))
 		t.Views().CommitFiles().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("old ↔ feature")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of old with feature.")).Confirm()
 		branches.IsFocused()
 	},
 })

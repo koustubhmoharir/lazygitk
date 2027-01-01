@@ -190,12 +190,12 @@ func (gui *Gui) applyMergeChoice(m *mergeWorkspace, menu, key string) error {
 	if menu == "final" {
 		switch key {
 		case "c":
-			gui.c.Prompt(types.PromptOpts{Title: tr.MergeCompareCommitTitle, HandleClose: func() error { return gui.openMergeMenu(m, "final") }, HandleConfirm: func(value string) error {
-				value = strings.TrimSpace(value)
-				if value == "" {
-					return mergeError(tr, mergegit.Refusal{Reason: mergegit.NotHash})
+			gui.c.Prompt(types.PromptOpts{Title: tr.MergeCompareCommitTitle, FindSuggestionsFunc: gui.compareCommitSuggestions(m.set.Merge.Hash), HandleClose: func() error { return gui.openMergeMenu(m, "final") }, HandleConfirm: func(value string) error {
+				hash, err := mergegit.ResolveCommit(strings.TrimSpace(value))
+				if err != nil {
+					return mergeError(tr, err)
 				}
-				return mergeError(tr, gui.chooseFinal(m, value))
+				return mergeError(tr, gui.chooseFinal(m, hash))
 			}})
 			return nil
 		case "w":

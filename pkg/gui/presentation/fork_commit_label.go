@@ -13,5 +13,10 @@ func CommitLabel(hash string, subject string) string {
 	if subject == "" {
 		return label
 	}
-	return label + ` "` + utils.TruncateWithEllipsis(MergeSafe(subject), 50) + `"`
+	return label + ` "` + CommitSubject(subject) + `"`
+}
+
+// CommitSubject is a commit subject made safe for a prompt and shortened to fit one.
+func CommitSubject(subject string) string {
+	return utils.TruncateWithEllipsis(MergeSafe(subject), 50)
 }

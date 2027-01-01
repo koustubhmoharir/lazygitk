@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -146,4 +147,142 @@ func TestValidTakesGitPathsInFolders(t *testing.T) {
 			t.Errorf("valid(%q) = %v, want %v", path, got, want)
 		}
 	}
+}
+
+func TestCommitsAfter(t *testing.T) {
+	// newRepo makes a repository on master with a base commit, and returns its commit helpers.
+	newRepo := func(t *testing.T) (run func(args ...string) string, commit func(name string) string) {
+		root := t.TempDir()
+		t.Chdir(root)
+		run = func(args ...string) string {
+			t.Helper()
+			c := exec.Command("git", args...)
+			c.Dir = root
+			b, e := c.CombinedOutput()
+			if e != nil {
+				t.Fatalf("git %v: %v: %s", args, e, b)
+			}
+			return strings.TrimSpace(string(b))
+		}
+		commit = func(name string) string {
+			t.Helper()
+			if e := os.WriteFile(filepath.Join(root, name), []byte(name+"\n"), 0o644); e != nil {
+				t.Fatal(e)
+			}
+			run("add", name)
+			run("commit", "-qm", "commit "+name)
+			return run("rev-parse", "HEAD")
+		}
+		run("init", "-q", "-b", "master")
+		run("config", "user.name", "Test")
+		run("config", "user.email", "test@example.com")
+		commit("base")
+		return run, commit
+	}
+	// subjects returns the subjects of the commits listed after merge.
+	subjects := func(t *testing.T, merge string) []string {
+		t.Helper()
+		commits, err := CommitsAfter(merge)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s []string
+		for _, c := range commits {
+			s = append(s, c.Subject)
+		}
+		return s
+	}
+
+	t.Run("linear history", func(t *testing.T) {
+		run, commit := newRepo(t)
+		run("checkout", "-qb", "side")
+		commit("side")
+		run("checkout", "-q", "master")
+		commit("main")
+		run("merge", "-q", "--no-edit", "side")
+		m := run("rev-parse", "HEAD")
+		commit("after1")
+		commit("after2")
+		if got, want := subjects(t, m), []string{"commit after1", "commit after2"}; !slices.Equal(got, want) {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	})
+
+	t.Run("nothing after the merge", func(t *testing.T) {
+		run, commit := newRepo(t)
+		run("checkout", "-qb", "side")
+		commit("side")
+		run("checkout", "-q", "master")
+		commit("main")
+		run("merge", "-q", "--no-edit", "side")
+		if got := subjects(t, run("rev-parse", "HEAD")); len(got) != 0 {
+			t.Fatalf("got %q, want none", got)
+		}
+	})
+
+	t.Run("side branch merged later", func(t *testing.T) {
+		run, commit := newRepo(t)
+		run("checkout", "-qb", "side")
+		commit("side")
+		run("checkout", "-q", "master")
+		commit("main")
+		run("merge", "-q", "--no-edit", "side")
+		m := run("rev-parse", "HEAD")
+		commit("after1")
+		run("checkout", "-qb", "later", "HEAD~1")
+		commit("later")
+		run("checkout", "-q", "master")
+		run("merge", "-q", "--no-edit", "later")
+		// The merge made later still comes last: it is made after both commits.
+		got := subjects(t, m)
+		if len(got) != 3 || got[2] != "Merge branch 'later'" || !slices.Equal(sorted(got[:2]), []string{"commit after1", "commit later"}) {
+			t.Fatalf("got %q, want the two commits and then the merge", got)
+		}
+	})
+
+	t.Run("HEAD without the merge", func(t *testing.T) {
+		run, commit := newRepo(t)
+		run("checkout", "-qb", "feature")
+		commit("feature")
+		run("checkout", "-qb", "other", "master")
+		commit("other")
+		run("checkout", "-q", "feature")
+		run("merge", "-q", "--no-edit", "other")
+		m := run("rev-parse", "HEAD")
+		commit("feature2")
+		run("checkout", "-q", "master")
+		commit("masteronly")
+		// master does not contain the merge, so commits on other branches are listed
+		// when they are made after it, and master's own commit is not.
+		if got, want := subjects(t, m), []string{"commit feature2"}; !slices.Equal(got, want) {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	})
+}
+
+func sorted(s []string) []string {
+	s = slices.Clone(s)
+	slices.Sort(s)
+	return s
+}
+
+func TestResolveCommit(t *testing.T) {
+	r := newSideRepo(t)
+	r.commitFile("file", "base\n", "base")
+	r.git("tag", "-a", "-m", "tag", "v1")
+	head, err := ResolveCommit("HEAD")
+	if err != nil || len(head) < 40 {
+		t.Fatalf("HEAD is %q, %v", head, err)
+	}
+	for _, name := range []string{"main", "v1", head, head[:8]} {
+		if got, err := ResolveCommit(name); err != nil || got != head {
+			t.Errorf("%s is %q, %v; want %s", name, got, err, head)
+		}
+	}
+	for _, name := range []string{"nothing", "Work", "--all", "HEAD:file"} {
+		_, err := ResolveCommit(name)
+		wantRefusal(t, err, NoSuchCommit)
+	}
+	_, err = ResolveCommit("")
+	wantRefusal(t, err, NotHash)
 }

@@ -100,6 +100,8 @@ func NewCommitFilesContext(c *ContextCommon) *CommitFilesContext {
 					Kind:       types.SIDE_CONTEXT,
 					Focusable:  true,
 					Transient:  true,
+					// Fork: the rows of a merge review are cut to the width of the view.
+					NeedsRerenderOnWidthChange: types.NEEDS_RERENDER_ON_WIDTH_CHANGE_WHEN_WIDTH_CHANGES,
 				}),
 			),
 			ListRenderer: ListRenderer{
@@ -108,6 +110,14 @@ func NewCommitFilesContext(c *ContextCommon) *CommitFilesContext {
 			},
 			c: c,
 		},
+	}
+
+	// Fork: the rows above a merge review's files (fork_merge_review_rows.go).
+	ctx.getNonModelItems = func() []*NonModelItem {
+		if ctx.Comparison == nil || ctx.Comparison.Merge == nil {
+			return nil
+		}
+		return mergeReviewRows(ctx.Comparison, c.Tr, c.Views().CommitFiles.InnerWidth())
 	}
 
 	return ctx

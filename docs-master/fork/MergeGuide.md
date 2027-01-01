@@ -1654,6 +1654,9 @@ launch, described under "Merge tool" below.
   and `presentation/files.go`, the preview and action gates in
   `controllers/fork_revision_comparison.go`, Enter in `commits_files_controller.go`
   and the `w s` category filter alongside the `w g` glob.
+  `NewCommitFilesContext` sets the list's non-model items to the rows above a
+  merge review's files (`context/fork_merge_review_rows.go`), and the Files view
+  re-renders on a width change for them. Both are left out of other listings.
   Keep category predicates and layout choices in `context/fork_merge_filter.go`.
   Check the category when reusing a cached preview of the same file.
   Preserve confirmed glob ordering in `controllers/fork_glob_filter.go`

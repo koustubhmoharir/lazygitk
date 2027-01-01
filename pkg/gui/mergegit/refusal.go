@@ -34,8 +34,10 @@ const (
 	NotRegular
 	// FolderNotInRepo: a folder above the file is a symbolic link or not a folder.
 	FolderNotInRepo
-	// NotHash: the commit that the final version is compared with is not a hash.
+	// NotHash: no commit was named to compare the merge with, or it did not come as a hash.
 	NotHash
+	// NoSuchCommit: Path, which the user typed, names no commit.
+	NoSuchCommit
 	// NotMerge: the commit has fewer than two parents.
 	NotMerge
 	// TooManyParents: the merge has more than two parents.

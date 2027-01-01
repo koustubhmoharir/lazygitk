@@ -38,7 +38,7 @@ var CompareFilesScratchWithoutRepository = NewIntegrationTest(NewIntegrationTest
 		openScratch(t)
 		t.Views().DiffEditor().Content(DoesNotContain("typed")).PressEscape()
 		t.Views().Main().IsFocused().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("Untitled left ↔ Untitled right")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of Untitled left with Untitled right.")).Confirm()
 		t.Views().Status().IsFocused()
 	},
 })

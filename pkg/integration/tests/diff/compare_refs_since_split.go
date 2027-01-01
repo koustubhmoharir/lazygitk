@@ -34,7 +34,7 @@ var CompareRefsSinceSplit = NewIntegrationTest(NewIntegrationTestArgs{
 		t.GlobalPress(w)
 		t.Views().CommitFiles().IsFocused().Title(Contains("feature vs Work"))
 		t.Views().CommitFiles().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("feature ↔ Work")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of feature with Work.")).Confirm()
 		branches.IsFocused()
 
 		// d b compares the changes since the branch split from master: from their common base to the branch.
@@ -42,7 +42,7 @@ var CompareRefsSinceSplit = NewIntegrationTest(NewIntegrationTestArgs{
 		t.GlobalPress(b)
 		t.Views().CommitFiles().IsFocused().Title(Contains("feature since it split from master"))
 		t.Views().CommitFiles().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals(old[:8] + " ↔ feature")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of " + old[:8] + " with feature.")).Confirm()
 		branches.IsFocused()
 
 		// The current branch has no changes since it split from itself.

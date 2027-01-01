@@ -34,7 +34,7 @@ var CompareRefTyped = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().PressEnter()
 		t.Views().CommitFiles().IsFocused().Title(Contains("old vs feature"))
 		t.Views().CommitFiles().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("old ↔ feature")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of old with feature.")).Confirm()
 		branches.IsFocused()
 	},
 })

@@ -54,9 +54,9 @@ var CompareFilesErrors = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().DiffEditor().PressEscape()
 		t.Views().Main().IsFocused().PressEscape()
 		// Leaving is confirmed, and a second Escape cancels the question.
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("one.txt ↔ two.txt")).Cancel()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of one.txt with two.txt.")).Cancel()
 		t.Views().Main().IsFocused().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("one.txt ↔ two.txt")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of one.txt with two.txt.")).Confirm()
 		t.Views().Status().IsFocused()
 
 		compareFiles(t, "one.bin", "two.bin")
@@ -64,14 +64,14 @@ var CompareFilesErrors = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().PressEnter()
 		t.ExpectToast(Contains("can't be edited"))
 		t.Views().Main().IsFocused().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("one.bin ↔ two.bin")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of one.bin with two.bin.")).Confirm()
 		t.Views().Status().IsFocused()
 
 		compareFiles(t, "one.txt", "same.txt")
 		t.Views().DiffEditor().IsFocused().Content(Contains("one")).PressEscape()
 		t.Views().Main().IsFocused().Content(Contains("The two files have the same content"))
 		t.Views().Main().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("one.txt ↔ same.txt")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of one.txt with same.txt.")).Confirm()
 		t.Views().Status().IsFocused()
 	},
 })

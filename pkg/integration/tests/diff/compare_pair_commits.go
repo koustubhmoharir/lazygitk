@@ -39,7 +39,7 @@ var ComparePairCommits = NewIntegrationTest(NewIntegrationTestArgs{
 		t.GlobalPress(config.Keybinding{"d"})
 		t.Views().CommitFiles().IsFocused().Title(Contains(m1[:8] + " vs " + m2[:8]))
 		t.Views().CommitFiles().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals(m1[:8] + " ↔ " + m2[:8])).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of " + m1[:8] + " with " + m2[:8] + ".")).Confirm()
 		commits.IsFocused().Press(config.Keybinding{"<esc>"})
 
 		// Two commits picked with Space: base is older than m2, so it is on the left.
@@ -50,7 +50,7 @@ var ComparePairCommits = NewIntegrationTest(NewIntegrationTestArgs{
 		t.GlobalPress(config.Keybinding{"d"})
 		t.Views().CommitFiles().IsFocused().Title(Contains(base[:8] + " vs " + m2[:8]))
 		t.Views().CommitFiles().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals(base[:8] + " ↔ " + m2[:8])).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of " + base[:8] + " with " + m2[:8] + ".")).Confirm()
 		commits.IsFocused().Press(config.Keybinding{"<esc>"})
 
 		// master contains m1, so there is nothing of its own to compare since it split.

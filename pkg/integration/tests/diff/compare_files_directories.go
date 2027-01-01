@@ -131,9 +131,9 @@ var CompareFilesDirectories = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// Leaving is confirmed, and Cancel stays.
 		t.Views().DirDiff().PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("left ↔ right")).Cancel()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of left with right.")).Cancel()
 		t.Views().DirDiff().IsFocused().Content(Contains("a.txt")).PressEscape()
-		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("left ↔ right")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Leave the comparison?")).Content(Equals("This closes the comparison of left with right.")).Confirm()
 		t.Views().Status().IsFocused().IsVisible()
 		t.Views().Files().IsVisible()
 		t.Views().DirDiff().IsInvisible()

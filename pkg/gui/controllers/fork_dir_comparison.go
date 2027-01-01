@@ -161,7 +161,7 @@ func leaveDirComparisonByEscape(c *ControllerCommon) {
 	roots := c.Contexts().DirDiff.Roots
 	leftName, rightName := shortPathNames(roots[0], roots[1])
 	confirmUnlessUnsaved(c, c.Tr.LeaveComparisonConfirmTitle,
-		promptmark.Folder(leftName)+" ↔ "+promptmark.Folder(rightName),
+		fmt.Sprintf(c.Tr.LeaveComparisonText, promptmark.Folder(leftName), promptmark.Folder(rightName)),
 		func() {
 			LeaveFileComparison(c, func() {
 				c.Context().Push(c.Contexts().Status, types.OnFocusOpts{})

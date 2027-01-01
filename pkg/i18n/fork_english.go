@@ -109,6 +109,13 @@ type ForkTranslationSet struct {
 	CustomPatchHasOneFile          string
 	CustomPatchHasFiles            string
 
+	// What a question about leaving a merge review or a comparison says it closes.
+	LeaveMergeReviewText string
+	LeaveComparisonText  string
+
+	// A merge review is asked to compare with something that is not a commit.
+	MergeNoSuchCommit string
+
 	// Blame view: its title is "Blame: path (version)", and its version is the working file, the index,
 	// or a commit.
 	BlameLoading                           string
@@ -2610,6 +2617,10 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		URLRefusalPath:                           "An absolute path, or one starting with ~, means something else in the other protocol, so the URL can't be converted.",
 		URLRefusalUnsupported:                    "This is not an HTTP(S) or SSH address of a repository, so it has no other form.",
 
+		// What a question about leaving a merge review or a comparison says it closes.
+		LeaveMergeReviewText: "This closes the review of %s.",
+		LeaveComparisonText:  "This closes the comparison of %s with %s.",
+
 		// Stop tracking a file (fork_stop_tracking.go).
 		StopTracking:                     "Stop tracking",
 		StopTrackingPrompt:               "Stop tracking {{.path}}? It stays on your disk, but anyone who pulls the commit loses their copy.",
@@ -2908,7 +2919,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.MergeSubmoduleInConflict = "%s is a submodule. Press x in Files to choose which commit to use."
 	set.MergeNotRegular = "%s is not a regular file, so the merge editor can't show it."
 	set.MergeFolderNotInRepo = "%s is not a folder inside the repository, so %s can't be opened."
-	set.MergeNotHash = "Enter a commit hash."
+	set.MergeNotHash = "Enter a commit hash, branch or tag."
+	set.MergeNoSuchCommit = "\"%s\" is not a commit, branch or tag in this repository."
 	set.MergeNotMerge = "This is not a merge commit."
 	set.MergeTooManyParents = "Only merges with two parents are supported by this program. This merge commit has %d parents."
 	set.MergeNoCommonHistory = "The two parents of this merge have no common history, so it can't be reviewed."

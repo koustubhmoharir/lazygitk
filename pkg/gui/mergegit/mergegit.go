@@ -361,6 +361,64 @@ func (f *File) save(doc filediff.Document, overwrite bool) error {
 	return nil
 }
 
+// Commit is a commit of a list: its full hash and its subject.
+type Commit struct{ Hash, Subject string }
+
+// CommitsAfter lists the commits made after merge, oldest first, for comparing the merge with
+// another commit. The history of HEAD is used when it contains the merge. Otherwise every ref but
+// the stash is, so that commits made after the merge on another branch are listed. The merge itself is not.
+func CommitsAfter(merge string) ([]Commit, error) {
+	if strings.HasPrefix(merge, "-") {
+		return nil, utils.BugError("invalid revision %q", merge)
+	}
+	root, e := rootDir()
+	if e != nil {
+		return nil, e
+	}
+	rng := []string{merge + "..HEAD"}
+	if _, e := git(root, "merge-base", "--is-ancestor", merge, "HEAD"); e != nil {
+		var exit *exec.ExitError
+		if !errors.As(e, &exit) || exit.ExitCode() != 1 {
+			return nil, e
+		}
+		rng = []string{"^" + merge, "--exclude=refs/stash", "--all"}
+	}
+	// git log walks the same commits as git rev-list and also prints their subjects.
+	args := append([]string{"log", "--reverse", "--topo-order", "--ancestry-path", "--no-show-signature", "--format=%H%x1f%s"}, rng...)
+	out, e := git(root, args...)
+	if e != nil {
+		return nil, e
+	}
+	var commits []Commit
+	for line := range strings.SplitSeq(string(out), "\n") {
+		if hash, subject, ok := strings.Cut(line, "\x1f"); ok {
+			commits = append(commits, Commit{Hash: hash, Subject: subject})
+		}
+	}
+	return commits, nil
+}
+
+// ResolveCommit returns the hash of the commit that name stands for: a hash or its start, a branch,
+// a tag or any other revision.
+func ResolveCommit(name string) (string, error) {
+	root, e := rootDir()
+	if e != nil {
+		return "", e
+	}
+	if name == "" {
+		return "", Refusal{Reason: NotHash}
+	}
+	hash, e := git(root, "rev-parse", "--verify", "--quiet", "--end-of-options", name+"^{commit}")
+	if e != nil {
+		var exit *exec.ExitError
+		if errors.As(e, &exit) {
+			return "", Refusal{Reason: NoSuchCommit, Path: name}
+		}
+		return "", e
+	}
+	return strings.TrimSpace(string(hash)), nil
+}
+
 func PrepareReview(merge, final string) (*ReviewSet, error) {
 	root, e := rootDir()
 	if e != nil {
