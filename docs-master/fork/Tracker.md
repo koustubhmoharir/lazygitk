@@ -107,10 +107,28 @@ Agreed for Delete on tags (after the comparison keys):
 Chosen by the user from a survey of common tasks that still need a Git command. Each
 design is shown to the user before it is built. They follow the comparison keys.
 
-1. F2 on a remote becomes a menu: change the URL (switching between HTTPS and SSH,
-   and showing a separate push URL) or rename it. A submodule's URL is changed only in
-   this clone, or for everyone in `.gitmodules`.
-2. Clone a repository with its submodules; create one in any folder.
+1. F2 on a remote becomes a menu. Agreed: "Edit origin" with
+   - `u` Change the URL (a prompt with the current one);
+   - `s` "Use SSH: git@github.com:owner/repo.git", or "Use HTTPS: …", applied at once. It is
+     unavailable, with the reason, when the URL can't be converted reliably (local paths,
+     custom ports, Azure DevOps);
+   - `p` Set a separate push URL, or change the one shown; `d` removes it;
+   - `r` Rename.
+
+   F2 on a submodule has `u` and `s`, and then asks "Change the URL of libs/foo for whom?":
+   first "Only this clone" (this clone's configuration and the submodule's own remote; says
+   that a later `git submodule sync` undoes it), then "Everyone, in `.gitmodules`" (what F2
+   does now, to be committed).
+2. Clone a repository; create one in any folder. Agreed, both in Status and with no
+   repository open:
+   - `n c` asks "URL to clone:" and "Clone into:" (a folder named after the repository, next
+     to the current one; one that exists and isn't empty is refused and can be changed). The
+     status line shows the progress and Escape stops it. Submodules are always cloned. If one
+     fails, the repository still opens and the message names the submodule.
+   - `n r` asks "Create a repository in:" (the folder is created if missing) and "Initial
+     branch:" (with Git's configured default). A folder that is a repository is offered to be
+     opened; one inside another repository is asked about, naming that one. It replaces `i`.
+   - The new repository opens.
 3. Prune remote-tracking branches that are gone on the server.
 4. Search the history for commits that added or removed a text, or by message, also in
    commits that are not loaded.
