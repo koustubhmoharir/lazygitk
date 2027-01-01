@@ -41,7 +41,7 @@ var SelectSeveralTags = NewIntegrationTest(NewIntegrationTestArgs{
 		// Delete acts on the set: its menu asks about the selected tags, and cancelling keeps the set.
 		tags.Press(config.Keybinding{"<delete>"})
 		t.ExpectPopup().Menu().
-			Title(Equals("Delete selected tags?")).
+			Title(Equals("Delete 2 tags?")).
 			Cancel()
 		tags.ExplicitSelection(Contains("tag-04"), Contains("tag-02"))
 

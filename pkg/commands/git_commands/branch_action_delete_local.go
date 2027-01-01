@@ -121,15 +121,23 @@ func (plan BranchActionLocalDeletePlan) countInputs() (starts []string, deleted 
 // deleted refs. The starts are commit IDs. Symbolic refs such as origin/HEAD
 // are skipped: they only name other refs. Tags, stashes and a detached HEAD
 // are not branches. The keep commits are commit IDs that stay reachable whatever
-// the deleted refs point to, such as the new tip of a branch that is moved. The
-// refs are fed to rev-list on stdin, so many branches do not overflow the command line.
+// the deleted refs point to, such as the new tip of a branch that is moved.
 func (self *BranchCommands) countUnreachableCommits(starts []string, deletedRefs []string, keep ...string) (int, error) {
+	return countUnreachableCommitsInRefs(self.GitCommon, []string{"refs/heads", "refs/remotes"}, starts, deletedRefs, keep...)
+}
+
+// countUnreachableCommitsInRefs is countUnreachableCommits over the refs of the
+// given namespaces: every ref in them except the deleted ones keeps its commit
+// reachable. The refs are fed to rev-list on stdin, so many do not overflow the
+// command line. A start or a ref may be a tag object: rev-list peels it to its
+// commit, and a tag of a blob or a tree counts as no commit.
+func countUnreachableCommitsInRefs(common *GitCommon, namespaces []string, starts []string, deletedRefs []string, keep ...string) (int, error) {
 	deleted := map[string]bool{}
 	for _, ref := range deletedRefs {
 		deleted[ref] = true
 	}
-	output, _, err := self.cmd.New(NewGitCmd("for-each-ref").Arg("--format=%(refname)%00%(objectname)%00%(symref)", "refs/heads", "refs/remotes").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
+	output, _, err := common.cmd.New(NewGitCmd("for-each-ref").Arg("--format=%(refname)%00%(objectname)%00%(symref)").Arg(namespaces...).ToArgv()).
+		SetWd(common.repoPaths.WorktreePath()).DontLog().RunWithOutputs()
 	if err != nil {
 		return 0, err
 	}
@@ -153,8 +161,8 @@ func (self *BranchCommands) countUnreachableCommits(starts []string, deletedRefs
 		}
 		input.WriteString("^" + fields[1] + "\n")
 	}
-	output, _, err = self.cmd.New(NewGitCmd("rev-list").Arg("--count", "--stdin").ToArgv()).
-		SetWd(self.repoPaths.WorktreePath()).SetStdin(input.String()).DontLog().RunWithOutputs()
+	output, _, err = common.cmd.New(NewGitCmd("rev-list").Arg("--count", "--stdin").ToArgv()).
+		SetWd(common.repoPaths.WorktreePath()).SetStdin(input.String()).DontLog().RunWithOutputs()
 	if err != nil {
 		return 0, err
 	}

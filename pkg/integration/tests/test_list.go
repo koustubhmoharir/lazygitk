@@ -928,6 +928,7 @@ var tests = []*components.IntegrationTest{
 	tag.DeleteLocalAndRemote,
 	tag.DeleteMultiple,
 	tag.DeleteRemoteTagWhenBranchWithSameNameExists,
+	tag.DeleteUnreachable,
 	tag.ForceTagAnnotated,
 	tag.ForceTagLightweight,
 	tag.PushMultiple,

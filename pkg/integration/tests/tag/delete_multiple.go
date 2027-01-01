@@ -46,22 +46,16 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().
 					Menu().
-					Title(Equals("Delete selected tags?")).
+					Title(Equals("Delete 2 tags?")).
 					Select(Contains("Delete remote tags")).
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Remote from which to remove the selected tags:")).
+					Title(Equals("Delete 2 tags on which remote?")).
 					Select(Contains("origin")).
 					Confirm()
 
-				t.ExpectPopup().
-					Confirmation().
-					Title(Equals("Delete selected tags?")).
-					Content(Equals("Are you sure you want to delete the selected tags from 'origin'?")).
-					Confirm()
-
-				t.ExpectToast(Equals("Remote tags deleted"))
+				t.ExpectToast(Equals("Deleted 2 tags on origin"))
 			}).
 			// The local tags are still there, so the selection stays as it is
 			Lines(
@@ -87,20 +81,16 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().
 					Menu().
-					Title(Equals("Delete selected tags?")).
+					Title(Equals("Delete 2 tags?")).
 					Select(Contains("Delete local and remote tags")).
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Remote from which to remove the selected tags:")).
+					Title(Equals("Delete 2 tags on which remote?")).
 					Select(Contains("origin")).
 					Confirm()
 
-				t.ExpectPopup().
-					Confirmation().
-					Title(Equals("Delete selected tags?")).
-					Content(Equals("Are you sure you want to delete the selected tags from both your machine and from 'origin'?")).
-					Confirm()
+				t.ExpectToast(Equals("Deleted 2 tags on origin"))
 			}).
 			Lines(
 				Contains("tag-08"),
@@ -121,7 +111,7 @@ var DeleteMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().
 					Menu().
-					Title(Equals("Delete selected tags?")).
+					Title(Equals("Delete 2 tags?")).
 					Select(Contains("Delete local tags")).
 					Confirm()
 			}).

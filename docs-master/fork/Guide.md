@@ -725,6 +725,16 @@ move commits to a new branch; `g y` git-flow; `t s o` sort order. Remote
 branches: `b t` set as upstream, `t s o` sort order. Tags: `p` push the tag,
 `n t` new tag.
 
+Deleting tags offers local, remote or both, as for a range. The menu's title
+names the tag, or says how many are selected, and with several a prompt lists
+their names. Before the menu opens, lazygitk counts the commits that deleting the
+tags here would leave unreachable from any branch or tag; the status line shows
+`Checking v1.0` meanwhile. When there are some, the menu says how many. Escape
+stops the count, and then no menu opens. The count includes the selected tags
+that a `/` filter hides. Choosing a remote starts the deletion at once, without a
+confirmation, and then `Deleted v1.0 on origin` is shown. For both, the local tags
+are deleted after the remote ones.
+
 ### Other panes
 
 | Pane | Keys |

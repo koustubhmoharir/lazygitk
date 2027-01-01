@@ -43,22 +43,16 @@ var DeleteLocalAndRemote = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().
 					Menu().
-					Title(Equals("Delete tag 'new-tag'?")).
+					Title(Equals("Delete new-tag?")).
 					Select(Contains("Delete local and remote tag")).
 					Confirm()
 			}).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Remote from which to remove tag 'new-tag':")).
+					Title(Equals("Delete new-tag on which remote?")).
 					Select(Contains("origin")).
 					Confirm()
-			}).
-			Tap(func() {
-				t.ExpectPopup().
-					Confirmation().
-					Title(Equals("Delete tag 'new-tag'?")).
-					Content(Equals("Are you sure you want to delete 'new-tag' from both your machine and from 'origin'?")).
-					Confirm()
+				t.ExpectToast(Equals("Deleted new-tag on origin"))
 			}).
 			IsEmpty().
 			Tap(func() {

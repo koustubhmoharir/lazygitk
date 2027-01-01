@@ -55,23 +55,16 @@ var CrudAnnotated = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().
 					Menu().
-					Title(Equals("Delete tag 'new-tag'?")).
+					Title(Equals("Delete new-tag?")).
 					Select(Contains("Delete remote tag")).
 					Confirm()
 			}).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Remote from which to remove tag 'new-tag':")).
+					Title(Equals("Delete new-tag on which remote?")).
 					Select(Contains("origin")).
 					Confirm()
-			}).
-			Tap(func() {
-				t.ExpectPopup().
-					Confirmation().
-					Title(Equals("Delete tag 'new-tag'?")).
-					Content(Equals("Are you sure you want to delete the remote tag 'new-tag' from 'origin'?")).
-					Confirm()
-				t.ExpectToast(Equals("Remote tag deleted"))
+				t.ExpectToast(Equals("Deleted new-tag on origin"))
 			}).
 			Lines(
 				MatchesRegexp(`new-tag.*message`).IsSelected(),
@@ -84,7 +77,7 @@ var CrudAnnotated = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().
 					Menu().
-					Title(Equals("Delete tag 'new-tag'?")).
+					Title(Equals("Delete new-tag?")).
 					Select(Contains("Delete local tag")).
 					Confirm()
 			}).

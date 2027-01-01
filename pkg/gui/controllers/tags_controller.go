@@ -72,11 +72,12 @@ func (self *TagsController) GetKeybindings(opts types.KeybindingsOpts) []*types.
 			Description: self.c.Tr.NewWorktree,
 			OpensMenu:   true,
 		},
+		// Fork: counts and then opens the menu (see fork_tag_delete.go).
 		{
 			CommandID:         "tag.delete-menu",
 			Verb:              "delete",
 			Keys:              opts.GetKeys(opts.Config.Universal.Remove),
-			Handler:           self.withItems(self.delete),
+			Handler:           self.withItems(self.forkDelete),
 			Description:       self.c.Tr.Delete,
 			GetDisabledReason: self.require(self.itemsSelected()),
 			Tooltip:           self.c.Tr.TagDeleteTooltip,
@@ -194,36 +195,6 @@ func (self *TagsController) localDelete(tags []*models.Tag) error {
 	})
 }
 
-func (self *TagsController) remoteDelete(tags []*models.Tag) error {
-	confirmPromptTemplate := lo.Ternary(len(tags) > 1, self.c.Tr.DeleteRemoteTagsPrompt, self.c.Tr.DeleteRemoteTagPrompt)
-	return self.confirmRemoteDelete(tags, confirmPromptTemplate, func(task gocui.Task, upstream string) error {
-		self.c.LogAction(self.c.Tr.Actions.DeleteRemoteTag)
-		if err := self.c.Git().Remote.DeleteRemoteTag(task, upstream, tagNames(tags)); err != nil {
-			return err
-		}
-		self.c.Toast(lo.Ternary(len(tags) > 1, self.c.Tr.RemoteTagsDeletedMessage, self.c.Tr.RemoteTagDeletedMessage))
-		self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.COMMITS, types.TAGS}})
-		return nil
-	})
-}
-
-func (self *TagsController) localAndRemoteDelete(tags []*models.Tag) error {
-	confirmPromptTemplate := lo.Ternary(len(tags) > 1, self.c.Tr.DeleteLocalAndRemoteTagsPrompt, self.c.Tr.DeleteLocalAndRemoteTagPrompt)
-	return self.confirmRemoteDelete(tags, confirmPromptTemplate, func(task gocui.Task, upstream string) error {
-		self.c.LogAction(self.c.Tr.Actions.DeleteRemoteTag)
-		if err := self.c.Git().Remote.DeleteRemoteTag(task, upstream, tagNames(tags)); err != nil {
-			return err
-		}
-
-		self.c.LogAction(self.c.Tr.Actions.DeleteLocalTag)
-		if err := self.c.Git().Tag.LocalDelete(tagNames(tags)); err != nil {
-			return err
-		}
-		self.refreshAfterLocalDelete()
-		return nil
-	})
-}
-
 // Refreshes after deleting local tags. If the tags were a range selection,
 // this also collapses it to its first line; otherwise it would select the tags
 // that moved up into the place of the deleted ones. Collapsing it in the Then
@@ -241,103 +212,6 @@ func (self *TagsController) refreshAfterLocalDelete() {
 			return nil
 		},
 	})
-}
-
-// Asks for the remote to delete the tags from and for a confirmation, and then
-// runs deleteTags on a worker with the tags shown as being deleted.
-// confirmPromptTemplate can use the placeholder upstream, and tagName if there
-// is only one tag.
-func (self *TagsController) confirmRemoteDelete(
-	tags []*models.Tag,
-	confirmPromptTemplate string,
-	deleteTags func(task gocui.Task, upstream string) error,
-) error {
-	var title string
-	if len(tags) == 1 {
-		title = utils.ResolvePlaceholderString(
-			self.c.Tr.SelectRemoteTagUpstream,
-			map[string]string{
-				"tagName": tags[0].Name,
-			},
-		)
-	} else {
-		title = self.c.Tr.SelectRemoteTagsUpstream
-	}
-
-	// The fork uses configured remotes in place of the upstream free-text prompt.
-	return forkRemotePicker(self.c, title, "origin", false, nil, func(upstream string) error {
-		confirmPrompt := utils.ResolvePlaceholderString(
-			confirmPromptTemplate,
-			map[string]string{
-				"tagName":  tags[0].Name,
-				"upstream": upstream,
-			},
-		)
-
-		self.c.Confirm(types.ConfirmOpts{
-			Title:  self.deleteTagsTitle(tags),
-			Prompt: confirmPrompt,
-			HandleConfirm: func() error {
-				return helpers.WithInlineStatusOnItems(self.c.HelperCommon, tags, types.ItemOperationDeleting, context.TAGS_CONTEXT_KEY, func(task gocui.Task) error {
-					return deleteTags(task, upstream)
-				})
-			},
-		})
-
-		return nil
-	})
-}
-
-func (self *TagsController) delete(tags []*models.Tag) error {
-	menuItems := []*types.MenuItem{
-		{
-			CommandID: "tag.delete-local",
-			Verb:      "delete",
-			Label:     lo.Ternary(len(tags) > 1, self.c.Tr.DeleteLocalTags, self.c.Tr.DeleteLocalTag),
-			Keys:      menuKey('c'),
-			OnPress: func() error {
-				return self.localDelete(tags)
-			},
-		},
-		{
-			CommandID: "tag.delete-remote",
-			Verb:      "delete",
-			Label:     lo.Ternary(len(tags) > 1, self.c.Tr.DeleteRemoteTags, self.c.Tr.DeleteRemoteTag),
-			Keys:      menuKey('r'),
-			OpensMenu: true,
-			OnPress: func() error {
-				return self.remoteDelete(tags)
-			},
-		},
-		{
-			CommandID: "tag.delete-local-and-remote",
-			Verb:      "delete",
-			Label:     lo.Ternary(len(tags) > 1, self.c.Tr.DeleteLocalAndRemoteTags, self.c.Tr.DeleteLocalAndRemoteTag),
-			Keys:      menuKey('b'),
-			OpensMenu: true,
-			OnPress: func() error {
-				return self.localAndRemoteDelete(tags)
-			},
-		},
-	}
-
-	return self.c.Menu(types.CreateMenuOptions{
-		Title: self.deleteTagsTitle(tags),
-		Items: menuItems,
-	})
-}
-
-func (self *TagsController) deleteTagsTitle(tags []*models.Tag) string {
-	if len(tags) > 1 {
-		return self.c.Tr.DeleteTagsTitle
-	}
-
-	return utils.ResolvePlaceholderString(
-		self.c.Tr.DeleteTagTitle,
-		map[string]string{
-			"tagName": tags[0].Name,
-		},
-	)
 }
 
 func (self *TagsController) push(tags []*models.Tag) error {

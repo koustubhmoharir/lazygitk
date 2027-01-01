@@ -104,7 +104,10 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
 - `git_commands/branch_action_delete_local.go` (`countUnreachableCommits`) takes
   variadic `keep` commits, which are excluded from the count. The checkout and
   placement plans use it through `NamedCheckoutPlan.Unreachable` and
-  `BranchPlacementPlan.Unreachable`. The plans are compared without it when a
+  `BranchPlacementPlan.Unreachable`. Its walk is `countUnreachableCommitsInRefs`,
+  which reads the refs of given namespaces; the tag count in
+  `git_commands/fork_tag_delete.go` (`CountTagDeleteUnreachable`) uses it with the
+  tags. The plans are compared without it when a
   fresh review is made, and a rise in the count is a changed review.
 - `helpers/fork_branch_move_text.go` (`MoveUnreachableLine`) and
   `helpers/fork_branch_placement_text.go` (`BranchPlacementRefusal`) are shared
@@ -1183,6 +1186,15 @@ re-apply it if upstream changes that code.
   in `branch_placement_refs.go`, the same hook Branches and Remote branches
   use). `ResolveBranchActionCommit` peels an annotated tag to its commit. If
   upstream adds its own binding with that command ID, keep one.
+- `controllers/tags_controller.go`: the `tag.delete-menu` handler is the seam
+  `forkDelete` (`fork_tag_delete.go`), which counts the unreachable commits in the
+  background and then opens the menu. The upstream `delete`, `remoteDelete`,
+  `localAndRemoteDelete`, `confirmRemoteDelete` and `deleteTagsTitle` are removed.
+  `localDelete` and `refreshAfterLocalDelete` stay and are used by the fork flow.
+  Texts are the `TagDelete…` strings in `fork_english.go`. The upstream
+  `DeleteTagTitle`, `DeleteTagsTitle`, `SelectRemoteTag…`, `DeleteRemoteTag…Prompt`,
+  `DeleteLocalAndRemoteTag…Prompt` and `RemoteTag…DeletedMessage` strings in
+  `english.go` are no longer used and are left in place.
 - `controllers/branches_controller.go`, `remote_branches_controller.go`,
   `tags_controller.go`, `reflog_commits_controller.go` and
   `sub_commits_controller.go`: `GetKeybindings` adds `w v` show in Commits
@@ -1200,9 +1212,10 @@ re-apply it if upstream changes that code.
   `copyDiffToClipboard` calls `ShowLiteralFileDiffCmdObj` (literal pathspecs)
   rather than upstream's `ShowFileDiffCmdObj`.
 - `controllers/fork_remote_picker.go` replaces remote name prompts in branch
-  push and advanced pull, plus the pull request target in `branches_controller.go`
-  and tag push and deletion in `tags_controller.go`. Preserve the return to
-  the push menu before execution and the remote deletion confirmation.
+  push and advanced pull, plus the pull request target in `branches_controller.go`,
+  tag push in `tags_controller.go` and tag deletion in `fork_tag_delete.go`.
+  Preserve the return to the push menu before execution. Tag deletion has no
+  confirmation after the remote choice.
 - `controllers/fork_submodule_push.go` and
   `git_commands/fork_submodule_push.go` guard every branch push against
   unpublished submodule commits. The branch push flow calls the inspection in

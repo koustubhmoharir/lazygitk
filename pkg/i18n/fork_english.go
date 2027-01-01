@@ -306,6 +306,18 @@ type ForkTranslationSet struct {
 	BranchReservedOperationHere            string
 	BranchActionDeleteChooseRemoteRef      string
 	BranchActionDeleteNotBranch            string
+	TagDeleteTitle                         string
+	TagDeleteTitleMany                     string
+	TagDeleteChecking                      string
+	TagDeleteCheckingMany                  string
+	TagDeleteUnreachableItOne              string
+	TagDeleteUnreachableItMany             string
+	TagDeleteUnreachableThemOne            string
+	TagDeleteUnreachableThemMany           string
+	TagDeleteRemoteTitle                   string
+	TagDeleteRemoteTitleMany               string
+	TagDeletedOnRemote                     string
+	TagDeletedOnRemoteMany                 string
 	// Fork-owned integration strings are separate to avoid reformatting the
 	// upstream table when longer field names are added.
 	FilterCommitAncestors                    string
@@ -1501,6 +1513,18 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchReservedOperationHere:              "Can't %s %s: the %s in progress uses it.",
 		BranchActionDeleteChooseRemoteRef:        "%s tracks several branches. Delete which one?",
 		BranchActionDeleteNotBranch:              "This ref is not a remote branch under refs/heads/.",
+		TagDeleteTitle:                           "Delete %s?",
+		TagDeleteTitleMany:                       "Delete %d tags?",
+		TagDeleteChecking:                        "Checking %s",
+		TagDeleteCheckingMany:                    "Checking %d tags",
+		TagDeleteUnreachableItOne:                "Deleting it here would make " + promptmark.Count("%d") + " commit unreachable from any branch or tag.",
+		TagDeleteUnreachableItMany:               "Deleting it here would make " + promptmark.Count("%d") + " commits unreachable from any branch or tag.",
+		TagDeleteUnreachableThemOne:              "Deleting them here would make " + promptmark.Count("%d") + " commit unreachable from any branch or tag.",
+		TagDeleteUnreachableThemMany:             "Deleting them here would make " + promptmark.Count("%d") + " commits unreachable from any branch or tag.",
+		TagDeleteRemoteTitle:                     "Delete %s on which remote?",
+		TagDeleteRemoteTitleMany:                 "Delete %d tags on which remote?",
+		TagDeletedOnRemote:                       "Deleted %s on %s",
+		TagDeletedOnRemoteMany:                   "Deleted %d tags on %s",
 		FilterCommitAncestors:                    "Show selected commits and their ancestors",
 		FilterCommitDescendants:                  "Show selected commits and their descendants",
 		FilterRefAncestors:                       "Show selected refs and their ancestors",
