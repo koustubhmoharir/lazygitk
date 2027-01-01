@@ -56,7 +56,7 @@ func Run(
 		stackTrace := newErr.ErrorStack()
 		app.Log.Error(stackTrace)
 
-		log.Fatalf("%s: %s\n\n%s", common.Tr.ErrorOccurred, constants.Links.Issues, stackTrace)
+		log.Fatalf("%s: %s\n\n%s", common.Tr.ErrorOccurred, constants.ForkLinks.Issues, stackTrace)
 	}
 }
 
