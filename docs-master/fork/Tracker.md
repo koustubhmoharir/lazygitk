@@ -103,7 +103,10 @@ Agreed for Delete on tags (after the comparison keys):
 - The menu names the tags: "Delete v1.0?", or "Delete 3 tags?" with their names below,
   also those that a filter hides. Its entries stay as they are.
 - It says when deleting them here would leave commits unreachable from any branch or
-  tag, with their number.
+  tag: "Deleting them here would make 2 commits unreachable from any branch or tag."
+  The count walks the history (4 s for 500,000 commits without a commit-graph file,
+  0.3 s with one), so it runs in the background before the menu opens, with "Checking
+  3 tags" in the status line, as for branches, and Escape stops it.
 - For remote tags, "Delete v1.0 on which remote?" or "Delete 3 tags on which remote?"
   is the last question. The one that followed it goes.
 - Afterwards: "Deleted v1.0 on origin", "Deleted 3 tags on origin".
