@@ -95,7 +95,7 @@ func ReinspectSubmoduleReset(
 ) (git_commands.SubmoduleResetPlan, error) {
 	plan, err := git.Submodule.InspectSubmoduleReset(target)
 	if err == nil && SubmoduleResetSaid(c.Tr, plan) != said {
-		err = errors.New(c.Tr.SubmodulesChangedSinceConfirmation)
+		err = errors.New(c.Tr.SubmodulesChangedResetMsg)
 	}
 	return plan, err
 }
@@ -216,7 +216,7 @@ func LeftBehindWarning(tr *i18n.TranslationSet, leftBehind []git_commands.Submod
 		return utils.ResolvePlaceholderString(template,
 			map[string]string{"path": left.Path, "count": strconv.Itoa(left.Count)})
 	})
-	return strings.Join(append(lines, tr.SubmoduleLeftBehindConsequence), "\n")
+	return strings.Join(lines, "\n")
 }
 
 // JoinParagraphs leaves out the empty ones.

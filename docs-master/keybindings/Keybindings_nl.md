@@ -114,8 +114,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e o `` | Open bestand | Open bestand in standaardapplicatie. |
 | `` i `` | Ignore or exclude file |  |
 | `` <f5> `` | Verversen | Refresh the git state (i.e. run `git status`, `git branch`, etc in background to update the contents of panels). This does not run `git fetch`. |
-| `` g s s `` | Stash | Stash all changes. For other variations of stashing, use the view stash options keybinding. |
-| `` g s o `` | Bekijk stash opties | View stash options (e.g. stash all, stash staged, stash unstaged). |
+| `` g s s `` | Stash | Stashes the changes to tracked files. Other choices are in the stash menu. |
+| `` g s o `` | Bekijk stash opties | Choose what to stash: tracked files, untracked files, or only the staged or unstaged changes. |
 | `` x `` | Bekijk 'veranderingen ongedaan maken' opties | View options for discarding changes to the selected file. |
 | `` g z u `` | Bekijk upstream reset opties |  |
 | `` g z w `` | Resetten | View reset options for working tree (e.g. nuking the working tree). |
@@ -139,7 +139,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` v r `` | Resolve conflict |  |
 | `` v s `` | Enter submodule |  |
 | `` v d `` | Show diff |  |
-| `` g u s `` | Update submodule | Update selected submodule. |
+| `` g u s `` | Update submodule | Checks out the commit that this repository records, and clones or fetches the submodule if needed. |
 | `` t n d `` | Next comparison of the file |  |
 | `` <left> `` | Collapse directory or select parent |  |
 | `` <right> `` | Expand directory or select first child |  |
@@ -547,9 +547,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
-| `` g s a `` | Toepassen | Apply the stash entry to your working directory. |
-| `` g s p `` | Pop | Apply the stash entry to your working directory and remove the stash entry. |
-| `` <delete> `` | Laten vallen | Remove the stash entry from the stash list. |
+| `` g s a `` | Toepassen | Adds the changes of the stash to your files. The stash stays. |
+| `` g s p `` | Pop | Adds the changes of the stash to your files, and drops the stash unless there are conflicts. |
+| `` <delete> `` | Laten vallen | Deletes the stash. |
 | `` n w `` | New worktree |  |
 | `` <f2> `` | Hernoem stash |  |
 | `` 0 `` | Focus main view |  |
@@ -623,8 +623,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y n `` | Kopieer submodule naam naar klembord |  |
 | `` <enter> `` | Enter | Enter submodule |
-| `` <delete> `` | Verwijderen | Remove the selected submodule and its corresponding directory. |
-| `` g u s `` | Update | Update selected submodule. |
+| `` <delete> `` | Verwijderen | Removes the submodule from this repository, and deletes its directory and its local repository. |
+| `` g u s `` | Update | Checks out the commit that this repository records, and clones or fetches the submodule if needed. |
 | `` n s `` | Voeg nieuwe submodule toe |  |
 | `` <f2> `` | Update submodule URL |  |
 | `` g u i `` | Initialize | Initialiseer submodule |

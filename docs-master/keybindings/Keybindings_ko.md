@@ -222,9 +222,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
-| `` g s a `` | 적용 | Apply the stash entry to your working directory. |
-| `` g s p `` | Pop | Apply the stash entry to your working directory and remove the stash entry. |
-| `` <delete> `` | Drop | Remove the stash entry from the stash list. |
+| `` g s a `` | 적용 | Adds the changes of the stash to your files. The stash stays. |
+| `` g s p `` | Pop | Adds the changes of the stash to your files, and drops the stash unless there are conflicts. |
+| `` <delete> `` | Drop | Deletes the stash. |
 | `` n w `` | New worktree |  |
 | `` <f2> `` | Rename stash |  |
 | `` 0 `` | Focus main view |  |
@@ -404,7 +404,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y n `` | 서브모듈 이름을 클립보드에 복사 |  |
 | `` <enter> `` | Enter | 서브모듈 열기 |
-| `` <delete> `` | Remove | Remove the selected submodule and its corresponding directory. |
+| `` <delete> `` | Remove | Removes the submodule from this repository, and deletes its directory and its local repository. |
 | `` g u s `` | Update | 서브모듈 업데이트 |
 | `` n s `` | 새로운 서브모듈 추가 |  |
 | `` <f2> `` | 서브모듈의 URL을 수정 |  |
@@ -639,8 +639,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e o `` | 파일 닫기 | Open file in default application. |
 | `` i `` | Ignore file |  |
 | `` <f5> `` | 새로고침 | Refresh the git state (i.e. run `git status`, `git branch`, etc in background to update the contents of panels). This does not run `git fetch`. |
-| `` g s s `` | Stash | Stash all changes. For other variations of stashing, use the view stash options keybinding. |
-| `` g s o `` | Stash 옵션 보기 | View stash options (e.g. stash all, stash staged, stash unstaged). |
+| `` g s s `` | Stash | Stashes the changes to tracked files. Other choices are in the stash menu. |
+| `` g s o `` | Stash 옵션 보기 | Choose what to stash: tracked files, untracked files, or only the staged or unstaged changes. |
 | `` x `` | View 'discard changes' options | View options for discarding changes to the selected file. |
 | `` g z u `` | View upstream reset options |  |
 | `` g z w `` | 초기화 | View reset options for working tree (e.g. nuking the working tree). |

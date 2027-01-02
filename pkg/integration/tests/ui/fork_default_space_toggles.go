@@ -79,10 +79,10 @@ var ForkDefaultSpaceToggles = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"s"})
 		t.ExpectPopup().Menu().Title(Equals("g s"))
 		t.Views().Menu().Press(config.Keybinding{"o"})
-		t.ExpectPopup().Menu().Title(Equals("Stash options"))
+		t.ExpectPopup().Menu().Title(Equals("What should be stashed?"))
 
 		t.Views().Menu().Press(config.Keybinding{"<space>"})
-		t.ExpectPopup().Menu().Title(Equals("Stash options"))
+		t.ExpectPopup().Menu().Title(Equals("What should be stashed?"))
 		t.Views().Stash().IsEmpty()
 		t.Views().Files().
 			Lines(
@@ -90,10 +90,10 @@ var ForkDefaultSpaceToggles = NewIntegrationTest(NewIntegrationTestArgs{
 			)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Stash options")).
-			Select(MatchesRegexp("Stash all changes$")).
+			Title(Equals("What should be stashed?")).
+			Select(MatchesRegexp("Changes to tracked files$")).
 			Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Stash changes")).Type("space stash").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Message for the stash (optional):")).Type("space stash").Confirm()
 
 		t.Views().Stash().
 			Lines(

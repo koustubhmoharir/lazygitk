@@ -130,20 +130,19 @@ func (self *StashController) context() *context.StashContext {
 }
 
 func (self *StashController) handleStashApply(stashEntry *models.StashEntry) error {
-	return self.c.ConfirmIf(!self.c.UserConfig().Gui.SkipStashWarning,
-		types.ConfirmOpts{
-			Title:  self.c.Tr.StashApply,
-			Prompt: self.c.Tr.SureApplyStashEntry,
-			HandleConfirm: func() error {
-				return self.c.WithWaitingStatusBlockingInput(
-					types.WaitingStatusOpts{Message: self.c.Tr.ApplyingStashStatus},
-					func(gocui.Task) error {
-						self.c.LogAction(self.c.Tr.Actions.ApplyStash)
-						err := self.c.Git().Stash.Apply(stashEntry.Index)
-						self.postStashRefresh(err == nil && self.c.UserConfig().Gui.SwitchToFilesAfterStashApply)
-						return err
-					})
-			},
+	return self.confirmStashChange(stashEntry, self.c.Tr.StashApply,
+		func(stagedNote string) string {
+			return stashApplyQuestion(self.c.Tr, stashEntry, stagedNote)
+		},
+		func() error {
+			return self.c.WithWaitingStatusBlockingInput(
+				types.WaitingStatusOpts{Message: self.c.Tr.ApplyingStashStatus},
+				func(gocui.Task) error {
+					self.c.LogAction(self.c.Tr.Actions.ApplyStash)
+					err := self.c.Git().Stash.Apply(stashEntry.Index)
+					self.postStashRefresh(err == nil && self.c.UserConfig().Gui.SwitchToFilesAfterStashApply)
+					return err
+				})
 		})
 }
 
@@ -160,25 +159,18 @@ func (self *StashController) handleStashPop(stashEntry *models.StashEntry) error
 			})
 	}
 
-	if self.c.UserConfig().Gui.SkipStashWarning {
-		return pop()
-	}
-
-	self.c.Confirm(types.ConfirmOpts{
-		Title:  self.c.Tr.StashPop,
-		Prompt: self.c.Tr.SurePopStashEntry,
-		HandleConfirm: func() error {
-			return pop()
+	return self.confirmStashChange(stashEntry, self.c.Tr.StashPop,
+		func(stagedNote string) string {
+			return stashPopQuestion(self.c.Tr, stashEntry, stagedNote)
 		},
-	})
-
-	return nil
+		pop)
 }
 
 func (self *StashController) handleStashDrop(stashEntries []*models.StashEntry) error {
+	title, prompt := stashDropQuestion(self.c.Tr, stashEntries)
 	self.c.Confirm(types.ConfirmOpts{
-		Title:  self.c.Tr.StashDrop,
-		Prompt: self.c.Tr.SureDropStashEntry,
+		Title:  title,
+		Prompt: prompt,
 		HandleConfirm: func() error {
 			self.c.LogAction(self.c.Tr.Actions.DropStash)
 			// Refresh once at the end rather than after each drop: a refresh

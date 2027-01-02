@@ -3,6 +3,7 @@ package controllers
 import (
 	"errors"
 	"slices"
+	"strconv"
 
 	"github.com/jesseduffield/lazygit/pkg/commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
@@ -10,7 +11,9 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
+	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/samber/lo"
@@ -76,7 +79,7 @@ func (target *submoduleTarget) placeholders() map[string]string {
 func recordedCommit(inspection git_commands.SubmoduleUpdateInspection) string {
 	commit := promptmark.Hash(utils.ShortHash(inspection.Recorded))
 	if inspection.Subject != "" {
-		commit += " " + inspection.Subject
+		commit += " " + presentation.CommitSubject(inspection.Subject)
 	}
 	return commit
 }
@@ -84,20 +87,43 @@ func recordedCommit(inspection git_commands.SubmoduleUpdateInspection) string {
 // updateSubmoduleToRecorded is g u s, in Submodules and in Files.
 func updateSubmoduleToRecorded(c *ControllerCommon, config *models.SubmoduleConfig) error {
 	target := newSubmoduleTarget(c, config)
-	return target.inspect(c.Tr.UpdatingSubmoduleStatus, git_commands.SubmoduleInIndex,
+	return target.inspect(c.Tr.InspectingSubmodulesStatus, git_commands.SubmoduleInIndex,
 		func(inspection git_commands.SubmoduleUpdateInspection) error {
 			if len(inspection.LeftBehind) == 0 {
 				return target.update(!inspection.Differs)
 			}
 			c.Confirm(types.ConfirmOpts{
-				Title: c.Tr.SubmoduleUpdateTitle,
-				Prompt: helpers.LeftBehindWarning(c.Tr, inspection.LeftBehind) + "\n\n" +
-					utils.ResolvePlaceholderString(c.Tr.SubmoduleUpdateConfirm,
-						map[string]string{"commit": recordedCommit(inspection)}),
+				Title:         c.Tr.SubmoduleUpdateQuestionTitle,
+				Prompt:        updateQuestion(c.Tr, config, inspection),
 				HandleConfirm: func() error { return target.update(false) },
 			})
 			return nil
 		})
+}
+
+// updateQuestion says what the update checks out, and what it leaves on no branch. The
+// submodule's own commits are "there", and those of the submodules inside it are named by path.
+func updateQuestion(tr *i18n.TranslationSet, config *models.SubmoduleConfig, inspection git_commands.SubmoduleUpdateInspection) string {
+	path := config.FullPath()
+	own, others := lo.FilterReject(inspection.LeftBehind, func(left git_commands.SubmoduleLeftBehind, _ int) bool {
+		return left.Path == path
+	})
+	ownLine := ""
+	if len(own) > 0 {
+		template := tr.SubmoduleLeftBehindThereMany
+		if own[0].Count == 1 {
+			template = tr.SubmoduleLeftBehindThereOne
+		}
+		ownLine = utils.ResolvePlaceholderString(template, map[string]string{"count": strconv.Itoa(own[0].Count)})
+	}
+	text := joinSentences(
+		utils.ResolvePlaceholderString(tr.SubmoduleWillBeCheckedOut, map[string]string{"commit": recordedCommit(inspection), "path": path}),
+		ownLine,
+	)
+	if len(others) > 0 {
+		text += "\n" + helpers.LeftBehindWarning(tr, others)
+	}
+	return text
 }
 
 // update also runs when the submodule is at its commit: those below it may not
@@ -106,7 +132,7 @@ func (target *submoduleTarget) update(unchanged bool) error {
 	if err := target.checkRepository(); err != nil {
 		return err
 	}
-	return target.c.WithWaitingStatus(target.c.Tr.UpdatingSubmoduleStatus, func(task gocui.Task) error {
+	return target.c.WithWaitingStatus(utils.ResolvePlaceholderString(target.c.Tr.SubmoduleUpdatingPath, target.placeholders()), func(task gocui.Task) error {
 		if err := target.checkRepository(); err != nil {
 			return err
 		}

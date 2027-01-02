@@ -29,9 +29,9 @@ var StashAndKeepIndex = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.Files.ViewStashOptions)
 
-		t.ExpectPopup().Menu().Title(Equals("Stash options")).Select(Contains("Stash all changes and keep index")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("What should be stashed?")).Select(Contains("Changes to tracked files, but keep the staged ones here too")).Confirm()
 
-		t.ExpectPopup().Prompt().Title(Equals("Stash changes")).Type("my stashed file").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Message for the stash (optional):")).Type("my stashed file").Confirm()
 
 		t.Views().Stash().
 			Lines(

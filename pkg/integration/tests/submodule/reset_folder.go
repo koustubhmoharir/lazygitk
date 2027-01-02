@@ -89,7 +89,7 @@ var ResetFolder = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("dir/submodule1")).
-					Select(Contains("Stash uncommitted changes")).
+					Select(MatchesRegexp("Stash its changes$")).
 					Confirm()
 			}).
 			NavigateToLine(Contains("▼ dir")).
@@ -109,7 +109,7 @@ var ResetFolder = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("dir/submodule2")).
-					Select(Contains("Stash uncommitted changes")).
+					Select(MatchesRegexp("Stash its changes$")).
 					Cancel()
 			}).
 			// Or just selecting the folder itself.
@@ -118,7 +118,7 @@ var ResetFolder = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("dir/submodule2")).
-					Select(Contains("Stash uncommitted changes")).
+					Select(MatchesRegexp("Stash its changes$")).
 					Confirm()
 			}).
 			IsEmpty()

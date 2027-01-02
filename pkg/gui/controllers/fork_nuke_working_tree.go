@@ -67,7 +67,7 @@ func (self *FilesController) nuke(target *submoduleTarget, confirmed git_command
 		}
 		// Nothing is to happen that the confirmation did not say.
 		if nukePrompt(self.c.Tr, plan) != prompt {
-			return errors.New(self.c.Tr.SubmodulesChangedSinceConfirmation)
+			return errors.New(self.c.Tr.SubmodulesChangedDiscardMsg)
 		}
 		if err := helpers.StashSubmoduleChanges(target.git, plan); err != nil {
 			return err

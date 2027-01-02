@@ -163,10 +163,13 @@ func (self *FilesController) GetKeybindings(opts types.KeybindingsOpts) []*types
 			Description: self.c.Tr.RefreshFiles,
 		},
 		{
-			Keys:            opts.GetKeys(opts.Config.Files.StashAllChanges),
-			CommandID:       "stash.create",
-			Verb:            "stash",
-			Handler:         self.stash,
+			Keys:      opts.GetKeys(opts.Config.Files.StashAllChanges),
+			CommandID: "stash.create",
+			Verb:      "stash",
+			Handler:   self.stash,
+			GetDisabledReason: func() *types.DisabledReason {
+				return self.stashUnavailableReason(stashTrackedChanges)
+			},
 			Description:     self.c.Tr.Stash,
 			Tooltip:         self.c.Tr.StashTooltip,
 			DisplayOnScreen: true,
@@ -1418,60 +1421,52 @@ func (self *FilesController) createStashMenu() error {
 		Title: self.c.Tr.StashOptions,
 		Items: []*types.MenuItem{
 			{
-				Label:     self.c.Tr.StashAllChanges,
-				CommandID: "stash.create",
-				Verb:      "stash",
+				Label:          self.c.Tr.StashAllChanges,
+				CommandID:      "stash.create",
+				Verb:           "stash",
+				DisabledReason: self.stashUnavailableReason(stashTrackedChanges),
 				OnPress: func() error {
-					if !self.c.Helpers().WorkingTree.IsWorkingTreeDirtyExceptSubmodules() {
-						return errors.New(self.c.Tr.NoFilesToStash)
-					}
 					return self.handleStashSave(self.c.Git().Stash.Push, self.c.Tr.Actions.StashAllChanges)
 				},
 				Keys: menuKey('a'),
 			},
 			{
-				Label:     self.c.Tr.StashAllChangesKeepIndex,
-				CommandID: "stash.create-keep-index",
-				Verb:      "stash",
+				Label:          self.c.Tr.StashAllChangesKeepIndex,
+				CommandID:      "stash.create-keep-index",
+				Verb:           "stash",
+				DisabledReason: self.stashUnavailableReason(stashTrackedChanges),
 				OnPress: func() error {
-					if !self.c.Helpers().WorkingTree.IsWorkingTreeDirtyExceptSubmodules() {
-						return errors.New(self.c.Tr.NoFilesToStash)
-					}
 					// if there are no staged files it behaves the same as Stash.Save
 					return self.handleStashSave(self.c.Git().Stash.StashAndKeepIndex, self.c.Tr.Actions.StashAllChangesKeepIndex)
 				},
 				Keys: menuKey('i'),
 			},
 			{
-				Label:     self.c.Tr.StashIncludeUntrackedChanges,
-				CommandID: "stash.create-include-untracked",
-				Verb:      "stash",
+				Label:          self.c.Tr.StashIncludeUntrackedChanges,
+				CommandID:      "stash.create-include-untracked",
+				Verb:           "stash",
+				DisabledReason: self.stashUnavailableReason(stashUntrackedChanges),
 				OnPress: func() error {
 					return self.handleStashSave(self.c.Git().Stash.StashIncludeUntrackedChanges, self.c.Tr.Actions.StashIncludeUntrackedChanges)
 				},
 				Keys: menuKey('U'),
 			},
 			{
-				Label:     self.c.Tr.StashStagedChanges,
-				CommandID: "stash.create-staged",
-				Verb:      "stash",
+				Label:          self.c.Tr.StashStagedChanges,
+				CommandID:      "stash.create-staged",
+				Verb:           "stash",
+				DisabledReason: self.stashUnavailableReason(stashStagedChanges),
 				OnPress: func() error {
-					// there must be something in staging otherwise the current implementation mucks the stash up
-					if !self.c.Helpers().WorkingTree.AnyStagedFilesExceptSubmodules() {
-						return errors.New(self.c.Tr.NoTrackedStagedFilesStash)
-					}
 					return self.handleStashSave(self.c.Git().Stash.SaveStagedChanges, self.c.Tr.Actions.StashStagedChanges)
 				},
 				Keys: menuKey('s'),
 			},
 			{
-				Label:     self.c.Tr.StashUnstagedChanges,
-				CommandID: "stash.create-unstaged",
-				Verb:      "stash",
+				Label:          self.c.Tr.StashUnstagedChanges,
+				CommandID:      "stash.create-unstaged",
+				Verb:           "stash",
+				DisabledReason: self.stashUnavailableReason(stashUnstagedChanges),
 				OnPress: func() error {
-					if !self.c.Helpers().WorkingTree.IsWorkingTreeDirtyExceptSubmodules() {
-						return errors.New(self.c.Tr.NoFilesToStash)
-					}
 					if self.c.Helpers().WorkingTree.AnyStagedFilesExceptSubmodules() {
 						return self.handleStashSave(self.c.Git().Stash.StashUnstagedChanges, self.c.Tr.Actions.StashUnstagedChanges)
 					}

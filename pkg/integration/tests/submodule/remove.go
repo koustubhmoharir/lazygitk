@@ -27,8 +27,8 @@ var Remove = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
-					Title(Equals("Remove submodule")).
-					Content(Equals("Are you sure you want to remove submodule 'my_submodule_name' and its corresponding directory? This is irreversible.")).
+					Title(Equals("Remove the submodule my_submodule_name?")).
+					Content(Equals("Its directory and its local repository will be deleted, with any uncommitted changes and unpushed commits.")).
 					Confirm()
 			}).
 			IsEmpty()

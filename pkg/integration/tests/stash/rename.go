@@ -30,7 +30,7 @@ var Rename = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem().
 			Press(keys.Stash.RenameStash).
 			Tap(func() {
-				t.ExpectPopup().Prompt().Title(Equals("Rename stash: stash@{1}")).Type(" baz").Confirm()
+				t.ExpectPopup().Prompt().Title(Equals("New message of stash@{1}:")).Type(" baz").Confirm()
 			}).
 			SelectedLine(Contains("On master: foo baz"))
 

@@ -56,7 +56,7 @@ var EnterNested = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem().
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectToast(Equals("Submodule modules/outerSubPath itself has nothing to discard; any changes are in its own submodules"))
+				t.ExpectToast(Equals("modules/outerSubPath has no changes of its own. Its submodules may have some."))
 			})
 	},
 })

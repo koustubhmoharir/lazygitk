@@ -45,7 +45,7 @@ var UpdateFromFiles = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"g"}).
 			Tap(func() { updateFromPrefixMenu(t) }).
 			Tap(func() {
-				t.ExpectToast(Equals("Submodule sub is already at its recorded commit"))
+				t.ExpectToast(Equals("sub is already at the commit that this repository records."))
 			}).
 			PressEnter()
 

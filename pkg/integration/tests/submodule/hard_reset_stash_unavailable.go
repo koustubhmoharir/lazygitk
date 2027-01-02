@@ -29,8 +29,8 @@ var HardResetStashUnavailable = NewIntegrationTest(NewIntegrationTestArgs{
 		}
 
 		hardReset().
-			Select(Contains("Stash submodule changes")).
-			Tooltip(Contains("1 commit of submodule lib is on no branch.")).
+			Select(Contains("Stash the changes in submodules")).
+			Tooltip(Contains("1 commit in lib is on no branch and may become unreachable.")).
 			Cancel()
 		t.FileSystem().PathPresent("staged")
 
@@ -42,7 +42,7 @@ var HardResetStashUnavailable = NewIntegrationTest(NewIntegrationTestArgs{
 		t.GlobalPress(keys.Universal.Refresh)
 
 		hardReset().
-			Select(Contains("Stash submodule changes")).
+			Select(Contains("Stash the changes in submodules")).
 			Tooltip(Contains("Disabled:").Contains("while a merge is in progress")).
 			Confirm().
 			Tap(func() {
@@ -53,7 +53,7 @@ var HardResetStashUnavailable = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The parent's reset does not disturb the merge.
 		hardReset().
-			Select(Contains("Keep submodule changes")).
+			Select(Contains("Keep the changes in submodules")).
 			Confirm()
 		t.FileSystem().PathNotPresent("staged")
 		t.Shell().RunShellCommand(`git -C lib rev-parse --verify -q MERGE_HEAD &&

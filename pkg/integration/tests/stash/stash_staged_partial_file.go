@@ -43,9 +43,9 @@ var StashStagedPartialFile = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Press(keys.Files.ViewStashOptions)
 
-		t.ExpectPopup().Menu().Title(Equals("Stash options")).Select(MatchesRegexp("Stash staged changes$")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("What should be stashed?")).Select(MatchesRegexp("Only the staged changes$")).Confirm()
 
-		t.ExpectPopup().Prompt().Title(Equals("Stash changes")).Type("my stashed file").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Message for the stash (optional):")).Type("my stashed file").Confirm()
 
 		t.Views().Stash().
 			Focus().

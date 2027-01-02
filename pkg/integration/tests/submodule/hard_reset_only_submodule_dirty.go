@@ -28,10 +28,10 @@ var HardResetOnlySubmoduleDirty = NewIntegrationTest(NewIntegrationTestArgs{
 			return t.ExpectPopup().Menu().
 				Title(Equals("Hard reset")).
 				ContainsLines(
-					Contains("Keep submodule changes").IsSelected(),
-					Contains("Stash submodule changes"),
+					Contains("Keep the changes in submodules").IsSelected(),
+					Contains("Stash the changes in submodules"),
 				).
-				Tooltip(Contains("may then differ from the commit that the parent records"))
+				Tooltip(Contains("may then differ from the commit that this repository records"))
 		}
 		unchanged := func() {
 			t.FileSystem().

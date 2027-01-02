@@ -25,8 +25,8 @@ var DiscardNestedStagedCommit = NewIntegrationTest(NewIntegrationTestArgs{
 				t.ExpectPopup().Menu().
 					Title(Equals("modules/outerSubPath")).
 					Content(Contains("The staged change of submodule modules/outerSubPath/modules/innerSubPath").
-						Contains("1 commit of submodule modules/outerSubPath/modules/innerSubPath is on no branch.")).
-					Select(Contains("Stash uncommitted changes")).
+						Contains("1 commit in modules/outerSubPath/modules/innerSubPath is on no branch")).
+					Select(MatchesRegexp("Stash its changes$")).
 					Confirm()
 			}).
 			IsEmpty()

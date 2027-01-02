@@ -654,7 +654,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g u s `` | Atualizar | Atualizar submódulo selecionado. |
 | `` n s `` | Novo submódulo |  |
 | `` <f2> `` | Atualizar URL do submódulo |  |
-| `` g u i `` | Inicializar | Initialize the selected submodule to prepare for fetching. You probably want to follow this up by invoking the 'update' action to fetch the submodule. |
+| `` g u i `` | Inicializar | Adds the submodule's URL to this clone's configuration. Update then clones it. |
 | `` g u b `` | View bulk submodule options |  |
 | `` t a g `` | Easter Egg |  |
 | `` / `` | Filtrar a visualização atual por texto |  |

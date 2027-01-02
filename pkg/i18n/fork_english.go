@@ -62,6 +62,36 @@ type ForkTranslationSet struct {
 	StopTrackingSubmodule            string
 	StopTrackingFolderSubmodule      string
 
+	// Stash (fork_stash.go). The questions are built from these and the staged note.
+	StashApplyPrompt              string
+	StashPopPrompt                string
+	StashPopConflicts             string
+	StashStagedBackUnstaged       string
+	StashStagedBackUnstagedNotNew string
+	StashDropOnePrompt            string
+	StashDropManyTitle            string
+	StashDropManyPrompt           string
+	StashNoTrackedChanges         string
+	StashNothingToStash           string
+	StashNoStagedChanges          string
+	StashNoUnstagedChanges        string
+
+	// Submodules: the bulk menu, its progress and its questions (submodules_controller.go).
+	SubmodulesInitializingStatus   string
+	SubmodulesUpdatingStatus       string
+	SubmodulesDeinitializingStatus string
+	SubmodulesDeinitTitle          string
+	SubmodulesDeinitPrompt         string
+	SubmoduleRemoveTitle           string
+	SubmoduleRemovePrompt          string
+	SubmoduleUpdatingPath          string
+
+	// Submodule updates: the question of g u s (fork_submodule_update.go).
+	SubmoduleUpdateQuestionTitle string
+	SubmoduleWillBeCheckedOut    string
+	SubmoduleLeftBehindThereOne  string
+	SubmoduleLeftBehindThereMany string
+
 	// The built-in view's page of a commit (see gui/fork_commit_view_task.go).
 	CommitViewTitle             string
 	CommitViewDate              string
@@ -634,8 +664,6 @@ type ForkTranslationSet struct {
 	SubmodulesStateUnreadable                string
 	SubmoduleLeftBehindOneCommit             string
 	SubmoduleLeftBehindCommits               string
-	SubmoduleLeftBehindConsequence           string
-	SubmoduleUpdateConfirm                   string
 	SubmoduleAlreadyAtRecorded               string
 	SubmoduleCheckOutRecorded                string
 	SubmoduleStashAndCheckOutRecorded        string
@@ -646,7 +674,8 @@ type ForkTranslationSet struct {
 	NukeStashesSubmodules                    string
 	SubmoduleWillBeUnstaged                  string
 	NukeKeepsNewSubmodules                   string
-	SubmodulesChangedSinceConfirmation       string
+	SubmodulesChangedResetMsg                string
+	SubmodulesChangedDiscardMsg              string
 	SubmoduleFolderWouldBeOverwritten        string
 	SubmoduleFolderInTheWay                  string
 	SubmoduleNestedFolderInTheWay            string
@@ -2151,35 +2180,34 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		SubmodulesNotUpdatedTitle:                "Submodules not updated",
 		SubmodulesLeftAtOwnCommit:                "Left at its own commit: {{.paths}}",
 		SubmodulesStateUnreadable:                "The submodules' state could not be read: {{.error}}",
-		SubmoduleLeftBehindOneCommit:             "1 commit of submodule " + promptmark.Folder("{{.path}}") + " is on no branch.",
-		SubmoduleLeftBehindCommits:               promptmark.Count("{{.count}}") + " commits of submodule " + promptmark.Folder("{{.path}}") + " are on no branch.",
-		SubmoduleLeftBehindConsequence:           promptmark.Warn("Commits on no branch will be hard to find again after checking out another commit."),
-		SubmoduleUpdateConfirm:                   "Check out recorded commit {{.commit}}?",
-		SubmoduleAlreadyAtRecorded:               "Submodule {{.path}} is already at its recorded commit",
-		SubmoduleCheckOutRecorded:                "Check out recorded commit {{.commit}}",
-		SubmoduleStashAndCheckOutRecorded:        "Stash uncommitted changes and check out recorded commit {{.commit}}",
-		SubmoduleStashChanges:                    "Stash uncommitted changes",
+		SubmoduleLeftBehindOneCommit:             promptmark.Count("1") + " commit in " + promptmark.Folder("{{.path}}") + " is on no branch and may become unreachable.",
+		SubmoduleLeftBehindCommits:               promptmark.Count("{{.count}}") + " commits in " + promptmark.Folder("{{.path}}") + " are on no branch and may become unreachable.",
+		SubmoduleAlreadyAtRecorded:               "{{.path}} is already at the commit that this repository records.",
+		SubmoduleCheckOutRecorded:                "Check out {{.commit}}",
+		SubmoduleStashAndCheckOutRecorded:        "Stash its changes and check out {{.commit}}",
+		SubmoduleStashChanges:                    "Stash its changes",
 		SubmoduleUnstagesCommit:                  "Also unstages the submodule's new commit.",
 		SubmoduleUnstageCommit:                   "Unstage the new commit",
-		InspectingSubmodulesStatus:               "Inspecting submodules",
-		NukeStashesSubmodules:                    "Uncommitted changes in these submodules will be stashed, untracked files included:\n{{.paths}}",
+		InspectingSubmodulesStatus:               "Checking the submodules",
+		NukeStashesSubmodules:                    "Uncommitted changes in these submodules will be stashed, with untracked files:\n{{.paths}}",
 		SubmoduleWillBeUnstaged:                  "The staged change of submodule {{.path}} in {{.parent}} will be unstaged.",
-		NukeKeepsNewSubmodules:                   "New submodules stay in their directories, untracked: {{.paths}}",
-		SubmodulesChangedSinceConfirmation:       "The submodules changed since the confirmation. Nothing was changed. Start this action again.",
+		NukeKeepsNewSubmodules:                   "New submodules will stay in their directories, untracked: {{.paths}}",
+		SubmodulesChangedResetMsg:                "The submodules changed in the meantime, so nothing was reset.",
+		SubmodulesChangedDiscardMsg:              "The submodules changed in the meantime, so nothing was discarded.",
 		SubmoduleFolderWouldBeOverwritten:        "Nothing was changed: {{.path}} is a new submodule where HEAD has a file or a directory, so its directory would be overwritten.",
 		SubmoduleFolderInTheWay:                  "Nothing was changed: the commit has a file or a directory where submodule {{.path}} is checked out, so its directory would be overwritten.",
 		SubmoduleNestedFolderInTheWay:            "Nothing was changed: a commit to check out has a file or a directory where submodule {{.path}} is checked out, so its directory would be overwritten.",
 		SubmoduleNestedFolderKept:                "The commit to check out has a file or a directory where submodule {{.path}} is checked out, so its directory would be overwritten.",
 		SubmodulesWithChanges:                    "Submodules with changes: {{.paths}}",
-		SubmoduleResetKeep:                       "Keep submodule changes",
-		SubmoduleResetKeepTooltip:                "Resets the parent only. Submodules with changes keep their files, commits and checkout, so they may then differ from the commit that the parent records. The others follow the reset.",
-		SubmoduleResetStash:                      "Stash submodule changes",
-		SubmoduleResetStashTooltip:               "Stashes the changes in the submodules, resets, then checks out in the submodules the commits that the parent records after the reset.",
-		SubmoduleResetKeepsRemoved:               "Submodules that the commit does not have stay in their directories, as they are: {{.paths}}",
+		SubmoduleResetKeep:                       "Keep the changes in submodules",
+		SubmoduleResetKeepTooltip:                "Resets this repository only. Submodules with changes keep their files and commits, so they may then differ from the commit that this repository records. The others will be updated.",
+		SubmoduleResetStash:                      "Stash the changes in submodules",
+		SubmoduleResetStashTooltip:               "The changes in submodules will be stashed, and the submodules will be updated to the commits that this repository records after the reset.",
+		SubmoduleResetKeepsRemoved:               "Submodules that the commit doesn't have will stay in their directories as they are: {{.paths}}",
 		SubmoduleResolveWithRecorded:             "Resolve with recorded commit {{.commit}}",
 		SubmoduleResolvesConflict:                "Resolves the conflict with the recorded commit.",
-		SubmoduleNothingToDiscard:                "Submodule {{.path}} itself has nothing to discard; any changes are in its own submodules",
-		SubmoduleNotInHead:                       "HEAD records no submodule at this path, so there is no commit to go back to",
+		SubmoduleNothingToDiscard:                "{{.path}} has no changes of its own. Its submodules may have some.",
+		SubmoduleNotInHead:                       "HEAD has no submodule at this path, so there is no commit to go back to.",
 		SubmodulePushTitle:                       "Submodule commits not pushed",
 		SubmodulePushPrompt:                      promptmark.Branch("%s") + " needs submodule commits that are on no remote, so others could not check the submodules out.",
 		SubmodulePushOneCommit:                   promptmark.Count("1") + " commit",
@@ -2771,6 +2799,36 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		StopTrackingSubmodule:            "It is a submodule. Remove it in the Submodules tab.",
 		StopTrackingFolderSubmodule:      "It contains a submodule. Remove that in the Submodules tab first.",
 
+		// Stash (fork_stash.go).
+		StashApplyPrompt:              "The changes of {{.stash}} will be added to your files.",
+		StashPopPrompt:                "The changes of {{.stash}} will be added to your files, and the stash will be dropped.",
+		StashPopConflicts:             "If there are conflicts, the stash will be kept.",
+		StashStagedBackUnstaged:       "Staged changes will come back unstaged.",
+		StashStagedBackUnstagedNotNew: "Staged changes will come back unstaged, except for new files.",
+		StashDropOnePrompt:            "The changes in {{.stash}} will be lost.",
+		StashDropManyTitle:            "Drop {{.count}} stashes?",
+		StashDropManyPrompt:           "The changes in them will be lost.",
+		StashNoTrackedChanges:         "There are no changes to tracked files.",
+		StashNothingToStash:           "There is nothing to stash.",
+		StashNoStagedChanges:          "There are no staged changes.",
+		StashNoUnstagedChanges:        "There are no unstaged changes to tracked files.",
+
+		// Submodules: the bulk menu, its progress and its questions (submodules_controller.go).
+		SubmodulesInitializingStatus:   "Initializing the submodules",
+		SubmodulesUpdatingStatus:       "Updating the submodules",
+		SubmodulesDeinitializingStatus: "Deinitializing the submodules",
+		SubmodulesDeinitTitle:          "Deinitialize all submodules?",
+		SubmodulesDeinitPrompt:         "Their directories will be emptied, and uncommitted changes in them will be lost. Their local repositories will stay.",
+		SubmoduleRemoveTitle:           "Remove the submodule %s?",
+		SubmoduleRemovePrompt:          "Its directory and its local repository will be deleted, with any uncommitted changes and unpushed commits.",
+		SubmoduleUpdatingPath:          "Updating {{.path}}",
+
+		// Submodule updates: the question of g u s (fork_submodule_update.go).
+		SubmoduleUpdateQuestionTitle: "Update the submodule?",
+		SubmoduleWillBeCheckedOut:    "{{.commit}} will be checked out in " + promptmark.Folder("{{.path}}") + ".",
+		SubmoduleLeftBehindThereOne:  promptmark.Count("1") + " commit there is on no branch and may become unreachable.",
+		SubmoduleLeftBehindThereMany: promptmark.Count("{{.count}}") + " commits there are on no branch and may become unreachable.",
+
 		// Cherry-pick and revert without committing (fork_no_commit.go).
 		CherryPickNoCommitTitle:    "Cherry-pick without committing",
 		RevertNoCommitTitle:        "Revert without committing",
@@ -3142,6 +3200,39 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.FindBaseCommitForFixupTooltip = "Find the commit in this branch that these changes belong to, and show it in Commits. It only finds: nothing is staged or changed."
 	// Fork: shown for u as well as for p, so the text is about the branch and not about the key that was pressed.
 	set.CantPullOrPushSameBranchTwice = "This branch is already being pushed or pulled."
+	// Fork: the stash menu, its questions and tooltips (fork_stash.go).
+	set.StashChanges = "Message for the stash (optional):"
+	set.StashOptions = "What should be stashed?"
+	set.StashAllChanges = "Changes to tracked files"
+	set.StashAllChangesKeepIndex = "Changes to tracked files, but keep the staged ones here too"
+	set.StashIncludeUntrackedChanges = "Changes to tracked files, and untracked files"
+	set.StashStagedChanges = "Only the staged changes"
+	set.StashUnstagedChanges = "Only the unstaged changes of tracked files"
+	set.StashTooltip = "Stashes the changes to tracked files. Other choices are in the stash menu."
+	set.ViewStashOptionsTooltip = "Choose what to stash: tracked files, untracked files, or only the staged or unstaged changes."
+	set.StashApply = "Apply the stash?"
+	set.StashApplyTooltip = "Adds the changes of the stash to your files. The stash stays."
+	set.StashPop = "Pop the stash?"
+	set.StashPopTooltip = "Adds the changes of the stash to your files, and drops the stash unless there are conflicts."
+	set.StashDrop = "Drop the stash?"
+	set.StashDropTooltip = "Deletes the stash."
+	set.RenameStashPrompt = "New message of {{.stashName}}:"
+	set.ApplyingStashStatus = "Applying the stash"
+	set.PoppingStashStatus = "Popping the stash"
+	set.NewBranchFromStashTooltip = "Creates a new branch at the stash's commit, which holds its changes, and checks it out. The stash stays."
+	// Fork: the bulk submodule menu, and the tooltips of the submodule commands (submodules_controller.go).
+	set.BulkSubmoduleOptions = "All submodules"
+	set.BulkInitSubmodules = "Initialize all"
+	set.BulkUpdateSubmodules = "Update all"
+	set.BulkUpdateRecursiveSubmodules = "Initialize and update all, with their own submodules"
+	set.BulkDeinitSubmodules = "Deinitialize all"
+	set.InitSubmoduleTooltip = "Adds the submodule's URL to this clone's configuration. Update then clones it."
+	set.SubmoduleUpdateTooltip = "Checks out the commit that this repository records, and clones or fetches the submodule if needed."
+	set.RemoveSubmoduleTooltip = "Removes the submodule from this repository, and deletes its directory and its local repository."
+	set.Actions.InitialiseSubmodule = "Initialize submodule"
+	set.Actions.BulkInitialiseSubmodules = "Initialize all submodules"
+	set.Actions.BulkDeinitialiseSubmodules = "Deinitialize all submodules"
+	set.Actions.BulkUpdateRecursiveSubmodules = "Initialize and update all submodules, with their own submodules"
 	// Fork: the Files panel's texts, changed in the wording pass (docs-master/fork/Tracker.md).
 	set.NoCommitToAmend = "There is no commit to amend yet."
 	set.NoFilesStagedTitle = "Nothing staged"

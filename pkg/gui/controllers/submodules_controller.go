@@ -231,7 +231,7 @@ func (self *SubmodulesController) openBulkActionsMenu() error {
 				CommandID:    "submodule.initialize-all",
 				Verb:         "initialize-submodules",
 				OnPress: func() error {
-					return self.c.WithWaitingStatus(self.c.Tr.RunningCommand, func(gocui.Task) error {
+					return self.c.WithWaitingStatus(self.c.Tr.SubmodulesInitializingStatus, func(gocui.Task) error {
 						self.c.LogAction(self.c.Tr.Actions.BulkInitialiseSubmodules)
 						err := self.c.Git().Submodule.BulkInitCmdObj().Run()
 						if err != nil {
@@ -249,7 +249,7 @@ func (self *SubmodulesController) openBulkActionsMenu() error {
 				CommandID:    "submodule.update-all",
 				Verb:         "update-submodules",
 				OnPress: func() error {
-					return self.c.WithWaitingStatus(self.c.Tr.RunningCommand, func(gocui.Task) error {
+					return self.c.WithWaitingStatus(self.c.Tr.SubmodulesUpdatingStatus, func(gocui.Task) error {
 						self.c.LogAction(self.c.Tr.Actions.BulkUpdateSubmodules)
 						if err := self.c.Git().Submodule.BulkUpdateCmdObj().Run(); err != nil {
 							return err
@@ -267,7 +267,7 @@ func (self *SubmodulesController) openBulkActionsMenu() error {
 				CommandID:    "submodule.update-all-recursively",
 				Verb:         "update-submodules-recursively",
 				OnPress: func() error {
-					return self.c.WithWaitingStatus(self.c.Tr.RunningCommand, func(gocui.Task) error {
+					return self.c.WithWaitingStatus(self.c.Tr.SubmodulesUpdatingStatus, func(gocui.Task) error {
 						self.c.LogAction(self.c.Tr.Actions.BulkUpdateRecursiveSubmodules)
 						if err := self.c.Git().Submodule.BulkUpdateRecursivelyCmdObj().Run(); err != nil {
 							return err
@@ -285,16 +285,23 @@ func (self *SubmodulesController) openBulkActionsMenu() error {
 				CommandID:    "submodule.deinitialize-all",
 				Verb:         "deinitialize-submodules",
 				OnPress: func() error {
-					return self.c.WithWaitingStatus(self.c.Tr.RunningCommand, func(gocui.Task) error {
-						self.c.LogAction(self.c.Tr.Actions.BulkDeinitialiseSubmodules)
-						if err := self.c.Git().Submodule.BulkDeinitCmdObj().Run(); err != nil {
-							return err
-						}
+					self.c.Confirm(types.ConfirmOpts{
+						Title:  self.c.Tr.SubmodulesDeinitTitle,
+						Prompt: self.c.Tr.SubmodulesDeinitPrompt,
+						HandleConfirm: func() error {
+							return self.c.WithWaitingStatus(self.c.Tr.SubmodulesDeinitializingStatus, func(gocui.Task) error {
+								self.c.LogAction(self.c.Tr.Actions.BulkDeinitialiseSubmodules)
+								if err := self.c.Git().Submodule.BulkDeinitCmdObj().Run(); err != nil {
+									return err
+								}
 
-						// Fork: the checkouts changed, so Files did too.
-						self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES, types.SUBMODULES}})
-						return nil
+								// Fork: the checkouts changed, so Files did too.
+								self.c.RefreshFromWorker(types.RefreshOptions{Scope: []types.RefreshableView{types.FILES, types.SUBMODULES}})
+								return nil
+							})
+						},
 					})
+					return nil
 				},
 				Keys: menuKey('d'),
 			},
@@ -310,8 +317,8 @@ func (self *SubmodulesController) update(submodule *models.SubmoduleConfig) erro
 
 func (self *SubmodulesController) remove(submodule *models.SubmoduleConfig) error {
 	self.c.Confirm(types.ConfirmOpts{
-		Title:  self.c.Tr.RemoveSubmodule,
-		Prompt: fmt.Sprintf(self.c.Tr.RemoveSubmodulePrompt, submodule.FullName()),
+		Title:  fmt.Sprintf(self.c.Tr.SubmoduleRemoveTitle, submodule.FullName()),
+		Prompt: self.c.Tr.SubmoduleRemovePrompt,
 		HandleConfirm: func() error {
 			self.c.LogAction(self.c.Tr.Actions.RemoveSubmodule)
 			if err := self.c.Git().Submodule.Delete(submodule); err != nil {

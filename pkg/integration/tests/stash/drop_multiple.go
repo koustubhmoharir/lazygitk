@@ -37,8 +37,8 @@ var DropMultiple = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
-					Title(Equals("Stash drop")).
-					Content(Contains("Are you sure you want to drop the selected stash entry(ies)?")).
+					Title(Equals("Drop 2 stashes?")).
+					Content(Contains("The changes in them will be lost.")).
 					Confirm()
 			}).
 			Lines(

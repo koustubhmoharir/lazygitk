@@ -205,7 +205,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `d w`, `d s`, `d c` | Built-in comparison with HEAD, the staged version, or a typed commit, branch or tag |
 | `e m` | Merge tool for the selected conflicted files |
 | `e c`, `g e n` | Commit with the Git editor; commit without hooks |
-| `g s s`, `g s o` | Stash all changes; stash options |
+| `g s s`, `g s o` | Stash the changes to tracked files; the stash menu, which chooses what is stashed |
 | `g z u`, `g z w` | Upstream reset options; working-tree reset options |
 | `w s` | Filter by status |
 | `w g` | Include or exclude files by glob |
@@ -217,13 +217,13 @@ switching to it) or a submodule (Escape returns to the parent repository).
 
 `x` on a submodule takes it back to the commit that the parent's HEAD records.
 Its menu, which is the confirmation, offers what applies: check out the recorded
-commit; stash the submodule's uncommitted changes (untracked files included)
-and check it out; or only stash them. A staged new commit is unstaged too, and
+commit; stash its changes (untracked files included) and check it out; or only
+stash its changes. A staged new commit is unstaged too, and
 is offered alone when nothing else differs. On a conflicted submodule, checking
 out or resolving with the recorded commit settles the conflict. Commits of
 submodules below it that are staged there are unstaged, and the menu names
 them. The menu says when commits, in the submodule or below it, are on no
-branch and will be hard to find again. When the submodule itself has nothing to
+branch and may become unreachable. When the submodule itself has nothing to
 discard, as when only its own submodules have changes, a notice says so. `x` is
 crossed out for a submodule that HEAD does not record at this path (new or
 moved), and, as before, when more than one changed item is selected.
@@ -1099,6 +1099,24 @@ the stash changed against the commit it was made on. Untracked files saved with
   `Open the file with Enter to work with its lines` where a stash's lines cannot be
   changed from the page.
 
+### Stashing
+
+`g s s` stashes the changes to tracked files. The stash menu (`g s o`) has five
+choices: the changes to tracked files; the same, keeping the staged ones in the
+files too; the changes to tracked files and the untracked files; only the staged
+changes; and only the unstaged changes of tracked files. A choice that has
+nothing to stash is disabled, and says why: `There are no changes to tracked files.`,
+`There is nothing to stash.`, `There are no staged changes.` or `There are no unstaged
+changes to tracked files.` Changes in submodules can't be stashed, so they don't count.
+
+- The message of a stash is optional. Its input is titled `Message for the stash (optional):`.
+- Apply and pop ask first. Git applies a stash without its index: a staged change
+  comes back unstaged, but a new file comes back staged. The question says so
+  only when that is the case. Pop drops the stash, unless there are conflicts;
+  then the question says the stash will be kept.
+- Drop asks for one stash, or for several, which are listed by their name and
+  message, one per line.
+
 ### Directories of a commit's files
 
 Selecting a directory in Commit files shows a page of the directory's files,
@@ -1617,11 +1635,11 @@ below it. This does not depend on `submodule.recurse`, which never makes the
 reset force a submodule. A menu takes the place of the confirmation, with its
 title and text, and lists those submodules:
 
-- **Keep submodule changes** (the default) resets the parent only. Each listed
+- **Keep the changes in submodules** (the default) resets the parent only. Each listed
   submodule keeps its files, commits and checkout, so it may then differ from
   the commit that the parent records; one whose recorded commit changed is
   named as left at its own commit. The others follow as above.
-- **Stash submodule changes** stashes their uncommitted changes there, unstages
+- **Stash the changes in submodules** stashes their uncommitted changes there, unstages
   the staged commits of nested submodules, resets, and checks out in the
   submodules the commits that the parent records then, without force. Its
   description names what is stashed or unstaged and the commits that will be on
@@ -1649,6 +1667,13 @@ look at a commit that is not there yet, it is fetched first; when only that
 shows the directory in the way, the parent's operation and any stash stay done,
 and the submodule is listed as not updated. The bulk update of Submodules and
 resolving a submodule conflict run Git as it is, without this check.
+
+`g u b` in Submodules opens the menu "All submodules": initialize all, update all,
+initialize and update all with their own submodules, and deinitialize all. The
+last asks first. Its directories are emptied, and uncommitted changes in them are
+lost; their local repositories stay. Delete in Submodules asks first, too: it
+deletes the submodule's directory and its local repository, with any uncommitted
+changes and unpushed commits.
 
 A push checks that the submodule commits it needs are published; see
 [Sync](#sync).

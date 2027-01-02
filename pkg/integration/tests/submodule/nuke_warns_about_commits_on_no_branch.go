@@ -29,8 +29,7 @@ var NukeWarnsAboutCommitsOnNoBranch = NewIntegrationTest(NewIntegrationTestArgs{
 
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Nuke working tree")).
-					Content(Contains("1 commit of submodule sub is on no branch.").
-						Contains("will be hard to find again").
+					Content(Contains("1 commit in sub is on no branch and may become unreachable.").
 						DoesNotContain("stashed")).
 					Cancel()
 			})

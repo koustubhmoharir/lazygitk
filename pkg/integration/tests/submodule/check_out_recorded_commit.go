@@ -29,7 +29,7 @@ var CheckOutRecordedCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("new (submodule)")).
 			Press(keys.Universal.Remove).
 			Tap(func() {
-				t.ExpectToast(Contains("Disabled: HEAD records no submodule at this path"))
+				t.ExpectToast(Contains("Disabled: HEAD has no submodule at this path"))
 			}).
 			NavigateToLine(Contains("staged (submodule)")).
 			Press(keys.Universal.Remove).
@@ -45,7 +45,7 @@ var CheckOutRecordedCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("sub")).
-					Select(MatchesRegexp(`Check out recorded commit [0-9a-f]{8} first commit`)).
+					Select(MatchesRegexp(`Check out [0-9a-f]{8} first commit`)).
 					Tooltip(Contains("Also unstages the submodule's new commit.")).
 					Confirm()
 			}).

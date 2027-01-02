@@ -100,8 +100,8 @@ var ForkShortKeysSwitching = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"a"})
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Stash apply")).
-			Content(Contains("Are you sure you want to apply this stash entry?")).
+			Title(Equals("Apply the stash?")).
+			Content(Contains("The changes of stash@{0} On master: stash one will be added to your files.")).
 			Confirm()
 
 		t.Views().Files().Content(Contains("file"))

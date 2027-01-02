@@ -1422,7 +1422,13 @@ re-apply it if upstream changes that code.
   disabled, and their handlers refuse, when the patch's source commit is not in
   the commits list (`controllers/fork_patch_source.go`).
 - `controllers/stash_controller.go`: a new branch from a stash uses the
-  entry's hash, not its shifting index.
+  entry's hash, not its shifting index. Apply and pop read the stash's staged
+  changes on a worker before they ask (`confirmStashChange`, `controllers/fork_stash.go`),
+  and drop words its question for one or several stashes (`stashDropQuestion`).
+- `controllers/files_controller.go` (`createStashMenu`, the `g s s` binding): the
+  items and `g s s` are disabled with their reason when there is nothing of their
+  kind to stash (`stashUnavailableReason`, `controllers/fork_stash.go`), so their
+  upstream checks before stashing are gone.
 - `controllers/prompt_controller.go`, `helpers/confirmation_helper.go`,
   `context/confirmation_context.go`, `types/common.go`: the optional
   `HandleTab` prompt hook used by `s n`. Keep the pass-throughs when upstream
@@ -1527,6 +1533,9 @@ re-apply it if upstream changes that code.
   replaces upstream's URL prompt. Its "Everyone, in .gitmodules" item is that
   prompt's change, `UpdateUrl`. `GetOnRenderToMain` adds the line "This clone
   uses" through `submoduleCloneURLLine`, which reads the configuration quietly.
+  The bulk menu (`openBulkActionsMenu`) asks before "Deinitialize all", and its
+  progress texts are the fork's; `remove` words its title and question from the
+  fork's texts.
 
 - `controllers/files_controller.go`: `ignoreOrExcludeMenu` appends
   `stopTrackingMenuItem` (`fork_stop_tracking.go`), after ignore and exclude.

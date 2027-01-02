@@ -29,8 +29,8 @@ var Pop = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Stash.PopStash).
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
-					Title(Equals("Stash pop")).
-					Content(Contains("Are you sure you want to pop this stash entry?")).
+					Title(Equals("Pop the stash?")).
+					Content(Contains("will be added to your files, and the stash will be dropped.")).
 					Confirm()
 			}).
 			IsEmpty()

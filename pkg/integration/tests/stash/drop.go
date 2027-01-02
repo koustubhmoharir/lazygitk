@@ -29,8 +29,8 @@ var Drop = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
-					Title(Equals("Stash drop")).
-					Content(Contains("Are you sure you want to drop the selected stash entry(ies)?")).
+					Title(Equals("Drop the stash?")).
+					Content(Contains("The changes in stash@{0} On master: stash one will be lost.")).
 					Confirm()
 			}).
 			IsEmpty()

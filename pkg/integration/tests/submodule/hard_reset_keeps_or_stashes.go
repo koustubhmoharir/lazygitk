@@ -27,7 +27,7 @@ var HardResetKeepsOrStashes = NewIntegrationTest(NewIntegrationTestArgs{
 				Confirm()
 		}
 
-		hardReset("Keep submodule changes")
+		hardReset("Keep the changes in submodules")
 		t.ExpectToast(Equals("Left at its own commit: lib"))
 		t.Views().Commits().
 			Lines(
@@ -37,7 +37,7 @@ var HardResetKeepsOrStashes = NewIntegrationTest(NewIntegrationTestArgs{
 		expectSubmodule(t, "uncommitted\n", true)
 
 		// Now it is at a commit of its own as well.
-		hardReset("Stash submodule changes")
+		hardReset("Stash the changes in submodules")
 		t.Views().Files().IsEmpty()
 		expectSubmodule(t, "v1\n", false)
 		t.Shell().RunShellCommand(`test -z "$(git -C lib status --porcelain)" &&

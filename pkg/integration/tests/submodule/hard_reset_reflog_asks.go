@@ -36,7 +36,7 @@ var HardResetReflogAsks = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"h"})
 		t.ExpectPopup().Menu().
 			Title(Equals("Hard reset")).
-			Select(Contains("Keep submodule changes")).
+			Select(Contains("Keep the changes in submodules")).
 			Confirm()
 
 		t.Views().Commits().

@@ -454,7 +454,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y n `` | Скопировать название подмодуля в буфер обмена |  |
 | `` <enter> `` | Enter | Ввести подмодуль |
-| `` <delete> `` | Remove | Remove the selected submodule and its corresponding directory. |
+| `` <delete> `` | Remove | Removes the submodule from this repository, and deletes its directory and its local repository. |
 | `` g u s `` | Update | Обновить подмодуль |
 | `` n s `` | Добавить новый подмодуль |  |
 | `` <f2> `` | Обновить URL подмодуля |  |
@@ -633,8 +633,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e o `` | Открыть файл | Open file in default application. |
 | `` i `` | Игнорировать или исключить файл |  |
 | `` <f5> `` | Обновить | Refresh the git state (i.e. run `git status`, `git branch`, etc in background to update the contents of panels). This does not run `git fetch`. |
-| `` g s s `` | Stash | Stash all changes. For other variations of stashing, use the view stash options keybinding. |
-| `` g s o `` | Просмотреть параметры хранилища | View stash options (e.g. stash all, stash staged, stash unstaged). |
+| `` g s s `` | Stash | Stashes the changes to tracked files. Other choices are in the stash menu. |
+| `` g s o `` | Просмотреть параметры хранилища | Choose what to stash: tracked files, untracked files, or only the staged or unstaged changes. |
 | `` x `` | Просмотреть параметры «отмены изменении» | View options for discarding changes to the selected file. |
 | `` g z u `` | Просмотреть параметры сброса upstream-ветки |  |
 | `` g z w `` | Reset | View reset options for working tree (e.g. nuking the working tree). |
@@ -670,9 +670,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
-| `` g s a `` | Применить припрятанные изменения | Apply the stash entry to your working directory. |
-| `` g s p `` | Применить припрятанные изменения и тут же удалить их из хранилища | Apply the stash entry to your working directory and remove the stash entry. |
-| `` <delete> `` | Удалить припрятанные изменения из хранилища | Remove the stash entry from the stash list. |
+| `` g s a `` | Применить припрятанные изменения | Adds the changes of the stash to your files. The stash stays. |
+| `` g s p `` | Применить припрятанные изменения и тут же удалить их из хранилища | Adds the changes of the stash to your files, and drops the stash unless there are conflicts. |
+| `` <delete> `` | Удалить припрятанные изменения из хранилища | Deletes the stash. |
 | `` n w `` | New worktree |  |
 | `` <f2> `` | Переименовать хранилище |  |
 | `` 0 `` | Focus main view |  |

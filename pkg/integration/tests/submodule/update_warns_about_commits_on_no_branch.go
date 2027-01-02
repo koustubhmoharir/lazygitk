@@ -18,7 +18,9 @@ var UpdateWarnsAboutCommitsOnNoBranch = NewIntegrationTest(NewIntegrationTestArg
 		shell.RunCommand([]string{"git", "-C", "sub", "commit", "--allow-empty", "-m", "orphan"})
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
-		warning := Contains("1 commit of submodule sub is on no branch.").Contains("will be hard to find again")
+		// The menu of x names the commits by path; the update question says they are there.
+		warning := Contains("1 commit in sub is on no branch and may become unreachable.")
+		updateWarning := Contains("1 commit there is on no branch and may become unreachable.").Contains("will be checked out in sub.")
 
 		t.Views().Files().IsFocused().
 			Lines(
@@ -35,8 +37,8 @@ var UpdateWarnsAboutCommitsOnNoBranch = NewIntegrationTest(NewIntegrationTestArg
 			Tap(func() { updateFromPrefixMenu(t) }).
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
-					Title(Equals("Update submodule")).
-					Content(warning.Contains("Check out recorded commit").Contains("first commit?")).
+					Title(Equals("Update the submodule?")).
+					Content(updateWarning).
 					Cancel()
 			}).
 			Lines(
@@ -46,8 +48,8 @@ var UpdateWarnsAboutCommitsOnNoBranch = NewIntegrationTest(NewIntegrationTestArg
 			Tap(func() { updateFromPrefixMenu(t) }).
 			Tap(func() {
 				t.ExpectPopup().Confirmation().
-					Title(Equals("Update submodule")).
-					Content(warning).
+					Title(Equals("Update the submodule?")).
+					Content(updateWarning).
 					Confirm()
 			}).
 			IsEmpty()

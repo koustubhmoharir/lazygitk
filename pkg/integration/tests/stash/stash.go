@@ -27,7 +27,7 @@ var Stash = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.Files.StashAllChanges)
 
-		t.ExpectPopup().Prompt().Title(Equals("Stash changes")).Type("my stashed file").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Message for the stash (optional):")).Type("my stashed file").Confirm()
 
 		t.Views().Stash().
 			Lines(

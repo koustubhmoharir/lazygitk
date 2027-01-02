@@ -95,7 +95,7 @@ var Reset = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("my_submodule_path")).
-					Select(MatchesRegexp(`Stash uncommitted changes and check out recorded commit [0-9a-f]{8} first commit`)).
+					Select(MatchesRegexp(`Stash its changes and check out [0-9a-f]{8} first commit`)).
 					Confirm()
 			}).
 			Lines(
