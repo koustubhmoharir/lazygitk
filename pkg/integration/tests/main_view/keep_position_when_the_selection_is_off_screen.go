@@ -49,7 +49,7 @@ var KeepPositionWhenTheSelectionIsOffScreen = NewIntegrationTest(NewIntegrationT
 			OriginY(30).
 			Press(keys.Universal.DecreaseContextInDiffView).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 2"))
+				t.ExpectToast(Equals("Showing 2 lines around changes"))
 			}).
 			// A context line less on either side of the four hunks above what is on
 			// screen pulls it nine lines up the diff, and the view follows it there: the

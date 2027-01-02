@@ -116,7 +116,7 @@ func (self *ModeHelper) Statuses() []ModeStatus {
 				return self.withResetButton(self.c.Tr.Bisect.Bisecting, style.FgGreen)
 			},
 			CancelLabel: func() string {
-				return self.c.Tr.Actions.ResetBisect
+				return self.c.Tr.Bisect.ResetOption
 			},
 			Reset: self.bisectHelper.Reset,
 		},

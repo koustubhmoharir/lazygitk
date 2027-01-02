@@ -51,7 +51,7 @@ var KeepAWrappedLineCoveredAcrossARerender = NewIntegrationTest(NewIntegrationTe
 			// rendered again with the extra line of context.
 			Press(keys.Universal.IncreaseContextInDiffView).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 4"))
+				t.ExpectToast(Equals("Showing 4 lines around changes"))
 			}).
 			SelectedViewLineRange(5, 5).
 			SelectedLines(
@@ -67,7 +67,7 @@ var KeepAWrappedLineCoveredAcrossARerender = NewIntegrationTest(NewIntegrationTe
 			SelectedViewLineRange(5, 14).
 			Press(keys.Universal.IncreaseContextInDiffView).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 5"))
+				t.ExpectToast(Equals("Showing 5 lines around changes"))
 			}).
 			SelectedLines(
 				Contains("- word word"),

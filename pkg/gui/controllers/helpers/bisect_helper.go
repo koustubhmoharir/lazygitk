@@ -15,7 +15,7 @@ func NewBisectHelper(c *HelperCommon) *BisectHelper {
 func (self *BisectHelper) Reset() error {
 	self.c.Confirm(types.ConfirmOpts{
 		Title:  self.c.Tr.Bisect.ResetTitle,
-		Prompt: self.c.Tr.Bisect.ResetPrompt,
+		Prompt: self.EndPrompt(self.c.Git().Bisect.GetInfo()),
 		HandleConfirm: func() error {
 			self.c.LogAction(self.c.Tr.Actions.ResetBisect)
 			if err := self.c.Git().Bisect.Reset(); err != nil {

@@ -815,6 +815,12 @@ move commits to a new branch; `g y` git-flow; `t s o` sort order. Remote
 branches: `b t` track with the current branch, `t s o` sort order. Tags: `p` push the tag,
 `n t` new tag.
 
+A pull request is made from the remote branch of a branch. A branch that does
+not track a remote branch has its pull request commands disabled, and the
+reason names it: "`feature` doesn't track a remote branch. Push it first." The
+copy of a pull request's URL needs the branch on origin, as the last fetch
+knows it; otherwise it says "`feature` is not on origin. Push it first."
+
 Deleting tags offers local, remote or both, as for a range. The menu's title
 names the tag, or says how many are selected, and with several a prompt lists
 their names. Before the menu opens, lazygitk counts the commits that deleting the
@@ -1403,9 +1409,10 @@ the reason. These actions are outside Git. **Nothing can be undone.**
   difftool falls back to it. A configured tool launches at once, with no menu.
 - With no tool configured, these comparisons and `e d d` first list the tools
   Git reports as available, instead of Git's "not configured" message and a
-  guess. Choose one, then `Just this time` (the default) or `Save as Git's
-  diff.tool in your global config, and use it`. Escape at either step launches
-  nothing.
+  guess. The menu is titled `Which diff tool should be used?` and says `None
+  is configured in Git.`. Choose one, then `Only this time` (the default) or
+  `Always, and save it as diff.tool in your global Git configuration`. Escape at
+  either step launches nothing.
 - Every launch names its tool to Git, so Git runs exactly that tool and never
   guesses another. A configured name that Git does not know fails with Git's
   own error in the terminal, and nothing else runs; set the tool with `git
@@ -1427,9 +1434,9 @@ the reason. These actions are outside Git. **Nothing can be undone.**
   is set in Git's config; an explicit setting of either value is respected.
 - The merge tool is `merge.guitool` (in GUI mode, `mergetool.guiDefault`), then
   `merge.tool`. With none configured, the tools Git reports are listed first, as
-  for the difftool above, and `Just this time` (the default) or `Save as Git's
-  merge.tool in your global config, and use it` follows. Escape at either step
-  launches nothing. A configured tool is named to Git on every launch, and an
+  for the difftool above, and `Only this time` (the default) or `Always, and
+  save it as merge.tool in your global Git configuration` follows. Escape at
+  either step launches nothing. A configured tool is named to Git on every launch, and an
   unknown one fails with Git's own error, as for the difftool.
 - Files refreshes when the tool exits, whether it succeeds or fails, so a file
   the tool resolved before it failed shows its new state.
@@ -2056,6 +2063,24 @@ that way.
   keeps unstaged changes in files the squash did not touch. If a file was staged
   and then edited again, Git refuses, nothing changes, and the message says the
   file must be staged again first.
+
+### Bisect
+
+- `g b` opens the bisect options. The menu's items name the commit they act
+  on with its short hash and subject.
+- Other terms than good and bad are asked for in two questions. Git refuses
+  some terms: the names of its own commands (`help`, `log`, `reset`, `skip`,
+  `start` and others), two equal terms, a term that is not a valid ref name,
+  and `bad` or `new` as the term of the old commits (`good` or `old` as the term
+  of the new ones). A refused term asks again, with the typed text and Git's
+  reason, and no bisect is started.
+- Ending the bisect asks "End the bisect?". The question says where HEAD is
+  checked out again: the branch, or the commit the bisect started at, named by
+  its hash and subject. It says that the good and bad marks are removed, or
+  that the marks are removed when other terms are used. If the start cannot be
+  read, it says "The commit or branch where the bisect started".
+- When the bisect has found the first bad commit, the same question names it.
+  If commits were skipped, it lists the commits that may be the first bad one.
 
 ### History editing
 

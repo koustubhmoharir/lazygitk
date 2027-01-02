@@ -22,14 +22,14 @@ var ChooseTerms = NewIntegrationTest(NewIntegrationTestArgs{
 			t.Views().Commits().
 				Press(keys.Commits.ViewBisectOptions)
 
-			t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`Mark .* as fixed`)).Confirm()
+			t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`(Mark|Start with) .* as fixed`)).Confirm()
 		}
 
 		markCommitAsBroken := func() {
 			t.Views().Commits().
 				Press(keys.Commits.ViewBisectOptions)
 
-			t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`Mark .* as broken`)).Confirm()
+			t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`(Mark|Start with) .* as broken`)).Confirm()
 		}
 
 		t.Views().Commits().
@@ -37,9 +37,9 @@ var ChooseTerms = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectedLine(Contains("CI commit-10")).
 			Press(keys.Commits.ViewBisectOptions).
 			Tap(func() {
-				t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(Contains("Choose bisect terms")).Confirm()
-				t.ExpectPopup().Prompt().Title(Equals("Term for old/good commit:")).Type("broken").Confirm()
-				t.ExpectPopup().Prompt().Title(Equals("Term for new/bad commit:")).Type("fixed").Confirm()
+				t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(Contains("Start with other terms than good and bad")).Confirm()
+				t.ExpectPopup().Prompt().Title(Equals(`Term for older commits, instead of "good":`)).Type("broken").Confirm()
+				t.ExpectPopup().Prompt().Title(Equals(`Term for newer commits, instead of "bad":`)).Type("fixed").Confirm()
 			}).
 			NavigateToLine(Contains("CI commit-09")).
 			Tap(markCommitAsFixed).
@@ -64,7 +64,7 @@ var ChooseTerms = NewIntegrationTest(NewIntegrationTestArgs{
 				markCommitAsBroken()
 
 				// commit 5 is the culprit because we marked 4 as broken and 5 as fixed.
-				t.ExpectPopup().Alert().Title(Equals("Bisect complete")).Content(MatchesRegexp("(?s)commit-05.*Do you want to reset")).Confirm()
+				t.ExpectPopup().Alert().Title(Equals("End the bisect?")).Content(MatchesRegexp("(?s)commit-05.*will be checked out again")).Confirm()
 			}).
 			IsFocused().
 			Content(Contains("CI commit-04"))

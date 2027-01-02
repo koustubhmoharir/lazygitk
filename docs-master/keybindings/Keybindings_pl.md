@@ -12,10 +12,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` u `` | Update branch |  |
 | `` p `` | Wypchnij |  |
 | `` g l `` | Pociągnij |  |
-| `` t d > `` | Increase rename similarity threshold | Increase the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
-| `` t d < `` | Decrease rename similarity threshold | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
-| `` t d + `` | Zwiększ rozmiar kontekstu w widoku różnic | Increase the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
-| `` t d - `` | Zmniejsz rozmiar kontekstu w widoku różnic | Decrease the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
+| `` t d > `` | Require files to be more similar to show a rename | Increase the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>git.renameSimilarityThreshold in the configuration sets the default. |
+| `` t d < `` | Require files to be less similar to show a rename | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>git.renameSimilarityThreshold in the configuration sets the default. |
+| `` t d + `` | Zwiększ rozmiar kontekstu w widoku różnic | Increase the amount of the context shown around changes in the diff view.<br><br>git.diffContextSize in the configuration sets the default. |
+| `` t d - `` | Zmniejsz rozmiar kontekstu w widoku różnic | Decrease the amount of the context shown around changes in the diff view.<br><br>git.diffContextSize in the configuration sets the default. |
 | `` ~, t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
 | `` \, t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
 | `` t d l `` | Syntax language | Choose the language that this file is coloured as. The choice applies to every file with the same extension in this repository, or to every file with the same name if it has no extension. |
@@ -34,8 +34,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | Anuluj |  |
 | `` ? `` | Otwórz menu przypisań klawiszy |  |
 | `` q `` | Wyjdź |  |
-| `` t a s `` | Suspend the application |  |
-| `` t d w `` | Przełącz białe znaki | Toggle whether or not whitespace changes are shown in the diff view.<br><br>The default can be changed in the config file with the key 'git.ignoreWhitespaceInDiffView'. |
+| `` t a s `` | Suspend lazygitk |  |
+| `` t d w `` | Przełącz białe znaki | Toggle whether or not whitespace changes are shown in the diff view.<br><br>git.ignoreWhitespaceInDiffView in the configuration sets the default. |
 | `` e a `` | Edytuj plik konfiguracyjny | Otwórz plik w zewnętrznym edytorze. |
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
@@ -214,7 +214,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open the pull request at the selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Zatwierdź zmiany bez hooka pre-commit |  |
 | `` e c `` | Zatwierdź zmiany używając edytora git |  |
@@ -324,7 +324,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g m n `` | Przenieś commity do nowej gałęzi | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | Nowe drzewo pracy |  |
 | `` e p c `` | Utwórz żądanie ściągnięcia |  |
-| `` e p o `` | Zobacz opcje tworzenia pull requesta |  |
+| `` e p o `` | Create a pull request between chosen branches |  |
 | `` e p v `` | Otwórz żądanie ściągnięcia w przeglądarce |  |
 | `` y r `` | Kopiuj adres URL żądania ściągnięcia do schowka |  |
 | `` <delete> `` | Usuń | Wyświetl opcje usuwania lokalnej/odległej gałęzi. |
@@ -374,7 +374,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open the pull request at the selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Zatwierdź zmiany bez hooka pre-commit |  |
 | `` e c `` | Zatwierdź zmiany używając edytora git |  |

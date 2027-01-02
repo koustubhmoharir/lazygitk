@@ -151,7 +151,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open the pull request at the selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | 退出回到側邊面板 |  |
 | `` g e n `` | 沒有預提交 hook 就提交更改 |  |
 | `` e c `` | 使用 git 編輯器提交變更 |  |
@@ -445,7 +445,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g m n `` | 移動提交至新分支 | 建立一個新分支，並將目前分支未推送的提交移動到該分支。如果您打算開始新工作但忘記先建立新分支，這會很有用。<br><br>請注意，此操作忽略選擇，新分支總是從主分支建立或堆疊在目前分支之上（您可以選擇哪種方式）。 |
 | `` n w `` | 新建工作樹 |  |
 | `` e p c `` | 建立拉取請求 |  |
-| `` e p o `` | 建立拉取請求選項 |  |
+| `` e p o `` | Create a pull request between chosen branches |  |
 | `` e p v `` | 在瀏覽器中開啟拉取請求 |  |
 | `` y r `` | 複製拉取請求的 URL 到剪貼板 |  |
 | `` <delete> `` | 刪除 | 檢視本地/遠端分支的刪除選項。 |
@@ -571,7 +571,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open the pull request at the selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | 退出回到側邊面板 |  |
 | `` g e n `` | 沒有預提交 hook 就提交更改 |  |
 | `` e c `` | 使用 git 編輯器提交變更 |  |

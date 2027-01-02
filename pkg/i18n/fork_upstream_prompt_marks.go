@@ -143,10 +143,6 @@ var upstreamPromptMarks = []upstreamPromptMark{
 	{func(s *TranslationSet) *string { return &s.WorktreeLocationPromptNewBranch }, "{{.name}}", promptmark.Branch, "", false},
 
 	// Menu labels: values are marked and their quotes dropped (see the header).
-	{field: func(s *TranslationSet) *string { return &s.Bisect.Mark }, text: "current commit (%s)", mark: promptmark.Hash, value: "%s"},
-	{field: func(s *TranslationSet) *string { return &s.Bisect.SkipCurrent }, text: "(%s)", mark: promptmark.Hash, value: "%s"},
-	{field: func(s *TranslationSet) *string { return &s.Bisect.SkipSelected }, text: "(%s)", mark: promptmark.Hash, value: "%s"},
-	{field: func(s *TranslationSet) *string { return &s.Bisect.MarkStart }, text: "Mark %s as", mark: promptmark.Hash, value: "%s"},
 	{field: func(s *TranslationSet) *string { return &s.MoveCommitsToNewBranchFromBaseItem }, text: "(%s)", mark: promptmark.Branch, value: "%s"},
 	{field: func(s *TranslationSet) *string { return &s.MoveCommitsToNewBranchStackedItem }, text: "(%s)", mark: promptmark.Branch, value: "%s"},
 	{field: func(s *TranslationSet) *string { return &s.RemovePatchFromOriginalCommit }, text: "(%s)", mark: promptmark.Hash, value: "%s"},

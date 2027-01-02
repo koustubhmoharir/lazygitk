@@ -53,13 +53,13 @@ var FilterMenuWithPrintableKeybindings = NewIntegrationTest(NewIntegrationTestAr
 		navigates("<end>", "<home>")
 
 		// And so are confirming and cancelling. Escape gives up the filter first.
-		t.ExpectPopup().Menu().Filter("Toggle whitespace")
+		t.ExpectPopup().Menu().Filter("Show or hide whitespace changes")
 		t.GlobalPress(config.Keybinding{"<esc>"})
 		t.Views().MenuFilter().IsInvisible()
-		t.Views().Menu().IsFocused().SelectedLine(Contains("Toggle whitespace"))
+		t.Views().Menu().IsFocused().SelectedLine(Contains("Show or hide whitespace changes"))
 
-		t.ExpectPopup().Menu().Filter("Toggle whitespace")
-		t.Views().Menu().SelectedLine(Contains("Toggle whitespace"))
+		t.ExpectPopup().Menu().Filter("Show or hide whitespace changes")
+		t.Views().Menu().SelectedLine(Contains("Show or hide whitespace changes"))
 		t.GlobalPress(config.Keybinding{"<enter>"})
 		t.Views().Files().IsFocused()
 	},

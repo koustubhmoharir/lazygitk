@@ -94,7 +94,7 @@ func (self *BranchesController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Verb:              "create-pull-request",
 			Keys:              opts.GetKeys(opts.Config.Branches.CreatePullRequest),
 			Handler:           self.withItem(self.handleCreatePullRequest),
-			GetDisabledReason: self.require(self.singleItemSelected()),
+			GetDisabledReason: self.require(self.singleItemSelected(self.branchTracksRemote)),
 			Description:       self.c.Tr.CreatePullRequest,
 		},
 		{
@@ -103,7 +103,7 @@ func (self *BranchesController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			Keys:              opts.GetKeys(opts.Config.Branches.ViewPullRequestOptions),
 			Handler:           self.withItem(self.handleCreatePullRequestMenu),
 			GetDisabledReason: self.require(self.singleItemSelected()),
-			Description:       self.c.Tr.CreatePullRequestOptions,
+			Description:       self.c.Tr.PullRequestChooseBranches,
 			OpensMenu:         true,
 		},
 		{
@@ -343,8 +343,8 @@ func (self *BranchesController) promptToCheckoutWorktree(worktree *models.Worktr
 }
 
 func (self *BranchesController) handleCreatePullRequest(selectedBranch *models.Branch) error {
-	if !selectedBranch.IsTrackingRemote() {
-		return errors.New(self.c.Tr.PullRequestNoUpstream)
+	if reason := self.branchTracksRemote(selectedBranch); reason != nil {
+		return errors.New(reason.Text)
 	}
 	return self.createPullRequest(selectedBranch.UpstreamBranch, "")
 }
@@ -364,7 +364,7 @@ func (self *BranchesController) getPullRequestURL() (string, error) {
 	branchExistsOnRemote := self.c.Git().Remote.CheckRemoteBranchExists(branch.Name)
 
 	if !branchExistsOnRemote {
-		return "", errors.New(self.c.Tr.NoBranchOnRemote)
+		return "", fmt.Errorf(self.c.Tr.PullRequestNotOnOrigin, branch.Name)
 	}
 
 	return self.c.Helpers().Host.GetPullRequestURL(branch.Name, "")
@@ -467,6 +467,7 @@ func (self *BranchesController) createTag(branch *models.Branch) error {
 func (self *BranchesController) createSortMenu() error {
 	return self.c.Helpers().Refs.CreateSortOrderMenu(
 		[]string{"recency", "alphabetical", "date"},
+		self.c.Tr.SortOrderLocalTitle,
 		self.c.Tr.SortOrderPromptLocalBranches,
 		func(sortOrder string) error {
 			if self.c.UserConfig().Git.LocalBranchSortOrder != sortOrder {
@@ -506,22 +507,20 @@ func (self *BranchesController) createPullRequestMenu(selectedBranch *models.Bra
 	menuItemsForBranch := func(branch *models.Branch) []*types.MenuItem {
 		return []*types.MenuItem{
 			{
-				CommandID:    "branch.create-pull-request",
-				Verb:         "create-pull-request",
-				LabelColumns: fromToLabelColumns(promptmark.Branch(branch.Name), self.c.Tr.DefaultBranch), // Fork: branch names are marked (fork_prompt_marks.go).
+				CommandID:      "branch.create-pull-request",
+				Verb:           "create-pull-request",
+				LabelColumns:   fromToLabelColumns(promptmark.Branch(branch.Name), self.c.Tr.DefaultBranch), // Fork: branch names are marked (fork_prompt_marks.go).
+				DisabledReason: self.branchTracksRemote(branch),
 				OnPress: func() error {
 					return self.handleCreatePullRequest(branch)
 				},
 			},
 			{
-				CommandID:    "branch.create-pull-request-to-chosen-target",
-				Verb:         "create-pull-request",
-				LabelColumns: fromToLabelColumns(promptmark.Branch(branch.Name), self.c.Tr.SelectBranch), // Fork: branch names are marked (fork_prompt_marks.go).
+				CommandID:      "branch.create-pull-request-to-chosen-target",
+				Verb:           "create-pull-request",
+				LabelColumns:   fromToLabelColumns(promptmark.Branch(branch.Name), self.c.Tr.SelectBranch), // Fork: branch names are marked (fork_prompt_marks.go).
+				DisabledReason: self.branchTracksRemote(branch),
 				OnPress: func() error {
-					if !branch.IsTrackingRemote() {
-						return errors.New(self.c.Tr.PullRequestNoUpstream)
-					}
-
 					if len(self.c.Model().Remotes) == 1 {
 						toRemote := self.c.Model().Remotes[0].Name
 						self.c.Log.Debugf("PR will target the only existing remote '%s'", toRemote)
@@ -541,13 +540,11 @@ func (self *BranchesController) createPullRequestMenu(selectedBranch *models.Bra
 	if selectedBranch != checkedOutBranch {
 		menuItems = append(menuItems,
 			&types.MenuItem{
-				CommandID:    "branch.create-pull-request-current-to-selected",
-				Verb:         "create-pull-request",
-				LabelColumns: fromToLabelColumns(promptmark.Branch(checkedOutBranch.Name), promptmark.Branch(selectedBranch.Name)), // Fork: branch names are marked (fork_prompt_marks.go).
+				CommandID:      "branch.create-pull-request-current-to-selected",
+				Verb:           "create-pull-request",
+				LabelColumns:   fromToLabelColumns(promptmark.Branch(checkedOutBranch.Name), promptmark.Branch(selectedBranch.Name)), // Fork: branch names are marked (fork_prompt_marks.go).
+				DisabledReason: firstDisabledReason(self.branchTracksRemote(checkedOutBranch), self.branchTracksRemote(selectedBranch)),
 				OnPress: func() error {
-					if !checkedOutBranch.IsTrackingRemote() || !selectedBranch.IsTrackingRemote() {
-						return errors.New(self.c.Tr.PullRequestNoUpstream)
-					}
 					return self.createPullRequest(checkedOutBranch.UpstreamBranch, selectedBranch.UpstreamBranch)
 				},
 			},
@@ -569,7 +566,7 @@ func (self *BranchesController) promptForTargetBranchNameAndCreatePullRequest(fr
 	}
 
 	self.c.Prompt(types.PromptOpts{
-		Title:               fmt.Sprintf("%s → %s/", fromBranch.UpstreamBranch, toRemote),
+		Title:               fmt.Sprintf(self.c.Tr.PullRequestTargetBranch, toRemote),
 		FindSuggestionsFunc: self.c.Helpers().Suggestions.GetRemoteBranchesForRemoteSuggestionsFunc(toRemote),
 		HandleConfirm: func(toBranch string) error {
 			self.c.Log.Debugf("PR will target branch '%s' on remote '%s'", toBranch, toRemote)
@@ -600,6 +597,26 @@ func (self *BranchesController) branchIsReal(branch *models.Branch) *types.Disab
 		return &types.DisabledReason{Text: self.c.Tr.SelectedItemIsNotABranch}
 	}
 
+	return nil
+}
+
+// branchTracksRemote disables a pull request for a branch that does not track a remote
+// branch, since the pull request is made from the remote branch.
+func (self *BranchesController) branchTracksRemote(branch *models.Branch) *types.DisabledReason {
+	if !branch.IsTrackingRemote() {
+		return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.PullRequestNoRemoteBranch, branch.Name)}
+	}
+	return nil
+}
+
+// firstDisabledReason is the first of reasons that is set, so that a command names the first
+// branch that cannot be used.
+func firstDisabledReason(reasons ...*types.DisabledReason) *types.DisabledReason {
+	for _, reason := range reasons {
+		if reason != nil {
+			return reason
+		}
+	}
 	return nil
 }
 

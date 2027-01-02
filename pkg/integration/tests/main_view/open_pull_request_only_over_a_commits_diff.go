@@ -36,7 +36,7 @@ var OpenPullRequestOnlyOverACommitsDiff = NewIntegrationTest(NewIntegrationTestA
 		// The command is listed, but over the working tree's diff it is not available,
 		// and selecting it says why.
 		palette := t.ExpectPopup().Menu().Title(Equals("Keybindings"))
-		palette.Filter("Open pull request at selected line").Confirm()
+		palette.Filter("Open the pull request at the selected line").Confirm()
 		t.ExpectToast(Contains("Disabled: "))
 		palette.Cancel()
 		palette.Cancel()
@@ -55,7 +55,7 @@ var OpenPullRequestOnlyOverACommitsDiff = NewIntegrationTest(NewIntegrationTestA
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Contains("No pull request found for this branch")).
+			Content(Contains("No pull request was found for this branch.")).
 			Confirm()
 	},
 })

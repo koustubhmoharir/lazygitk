@@ -693,7 +693,7 @@ func (self *MainViewController) openPullRequestDisabledReason() *types.DisabledR
 	if reason := self.c.Helpers().Host.NoPullRequestDisabledReason(diff.Branch); reason != nil {
 		return reason
 	}
-	return self.commitsOutsidePullRequestDisabledReason(diff.Commits)
+	return self.commitsOutsidePullRequestDisabledReason(diff.Branch, diff.Commits)
 }
 
 // commitsOutsidePullRequestDisabledReason disables opening a line of a diff whose
@@ -701,7 +701,7 @@ func (self *MainViewController) openPullRequestDisabledReason() *types.DisabledR
 // the remote, so an unpushed commit is none of its own, and neither is one that is in a
 // main branch already and so from before the branch. Asked for such a commit, its pages
 // say they can't find it.
-func (self *MainViewController) commitsOutsidePullRequestDisabledReason(commits []*models.Commit) *types.DisabledReason {
+func (self *MainViewController) commitsOutsidePullRequestDisabledReason(branchName string, commits []*models.Commit) *types.DisabledReason {
 	if lo.EveryBy(commits, func(commit *models.Commit) bool {
 		return commit.Status == models.StatusPushed
 	}) {
@@ -709,9 +709,9 @@ func (self *MainViewController) commitsOutsidePullRequestDisabledReason(commits 
 	}
 
 	if len(commits) == 1 {
-		return &types.DisabledReason{Text: self.c.Tr.CommitNotInPullRequest}
+		return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.PullRequestCommitNotIn, utils.ShortHash(commits[0].Hash()), branchName)}
 	}
-	return &types.DisabledReason{Text: self.c.Tr.CommitsNotInPullRequest}
+	return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.PullRequestCommitsNotIn, branchName)}
 }
 
 func (self *MainViewController) onClickInAlreadyFocusedView(opts gocui.ViewMouseBindingOpts) error {
@@ -1246,7 +1246,7 @@ func (self *MainViewController) openPullRequestAtSelectedLine() error {
 	if !ok {
 		// Guarded against by the disabled reason, but a refresh in the background may
 		// have taken the pull request away since it was asked.
-		return errors.New(self.c.Tr.NoPullRequestForBranch)
+		return errors.New(self.c.Helpers().Host.NoPullRequestText(diff.Branch))
 	}
 
 	if len(diff.Commits) == 0 {

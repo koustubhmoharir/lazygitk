@@ -607,7 +607,9 @@ type ForkTranslationSet struct {
 	ExternalToolSaveMerge                string
 	ExternalToolNotFoundDiff             string
 	ExternalToolNotFoundMerge            string
-	ExternalToolSearching                string
+	ExternalToolNoneConfigured           string
+	ExternalToolSearchingDiff            string
+	ExternalToolSearchingMerge           string
 	BranchSyncNoLongerCurrent            string
 	BranchSyncNoLongerCurrentPush        string
 	BranchSyncNoLongerCurrentUpdate      string
@@ -1715,6 +1717,42 @@ type ForkTranslationSet struct {
 	ErrRepositoryMissingAt string
 	EmptyWorkspaceStatus   string
 	EmptyWorkspaceTitle    string
+
+	// Bisect: the questions about ending it, and the name of a commit that is to be skipped when no
+	// commit is checked out yet (see fork_bisect_texts.go).
+	BisectSkipFirst           string
+	BisectEndPrompt           string
+	BisectEndPromptOtherTerms string
+	BisectStartUnknown        string
+	BisectFirstBad            string
+	BisectFirstBadSkipped     string
+
+	// Pull requests: the reasons and prompts of the branch and commit commands (see
+	// fork_pull_request_texts.go).
+	PullRequestNoRemoteBranch string
+	PullRequestNotOnOrigin    string
+	PullRequestNotFound       string
+	PullRequestCommitNotIn    string
+	PullRequestCommitsNotIn   string
+	PullRequestTargetBranch   string
+	PullRequestChooseBranches string
+
+	// View settings: the menus of the commit log and of the branches' sort order, the
+	// diff's context size and the rename threshold (see "Wording of messages" in the tracker).
+	LogShowGraphTitle        string
+	LogShowGraphAlways       string
+	LogShowGraphNever        string
+	LogShowGraphWhenMaximize string
+	LogOrderTitle            string
+	LogOrderTopo             string
+	LogOrderDate             string
+	LogOrderAuthorDate       string
+	LogOrderDefault          string
+	SortOrderLocalTitle      string
+	SortOrderRemoteTitle     string
+	ContextLinesShowingOne   string
+	ContextLinesShowingNone  string
+	ContextLinesShowing      string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2152,15 +2190,17 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncRepositoryChangedPush:          "%s was not pushed, because lazygitk switched to another repository.",
 		BranchSyncRepositoryChangedUpdate:        "%s was not updated, because lazygitk switched to another repository.",
 		BranchSyncRepositoryChangedAfterGit:      "lazygitk switched to another repository before it could check the result of updating %s. Look at %s there for conflicts.",
-		ExternalToolChooseDiffTitle:              "No diff tool is configured",
-		ExternalToolChooseMergeTitle:             "No merge tool is configured",
+		ExternalToolChooseDiffTitle:              "Which diff tool should be used?",
+		ExternalToolChooseMergeTitle:             "Which merge tool should be used?",
 		ExternalToolUseTitle:                     "Use %s",
-		ExternalToolUseOnce:                      "Just this time",
-		ExternalToolSaveDiff:                     "Save as Git's diff.tool in your global config, and use it",
-		ExternalToolSaveMerge:                    "Save as Git's merge.tool in your global config, and use it",
-		ExternalToolNotFoundDiff:                 "No diff tool was found. Install one, or set diff.tool in Git's config.",
-		ExternalToolNotFoundMerge:                "No merge tool was found. Install one, or set merge.tool in Git's config.",
-		ExternalToolSearching:                    "Looking for tools Git can use",
+		ExternalToolUseOnce:                      "Only this time",
+		ExternalToolSaveDiff:                     "Always, and save it as diff.tool in your global Git configuration",
+		ExternalToolSaveMerge:                    "Always, and save it as merge.tool in your global Git configuration",
+		ExternalToolNotFoundDiff:                 "No diff tool was found. Install one, or set diff.tool in your Git configuration.",
+		ExternalToolNotFoundMerge:                "No merge tool was found. Install one, or set merge.tool in your Git configuration.",
+		ExternalToolNoneConfigured:               "None is configured in Git.",
+		ExternalToolSearchingDiff:                "Looking for diff tools",
+		ExternalToolSearchingMerge:               "Looking for merge tools",
 		BranchSyncNoLongerCurrent:                "%s is no longer the current branch. Try again.",
 		BranchSyncNoLongerCurrentPush:            "%s was not pushed, because it is no longer the current branch.",
 		BranchSyncNoLongerCurrentUpdate:          "%s was not updated, because it is no longer the current branch.",
@@ -3125,6 +3165,39 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchTrackingRemoteOther:              "It tracks %s now.",
 		BranchTrackingDetached:                 "HEAD is detached, so there is no current branch to set it for.",
 
+		// Wording of bisect (see "Wording of messages" in the tracker).
+		BisectSkipFirst:           "Skip %s",
+		BisectEndPrompt:           "%s will be checked out again, and the good and bad marks will be removed.",
+		BisectEndPromptOtherTerms: "%s will be checked out again, and the marks will be removed.",
+		BisectStartUnknown:        "The commit or branch where the bisect started",
+		BisectFirstBad:            "%s is the first %s commit. %s will be checked out again.",
+		BisectFirstBadSkipped:     "The first %s commit is one of these, but some were skipped:\n\n%s\n\n%s will be checked out again.",
+
+		// Wording of pull requests (see "Wording of messages" in the tracker).
+		PullRequestNoRemoteBranch: "%s doesn't track a remote branch. Push it first.",
+		PullRequestNotOnOrigin:    "%s is not on origin. Push it first.",
+		PullRequestNotFound:       "No pull request was found for %s.",
+		PullRequestCommitNotIn:    "%s is not in the pull request of %s.",
+		PullRequestCommitsNotIn:   "Not all of these commits are in the pull request of %s.",
+		PullRequestTargetBranch:   "Target branch on %s:",
+		PullRequestChooseBranches: "Create a pull request between chosen branches",
+
+		// Wording of the view settings (see "Wording of messages" in the tracker).
+		LogShowGraphTitle:        "Show the graph:",
+		LogShowGraphAlways:       "Always",
+		LogShowGraphNever:        "Never",
+		LogShowGraphWhenMaximize: "When the pane is maximized",
+		LogOrderTitle:            "Order of commits:",
+		LogOrderTopo:             "Children before parents, branches kept together (topo-order)",
+		LogOrderDate:             "Children before parents, otherwise by commit date (date-order)",
+		LogOrderAuthorDate:       "Children before parents, otherwise by author date (author-date-order)",
+		LogOrderDefault:          "By commit date, newest first (default)",
+		SortOrderLocalTitle:      "Order of local branches:",
+		SortOrderRemoteTitle:     "Order of remote branches:",
+		ContextLinesShowingOne:   "Showing 1 line around changes",
+		ContextLinesShowingNone:  "Showing no lines around changes",
+		ContextLinesShowing:      "Showing %d lines around changes",
+
 		// Wording of the commands that need the whole log (see fork_filter_guard.go).
 		FilteredLogBisect:            "Bisecting needs the whole log.",
 		FilteredLogInteractiveRebase: "An interactive rebase needs the whole log.",
@@ -3525,6 +3598,54 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.ErrCannotCopyContentOfDirectory = "Only the content of a file can be copied, not of a directory."
 	set.CommitHasNoMessageBody = "The commit message has only a subject."
 	set.CommitHasNoTags = "The commit has no tags."
+	// Wording of bisect (see "Wording of messages" in the tracker).
+	set.Bisect.Mark = "Mark %s as %s"
+	set.Bisect.MarkStart = "Start with %s as %s"
+	set.Bisect.SkipCurrent = "Skip %s, which is checked out"
+	set.Bisect.SkipSelected = "Skip %s, which is selected"
+	set.Bisect.ResetOption = "End the bisect"
+	set.Bisect.ResetTitle = "End the bisect?"
+	set.Bisect.CompleteTitle = "End the bisect?"
+	set.Bisect.ChooseTerms = "Start with other terms than good and bad…"
+	set.Bisect.OldTermPrompt = `Term for older commits, instead of "good":`
+	set.Bisect.NewTermPrompt = `Term for newer commits, instead of "bad":`
+	set.Actions.ResetBisect = "End bisect"
+	set.Actions.BisectSkip = "Skip for bisect"
+	set.Actions.BisectMark = "Mark for bisect"
+	// Wording of pull requests (see "Wording of messages" in the tracker).
+	set.DefaultBranch = "the default branch"
+	set.SelectBranch = "another branch…"
+	set.SelectTargetRemote = "Which remote has the target branch?"
+	set.CreatePullRequest = "Create a pull request"
+	set.CreatePullRequestOptions = "Create a pull request"
+	set.OpenPullRequestInBrowser = "Open the pull request in the browser"
+	set.OpenPullRequestAtSelectedLine = "Open the pull request at the selected line"
+	set.NoPullRequestForBranch = "No pull request was found for this branch."
+	// Wording of the view settings (see "Wording of messages" in the tracker).
+	set.LogMenuTitle = "Commit log"
+	set.ShowGitGraph = "Show the graph"
+	set.SortCommits = "Order of commits"
+	set.ToggleShowGitGraphAll = "Show or hide the commits of other branches and tags (--all)"
+	set.ShowGitGraphTooltip = "Show or hide the git graph in the commit log.\n\ngit.log.showGraph in the configuration sets the default."
+	set.SortCommitsTooltip = "Change the sort order of the commits in the commit log.\n\ngit.log.order in the configuration sets the default."
+	set.ToggleWhitespaceInDiffView = "Show or hide whitespace changes"
+	set.ToggleWhitespaceInDiffViewTooltip = "Toggle whether or not whitespace changes are shown in the diff view.\n\ngit.ignoreWhitespaceInDiffView in the configuration sets the default."
+	set.IncreaseContextInDiffView = "Show more lines around changes"
+	set.IncreaseContextInDiffViewTooltip = "Increase the amount of the context shown around changes in the diff view.\n\ngit.diffContextSize in the configuration sets the default."
+	set.DecreaseContextInDiffView = "Show fewer lines around changes"
+	set.DecreaseContextInDiffViewTooltip = "Decrease the amount of the context shown around changes in the diff view.\n\ngit.diffContextSize in the configuration sets the default."
+	set.IncreaseRenameSimilarityThreshold = "Require files to be more similar to show a rename"
+	set.IncreaseRenameSimilarityThresholdTooltip = "Increase the similarity threshold for a deletion and addition pair to be treated as a rename.\n\ngit.renameSimilarityThreshold in the configuration sets the default."
+	set.DecreaseRenameSimilarityThreshold = "Require files to be less similar to show a rename"
+	set.DecreaseRenameSimilarityThresholdTooltip = "Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.\n\ngit.renameSimilarityThreshold in the configuration sets the default."
+	set.RenameSimilarityThresholdChanged = "Files that are at least %d%% similar are shown as renamed"
+	set.SuspendApp = "Suspend lazygitk"
+	set.CannotSuspendApp = "Not available on Windows."
+	set.SortOrderPromptLocalBranches = "git.localBranchSortOrder in the configuration sets the default."
+	set.SortOrderPromptRemoteBranches = "git.remoteBranchSortOrder in the configuration sets the default."
+	set.SortByDate = "By date of the last commit"
+	set.SortByRecency = "By last checkout"
+	set.SortAlphabetical = "By name"
 
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)

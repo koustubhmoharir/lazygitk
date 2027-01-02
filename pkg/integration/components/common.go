@@ -104,12 +104,12 @@ func (self *Common) ResetBisect() {
 		Tap(func() {
 			self.t.ExpectPopup().Menu().
 				Title(Equals("Bisect")).
-				Select(Contains("Reset bisect")).
+				Select(Contains("End the bisect")).
 				Confirm()
 
 			self.t.ExpectPopup().Confirmation().
-				Title(Equals("Reset 'git bisect'")).
-				Content(Contains("Are you sure you want to reset 'git bisect'?")).
+				Title(Equals("End the bisect?")).
+				Content(Contains("will be checked out again, and the good and bad marks will be removed.")).
 				Confirm()
 		})
 }

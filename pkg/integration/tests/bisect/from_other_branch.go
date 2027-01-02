@@ -32,9 +32,9 @@ var FromOtherBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectNextItem().
 			Press(keys.Commits.ViewBisectOptions).
 			Tap(func() {
-				t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`Mark .* as good`)).Confirm()
+				t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`(Mark|Start with) .* as good`)).Confirm()
 
-				t.ExpectPopup().Alert().Title(Equals("Bisect complete")).Content(MatchesRegexp("(?s)commit-08.*Do you want to reset")).Confirm()
+				t.ExpectPopup().Alert().Title(Equals("End the bisect?")).Content(MatchesRegexp("(?s)commit-08.*will be checked out again")).Confirm()
 
 				t.Views().Information().Content(DoesNotContain("Bisecting"))
 			}).

@@ -79,7 +79,6 @@ The work goes operation by operation, the most used first. For each one, every
 message on its paths is traced in the code, checked against the condition that
 shows it, and reviewed with the user as before and after. Batches:
 
-8. Three-key operations: bisect, `e d …`, `e p …`, `t …`
 9. Commands without a key, configuration and start-up errors
 
 The gaps in common operations are listed below ("Missing operations").

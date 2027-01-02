@@ -36,7 +36,7 @@ var ForkPaletteSections = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// A global command is in the first section, and not repeated under another pane.
 		palette.
-			Content(MatchesRegexp("(?s)─── Local branches and global.*Toggle whitespace.*─── Status"))
+			Content(MatchesRegexp("(?s)─── Local branches and global.*Show or hide whitespace changes.*─── Status"))
 
 		// Within a section, single keys come first, then the d, s, n, c, u, y, g, t and w
 		// groups, then commands without a key path.

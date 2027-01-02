@@ -719,7 +719,7 @@ func (self *LocalCommitsController) openPRInBrowser() error {
 	if !ok {
 		// Should be guarded against by the DisabledReason check, but be defensive in case
 		// PullRequestsMap was updated concurrently by a background refresh
-		return errors.New(self.c.Tr.NoPullRequestForBranch)
+		return errors.New(self.c.Helpers().Host.NoPullRequestText(self.c.Model().CheckedOutBranch))
 	}
 
 	self.c.LogAction(self.c.Tr.Actions.OpenPullRequest)
@@ -1501,24 +1501,24 @@ func (self *LocalCommitsController) handleOpenLogMenu() error {
 						}
 					}
 					return self.c.Menu(types.CreateMenuOptions{
-						Title: self.c.Tr.LogMenuTitle,
+						Title: self.c.Tr.LogShowGraphTitle,
 						Items: []*types.MenuItem{
 							{
-								Label:     "always",
+								Label:     self.c.Tr.LogShowGraphAlways,
 								CommandID: "history.set-graph-visibility",
 								Verb:      "set-graph-visibility",
 								OnPress:   onPress("always"),
 								Widget:    types.MakeMenuRadioButton(currentValue == "always"),
 							},
 							{
-								Label:     "never",
+								Label:     self.c.Tr.LogShowGraphNever,
 								CommandID: "history.set-graph-visibility",
 								Verb:      "set-graph-visibility",
 								OnPress:   onPress("never"),
 								Widget:    types.MakeMenuRadioButton(currentValue == "never"),
 							},
 							{
-								Label:     "when maximised",
+								Label:     self.c.Tr.LogShowGraphWhenMaximize,
 								CommandID: "history.set-graph-visibility",
 								Verb:      "set-graph-visibility",
 								OnPress:   onPress("when-maximised"),
@@ -1551,31 +1551,31 @@ func (self *LocalCommitsController) handleOpenLogMenu() error {
 					}
 
 					return self.c.Menu(types.CreateMenuOptions{
-						Title: self.c.Tr.LogMenuTitle,
+						Title: self.c.Tr.LogOrderTitle,
 						Items: []*types.MenuItem{
 							{
-								Label:     "topological (topo-order)",
+								Label:     self.c.Tr.LogOrderTopo,
 								CommandID: "history.set-sort-order",
 								Verb:      "sort",
 								OnPress:   onPress("topo-order"),
 								Widget:    types.MakeMenuRadioButton(currentValue == "topo-order"),
 							},
 							{
-								Label:     "date-order",
+								Label:     self.c.Tr.LogOrderDate,
 								CommandID: "history.set-sort-order",
 								Verb:      "sort",
 								OnPress:   onPress("date-order"),
 								Widget:    types.MakeMenuRadioButton(currentValue == "date-order"),
 							},
 							{
-								Label:     "author-date-order",
+								Label:     self.c.Tr.LogOrderAuthorDate,
 								CommandID: "history.set-sort-order",
 								Verb:      "sort",
 								OnPress:   onPress("author-date-order"),
 								Widget:    types.MakeMenuRadioButton(currentValue == "author-date-order"),
 							},
 							{
-								Label:     "default",
+								Label:     self.c.Tr.LogOrderDefault,
 								CommandID: "history.set-sort-order",
 								Verb:      "sort",
 								OnPress:   onPress("default"),

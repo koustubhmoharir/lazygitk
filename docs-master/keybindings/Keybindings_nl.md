@@ -12,10 +12,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` u `` | Update branch |  |
 | `` p `` | Push |  |
 | `` g l `` | Pull |  |
-| `` t d > `` | Increase rename similarity threshold | Increase the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
-| `` t d < `` | Decrease rename similarity threshold | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
-| `` t d + `` | Increase diff context size | Increase the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
-| `` t d - `` | Decrease diff context size | Decrease the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
+| `` t d > `` | Require files to be more similar to show a rename | Increase the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>git.renameSimilarityThreshold in the configuration sets the default. |
+| `` t d < `` | Require files to be less similar to show a rename | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>git.renameSimilarityThreshold in the configuration sets the default. |
+| `` t d + `` | Show more lines around changes | Increase the amount of the context shown around changes in the diff view.<br><br>git.diffContextSize in the configuration sets the default. |
+| `` t d - `` | Show fewer lines around changes | Decrease the amount of the context shown around changes in the diff view.<br><br>git.diffContextSize in the configuration sets the default. |
 | `` ~, t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
 | `` \, t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
 | `` t d l `` | Syntax language | Choose the language that this file is coloured as. The choice applies to every file with the same extension in this repository, or to every file with the same name if it has no extension. |
@@ -35,7 +35,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` ? `` | Open menu |  |
 | `` q `` | Afsluiten |  |
 | `` t a s `` | Pauzeer de applicatie |  |
-| `` t d w `` | Witruimte weergeven in-/uitschakelen | Toggle whether or not whitespace changes are shown in the diff view.<br><br>The default can be changed in the config file with the key 'git.ignoreWhitespaceInDiffView'. |
+| `` t d w `` | Witruimte weergeven in-/uitschakelen | Toggle whether or not whitespace changes are shown in the diff view.<br><br>git.ignoreWhitespaceInDiffView in the configuration sets the default. |
 | `` e a `` | Verander config bestand | Open bestand in externe editor. |
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
@@ -194,8 +194,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g m n `` | Verplaats commits naar nieuwe branch | Maak een nieuwe branch en verplaats niet-gepushte commits van de huidige branch hier naar toe. Gebruik dit in het geval dat je deze commits eigenlijk op een nieuwe branch had willen maken.<br><br>Let op dat de selectie genegeerd wordt. De nieuwe branch komt ofwel bovenop de main branch, of bovenop de huidige branch (je kan kiezen). |
 | `` n w `` | New worktree |  |
 | `` e p c `` | Maak een pull-request |  |
-| `` e p o `` | Bekijk opties voor pull-aanvraag |  |
-| `` e p v `` | Open pull request in browser |  |
+| `` e p o `` | Create a pull request between chosen branches |  |
+| `` e p v `` | Open the pull request in the browser |  |
 | `` y r `` | Kopieer de URL van het pull-verzoek naar het klembord |  |
 | `` <delete> `` | Verwijderen | View delete options for local/remote branch. |
 | `` r `` | Rebase current onto selected branch… | Rebase de uitgecheckte branch bovenop de geselecteerde branch. |
@@ -288,7 +288,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v n `` | Revert without committing |  |
 | `` n t `` | Tag commit | Maak een nieuwe tag die naar de geselecteerde commit wijst. Je wordt gevraagd om een tag naam en optionele omschrijving. |
 | `` t l o `` | Log opties weergeven | View options for commit log e.g. changing sort order, hiding the git graph, showing the whole git graph. |
-| `` e p v `` | Open pull request in browser |  |
+| `` e p v `` | Open the pull request in the browser |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
 | `` w a `` | Show only the selected commits and their ancestors |  |
@@ -393,7 +393,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open the pull request at the selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Commit veranderingen zonder pre-commit hook |  |
 | `` e c `` | Commit veranderingen met de git editor |  |
@@ -518,7 +518,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open the pull request at the selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | Exit back to side panel |  |
 | `` g e n `` | Commit veranderingen zonder pre-commit hook |  |
 | `` e c `` | Commit veranderingen met de git editor |  |

@@ -33,7 +33,7 @@ func (self *HostHelper) PullRequestForBranch(branchName string) (*models.GithubP
 // while that branch has none.
 func (self *HostHelper) NoPullRequestDisabledReason(branchName string) *types.DisabledReason {
 	if _, ok := self.PullRequestForBranch(branchName); !ok {
-		return &types.DisabledReason{Text: self.c.Tr.NoPullRequestForBranch, ShowErrorInPanel: true}
+		return &types.DisabledReason{Text: self.NoPullRequestText(branchName), ShowErrorInPanel: true}
 	}
 
 	return nil

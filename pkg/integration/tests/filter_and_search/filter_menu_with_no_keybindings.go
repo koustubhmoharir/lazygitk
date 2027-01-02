@@ -26,7 +26,7 @@ var FilterMenuWithNoKeybindings = NewIntegrationTest(NewIntegrationTestArgs{
 				// menu has filtered down to the one item that matches the
 				// filter, and it doesn't have a keybinding
 				Equals("─── Files and global"),
-				Equals("Toggle whitespace").IsSelected(),
+				Equals("Show or hide whitespace changes").IsSelected(),
 			)
 	},
 })

@@ -12,10 +12,10 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` u `` | Update branch |  |
 | `` p `` | プッシュ |  |
 | `` g l `` | プル |  |
-| `` t d > `` | リネーム検出の類似度しきい値を上げる | Increase the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
-| `` t d < `` | リネーム検出の類似度しきい値を下げる | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
-| `` t d + `` | 差分コンテキストサイズを増やす | Increase the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
-| `` t d - `` | 差分コンテキストサイズを減らす | Decrease the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |
+| `` t d > `` | リネーム検出の類似度しきい値を上げる | Increase the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>git.renameSimilarityThreshold in the configuration sets the default. |
+| `` t d < `` | リネーム検出の類似度しきい値を下げる | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>git.renameSimilarityThreshold in the configuration sets the default. |
+| `` t d + `` | 差分コンテキストサイズを増やす | Increase the amount of the context shown around changes in the diff view.<br><br>git.diffContextSize in the configuration sets the default. |
+| `` t d - `` | 差分コンテキストサイズを減らす | Decrease the amount of the context shown around changes in the diff view.<br><br>git.diffContextSize in the configuration sets the default. |
 | `` ~, t d a `` | Show the whole file | Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session. |
 | `` \, t d s `` | Cycle the diff layout | Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session. |
 | `` t d l `` | Syntax language | Choose the language that this file is coloured as. The choice applies to every file with the same extension in this repository, or to every file with the same name if it has no extension. |
@@ -34,8 +34,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <esc> `` | キャンセル |  |
 | `` ? `` | キーバインディングメニューを開く |  |
 | `` q `` | 終了 |  |
-| `` t a s `` | Suspend the application |  |
-| `` t d w `` | 空白表示の切り替え | Toggle whether or not whitespace changes are shown in the diff view.<br><br>The default can be changed in the config file with the key 'git.ignoreWhitespaceInDiffView'. |
+| `` t a s `` | Suspend lazygitk |  |
+| `` t d w `` | 空白表示の切り替え | Toggle whether or not whitespace changes are shown in the diff view.<br><br>git.ignoreWhitespaceInDiffView in the configuration sets the default. |
 | `` e a `` | 設定ファイルを編集 | 外部エディタでファイルを開きます。 |
 | `` w p `` | Filter by path |  |
 | `` w u `` | Filter by author |  |
@@ -164,7 +164,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g v n `` | Revert without committing |  |
 | `` n t `` | コミットにタグを付ける | 選択したコミットを指すタグを新規作成します。タグ名とオプションの説明を入力するよう促されます。 |
 | `` t l o `` | ログオプションを表示 | コミットログのオプションを表示します（例：並び順の変更、Gitグラフの非表示、Gitグラフ全体の表示）。 |
-| `` e p v `` | Open pull request in browser |  |
+| `` e p v `` | Open the pull request in the browser |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
 | `` w a `` | Show only the selected commits and their ancestors |  |
@@ -363,7 +363,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open the pull request at the selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | サイドパネルに戻る |  |
 | `` g e n `` | pre-commitフックなしで変更をコミット |  |
 | `` e c `` | Gitエディタを使用して変更をコミット |  |
@@ -481,7 +481,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open the pull request at the selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | サイドパネルに戻る |  |
 | `` g e n `` | pre-commitフックなしで変更をコミット |  |
 | `` e c `` | Gitエディタを使用して変更をコミット |  |
@@ -624,8 +624,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g m n `` | コミットを新しいブランチに移動 | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | 新しいワークツリー |  |
 | `` e p c `` | プルリクエストを作成 |  |
-| `` e p o `` | プルリクエスト作成オプションを表示 |  |
-| `` e p v `` | Open pull request in browser |  |
+| `` e p o `` | Create a pull request between chosen branches |  |
+| `` e p v `` | Open the pull request in the browser |  |
 | `` y r `` | プルリクエストURLをクリップボードにコピー |  |
 | `` <delete> `` | 削除 | ローカル/リモートブランチの削除オプションを表示します。 |
 | `` r `` | Rebase current onto selected branch… | チェックアウトしたブランチを選択したブランチ上にリベースします。 |

@@ -1106,6 +1106,27 @@ re-apply it if upstream changes that code.
 
 ### Controllers
 
+- `controllers/bisect_controller.go` (replacement): the menu labels take the
+  commit's subject from `BisectHelper.CommitLabel`; the terms are asked for by
+  `promptOldTerm` and `promptNewTerm`, which check them with
+  `BisectCommands.CheckOldTerm` and `CheckTerms` and ask again on a refusal, and
+  a refused start is reset, since Git has written BISECT_START by then. The
+  first-bad question is `BisectHelper.FirstBadPrompt`.
+- `controllers/helpers/bisect_helper.go` and `mode_helper.go`: `Reset` asks
+  with `BisectHelper.EndPrompt`; the bisect mode's reset label is
+  `Bisect.ResetOption`, as the bisect menu's.
+- `controllers/local_commits_controller.go` (replacement): the commit log's menu
+  titles and item labels are the fork's (`LogMenuTitle`, `LogShowGraph…`,
+  `LogOrder…` in `fork_english.go`), where upstream has literal labels.
+- `controllers/branches_controller.go` and `remote_branches_controller.go`: the
+  pull request commands and menu items are disabled with their reason
+  (`branchTracksRemote`, `firstDisabledReason`); the sort menus pass their
+  titles to `CreateSortOrderMenu`.
+- `controllers/main_view_controller.go`: `commitsOutsidePullRequestDisabledReason`
+  takes the pull request's branch, which its reason names.
+- `controllers/context_lines_controller.go`: `applyChange` chooses the toast by
+  the context size (`contextSizeToast`): none, one, or several lines.
+
 - `controllers/global_controller.go`: appends the fork globals: cherry-pick
   (`fork_cherry_pick.go`), continue the operation in progress
   (`fork_continue_operation.go`), fetch (`fork_fetch.go`, with the palette's Fetch all remotes)
@@ -1898,6 +1919,12 @@ the editor's Ctrl+C.
 
 ### Helpers (replacements)
 
+- `helpers/refs_helper.go` `CreateSortOrderMenu` takes the menu title after
+  `sortOptionsOrder`; upstream's title was `Tr.SortOrder`, for local and remote
+  branches alike.
+- `helpers/host_helper.go` `NoPullRequestDisabledReason` names the branch in its
+  reason through `NoPullRequestText` (`helpers/fork_pull_request_texts.go`).
+
 - `helpers/refresh_helper.go` `captureCommitFilesState` and
   `refreshCommitFilesContext`: in the full listing
   (`CommitFileTreeViewModel.IsFullListing`), the diff's files are merged with
@@ -2616,6 +2643,11 @@ The commit view (the built-in view's page of a whole commit):
   is disabled for an empty selection goes through it too.
 
 ### Prompt role markers
+
+- `fork_upstream_prompt_marks.go` has no entries for `Bisect.Mark`,
+  `SkipCurrent`, `SkipSelected` and `MarkStart`: their texts are replaced, and
+  the commit in their labels is marked where it is named (`bisectCommitLabel`
+  in `helpers/fork_bisect_texts.go`).
 
 - `pkg/utils/promptmark` (fork) marks spans of prompt text with a role
   (branch, hash, path, key, label, warning...); `pkg/theme/fork_prompt_marks.go`

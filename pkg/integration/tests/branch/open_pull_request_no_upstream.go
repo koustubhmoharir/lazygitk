@@ -17,9 +17,7 @@ var OpenPullRequestNoUpstream = NewIntegrationTest(NewIntegrationTestArgs{
 			Focus().
 			Press(keys.Branches.CreatePullRequest)
 
-		t.ExpectPopup().Alert().
-			Title(Equals("Error")).
-			Content(Contains("Cannot open a pull request for a branch with no upstream")).
-			Confirm()
+		// The command is disabled with the reason, so the key shows it instead of an error.
+		t.ExpectToast(Contains("doesn't track a remote branch. Push it first."))
 	},
 })

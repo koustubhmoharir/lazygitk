@@ -207,6 +207,7 @@ func (self *RemoteBranchesController) rebase(selectedBranch *models.RemoteBranch
 func (self *RemoteBranchesController) createSortMenu() error {
 	return self.c.Helpers().Refs.CreateSortOrderMenu(
 		[]string{"alphabetical", "date"},
+		self.c.Tr.SortOrderRemoteTitle,
 		self.c.Tr.SortOrderPromptRemoteBranches,
 		func(sortOrder string) error {
 			if self.c.UserConfig().Git.RemoteBranchSortOrder != sortOrder {

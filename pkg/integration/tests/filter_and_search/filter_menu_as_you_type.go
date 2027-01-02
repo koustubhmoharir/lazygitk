@@ -28,7 +28,7 @@ var FilterMenuAsYouType = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().
 			Lines(
 				Contains("─── Files and global"),
-				Contains("Toggle whitespace").IsSelected(),
+				Contains("Show or hide whitespace changes").IsSelected(),
 			).
 			// the row covers the border the footer was on, so it moves there
 			Subtitle(Equals("")).
@@ -69,11 +69,11 @@ var FilterMenuAsYouType = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// Escape gives up the filter, keeping the item that was selected
 		t.ExpectPopup().Menu().Filter("whitespace")
-		t.Views().Menu().SelectedLine(Contains("Toggle whitespace"))
+		t.Views().Menu().SelectedLine(Contains("Show or hide whitespace changes"))
 		t.GlobalPress(keys.Universal.Return)
 		t.Views().Menu().
 			IsFocused().
-			SelectedLine(Contains("Toggle whitespace")).
+			SelectedLine(Contains("Show or hide whitespace changes")).
 			Subtitle(Equals("(Type to filter)")).
 			Footer(Contains(" of "))
 		t.Views().MenuFilter().IsInvisible()

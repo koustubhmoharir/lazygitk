@@ -22,12 +22,12 @@ var Skip = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectedLine(Contains("commit-10")).
 			Press(keys.Commits.ViewBisectOptions).
 			Tap(func() {
-				t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`Mark .* as bad`)).Confirm()
+				t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`(Mark|Start with) .* as bad`)).Confirm()
 			}).
 			NavigateToLine(Contains("commit-01")).
 			Press(keys.Commits.ViewBisectOptions).
 			Tap(func() {
-				t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`Mark .* as good`)).Confirm()
+				t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`(Mark|Start with) .* as good`)).Confirm()
 				t.Views().Information().Content(Contains("Bisecting"))
 			}).
 			Lines(
@@ -45,15 +45,15 @@ var Skip = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Commits.ViewBisectOptions).
 			Tap(func() {
 				t.ExpectPopup().Menu().Title(Equals("Bisect")).
-					// Does not show a "Skip selected commit" entry:
+					// Does not show a "Skip … which is selected" entry:
 					Lines(
-						Contains("b → Mark current commit").Contains("as bad"),
-						Contains("g → Mark current commit").Contains("as good"),
-						Contains("s → Skip current commit"),
-						Contains("r → Reset bisect"),
+						Contains("b → Mark ").Contains("as bad"),
+						Contains("g → Mark ").Contains("as good"),
+						Contains("s → Skip ").Contains("which is checked out"),
+						Contains("r → End the bisect"),
 						Contains("Cancel"),
 					).
-					Select(Contains("Skip current commit")).Confirm()
+					Select(Contains("which is checked out")).Confirm()
 			}).
 			// Skipping the current commit selects the new current commit:
 			Lines(
@@ -72,16 +72,16 @@ var Skip = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Commits.ViewBisectOptions).
 			Tap(func() {
 				t.ExpectPopup().Menu().Title(Equals("Bisect")).
-					// Does show a "Skip selected commit" entry:
+					// Does show a "Skip … which is selected" entry:
 					Lines(
-						Contains("b → Mark current commit").Contains("as bad"),
-						Contains("g → Mark current commit").Contains("as good"),
-						Contains("s → Skip current commit"),
-						Contains("S → Skip selected commit"),
-						Contains("r → Reset bisect"),
+						Contains("b → Mark ").Contains("as bad"),
+						Contains("g → Mark ").Contains("as good"),
+						Contains("s → Skip ").Contains("which is checked out"),
+						Contains("S → Skip ").Contains("which is selected"),
+						Contains("r → End the bisect"),
 						Contains("Cancel"),
 					).
-					Select(Contains("Skip selected commit")).Confirm()
+					Select(Contains("which is selected")).Confirm()
 			}).
 			// Skipping a selected, non-current commit keeps the selection
 			// there:

@@ -34,13 +34,13 @@ var OpenPullRequestCancelTargetRemote = NewIntegrationTest(NewIntegrationTestArg
 
 		t.ExpectPopup().
 			Menu().
-			Title(Equals("View create pull request options")).
-			Select(Contains("Select branch")).
+			Title(Equals("Create a pull request")).
+			Select(Contains("another branch…")).
 			Confirm()
 
 		// The picker offers configured remotes and can be cancelled.
 		t.ExpectPopup().Menu().
-			Title(Equals("Select target remote")).
+			Title(Equals("Which remote has the target branch?")).
 			Content(Contains("origin").Contains("upstream")).
 			Cancel()
 	},

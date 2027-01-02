@@ -40,13 +40,13 @@ var SortRemoteBranches = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().RemoteBranches().
 			Press(keys.Branches.SortOrder)
 
-		t.ExpectPopup().Menu().Title(Equals("Sort order")).
+		t.ExpectPopup().Menu().Title(Equals("Order of remote branches:")).
 			ContainsLines(
-				Contains("a → ( ) Alphabetical").IsSelected(),
-				Contains("d → (•) Date"),
+				Contains("a → ( ) By name").IsSelected(),
+				Contains("d → (•) By date of the last commit"),
 				Contains("      Cancel"),
 			).
-			Select(Contains("Alphabetical")).
+			Select(Contains("By name")).
 			Confirm()
 
 		t.Views().RemoteBranches().

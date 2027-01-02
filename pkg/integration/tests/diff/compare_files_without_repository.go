@@ -50,7 +50,7 @@ var CompareFilesWithoutRepository = NewIntegrationTest(NewIntegrationTestArgs{
 		// command log and the list of commands.
 		pressEditPath(t, t.Views().Main(), "t", "d", "w")
 		pressEditPath(t, t.Views().Main(), "t", "d", "+")
-		t.ExpectToast(Contains("context size"))
+		t.ExpectToast(Equals("Showing 4 lines around changes"))
 		t.Views().Main().Press(config.Keybinding{"~"})
 		t.ExpectToast(Contains("whole file"))
 		pressEditPath(t, t.Views().Main(), "t", "l", "c")

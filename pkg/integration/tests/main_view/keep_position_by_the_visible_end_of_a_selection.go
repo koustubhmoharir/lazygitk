@@ -91,7 +91,7 @@ var KeepPositionByTheVisibleEndOfASelection = NewIntegrationTest(NewIntegrationT
 			OriginY(14).
 			Press(keys.Universal.IncreaseContextInDiffView).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 4"))
+				t.ExpectToast(Equals("Showing 4 lines around changes"))
 			}).
 			// The block's last line was the fifth row of the screen, and one context
 			// line more above the block puts it a line further down the diff: the view

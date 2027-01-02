@@ -57,7 +57,7 @@ var ScrollDiffHorizontally = NewIntegrationTest(NewIntegrationTestArgs{
 				t.Views().Menu().Press(config.Keybinding{"d"}).Press(config.Keybinding{"+"})
 			}).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 4"))
+				t.ExpectToast(Equals("Showing 4 lines around changes"))
 			}).
 			SelectedLines(
 				Contains("- two"),

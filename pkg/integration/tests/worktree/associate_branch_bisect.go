@@ -41,7 +41,7 @@ var AssociateBranchBisect = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("Bisect")).
-					Select(MatchesRegexp(`Mark .* as bad`)).
+					Select(MatchesRegexp(`(Mark|Start with) .* as bad`)).
 					Confirm()
 
 				t.Views().Information().Content(Contains("Bisecting"))
@@ -51,7 +51,7 @@ var AssociateBranchBisect = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("Bisect")).
-					Select(MatchesRegexp(`Mark .* as good`)).
+					Select(MatchesRegexp(`(Mark|Start with) .* as good`)).
 					Confirm()
 			})
 

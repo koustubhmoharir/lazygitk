@@ -36,14 +36,14 @@ var SortLocalBranches = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Branches().
 			Press(keys.Branches.SortOrder)
 
-		t.ExpectPopup().Menu().Title(Equals("Sort order")).
+		t.ExpectPopup().Menu().Title(Equals("Order of local branches:")).
 			ContainsLines(
-				Contains("r → ( ) Recency").IsSelected(),
-				Contains("a → ( ) Alphabetical"),
-				Contains("d → (•) Date"),
+				Contains("r → ( ) By last checkout").IsSelected(),
+				Contains("a → ( ) By name"),
+				Contains("d → (•) By date of the last commit"),
 				Contains("      Cancel"),
 			).
-			Select(Contains("Recency")).
+			Select(Contains("By last checkout")).
 			Confirm()
 
 		t.Views().Branches().
@@ -58,11 +58,11 @@ var SortLocalBranches = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Branches().
 			Press(keys.Branches.SortOrder)
 
-		t.ExpectPopup().Menu().Title(Equals("Sort order")).
+		t.ExpectPopup().Menu().Title(Equals("Order of local branches:")).
 			ContainsLines(
-				Contains("r → (•) Recency").IsSelected(),
-				Contains("a → ( ) Alphabetical"),
-				Contains("d → ( ) Date"),
+				Contains("r → (•) By last checkout").IsSelected(),
+				Contains("a → ( ) By name"),
+				Contains("d → ( ) By date of the last commit"),
 				Contains("      Cancel"),
 			).
 			Select(Contains("refname")).

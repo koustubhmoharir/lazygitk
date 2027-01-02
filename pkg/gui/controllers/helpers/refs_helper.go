@@ -220,7 +220,7 @@ func (self *RefsHelper) ResetToRef(ref string, strength string, envVars []string
 	return nil
 }
 
-func (self *RefsHelper) CreateSortOrderMenu(sortOptionsOrder []string, menuPrompt string, onSelected func(sortOrder string) error, currentValue string) error {
+func (self *RefsHelper) CreateSortOrderMenu(sortOptionsOrder []string, title string, menuPrompt string, onSelected func(sortOrder string) error, currentValue string) error {
 	type sortMenuOption struct {
 		keys        []gocui.Key
 		label       string
@@ -258,7 +258,7 @@ func (self *RefsHelper) CreateSortOrderMenu(sortOptionsOrder []string, menuPromp
 		}
 	})
 	return self.c.Menu(types.CreateMenuOptions{
-		Title:  self.c.Tr.SortOrder,
+		Title:  title,
 		Items:  menuItems,
 		Prompt: menuPrompt,
 	})

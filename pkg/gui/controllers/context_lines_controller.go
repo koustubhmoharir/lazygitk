@@ -96,8 +96,21 @@ func (self *ContextLinesController) Decrease() error {
 }
 
 func (self *ContextLinesController) applyChange() error {
-	self.c.Toast(fmt.Sprintf(self.c.Tr.DiffContextSizeChanged, self.c.UserConfig().Git.DiffContextSize))
+	self.c.Toast(self.contextSizeToast(self.c.UserConfig().Git.DiffContextSize))
 	return self.rerender()
+}
+
+// contextSizeToast says how many lines of context are shown around changes. One line and no
+// lines have their own wording.
+func (self *ContextLinesController) contextSizeToast(size uint64) string {
+	switch size {
+	case 0:
+		return self.c.Tr.ContextLinesShowingNone
+	case 1:
+		return self.c.Tr.ContextLinesShowingOne
+	default:
+		return fmt.Sprintf(self.c.Tr.ContextLinesShowing, size)
+	}
 }
 
 // rerender renders the diff again with the changed options, keeping the place the user is

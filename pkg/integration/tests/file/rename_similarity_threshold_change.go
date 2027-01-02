@@ -27,7 +27,7 @@ var RenameSimilarityThresholdChange = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.Universal.DecreaseRenameSimilarityThreshold).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed rename similarity threshold to 45%"))
+				t.ExpectToast(Equals("Files that are at least 45% similar are shown as renamed"))
 			}).
 			Lines(
 				Equals("R  original → renamed"),
@@ -36,7 +36,7 @@ var RenameSimilarityThresholdChange = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.Views().Main().
 					Press(keys.Universal.IncreaseRenameSimilarityThreshold)
-				t.ExpectToast(Equals("Changed rename similarity threshold to 50%"))
+				t.ExpectToast(Equals("Files that are at least 50% similar are shown as renamed"))
 			}).
 			Lines(
 				Equals("▼ /"),

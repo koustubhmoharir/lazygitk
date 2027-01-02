@@ -59,7 +59,7 @@ var SearchALongDiff = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().
 			Press(keys.Universal.IncreaseContextInDiffView).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 4"))
+				t.ExpectToast(Equals("Showing 4 lines around changes"))
 			}).
 			Content(Contains("+ NEEDLE last"))
 	},

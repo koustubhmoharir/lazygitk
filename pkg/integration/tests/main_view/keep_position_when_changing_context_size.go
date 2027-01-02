@@ -61,7 +61,7 @@ var KeepPositionWhenChangingContextSize = NewIntegrationTest(NewIntegrationTestA
 			OriginY(13).
 			Tap(func() { pressPath(t.Views().Main(), "t", "d", "+") }).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 4"))
+				t.ExpectToast(Equals("Showing 4 lines around changes"))
 			}).
 			// A context line more on either side of each of the hunks above, and above
 			// this one, pushes the selected line six lines further into the diff. The
@@ -73,11 +73,11 @@ var KeepPositionWhenChangingContextSize = NewIntegrationTest(NewIntegrationTestA
 			OriginY(19).
 			Tap(func() { pressPath(t.Views().Main(), "t", "d", "-") }).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 3"))
+				t.ExpectToast(Equals("Showing 3 lines around changes"))
 			}).
 			Tap(func() { pressPath(t.Views().Main(), "t", "d", "-") }).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 2"))
+				t.ExpectToast(Equals("Showing 2 lines around changes"))
 			}).
 			// And the same the other way (24 - 6).
 			SelectedLines(
@@ -93,7 +93,7 @@ var KeepPositionWhenChangingContextSize = NewIntegrationTest(NewIntegrationTestA
 			IsFocused().
 			Tap(func() { pressPath(t.Views().Files(), "t", "d", "+") }).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 3"))
+				t.ExpectToast(Equals("Showing 3 lines around changes"))
 			})
 
 		// The view goes on by the lines that the hunks above the middle visible line gain.

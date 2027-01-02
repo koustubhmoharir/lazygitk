@@ -54,7 +54,7 @@ var ModeSpecificKeybindingSuggestions = NewIntegrationTest(NewIntegrationTestArg
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("Bisect")).
-					Select(MatchesRegexp("Mark.* as bad")).
+					Select(MatchesRegexp("(Mark|Start with).* as bad")).
 					Confirm()
 
 				t.Views().Options().Content(Contains(bisectSuggestion))

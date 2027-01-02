@@ -7,7 +7,7 @@ import (
 )
 
 var MergeToolChooser = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "With no merge tool configured, e m asks for one; Just this time resolves the file and saves nothing",
+	Description:  "With no merge tool configured, e m asks for one; Only this time resolves the file and saves nothing",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,
@@ -28,12 +28,12 @@ var MergeToolChooser = NewIntegrationTest(NewIntegrationTestArgs{
 		t.GlobalPress(config.Keybinding{"m"})
 
 		t.ExpectPopup().Menu().
-			Title(Equals("No merge tool is configured")).
+			Title(Equals("Which merge tool should be used?")).
 			Select(Contains("fake")).
 			Confirm()
 		t.ExpectPopup().Menu().
 			Title(Equals("Use fake")).
-			Select(Contains("Just this time")).
+			Select(Contains("Only this time")).
 			Confirm()
 
 		t.Views().Files().

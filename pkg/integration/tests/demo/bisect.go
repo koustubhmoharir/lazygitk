@@ -32,14 +32,14 @@ var Bisect = NewIntegrationTest(NewIntegrationTestArgs{
 			t.Views().Commits().
 				Press(keys.Commits.ViewBisectOptions)
 
-			t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`Mark .* as bad`)).Confirm()
+			t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`(Mark|Start with) .* as bad`)).Confirm()
 		}
 
 		markCommitAsGood := func() {
 			t.Views().Commits().
 				Press(keys.Commits.ViewBisectOptions)
 
-			t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`Mark .* as good`)).Confirm()
+			t.ExpectPopup().Menu().Title(Equals("Bisect")).Select(MatchesRegexp(`(Mark|Start with) .* as good`)).Confirm()
 		}
 
 		t.Views().Commits().
@@ -61,7 +61,7 @@ var Bisect = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.Wait(2000)
 
-				t.ExpectPopup().Alert().Title(Equals("Bisect complete")).Content(MatchesRegexp("(?s).*Do you want to reset")).Confirm()
+				t.ExpectPopup().Alert().Title(Equals("End the bisect?")).Content(MatchesRegexp("(?s).*will be checked out again")).Confirm()
 			}).
 			SetCaptionPrefix("Inspect problematic commit").
 			Wait(500).

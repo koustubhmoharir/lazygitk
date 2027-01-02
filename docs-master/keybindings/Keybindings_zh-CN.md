@@ -441,7 +441,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g m n `` | 移动提交至新分支 | 创建一个新分支，并将当前分支未推送的提交移动到该分支。如果您打算开始新工作但忘记先创建新分支，这会很有用。<br><br>请注意，此操作忽略选择，新分支总是从主分支创建或堆叠在当前分支之上（您可以选择哪种方式）。 |
 | `` n w `` | 新建工作树 |  |
 | `` e p c `` | 创建拉取请求 |  |
-| `` e p o `` | 创建拉取请求选项 |  |
+| `` e p o `` | Create a pull request between chosen branches |  |
 | `` e p v `` | 在浏览器中打开拉取请求 |  |
 | `` y r `` | 复制拉取请求 URL 到剪贴板 |  |
 | `` <delete> `` | 删除 | 查看本地/远程分支的删除选项 |
@@ -517,7 +517,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open the pull request at the selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | 退出回到侧边面板 |  |
 | `` g e n `` | 提交变更而无需预先提交钩子 |  |
 | `` e c `` | 使用 Git 编辑器提交变更 |  |
@@ -549,7 +549,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` {, t p f `` | Go to previous file |  |
 | `` }, t n f `` | Go to next file |  |
 | `` t n j `` | Jump to file |  |
-| `` e p v `` | Open pull request at selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
+| `` e p v `` | Open the pull request at the selected line | Open the branch's pull request in your browser, at the line the selection is on, so that you can comment on it there. Only pull requests on GitHub are found. |
 | `` <esc> `` | 退出回到侧边面板 |  |
 | `` g e n `` | 提交变更而无需预先提交钩子 |  |
 | `` e c `` | 使用 Git 编辑器提交变更 |  |

@@ -40,14 +40,14 @@ var OpenPullRequestSelectRemoteAndTargetBranch = NewIntegrationTest(NewIntegrati
 
 		t.ExpectPopup().
 			Menu().
-			Title(Equals("View create pull request options")).
-			Select(Contains("Select branch")).
+			Title(Equals("Create a pull request")).
+			Select(Contains("another branch…")).
 			Confirm()
 
 		// Verify that we're prompted to enter the remote
 		t.ExpectPopup().
 			Menu().
-			Title(Equals("Select target remote")).
+			Title(Equals("Which remote has the target branch?")).
 			Select(Contains("upstream")).
 			Confirm()
 
@@ -55,7 +55,7 @@ var OpenPullRequestSelectRemoteAndTargetBranch = NewIntegrationTest(NewIntegrati
 		// present in the selected remote are listed as suggestions (i.e. 'branch-2' is not there).
 		t.ExpectPopup().
 			Prompt().
-			Title(Equals("branch-2 → upstream/")).
+			Title(Equals("Target branch on upstream:")).
 			SuggestionLines(
 				Equals("branch-1"),
 				Equals("master")).

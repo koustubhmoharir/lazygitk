@@ -36,7 +36,7 @@ var ForkPaletteUsageCounts = NewIntegrationTest(NewIntegrationTestArgs{
 		refresh := `"app\.refresh":\s*-1`
 
 		// Each accepted palette run adds one use.
-		openPalette().Filter("Toggle whitespace").Confirm()
+		openPalette().Filter("Show or hide whitespace changes").Confirm()
 		t.FileSystem().FileContentEventually(countsPath, MatchesRegexp(toggleWhitespace))
 
 		// A shortcut subtracts one.

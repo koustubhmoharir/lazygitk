@@ -32,7 +32,7 @@ var FetchWhenSortedByDate = NewIntegrationTest(NewIntegrationTestArgs{
 			Focus().
 			Press(keys.Branches.SortOrder)
 
-		t.ExpectPopup().Menu().Title(Equals("Sort order")).
+		t.ExpectPopup().Menu().Title(Equals("Order of local branches:")).
 			Select(Contains("-committerdate")).
 			Confirm()
 

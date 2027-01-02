@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // Fork: every difftool launch goes through WithExternalTool (see
@@ -34,7 +35,7 @@ func NewExternalToolHelper(c *HelperCommon) *ExternalToolHelper {
 // return its error. cancel, if not nil, runs once when nothing is launched.
 //
 // A configured tool launches at once, pinned to that tool. Otherwise a menu lists
-// the tools Git reports, then offers "Just this time" or saving the tool to Git's
+// the tools Git reports, then offers "Only this time" or saving the tool to Git's
 // global config. The repository is captured when this
 // is called and checked before each step, so a repository switch while a menu
 // is open refuses the launch instead of running it in the wrong repository.
@@ -78,9 +79,9 @@ func (flow *externalToolFlow) pinTo(tool string) func(*oscommands.CmdObj) error 
 func (flow *externalToolFlow) texts() externalToolTexts {
 	tr := flow.c.Tr
 	if flow.mode == git_commands.ExternalToolMerge {
-		return externalToolTexts{tr.ExternalToolChooseMergeTitle, tr.ExternalToolSaveMerge, tr.ExternalToolNotFoundMerge, tr.ExternalToolSearching}
+		return externalToolTexts{tr.ExternalToolChooseMergeTitle, tr.ExternalToolSaveMerge, tr.ExternalToolNotFoundMerge, tr.ExternalToolSearchingMerge}
 	}
-	return externalToolTexts{tr.ExternalToolChooseDiffTitle, tr.ExternalToolSaveDiff, tr.ExternalToolNotFoundDiff, tr.ExternalToolSearching}
+	return externalToolTexts{tr.ExternalToolChooseDiffTitle, tr.ExternalToolSaveDiff, tr.ExternalToolNotFoundDiff, tr.ExternalToolSearchingDiff}
 }
 
 // commandID names a menu item, such as diff-tool.save for the diff mode.
@@ -101,7 +102,7 @@ func (flow *externalToolFlow) settle() bool {
 
 func (flow *externalToolFlow) launchWith(apply func(*oscommands.CmdObj) error) error {
 	if !flow.settle() {
-		return errors.New("external tool launch was already settled")
+		return utils.BugError("external tool launch was already settled")
 	}
 	return flow.launch(apply)
 }
@@ -161,6 +162,7 @@ func (flow *externalToolFlow) offerTools(tools []git_commands.ExternalTool, list
 	}
 	return flow.c.Menu(types.CreateMenuOptions{
 		Title:    flow.texts().chooseTitle,
+		Prompt:   flow.c.Tr.ExternalToolNoneConfigured,
 		Items:    items,
 		OnCancel: flow.cancelFlow,
 	})

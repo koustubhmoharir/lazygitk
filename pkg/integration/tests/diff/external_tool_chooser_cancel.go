@@ -35,7 +35,7 @@ printf launched > "$git_dir/fake-tool-ran"
 		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().
-			Title(Equals("No diff tool is configured")).
+			Title(Equals("Which diff tool should be used?")).
 			Cancel()
 		t.Views().Files().IsFocused()
 		t.FileSystem().PathNotPresent(".git/fake-tool-ran")
@@ -44,7 +44,7 @@ printf launched > "$git_dir/fake-tool-ran"
 		t.GlobalPress(config.Keybinding{"d"})
 		t.GlobalPress(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().
-			Title(Equals("No diff tool is configured")).
+			Title(Equals("Which diff tool should be used?")).
 			Select(Contains("fake")).
 			Confirm()
 		t.ExpectPopup().Menu().

@@ -39,6 +39,7 @@ var tests = []*components.IntegrationTest{
 	bisect.Basic,
 	bisect.ChooseTerms,
 	bisect.FromOtherBranch,
+	bisect.RefusedTerms,
 	bisect.Skip,
 	blame.AddedFileHasNoPrevious,
 	blame.AddedStagedFileBlames,

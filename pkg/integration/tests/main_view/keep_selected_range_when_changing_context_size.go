@@ -65,7 +65,7 @@ var KeepSelectedRangeWhenChangingContextSize = NewIntegrationTest(NewIntegration
 			// change, so the selection still covers the same four.
 			Tap(more).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 4"))
+				t.ExpectToast(Equals("Showing 4 lines around changes"))
 			}).
 			SelectedLines(
 				Contains("- line25"),
@@ -78,15 +78,15 @@ var KeepSelectedRangeWhenChangingContextSize = NewIntegrationTest(NewIntegration
 			// nearest line that is left, so the selection shrinks with the diff.
 			Tap(less).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 3"))
+				t.ExpectToast(Equals("Showing 3 lines around changes"))
 			}).
 			Tap(less).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 2"))
+				t.ExpectToast(Equals("Showing 2 lines around changes"))
 			}).
 			Tap(less).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 1"))
+				t.ExpectToast(Equals("Showing 1 line around changes"))
 			}).
 			SelectedLines(
 				Contains("- line25"),
@@ -99,11 +99,11 @@ var KeepSelectedRangeWhenChangingContextSize = NewIntegrationTest(NewIntegration
 			PressEscape().
 			Tap(more).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 2"))
+				t.ExpectToast(Equals("Showing 2 lines around changes"))
 			}).
 			Tap(more).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 3"))
+				t.ExpectToast(Equals("Showing 3 lines around changes"))
 			}).
 			SelectedLines(
 				Contains(" line26"),
@@ -120,11 +120,11 @@ var KeepSelectedRangeWhenChangingContextSize = NewIntegrationTest(NewIntegration
 			).
 			Tap(less).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 2"))
+				t.ExpectToast(Equals("Showing 2 lines around changes"))
 			}).
 			Tap(less).
 			Tap(func() {
-				t.ExpectToast(Equals("Changed diff context size to 1"))
+				t.ExpectToast(Equals("Showing 1 line around changes"))
 			}).
 			SelectedLines(
 				Contains("- line25"),

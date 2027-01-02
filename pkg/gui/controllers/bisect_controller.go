@@ -2,13 +2,11 @@ package controllers
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 )
 
@@ -82,7 +80,7 @@ func (self *BisectController) openMidBisectMenu(info *git_commands.BisectInfo, c
 
 	bisecting := info.GetCurrentHash() != ""
 	hashToMark := lo.Ternary(bisecting, info.GetCurrentHash(), commit.Hash())
-	shortHashToMark := utils.ShortHash(hashToMark)
+	labelToMark := self.c.Helpers().Bisect.CommitLabel(hashToMark)
 
 	// For marking a commit as bad, when we're not already bisecting, we require
 	// a single item selected, but once we are bisecting, it doesn't matter because
@@ -92,11 +90,16 @@ func (self *BisectController) openMidBisectMenu(info *git_commands.BisectInfo, c
 		singleItemIfNotBisecting = self.require(self.singleItemSelected())()
 	}
 
+	skipLabel := self.c.Tr.Bisect.SkipCurrent
+	if !bisecting {
+		skipLabel = self.c.Tr.BisectSkipFirst
+	}
+
 	menuItems := []*types.MenuItem{
 		{
 			CommandID: "bisect.mark-new",
 			Verb:      "mark-bisect-new",
-			Label:     fmt.Sprintf(self.c.Tr.Bisect.Mark, shortHashToMark, info.NewTerm()),
+			Label:     fmt.Sprintf(self.c.Tr.Bisect.Mark, labelToMark, info.NewTerm()),
 			OnPress: func() error {
 				self.c.LogAction(self.c.Tr.Actions.BisectMark)
 				if err := self.c.Git().Bisect.Mark(hashToMark, info.NewTerm()); err != nil {
@@ -111,7 +114,7 @@ func (self *BisectController) openMidBisectMenu(info *git_commands.BisectInfo, c
 		{
 			CommandID: "bisect.mark-old",
 			Verb:      "mark-bisect-old",
-			Label:     fmt.Sprintf(self.c.Tr.Bisect.Mark, shortHashToMark, info.OldTerm()),
+			Label:     fmt.Sprintf(self.c.Tr.Bisect.Mark, labelToMark, info.OldTerm()),
 			OnPress: func() error {
 				self.c.LogAction(self.c.Tr.Actions.BisectMark)
 				if err := self.c.Git().Bisect.Mark(hashToMark, info.OldTerm()); err != nil {
@@ -126,7 +129,7 @@ func (self *BisectController) openMidBisectMenu(info *git_commands.BisectInfo, c
 		{
 			CommandID: "bisect.skip-current",
 			Verb:      "skip-bisect",
-			Label:     fmt.Sprintf(self.c.Tr.Bisect.SkipCurrent, shortHashToMark),
+			Label:     fmt.Sprintf(skipLabel, labelToMark),
 			OnPress: func() error {
 				self.c.LogAction(self.c.Tr.Actions.BisectSkip)
 				if err := self.c.Git().Bisect.Skip(hashToMark); err != nil {
@@ -143,7 +146,7 @@ func (self *BisectController) openMidBisectMenu(info *git_commands.BisectInfo, c
 		menuItems = append(menuItems, lo.ToPtr(types.MenuItem{
 			CommandID: "bisect.skip-selected",
 			Verb:      "skip-bisect",
-			Label:     fmt.Sprintf(self.c.Tr.Bisect.SkipSelected, commit.ShortHash()),
+			Label:     fmt.Sprintf(self.c.Tr.Bisect.SkipSelected, self.c.Helpers().Bisect.CommitLabel(commit.Hash())),
 			OnPress: func() error {
 				self.c.LogAction(self.c.Tr.Actions.BisectSkip)
 				if err := self.c.Git().Bisect.Skip(commit.Hash()); err != nil {
@@ -179,7 +182,7 @@ func (self *BisectController) openStartBisectMenu(info *git_commands.BisectInfo,
 			{
 				CommandID: "bisect.start-mark-new",
 				Verb:      "start-bisect-new",
-				Label:     fmt.Sprintf(self.c.Tr.Bisect.MarkStart, commit.ShortHash(), info.NewTerm()),
+				Label:     fmt.Sprintf(self.c.Tr.Bisect.MarkStart, self.c.Helpers().Bisect.CommitLabel(commit.Hash()), info.NewTerm()),
 				OnPress: func() error {
 					self.c.LogAction(self.c.Tr.Actions.StartBisect)
 					if err := self.c.Git().Bisect.Start(); err != nil {
@@ -199,7 +202,7 @@ func (self *BisectController) openStartBisectMenu(info *git_commands.BisectInfo,
 			{
 				CommandID: "bisect.start-mark-old",
 				Verb:      "start-bisect-old",
-				Label:     fmt.Sprintf(self.c.Tr.Bisect.MarkStart, commit.ShortHash(), info.OldTerm()),
+				Label:     fmt.Sprintf(self.c.Tr.Bisect.MarkStart, self.c.Helpers().Bisect.CommitLabel(commit.Hash()), info.OldTerm()),
 				OnPress: func() error {
 					self.c.LogAction(self.c.Tr.Actions.StartBisect)
 					if err := self.c.Git().Bisect.Start(); err != nil {
@@ -221,25 +224,7 @@ func (self *BisectController) openStartBisectMenu(info *git_commands.BisectInfo,
 				Verb:      "start-bisect",
 				Label:     self.c.Tr.Bisect.ChooseTerms,
 				OnPress: func() error {
-					self.c.Prompt(types.PromptOpts{
-						Title: self.c.Tr.Bisect.OldTermPrompt,
-						HandleConfirm: func(oldTerm string) error {
-							self.c.Prompt(types.PromptOpts{
-								Title: self.c.Tr.Bisect.NewTermPrompt,
-								HandleConfirm: func(newTerm string) error {
-									self.c.LogAction(self.c.Tr.Actions.StartBisect)
-									if err := self.c.Git().Bisect.StartWithTerms(oldTerm, newTerm); err != nil {
-										return err
-									}
-
-									self.c.Helpers().Bisect.PostBisectCommandRefresh()
-									return nil
-								},
-							})
-							return nil
-						},
-					})
-					return nil
+					return self.promptOldTerm("", "")
 				},
 				Keys: menuKey('t'),
 			},
@@ -247,20 +232,58 @@ func (self *BisectController) openStartBisectMenu(info *git_commands.BisectInfo,
 	})
 }
 
+// promptOldTerm asks for the term of the old commits. A term that Git refuses is asked for
+// again, with the reason, and the typed text kept.
+func (self *BisectController) promptOldTerm(initialContent string, refusal string) error {
+	if refusal != "" {
+		self.c.ErrorToast(refusal)
+	}
+	self.c.Prompt(types.PromptOpts{
+		Title:          self.c.Tr.Bisect.OldTermPrompt,
+		InitialContent: initialContent,
+		HandleConfirm: func(oldTerm string) error {
+			if err := self.c.Git().Bisect.CheckOldTerm(oldTerm); err != nil {
+				return self.promptOldTerm(oldTerm, err.Error())
+			}
+			return self.promptNewTerm(oldTerm, "", "")
+		},
+	})
+	return nil
+}
+
+// promptNewTerm asks for the term of the new commits. A pair of terms that Git refuses is asked
+// for again, with the reason, and the typed text kept.
+func (self *BisectController) promptNewTerm(oldTerm string, initialContent string, refusal string) error {
+	if refusal != "" {
+		self.c.ErrorToast(refusal)
+	}
+	self.c.Prompt(types.PromptOpts{
+		Title:          self.c.Tr.Bisect.NewTermPrompt,
+		InitialContent: initialContent,
+		HandleConfirm: func(newTerm string) error {
+			if err := self.c.Git().Bisect.CheckTerms(oldTerm, newTerm); err != nil {
+				return self.promptNewTerm(oldTerm, newTerm, err.Error())
+			}
+			self.c.LogAction(self.c.Tr.Actions.StartBisect)
+			if err := self.c.Git().Bisect.StartWithTerms(oldTerm, newTerm); err != nil {
+				// Git has already started the bisect when it refuses the terms, so it is reset.
+				if resetErr := self.c.Git().Bisect.Reset(); resetErr != nil {
+					return resetErr
+				}
+				return self.promptNewTerm(oldTerm, newTerm, err.Error())
+			}
+			self.c.Helpers().Bisect.PostBisectCommandRefresh()
+			return nil
+		},
+	})
+	return nil
+}
+
 func (self *BisectController) showBisectCompleteMessage(candidateHashes []string) error {
-	prompt := self.c.Tr.Bisect.CompletePrompt
-	if len(candidateHashes) > 1 {
-		prompt = self.c.Tr.Bisect.CompletePromptIndeterminate
-	}
-
-	formattedCommits, err := self.c.Git().Commit.GetCommitsOneline(candidateHashes)
-	if err != nil {
-		return err
-	}
-
+	info := self.c.Git().Bisect.GetInfo()
 	self.c.Confirm(types.ConfirmOpts{
 		Title:  self.c.Tr.Bisect.CompleteTitle,
-		Prompt: fmt.Sprintf(prompt, strings.TrimSpace(formattedCommits)),
+		Prompt: self.c.Helpers().Bisect.FirstBadPrompt(info, candidateHashes),
 		HandleConfirm: func() error {
 			self.c.LogAction(self.c.Tr.Actions.ResetBisect)
 			if err := self.c.Git().Bisect.Reset(); err != nil {

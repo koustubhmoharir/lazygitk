@@ -260,7 +260,7 @@ func TestExternalToolJustThisTimeAppliesToolForOneLaunch(t *testing.T) {
 	}
 	onceItem := use.Items[0]
 	if onceItem.Label != f.c.Tr.ExternalToolUseOnce || onceItem.CommandID != "diff-tool.use-once" || onceItem.Verb != "use-once" {
-		t.Fatalf("first item is not Just this time: %+v", onceItem)
+		t.Fatalf("first item is not Only this time: %+v", onceItem)
 	}
 	if use.Items[1].CommandID != "diff-tool.save" || use.Items[1].Verb != "save" {
 		t.Fatalf("second item identity = %q/%q", use.Items[1].CommandID, use.Items[1].Verb)
