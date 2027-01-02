@@ -1,30 +1,5 @@
 # Current work
 
-## The built-in views replace the older ones
-
-The built-in views and editors are the only way to see and change a diff. Files
-with a Git filter (LFS) still show Git's diff; that can wait. A performance
-problem is fixed at its cause, not avoided with a limit or a fallback.
-
-Agreed:
-
-- No diff or file is drawn by another program: delta, the custom renderers and
-  their settings and keys are gone. lazygitk is as self-contained as possible.
-- Git's diff of a working file is read-only. Lines are staged, unstaged and
-  discarded in the built-in comparison. A commit's diff is read-only.
-- Folders get a page of all their files, like the commit view. Submodules,
-  symlinks and changes of only the mode or name are described in words.
-- The external tools (`e d …`, `e m`) stay, since they are opened explicitly.
-- A conflict is resolved case by case in the merge editor, so nothing resolves
-  all conflicts of a file from one side or both. `x` in Files takes a whole file
-  from one side (Guide, "Resolving conflicted files"); it replaced `g h c`.
-
-The folder page is built (Guide, "The folder page"), and so are the same pages for
-a stash entry, for folders in a commit's files and for comparisons (Guide, "The
-stash page" and "Folders of a commit's files"). The renderers are removed
-(MergeGuide, "Removed, and to stay removed on merge"), and the scenarios read the
-built-in views.
-
 ## Slow and frozen operations
 
 Done (Guide, "Stopping a long operation"), except for two checks on Windows, where
@@ -42,44 +17,14 @@ Fixed (Guide, credential retry), but not yet seen on Windows, where it failed.
 To check there when a token has expired: the command log shows the retry, or says
 why there was none. If it shows neither, the text of Git's error is needed.
 
-## Wording of messages
+## Wording of messages: what remains
 
-Prompts, warnings, errors and the other text of an operation say what is
-true, briefly and in natural words. Upstream's messages are included, above
-all where the fork changed how or when they are shown.
-
-Rules:
-
-- A question comes first, then its consequences, then what the user can do.
-- The tense tells whether something was done. Before the user agrees it is
-  "will" or "may"; afterwards it is the past. "The branches are moved" can be
-  read as either, so it is never used for what is only proposed.
-- A message about an action that stopped or is unavailable names the action, the
-  object and the actual reason: "Several branches are selected. Only one can be
-  pushed at a time.", not "Select one local branch." Different reasons have
-  different messages. Progress says what is being done to what.
-- Losses are counted where Git can tell: "5 commits may become unreachable."
-- Say what happens. Say what does not happen only where the user could
-  reasonably expect it.
-- Use Git's terms where they are well named. The others are decided one by one
-  and listed here.
-  - A branch *tracks* another one, its *tracking branch*; not "upstream".
-  - The *current branch*, not the checked-out one.
-  - A *directory*, not a folder. An input for one asks for its path:
-    "Repository directory path:".
-  - "Lease" only in the label `Force push (with lease)`; the question explains
-    the effect.
-- An error says what is wrong and, where there is one, the way out. One that
-  only a bug can cause says that it is a bug in lazygitk, and keeps the details
-  that help to find it.
-- The same situation has the same words everywhere.
-- Changed upstream texts are set in `fork_english.go`, not in `english.go`.
-
-The work goes operation by operation, the most used first. For each one, every
-message on its paths is traced in the code, checked against the condition that
-shows it, and reviewed with the user as before and after.
-
-The gaps in common operations are listed below ("Missing operations").
+The messages of all operations were reviewed with the user (the rules are in
+[Design](Design.md), "Wording of messages"). Some texts that are written directly in
+the code were not part of it, and wait for the user's agreement: restoring files,
+the text review of a diff, the merge review's filters, the preview of a comparison,
+git-flow, the file filter by a pattern, and the notes for symbolic links and mode
+changes on a commit's page.
 
 ## Missing operations
 
@@ -92,6 +37,7 @@ the executable bit.
 
 ## Open follow-ups
 
+- Files with a Git filter (LFS) show Git's diff, not the built-in view. Postponed.
 - Commands that rewrite, copy or revert pass the hashes of all selected commits to Git
   as arguments or in one environment variable (`LAZYGIT_DAEMON_INSTRUCTION`), so they
   fail for very many commits: from some 800 on Windows, and from a few thousand

@@ -1574,7 +1574,7 @@ type ForkTranslationSet struct {
 	PreviousOccurrence string
 	NoOccurrences      string
 
-	// Wording of c p, c n, g c, g i, < and > (see "Wording of messages" in the tracker).
+	// Wording of c p, c n, g c, g i, < and > (see "Wording of messages" in Design.md).
 	ReviewChangedNote                  string
 	CherryPickOneQuestion              string
 	CherryPickManyQuestion             string
@@ -1621,7 +1621,7 @@ type ForkTranslationSet struct {
 	MoveLineAn                         string
 	MoveLineA                          string
 
-	// Wording of b f and b t (see "Wording of messages" in the tracker).
+	// Wording of b f and b t (see "Wording of messages" in Design.md).
 	BranchSyncFastForwardNothing           string
 	BranchSyncFastForwardSymbolic          string
 	BranchSyncRepositoryChangedFastForward string
@@ -1666,7 +1666,7 @@ type ForkTranslationSet struct {
 	FilteredLogInteractiveRebase string
 	FilteredLogMoveCommits       string
 
-	// Wording of the log filters, searches and copies (see "Wording of messages" in the tracker).
+	// Wording of the log filters, searches and copies (see "Wording of messages" in Design.md).
 	CommitScopeNotCommit                   string
 	RefScopeNotCommit                      string
 	RefScopeDetachedHead                   string
@@ -1738,7 +1738,7 @@ type ForkTranslationSet struct {
 	PullRequestChooseBranches string
 
 	// View settings: the menus of the commit log and of the branches' sort order, the
-	// diff's context size and the rename threshold (see "Wording of messages" in the tracker).
+	// diff's context size and the rename threshold (see "Wording of messages" in Design.md).
 	LogShowGraphTitle        string
 	LogShowGraphAlways       string
 	LogShowGraphNever        string
@@ -1754,7 +1754,7 @@ type ForkTranslationSet struct {
 	ContextLinesShowingNone  string
 	ContextLinesShowing      string
 
-	// Start-up, configuration, custom commands and messages without a key (see "Wording of messages" in the tracker).
+	// Start-up, configuration, custom commands and messages without a key (see "Wording of messages" in Design.md).
 	CrashReport                 string
 	GitNotFound                 string
 	GitCannotReadVersion        string
@@ -3168,7 +3168,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		MoveLineAn:                         "An %s line can't be moved.",
 		MoveLineA:                          "A %s line can't be moved.",
 
-		// Wording of b f and b t (see "Wording of messages" in the tracker).
+		// Wording of b f and b t (see "Wording of messages" in Design.md).
 		BranchSyncFastForwardNothing:           "Nothing to fast-forward.",
 		BranchSyncFastForwardSymbolic:          "its tracking branch %s is a symbolic ref, which can't be used here",
 		BranchSyncRepositoryChangedFastForward: "lazygitk switched to another repository, so the fast-forward was stopped.",
@@ -3208,7 +3208,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchTrackingRemoteOther:              "It tracks %s now.",
 		BranchTrackingDetached:                 "HEAD is detached, so there is no current branch to set it for.",
 
-		// Wording of bisect (see "Wording of messages" in the tracker).
+		// Wording of bisect (see "Wording of messages" in Design.md).
 		BisectSkipFirst:           "Skip %s",
 		BisectEndPrompt:           "%s will be checked out again, and the good and bad marks will be removed.",
 		BisectEndPromptOtherTerms: "%s will be checked out again, and the marks will be removed.",
@@ -3216,7 +3216,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BisectFirstBad:            "%s is the first %s commit. %s will be checked out again.",
 		BisectFirstBadSkipped:     "The first %s commit is one of these, but some were skipped:\n\n%s\n\n%s will be checked out again.",
 
-		// Wording of pull requests (see "Wording of messages" in the tracker).
+		// Wording of pull requests (see "Wording of messages" in Design.md).
 		PullRequestNoRemoteBranch: "%s doesn't track a remote branch. Push it first.",
 		PullRequestNotOnOrigin:    "%s is not on origin. Push it first.",
 		PullRequestNotFound:       "No pull request was found for %s.",
@@ -3225,7 +3225,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		PullRequestTargetBranch:   "Target branch on %s:",
 		PullRequestChooseBranches: "Create a pull request between chosen branches",
 
-		// Wording of the view settings (see "Wording of messages" in the tracker).
+		// Wording of the view settings (see "Wording of messages" in Design.md).
 		LogShowGraphTitle:        "Show the graph:",
 		LogShowGraphAlways:       "Always",
 		LogShowGraphNever:        "Never",
@@ -3246,7 +3246,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		FilteredLogInteractiveRebase: "An interactive rebase needs the whole log.",
 		FilteredLogMoveCommits:       "Moving commits needs the whole log.",
 
-		// Wording of the log filters, searches and copies (see "Wording of messages" in the tracker).
+		// Wording of the log filters, searches and copies (see "Wording of messages" in Design.md).
 		CommitScopeNotCommit:                   "Only commits have ancestors and descendants. Other lines of a rebase are selected.",
 		RefScopeNotCommit:                      "Only a commit can have a branch or tag.",
 		RefScopeDetachedHead:                   "HEAD is detached, so there is no branch to show.",
@@ -3620,7 +3620,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.MergeHintSave = "Save"
 	set.MergeHintReview = "Review"
 	// Fork: mark values and warnings in upstream prompts without changing their text.
-	// Wording of b t and the remote branch's track action (see "Wording of messages" in the tracker).
+	// Wording of b t and the remote branch's track action (see "Wording of messages" in Design.md).
 	set.ViewBranchUpstreamOptions = "Tracking branch"
 	set.ViewBranchUpstreamOptionsTooltip = "Show, set, change or remove the tracking branch of the selected branch, or reset or rebase the current branch onto it."
 	set.UpstreamNotSetError = "The selected branch has no tracking branch (or the tracking branch is not stored locally)"
@@ -3628,7 +3628,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.SetAsUpstream = "Track with the current branch"
 	set.SetAsUpstreamTooltip = "Make the current branch track the selected remote branch."
 	set.SetUpstreamTitle = "Tracking branch"
-	// Wording of the log filters, searches and copies (see "Wording of messages" in the tracker).
+	// Wording of the log filters, searches and copies (see "Wording of messages" in Design.md).
 	set.EnterFileName = "File or directory to filter by:"
 	set.EnterAuthor = "Author to filter by (part of the name or email):"
 	set.FilteringMenuTitle = "Filter the log"
@@ -3641,7 +3641,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.ErrCannotCopyContentOfDirectory = "Only the content of a file can be copied, not of a directory."
 	set.CommitHasNoMessageBody = "The commit message has only a subject."
 	set.CommitHasNoTags = "The commit has no tags."
-	// Wording of bisect (see "Wording of messages" in the tracker).
+	// Wording of bisect (see "Wording of messages" in Design.md).
 	set.Bisect.Mark = "Mark %s as %s"
 	set.Bisect.MarkStart = "Start with %s as %s"
 	set.Bisect.SkipCurrent = "Skip %s, which is checked out"
@@ -3655,7 +3655,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.Actions.ResetBisect = "End bisect"
 	set.Actions.BisectSkip = "Skip for bisect"
 	set.Actions.BisectMark = "Mark for bisect"
-	// Wording of pull requests (see "Wording of messages" in the tracker).
+	// Wording of pull requests (see "Wording of messages" in Design.md).
 	set.DefaultBranch = "the default branch"
 	set.SelectBranch = "another branch…"
 	set.SelectTargetRemote = "Which remote has the target branch?"
@@ -3664,7 +3664,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.OpenPullRequestInBrowser = "Open the pull request in the browser"
 	set.OpenPullRequestAtSelectedLine = "Open the pull request at the selected line"
 	set.NoPullRequestForBranch = "No pull request was found for this branch."
-	// Wording of the view settings (see "Wording of messages" in the tracker).
+	// Wording of the view settings (see "Wording of messages" in Design.md).
 	set.LogMenuTitle = "Commit log"
 	set.ShowGitGraph = "Show the graph"
 	set.SortCommits = "Order of commits"
@@ -3690,7 +3690,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.SortByRecency = "By last checkout"
 	set.SortAlphabetical = "By name"
 
-	// Wording of start-up, configuration, custom commands and messages without a key (see "Wording of messages" in the tracker).
+	// Wording of start-up, configuration, custom commands and messages without a key (see "Wording of messages" in Design.md).
 	set.CrashReport = "lazygitk crashed. Please report it with the text below at %s"
 	set.GitNotFound = "Git was not found. Install Git %s or newer."
 	set.GitCannotReadVersion = "Can't read the version of Git: %s"

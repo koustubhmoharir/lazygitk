@@ -327,6 +327,11 @@ recorded here or in the user guide.
   for absolute age so colors stay comparable across revisions. Show the selected subject from the
   blame data and load full commit messages only on request.
 - A commit's or stash entry's diff is read-only. `x` does nothing there.
+- No diff or file is drawn by another program. External tools (`e d …`, `e m`) are
+  opened only when asked for. A performance problem is fixed at its cause, not
+  avoided with a limit or a fallback.
+- A conflict is resolved case by case in the merge editor, so nothing resolves all
+  conflicts of a file from one side or both. A whole file can be taken from one side.
 - Focusing a diff never changes how it is shown. Acting on lines requires rows
   that can be placed in the file; where they can't, the line actions say so
   instead.
@@ -351,6 +356,38 @@ recorded here or in the user guide.
 - A view of one object shows its values in full: a commit's page gives the
   time and offset of its dates, not only the day. Only lists and columns that
   are short of width shorten their values.
+
+## Wording of messages
+
+Prompts, warnings, errors and the other text of an operation say what is
+true, briefly and in natural words. Upstream's messages are included, above
+all where the fork changed how or when they are shown. New texts are shown to
+the user as before and after.
+
+- A question comes first, then its consequences, then what the user can do.
+- The tense tells whether something was done. Before the user agrees it is
+  "will" or "may"; afterwards it is the past. "The branches are moved" can be
+  read as either, so it is never used for what is only proposed.
+- A message about an action that stopped or is unavailable names the action, the
+  object and the actual reason: "Several branches are selected. Only one can be
+  pushed at a time.", not "Select one local branch." Different reasons have
+  different messages. Progress says what is being done to what.
+- Losses are counted where Git can tell: "5 commits may become unreachable."
+- Say what happens. Say what does not happen only where the user could
+  reasonably expect it.
+- Use Git's terms where they are well named. The others are decided one by one
+  with the user and listed here.
+  - A branch *tracks* another one, its *tracking branch*; not "upstream".
+  - The *current branch*, not the checked-out one.
+  - A *directory*, not a folder. An input for one asks for its path:
+    "Repository directory path:".
+  - "Lease" only in the label `Force push (with lease)`; the question explains
+    the effect.
+- An error says what is wrong and, where there is one, the way out. One that
+  only a bug can cause says that it is a bug in lazygitk, and keeps the details
+  that help to find it.
+- The same situation has the same words everywhere.
+- Changed upstream texts are set in `fork_english.go`, not in `english.go`.
 
 ## Coexistence with upstream
 
