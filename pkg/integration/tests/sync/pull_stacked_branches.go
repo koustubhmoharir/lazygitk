@@ -25,22 +25,22 @@ var PullStackedBranches = NewIntegrationTest(NewIntegrationTestArgs{
 		target3OID := t.Git().GetCommitHash("refs/remotes/origin/branch3")
 
 		t.Views().Files().IsFocused().Press(keys.Universal.Pull)
-		t.ExpectPopup().Menu().Title(Equals("Pull checked-out branch")).
-			Select(Contains("Review updates for this branch and branches stacked below…")).Confirm()
-		t.ExpectPopup().Menu().Title(Equals("Pull checked-out branch")).
-			Select(Contains("Fetch upstream for review")).Confirm()
+		t.ExpectPopup().Menu().Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Pull this branch and the branches stacked below it…")).Confirm()
+		t.ExpectPopup().Menu().Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Fetch and continue")).Confirm()
 		t.ConfirmFastForwardFetch("branch3", "origin", "branch3")
-		t.ExpectPopup().Menu().Title(Equals("Integrate reviewed incoming commit")).
-			Select(MatchesRegexp(`Use Git's configured pull method|Configured rebase`)).Confirm()
+		t.ExpectPopup().Menu().Title(MatchesRegexp("^How should .+ be updated\\?$")).
+			Select(Contains("As Git is configured")).Confirm()
 		t.ExpectPopup().Confirmation().Title(Equals("Update")).
 			Content(Contains(target3OID[:8])).Confirm()
 
-		t.ExpectPopup().Menu().Title(Equals("Update selected branch without checkout")).
-			Select(Contains("Fetch upstream for review")).Confirm()
+		t.ExpectPopup().Menu().Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Fetch and continue")).Confirm()
 		t.ConfirmFastForwardFetch("branch2", "origin", "branch2")
-		diverged := t.ExpectPopup().Menu().Title(Equals("Review branch fast-forward"))
-		t.Views().Menu().Content(Contains("local branch \"branch2\" has diverged"))
-		t.Views().Menu().Content(Contains("will not reset").Contains("Cancel"))
+		diverged := t.ExpectPopup().Menu().Title(MatchesRegexp("^.+ can't be fast-forwarded$"))
+		t.Views().Menu().Content(Contains("It has diverged from origin/branch2"))
+		t.Views().Menu().Content(Contains("Cancel"))
 		diverged.Cancel()
 
 		if t.Git().GetCommitHash("refs/heads/branch1") != branch1OID ||

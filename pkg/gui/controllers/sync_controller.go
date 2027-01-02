@@ -40,7 +40,7 @@ func (self *SyncController) GetKeybindings(opts types.KeybindingsOpts) []*types.
 			Verb:          "update", Keys: []gocui.Key{gocui.NewKeyRune('u')},
 			Handler:           opts.Guards.NoPopupPanel(self.handleFocusedBranchUpdate),
 			GetDisabledReason: func() *types.DisabledReason { return self.getDisabledReasonForBranchSync(branchSyncActionUpdate) },
-			Description:       "Update branch", Tooltip: self.c.Tr.BranchSyncCaptureTooltip, OpensMenu: true,
+			Description:       "Update branch", OpensMenu: true,
 		},
 		{
 			// Fork: resolve the focused local branch (or an explicitly labeled
@@ -54,7 +54,6 @@ func (self *SyncController) GetKeybindings(opts types.KeybindingsOpts) []*types.
 			GetDisabledReason: func() *types.DisabledReason { return self.getDisabledReasonForBranchSync(branchSyncActionPush) },
 			Description:       self.c.Tr.Push,
 			DescriptionFunc:   func() string { return self.branchSyncDescription(true) },
-			Tooltip:           self.c.Tr.BranchSyncCaptureTooltip,
 			OpensMenu:         true,
 		},
 		{
@@ -68,7 +67,6 @@ func (self *SyncController) GetKeybindings(opts types.KeybindingsOpts) []*types.
 			GetDisabledReason: func() *types.DisabledReason { return self.getDisabledReasonForBranchSync(branchSyncActionUpdate) },
 			Description:       self.c.Tr.Pull,
 			DescriptionFunc:   func() string { return self.branchSyncDescription(false) },
-			Tooltip:           self.c.Tr.BranchSyncCaptureTooltip,
 			OpensMenu:         true,
 		},
 	}

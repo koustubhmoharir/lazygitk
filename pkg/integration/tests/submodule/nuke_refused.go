@@ -53,7 +53,7 @@ var NukeRefused = NewIntegrationTest(NewIntegrationTestArgs{
 			echo new > replaced/new`)
 		t.GlobalPress(keys.Universal.Refresh)
 
-		nuke("replaced is a new submodule where HEAD has a file or a directory")
+		nuke("has a file at replaced, so the submodule replaced would be overwritten")
 		t.FileSystem().
 			PathPresent("untracked").
 			FileContent("replaced/new", Equals("new\n")).

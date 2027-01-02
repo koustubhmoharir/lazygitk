@@ -1586,8 +1586,13 @@ or passphrase, the prompt takes input, also while other keys are held back.
 
 Otherwise it is left as it is:
 
-- One that was already at another commit is named in a notice, "Left at its
-  own commit".
+- One that was not at its recorded commit before the operation is named in a
+  notice: "was not updated, because it was not at the recorded commit before".
+  The notice says where it is now, with how many commits it is ahead and behind
+  the recorded commit when both are known, and which commit the parent records.
+  A submodule whose own submodule was not at its recorded commit says so and names
+  that submodule. A single such notice is a toast; with several, or with a failure,
+  the alert lists them all.
 - One that is not initialized is left without a notice.
 - When Git refuses, for instance because a changed file is in the way, or the
   submodule has a merge, rebase, cherry-pick, revert or bisect in progress, or
@@ -1637,8 +1642,9 @@ title and text, and lists those submodules:
 
 - **Keep the changes in submodules** (the default) resets the parent only. Each listed
   submodule keeps its files, commits and checkout, so it may then differ from
-  the commit that the parent records; one whose recorded commit changed is
-  named as left at its own commit. The others follow as above.
+  the commit that the parent records; the alert or toast names it as kept, with
+  the commit it is at and the commit that the parent now records. The others
+  follow as above.
 - **Stash the changes in submodules** stashes their uncommitted changes there, unstages
   the staged commits of nested submodules, resets, and checks out in the
   submodules the commits that the parent records then, without force. Its
@@ -1655,7 +1661,11 @@ have, stays in its directory as it is under either item, and the menu says so.
 When untracked or ignored files would be overwritten, their review follows the
 menu. Nothing is changed when what the menu said no longer holds, or when the
 commit has a file or a directory where a submodule is checked out, because the
-reset would then delete or overwrite the submodule's directory.
+reset would then delete or overwrite the submodule's directory. The refusal
+names the file or the directory in the way and the submodule, for instance "a
+file at lib, so the submodule lib would be overwritten": Git can't restore the
+untracked and ignored files of a submodule that is deleted, so back them up and
+remove the submodule first.
 
 No submodule is moved to a commit that has a file or a directory, or a file at
 a parent directory, where one of its own submodules is checked out: Git would
@@ -2300,11 +2310,27 @@ above it. Once the values are set, the commit is started again by hand.
   branch track the selected remote branch. It asks once and names the tracking
   branch it replaces, if any. A branch that already tracks it gets a toast and
   no question.
-- **Advanced pull** (`g l`) fetches first, then shows exactly what came in and the
-  integration choice before changing files. When the configured default cannot
-  be used, such as an unsupported `pull.rebase` or `branch.<name>.rebase` value
-  or an invalid `pull.ff`, **Use Git's configured pull method** is crossed out
-  and names the setting and its value. The explicit methods stay available.
+- **Advanced pull** (`g l`) opens "Pull ‹branch› from where?" for the current branch
+  or the selected one. Its text says what will be fetched from which remote and
+  branch, and which local branch will then be updated. The choices there are
+  fetch and continue, another remote, another branch to fetch, another
+  remote-tracking branch to fetch into, and, for a branch with others stacked below
+  it, pulling it together with those. Nothing is fetched until you choose.
+- After the fetch, "How should ‹branch› be updated?" says the commit of the branch
+  and the fetched commit, each with its subject, and offers the methods: as Git
+  is configured, fast-forward only, merge, merge with a merge commit, rebase,
+  rebase keeping merge commits, and interactive rebase. Each shows what it will
+  do before it runs. When the configured default cannot be used, such as an
+  unsupported `pull.rebase` or `branch.<name>.rebase` value or an invalid
+  `pull.ff`, **As Git is configured** is crossed out and gives the reason. The
+  explicit methods stay available.
+- A branch that cannot be fast-forwarded is said to have diverged from its
+  tracking branch, with "Check it out to merge or rebase it". A branch that already
+  contains its tracking branch gets a toast and no question.
+- For a branch with others stacked below it, the review lists the branches in
+  the order they will be updated, and nothing changes until you agree to all of
+  them at the end. If one fails, the branches after it are not updated and the
+  ones before it stay updated; the message says which were updated.
 
 ### Copying
 

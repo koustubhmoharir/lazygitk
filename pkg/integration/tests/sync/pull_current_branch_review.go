@@ -55,23 +55,23 @@ var PullCurrentBranchReview = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Files().Focus().Press(keys.Universal.Pull)
 		fetchMenu := t.ExpectPopup().Menu().
-			Title(Equals("Pull checked-out branch")).
-			Select(Contains("Fetch upstream for review"))
+			Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Fetch and continue"))
 		assertBeforeIntegration()
 		fetchMenu.Confirm()
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Review upstream fetch")).
-			Content(Contains("refs/remotes/origin/master")).
+			Title(Equals("Fetch the branch?")).
+			Content(Contains("origin/master")).
 			Confirm()
 
-		integrationMenu := t.ExpectPopup().Menu().Title(Equals("Integrate reviewed incoming commit"))
+		integrationMenu := t.ExpectPopup().Menu().Title(MatchesRegexp("^How should .+ be updated\\?$"))
 		assertBeforeIntegration()
 		if got := t.Git().GetCommitHash("refs/remotes/origin/master"); got != incomingOID {
 			t.Fail("Approved fetch did not update the reviewed tracking ref to the incoming commit")
 		}
 		t.Shell().RunShellCommand("cmp .git/config .git/pull-current-branch-review-config")
-		integrationMenu.Select(Contains("Use Git's configured pull method")).Confirm()
+		integrationMenu.Select(Contains("As Git is configured")).Confirm()
 
 		review := t.ExpectPopup().Confirmation().
 			Title(Equals("Update")).

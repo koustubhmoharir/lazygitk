@@ -327,7 +327,7 @@ func TestBranchSyncUpdateCollectionContextAndNilCallbacks(t *testing.T) {
 	if got := currentFlow.summary(); !strings.HasPrefix(got, context) {
 		t.Fatalf("current summary lacks context: %q", got)
 	}
-	if got := currentFlow.integrationReviewPrompt(integration); !strings.HasPrefix(got, context) {
+	if got := currentFlow.integrationReviewPrompt(integration, false); !strings.HasPrefix(got, context) {
 		t.Fatalf("current final review lacks context: %q", got)
 	}
 	if err := currentFlow.collectIntegration(integration); err == nil || !strings.Contains(err.Error(), "not configured") {

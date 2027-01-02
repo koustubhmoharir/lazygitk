@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"fmt"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
@@ -30,7 +31,7 @@ func (flow *branchSyncUpdateFlow) collectFastForward(plan git_commands.BranchFas
 		return utils.BugError("the fast-forward review collector is not configured (branch %q)", flow.target.source.name)
 	}
 	accept := flow.collector.acceptForward
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.target.c.WithWaitingStatus(fmt.Sprintf(flow.target.c.Tr.BranchSyncCheckingBranch, flow.target.source.name), func(gocui.Task) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
@@ -55,7 +56,7 @@ func (flow *branchSyncUpdateFlow) collectIntegration(plan git_commands.CurrentPu
 		return utils.BugError("the current integration review collector is not configured (branch %q)", flow.target.source.name)
 	}
 	accept := flow.collector.acceptCurrent
-	return flow.target.c.WithWaitingStatus(flow.target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.target.c.WithWaitingStatus(fmt.Sprintf(flow.target.c.Tr.BranchSyncCheckingBranch, flow.target.source.name), func(gocui.Task) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}

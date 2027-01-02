@@ -108,7 +108,7 @@ func (flow *capturedBranchCreateFlow) prompt() error {
 }
 
 func (flow *capturedBranchCreateFlow) review(name string) error {
-	return flow.repository.c.WithWaitingStatus(flow.repository.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return flow.repository.c.WithWaitingStatus(fmt.Sprintf(flow.repository.c.Tr.BranchSyncCheckingBranch, name), func(gocui.Task) error {
 		if err := flow.repository.checkRepository(); err != nil {
 			return err
 		}

@@ -1,12 +1,16 @@
 package helpers
 
 import (
+	"errors"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jesseduffield/lazygit/pkg/commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
@@ -27,7 +31,7 @@ type SubmoduleFollow struct {
 	captureErr error
 
 	failures  []string
-	leftAlone []string
+	leftAlone []git_commands.SubmoduleLeftAlone
 }
 
 // CaptureSubmodules records the state before a Git command of the repository
@@ -78,7 +82,7 @@ func (self *SubmoduleFollow) Follow(task gocui.Task, commandErr error) {
 	_ = self.c.RunWithWaitingStatus(self.c.Tr.UpdatingSubmodulesStatus, task, func(task gocui.Task) error {
 		result := self.git.Submodule.FollowSubmodules(self.snapshot, task)
 		for _, failure := range result.Failed {
-			self.failures = append(self.failures, SubmoduleFailure(failure.Path, failure.Err))
+			self.failures = append(self.failures, SubmoduleFailure(self.c.Tr, failure.Path, failure.Err))
 		}
 		self.leftAlone = result.LeftAlone
 		return nil
@@ -97,33 +101,36 @@ func (self *SubmoduleFollow) Report() {
 	})
 }
 
-// Show is Report for a caller that is on the UI thread.
+// Show is Report for a caller that is on the UI thread. One submodule that was
+// left alone is a toast, unless its line is long; otherwise the lines are in an
+// alert.
 func (self *SubmoduleFollow) Show() {
 	if self == nil || !self.sameRepository() {
 		return
 	}
-	if len(self.failures) > 0 {
-		self.c.Alert(self.c.Tr.SubmodulesNotUpdatedTitle, strings.Join(self.failures, "\n"))
+	lines := self.Lines()
+	if len(lines) == 0 {
+		return
 	}
-	self.ToastLeftAlone()
+	if len(self.failures) == 0 && len(lines) == 1 && utf8.RuneCountInString(lines[0]) <= 100 {
+		self.c.Toast(lines[0])
+		return
+	}
+	self.c.Alert(self.c.Tr.SubmodulesNotUpdatedTitle, strings.Join(lines, "\n"))
 }
 
-// Failures has one entry per failure. A caller with an alert of its own puts
-// them into it, because a second alert would be dropped while the first is open,
-// and calls ToastLeftAlone instead of Show.
-func (self *SubmoduleFollow) Failures() []string {
+// Lines has a line for each failure, and then for each submodule that was left
+// alone. A caller with an alert of its own puts them into it, because a second
+// alert would be dropped while the first is open, and does not call Show.
+func (self *SubmoduleFollow) Lines() []string {
 	if self == nil || !self.sameRepository() {
 		return nil
 	}
-	return slices.Clone(self.failures)
-}
-
-func (self *SubmoduleFollow) ToastLeftAlone() {
-	if self == nil || !self.sameRepository() || len(self.leftAlone) == 0 {
-		return
+	lines := slices.Clone(self.failures)
+	for _, left := range self.leftAlone {
+		lines = append(lines, leftAloneLine(self.c.Tr, left))
 	}
-	self.c.Toast(utils.ResolvePlaceholderString(self.c.Tr.SubmodulesLeftAtOwnCommit,
-		map[string]string{"paths": strings.Join(self.leftAlone, ", ")}))
+	return lines
 }
 
 func (self *SubmoduleFollow) sameRepository() bool {
@@ -137,9 +144,54 @@ func (self *SubmoduleFollow) fail(err error) {
 }
 
 // SubmoduleFailure is the line of an alert for a submodule that was not
-// updated.
-func SubmoduleFailure(path string, err error) string {
+// updated. A refused update is worded as the update's.
+func SubmoduleFailure(tr *i18n.TranslationSet, path string, err error) string {
+	var way *git_commands.SubmoduleInTheWay
+	if errors.As(err, &way) {
+		return InTheWayError(tr, tr.SubmoduleInTheWayUpdate, map[string]string{"path": path}, err).Error()
+	}
 	return promptmark.Folder(path) + ": " + indentError(err)
+}
+
+// leftAloneLine says in a line why a submodule was not moved to the commit that
+// is recorded now. The reasons are plain text, as a toast or alert shows them.
+func leftAloneLine(tr *i18n.TranslationSet, left git_commands.SubmoduleLeftAlone) string {
+	values := map[string]string{
+		"path":     left.Path,
+		"head":     utils.ShortHash(left.Head),
+		"recorded": utils.ShortHash(left.Recorded),
+		"inner":    left.Inner,
+		"counts":   leftAloneCounts(tr, left),
+	}
+	template := tr.SubmoduleLeftAloneUnknown
+	switch left.Reason {
+	case git_commands.SubmoduleLeftAloneElsewhere:
+		template = tr.SubmoduleLeftAloneElsewhere
+	case git_commands.SubmoduleLeftAloneInside:
+		template = tr.SubmoduleLeftAloneInside
+	case git_commands.SubmoduleLeftAloneKept:
+		template = tr.SubmoduleLeftAloneKept
+	}
+	return utils.ResolvePlaceholderString(template, values)
+}
+
+// leftAloneCounts says how far the submodule's commit is from the recorded one,
+// in brackets with a leading space, or "" when it was not counted.
+func leftAloneCounts(tr *i18n.TranslationSet, left git_commands.SubmoduleLeftAlone) string {
+	if !left.Counted {
+		return ""
+	}
+	ahead, behind := strconv.Itoa(left.Ahead), strconv.Itoa(left.Behind)
+	switch {
+	case left.Ahead > 0 && left.Behind > 0:
+		return " " + utils.ResolvePlaceholderString(tr.SubmoduleAheadBehind,
+			map[string]string{"ahead": ahead, "behind": behind})
+	case left.Ahead > 0:
+		return " " + utils.ResolvePlaceholderString(tr.SubmoduleAhead, map[string]string{"count": ahead})
+	case left.Behind > 0:
+		return " " + utils.ResolvePlaceholderString(tr.SubmoduleBehind, map[string]string{"count": behind})
+	}
+	return ""
 }
 
 // indentError keeps the layout of Git's error under the line that it follows.

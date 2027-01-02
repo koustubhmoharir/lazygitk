@@ -71,11 +71,11 @@ var PullStackReview = NewIntegrationTest(NewIntegrationTestArgs{
 			t.Shell().RunShellCommand("cmp .git/config .git/pull-stack-review-config")
 		}
 
-		checkFetchMenu := func(title, choice, upstream string) {
-			fetchMenu := t.ExpectPopup().Menu().Title(Equals(title)).Select(Contains(choice))
+		checkFetchMenu := func(choice, upstream string) {
+			fetchMenu := t.ExpectPopup().Menu().Title(MatchesRegexp("^Pull .+ from where\\?$")).Select(Contains(choice))
 			assertReviewState()
 			fetchMenu.Confirm()
-			fetchReview := t.ExpectPopup().Confirmation().Title(Equals("Review upstream fetch"))
+			fetchReview := t.ExpectPopup().Confirmation().Title(Equals("Fetch the branch?"))
 			fetchReview.Content(Contains(upstream))
 			assertReviewState()
 			fetchReview.Confirm()
@@ -83,16 +83,16 @@ var PullStackReview = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("lower"))
 		t.Views().Files().Focus().Press(keys.Universal.Pull)
-		currentMenu := t.ExpectPopup().Menu().Title(Equals("Pull checked-out branch"))
-		currentMenu.Select(Contains("Review updates for this branch and branches stacked below…")).Confirm()
-		checkFetchMenu("Pull checked-out branch", "Fetch upstream for review", "origin/topic")
+		currentMenu := t.ExpectPopup().Menu().Title(MatchesRegexp("^Pull .+ from where\\?$"))
+		currentMenu.Select(Contains("Pull this branch and the branches stacked below it…")).Confirm()
+		checkFetchMenu("Fetch and continue", "origin/topic")
 
-		integrationMenu := t.ExpectPopup().Menu().Title(Equals("Integrate reviewed incoming commit"))
+		integrationMenu := t.ExpectPopup().Menu().Title(MatchesRegexp("^How should .+ be updated\\?$"))
 		assertReviewState()
 		if got := t.Git().GetCommitHash("refs/remotes/origin/topic"); got != publisherOID {
 			t.Fail("Approved current-branch fetch did not update origin/topic to the incoming commit")
 		}
-		integrationMenu.Select(Contains("Use Git's configured pull method")).Confirm()
+		integrationMenu.Select(Contains("As Git is configured")).Confirm()
 		integrationReview := t.ExpectPopup().Confirmation().
 			Title(Equals("Update")).
 			Content(Contains(publisherOID[:7]))
@@ -100,18 +100,18 @@ var PullStackReview = NewIntegrationTest(NewIntegrationTestArgs{
 		integrationReview.Confirm()
 
 		lowerFetchMenu := t.ExpectPopup().Menu().
-			Title(Equals("Update selected branch without checkout")).
-			Select(Contains("Fetch upstream for review"))
+			Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Fetch and continue"))
 		assertReviewState()
 		lowerFetchMenu.Confirm()
 		lowerFetchReview := t.ExpectPopup().Confirmation().
-			Title(Equals("Review upstream fetch")).
-			Content(Contains("refs/heads/lower").Contains("origin/lower"))
+			Title(Equals("Fetch the branch?")).
+			Content(Contains("lower on origin").Contains("origin/lower"))
 		assertReviewState()
 		lowerFetchReview.Confirm()
 
 		lowerReview := t.ExpectPopup().Confirmation().
-			Title(Equals("Review branch fast-forward")).
+			Title(MatchesRegexp("^Fast-forward .+\\?$")).
 			Content(Contains(lowerOID[:7]).Contains(topicOID[:7]))
 		assertReviewState()
 		if got := t.Git().GetCommitHash("refs/remotes/origin/lower"); got != topicOID {
@@ -120,26 +120,26 @@ var PullStackReview = NewIntegrationTest(NewIntegrationTestArgs{
 		lowerReview.Confirm()
 		assertReviewState()
 
-		updatesMenu := t.ExpectPopup().Menu().Title(Equals("Review branch updates"))
+		updatesMenu := t.ExpectPopup().Menu().Title(MatchesRegexp("^Update these \\d+ branches\\?$"))
 		assertReviewState()
 		updatesMenu.ContainsLines(
-			Contains("Apply all reviewed branch updates").IsSelected(),
+			Contains("Update the branches").IsSelected(),
 		)
 		updatesMenu.ContainsLines(
 			Contains("lower").Contains(lowerOID[:7]).Contains(topicOID[:7]),
-			Contains("topic").Contains(topicOID[:7]).Contains(publisherOID[:7]).Contains("checked-out integration, last"),
+			Contains("topic: fast-forward "+publisherOID[:7]),
 		)
 		updatesMenu.Select(Contains("lower")).Confirm()
-		inspectLower := t.ExpectPopup().Menu().Title(Equals("Review branch updates"))
-		inspectLower.ContainsLines(Contains("lower"))
+		inspectLower := t.ExpectPopup().Menu().Title(MatchesRegexp("^Update these \\d+ branches\\?$"))
+		inspectLower.ContainsLines(Contains("It will move from").Contains(lowerOID[:7]))
 		inspectLower.ContainsLines(Contains(lowerOID[:7]))
 		inspectLower.ContainsLines(Contains(topicOID[:7]))
 		assertReviewState()
 		inspectLower.Select(Contains("Close")).Confirm()
 
-		updatesMenu = t.ExpectPopup().Menu().Title(Equals("Review branch updates"))
+		updatesMenu = t.ExpectPopup().Menu().Title(MatchesRegexp("^Update these \\d+ branches\\?$"))
 		assertReviewState()
-		updatesMenu.Select(Contains("Apply all reviewed branch updates")).Confirm()
+		updatesMenu.Select(Contains("Update the branches")).Confirm()
 		t.Views().Commits().EventuallyContent(Contains("incoming topic"))
 
 		if got := t.Git().GetCommitHash("HEAD"); got != publisherOID {

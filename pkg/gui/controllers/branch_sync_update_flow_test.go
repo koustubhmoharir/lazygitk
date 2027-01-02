@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -117,7 +118,7 @@ func TestBranchSyncUpdateRefusesCurrentBranch(t *testing.T) {
 	if err == nil {
 		err = f.ui.runUI(t)
 	}
-	if err == nil || !strings.Contains(err.Error(), "checked out") {
+	if err == nil || !strings.Contains(err.Error(), "is checked out now") {
 		t.Fatalf("got %v", err)
 	}
 	if len(f.ui.menus) != 0 {
@@ -190,7 +191,7 @@ func TestBranchSyncUpdateQueuedPreparationCapturesInputs(t *testing.T) {
 		t.Fatalf("confirmations=%d", len(f.ui.confirms))
 	}
 	prompt := f.ui.confirms[0].Prompt
-	for _, expected := range []string{"origin", "refs/heads/topic", "refs/cache/review/topic", "topic"} {
+	for _, expected := range []string{"origin", "topic", "refs/cache/review/topic"} {
 		if !strings.Contains(prompt, expected) {
 			t.Errorf("captured review missing %q: %s", expected, prompt)
 		}
@@ -224,7 +225,7 @@ func TestBranchSyncUpdateQueuedLocalPreparationCapturesInputs(t *testing.T) {
 	if len(f.ui.confirms) != 1 {
 		t.Fatalf("confirmations=%d", len(f.ui.confirms))
 	}
-	if !strings.Contains(promptmark.Strip(f.ui.confirms[0].Prompt), `local branch "topic"`) {
+	if !strings.Contains(promptmark.Strip(f.ui.confirms[0].Prompt), "local upstream commit") {
 		t.Fatalf("review used mutable flow data: %s", f.ui.confirms[0].Prompt)
 	}
 }
@@ -269,8 +270,8 @@ func TestBranchSyncUpdateDefaultsUnknownSourceRefAndOffersLocalRemote(t *testing
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(f.ui.menus[0].Prompt, "refs/heads/topic") {
-		t.Fatalf("full source ref not visible in default: %s", f.ui.menus[0].Prompt)
+	if !strings.Contains(f.ui.menus[0].Prompt, "Choose the remote and the branch to pull from.") {
+		t.Fatalf("no source chosen yet, but the prompt says otherwise: %s", f.ui.menus[0].Prompt)
 	}
 	if err := menuItem(t, f.ui.menus[0], "branch.update-selected.remote").OnPress(); err != nil {
 		t.Fatal(err)
@@ -411,9 +412,8 @@ func TestBranchSyncUpdateDivergenceFetchesOnlyTrackingRef(t *testing.T) {
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	divergedMenu := f.ui.menus[len(f.ui.menus)-1]
-	if !strings.Contains(divergedMenu.Prompt, "diverged") || !strings.Contains(divergedMenu.Prompt, "will not reset") {
-		t.Fatalf("divergence reason is unclear: %s", divergedMenu.Prompt)
+	if len(f.ui.alerts) != 1 || !strings.Contains(f.ui.alerts[0], "can't be fast-forwarded") || !strings.Contains(promptmark.Strip(f.ui.alerts[0]), "It has diverged from origin/topic.") {
+		t.Fatalf("divergence reason is unclear: %q", f.ui.alerts)
 	}
 	if len(f.ui.confirms) != 1 {
 		t.Fatal("divergence offered local integration/update confirmation")
@@ -609,7 +609,7 @@ func TestBranchSyncUpdateReinspectRetainsManualChoicesAndRequiresReview(t *testi
 		t.Fatal(err)
 	}
 	menu := f.ui.menus[len(f.ui.menus)-1]
-	for _, expected := range []string{"manual", "refs/heads/topic", "refs/cache/manual/topic"} {
+	for _, expected := range []string{"manual", "topic", "refs/cache/manual/topic"} {
 		if !strings.Contains(menu.Prompt, expected) {
 			t.Errorf("reinspection lost %q: %s", expected, menu.Prompt)
 		}
@@ -668,9 +668,8 @@ func TestBranchSyncUpdateNoopOffersOnlyCancel(t *testing.T) {
 	if len(f.ui.confirms) != 1 {
 		t.Fatalf("no-op unexpectedly requested update confirmation: %d", len(f.ui.confirms))
 	}
-	noop := f.ui.menus[len(f.ui.menus)-1]
-	if len(noop.Items) != 1 || noop.Items[0].Verb != "cancel" {
-		t.Fatalf("no-op menu has actions: %#v", noop.Items)
+	if len(f.ui.toasts) == 0 || f.ui.toasts[len(f.ui.toasts)-1] != "topic already contains origin/topic." {
+		t.Fatalf("no-op did not say so: toasts=%q", f.ui.toasts)
 	}
 	if branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/topic") != f.sourceOID {
 		t.Fatal("no-op changed the branch")
@@ -741,7 +740,7 @@ func TestBranchSyncUpdateFetchCancellationKeepsLocalBranch(t *testing.T) {
 	if err := f.ui.confirms[0].HandleClose(); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.ui.menus) != menusBefore+1 || f.ui.menus[len(f.ui.menus)-1].Title != f.sync.c.Tr.BranchSyncUpdateMenu {
+	if len(f.ui.menus) != menusBefore+1 || f.ui.menus[len(f.ui.menus)-1].Title != fmt.Sprintf(f.sync.c.Tr.BranchSyncPullFromTitle, "topic") {
 		t.Fatal("Escape on the fetch review did not reopen the update menu")
 	}
 	if got := branchSyncPushGit(t, f.root, "rev-parse", "refs/heads/topic"); got != localBefore {

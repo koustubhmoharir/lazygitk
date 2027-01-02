@@ -9,7 +9,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 type branchSyncUpdateFlow struct {
@@ -64,18 +64,14 @@ func (flow *branchSyncUpdateFlow) menu() error {
 	}
 	items := []*types.MenuItem{
 		{CommandID: flow.menuID("fetch"), Verb: "fetch", Label: fetchLabel, OnPress: flow.beginFetch},
-		{CommandID: flow.menuID("remote"), Verb: "configure-fetch", Label: tr.BranchSyncChooseRemote, OpensMenu: true, OnPress: flow.promptRemote},
+		{CommandID: flow.menuID("remote"), Verb: "configure-fetch", Label: tr.BranchSyncPullChooseRemote, OpensMenu: true, OnPress: flow.promptRemote},
 		{CommandID: flow.menuID("upstream"), Verb: "configure-fetch", Label: tr.BranchSyncChooseUpstreamBranch, OpensMenu: true, OnPress: flow.promptUpstream},
 		{CommandID: flow.menuID("tracking"), Verb: "configure-fetch", Label: tr.BranchSyncChooseTrackingRef, OpensMenu: true, OnPress: flow.promptTrackingRef},
 	}
 	if flow.stackChoice != nil {
 		items = append(items, &types.MenuItem{CommandID: flow.menuID("stack"), Verb: "update-stack", Label: tr.BranchSyncStackUpdateChoice, OpensMenu: true, OnPress: flow.stackChoice})
 	}
-	title := tr.BranchSyncUpdateMenu
-	if flow.currentMode {
-		title = tr.BranchSyncPullCurrent
-	}
-	return flow.target.c.Menu(types.CreateMenuOptions{Title: title, Prompt: flow.summary(), Items: items, OnCancel: flow.target.checkRepository})
+	return flow.target.c.Menu(types.CreateMenuOptions{Title: fmt.Sprintf(tr.BranchSyncPullFromTitle, flow.info.Name), Prompt: flow.summary(), Items: items, OnCancel: flow.target.checkRepository})
 }
 
 func (flow *branchSyncUpdateFlow) menuID(leaf string) string {
@@ -85,12 +81,22 @@ func (flow *branchSyncUpdateFlow) menuID(leaf string) string {
 	return "branch.update-selected." + leaf
 }
 
+// summary says where the pull takes the branch from, and what happens next. It
+// names nothing until a remote and a branch are chosen.
 func (flow *branchSyncUpdateFlow) summary() string {
-	format := flow.target.c.Tr.BranchSyncUpdateSummary
-	if flow.currentMode {
-		format = flow.target.c.Tr.BranchSyncCurrentPullSummary
+	tr := flow.target.c.Tr
+	remoteBranch := trackedBranch(flow.options.RemoteRef)
+	switch {
+	case flow.options.Remote == "" || flow.options.RemoteRef == "" || (flow.options.Remote != "." && flow.options.TrackingRef == ""):
+		return flow.collectionContext() + tr.BranchSyncPullNothingChosen
+	case flow.options.Remote == ".":
+		return flow.collectionContext() + fmt.Sprintf(tr.BranchSyncPullLocalSummary, flow.info.Name, remoteBranch)
 	}
-	return flow.collectionContext() + fmt.Sprintf(format, flow.info.Name, utils.ShortHash(flow.info.OID), flow.options.Remote, flow.options.RemoteRef, flow.options.TrackingRef)
+	then := fmt.Sprintf(tr.BranchSyncPullThenOff, flow.info.Name)
+	if flow.currentMode {
+		then = fmt.Sprintf(tr.BranchSyncPullThenCurrent, flow.info.Name)
+	}
+	return flow.collectionContext() + fmt.Sprintf(tr.BranchSyncPullFetchSummary, remoteBranch, flow.options.Remote, flow.trackedName(), then)
 }
 
 // Fork: Escape on a prompt or review opened from this flow's menu steps back to
@@ -127,7 +133,7 @@ func (flow *branchSyncUpdateFlow) promptUpstream() error {
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}
-	flow.target.c.Prompt(types.PromptOpts{Title: flow.target.c.Tr.BranchSyncUpstreamBranchPrompt, InitialContent: flow.options.RemoteRef, PreserveWhitespace: true, AllowEditSuggestion: true, HandleClose: flow.backToMenu, HandleConfirm: func(value string) error {
+	flow.target.c.Prompt(types.PromptOpts{Title: flow.fetchedBranchPrompt(), InitialContent: flow.options.RemoteRef, PreserveWhitespace: true, AllowEditSuggestion: true, HandleClose: flow.backToMenu, HandleConfirm: func(value string) error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}
@@ -254,13 +260,22 @@ func (flow *branchSyncUpdateFlow) prepareOffBranchFetch() error {
 	})
 }
 
+// showDiverged says that the branch cannot be fast-forwarded. As an alert, unless
+// it is a step of the batch, whose menu is the one that shows it.
 func (flow *branchSyncUpdateFlow) showDiverged(name string) error {
 	if err := flow.target.checkRepository(); err != nil {
 		return err
 	}
+	tr := flow.target.c.Tr
+	title := fmt.Sprintf(tr.BranchSyncDivergedTitle, name)
+	prompt := fmt.Sprintf(tr.BranchSyncUpdateDiverged, flow.upstreamName())
+	if flow.collector == nil {
+		flow.target.c.Alert(title, prompt)
+		return nil
+	}
 	return flow.target.c.Menu(types.CreateMenuOptions{
-		Title:    flow.target.c.Tr.BranchSyncUpdateReviewTitle,
-		Prompt:   fmt.Sprintf(flow.target.c.Tr.BranchSyncUpdateDiverged, name),
+		Title:    title,
+		Prompt:   flow.collectionContext() + prompt,
 		Items:    []*types.MenuItem{{CommandID: flow.menuID("diverged-cancel"), Verb: "cancel", Label: flow.target.c.Tr.Cancel, OnPress: flow.target.checkRepository}},
 		OnCancel: flow.target.checkRepository,
 	})
@@ -271,8 +286,7 @@ func (flow *branchSyncUpdateFlow) reviewFetch() error {
 		return err
 	}
 	plan := *flow.fetch
-	opts := plan.Options()
-	prompt := fmt.Sprintf(flow.target.c.Tr.BranchSyncFetchReviewPrompt, opts.Remote, opts.RemoteRef, opts.TrackingRef, plan.Name(), utils.ShortHash(plan.SourceOID()))
+	prompt := fetchReviewPrompt(flow.target.c.Tr, plan)
 	flow.target.c.Confirm(types.ConfirmOpts{Title: flow.target.c.Tr.BranchSyncFetchReviewTitle, Prompt: prompt, HandleConfirm: func() error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
@@ -338,22 +352,24 @@ func (flow *branchSyncUpdateFlow) reviewUpdate() error {
 		return err
 	}
 	plan := *flow.update
+	tr := flow.target.c.Tr
 	if !plan.NeedsUpdate() {
-		if flow.collector != nil {
-			return flow.target.c.Menu(types.CreateMenuOptions{
-				Title:  flow.target.c.Tr.BranchSyncUpdateReviewTitle,
-				Prompt: flow.collectionContext() + fmt.Sprintf(flow.target.c.Tr.BranchSyncAlreadyAhead, plan.Name(), plan.OldOID(), plan.TargetOID()),
-				Items: []*types.MenuItem{
-					{CommandID: "branch.update-selected.noop-continue", Verb: "review-update", Label: flow.target.c.Tr.BranchSyncStackContinue, OpensMenu: true, OnPress: func() error { return flow.applyUpdate(plan) }},
-					{CommandID: "branch.update-selected.noop-cancel", Verb: "cancel", Label: flow.target.c.Tr.Cancel, OnPress: flow.target.checkRepository},
-				},
-				HideCancel: true, OnCancel: flow.target.checkRepository,
-			})
+		if flow.collector == nil {
+			flow.target.c.Toast(fmt.Sprintf(tr.BranchSyncAlreadyAheadToast, plan.Name(), flow.upstreamName()))
+			return nil
 		}
-		return flow.target.c.Menu(types.CreateMenuOptions{Title: flow.target.c.Tr.BranchSyncUpdateReviewTitle, Prompt: fmt.Sprintf(flow.target.c.Tr.BranchSyncAlreadyAhead, plan.Name(), utils.ShortHash(plan.OldOID()), utils.ShortHash(plan.TargetOID())), Items: []*types.MenuItem{{CommandID: flow.menuID("noop-cancel"), Verb: "cancel", Label: flow.target.c.Tr.Cancel, OnPress: flow.target.checkRepository}}, OnCancel: flow.target.checkRepository})
+		return flow.target.c.Menu(types.CreateMenuOptions{
+			Title:  fmt.Sprintf(tr.BranchSyncUpdateReviewTitle, plan.Name()),
+			Prompt: flow.collectionContext() + fmt.Sprintf(tr.BranchSyncAlreadyAhead, plan.Name(), promptmark.RemoteBranch(flow.upstreamName())),
+			Items: []*types.MenuItem{
+				{CommandID: "branch.update-selected.noop-continue", Verb: "review-update", Label: flow.target.c.Tr.BranchSyncStackContinue, OpensMenu: true, OnPress: func() error { return flow.applyUpdate(plan) }},
+				{CommandID: "branch.update-selected.noop-cancel", Verb: "cancel", Label: flow.target.c.Tr.Cancel, OnPress: flow.target.checkRepository},
+			},
+			HideCancel: true, OnCancel: flow.target.checkRepository,
+		})
 	}
-	prompt := flow.collectionContext() + fmt.Sprintf(flow.target.c.Tr.BranchSyncUpdateReviewPrompt, plan.Name(), plan.OldOID(), plan.TargetOID())
-	flow.target.c.Confirm(types.ConfirmOpts{Title: flow.target.c.Tr.BranchSyncUpdateReviewTitle, Prompt: prompt, HandleConfirm: func() error {
+	prompt := flow.collectionContext() + fastForwardPrompt(tr, plan)
+	flow.target.c.Confirm(types.ConfirmOpts{Title: fmt.Sprintf(tr.BranchSyncUpdateReviewTitle, plan.Name()), Prompt: prompt, HandleConfirm: func() error {
 		if err := flow.target.checkRepository(); err != nil {
 			return err
 		}

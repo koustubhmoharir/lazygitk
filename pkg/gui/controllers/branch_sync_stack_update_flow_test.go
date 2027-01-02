@@ -3,6 +3,7 @@ package controllers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -157,7 +158,7 @@ func stackUpdateChooseCurrent(t *testing.T, f *branchSyncPushFixture, integratio
 	t.Helper()
 	stackUpdateDrain(t, f)
 	menu := f.ui.menus[len(f.ui.menus)-1]
-	if menu.Title != f.sync.c.Tr.BranchSyncIntegrationMenu {
+	if menu.Title != fmt.Sprintf(f.sync.c.Tr.BranchSyncIntegrationMenu, "main") {
 		t.Fatalf("current review did not offer integration choices: title=%q", menu.Title)
 	}
 	if err := menuItem(t, menu, integrationID).OnPress(); err != nil {

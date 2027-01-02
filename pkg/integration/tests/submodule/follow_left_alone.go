@@ -17,7 +17,10 @@ var FollowLeftAlone = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
 		switchToBranch(t, "old")
 
-		t.ExpectToast(Equals("Left at its own commit: lib"))
+		t.ExpectPopup().Alert().
+			Title(Equals("Submodules not updated")).
+			Content(Contains("lib was not updated, because it was not at the recorded commit before.")).
+			Confirm()
 		t.Views().Files().Lines(Contains("lib (submodule)"))
 		expectSubmodule(t, "v2\n", true)
 		t.Git().CurrentBranchName("old")

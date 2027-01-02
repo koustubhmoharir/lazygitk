@@ -879,6 +879,7 @@ var tests = []*components.IntegrationTest{
 	submodule.Remove,
 	submodule.RemoveNested,
 	submodule.Reset,
+	submodule.ResetFileInTheWay,
 	submodule.ResetFolder,
 	submodule.ResolveConflict,
 	submodule.ResolveConflictRewoundSide,

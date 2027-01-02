@@ -48,8 +48,8 @@ var ForkDefaultKeymapSearch = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().CommitFiles().PressEscape()
 		commits.IsFocused().Press(config.Keybinding{"?"})
 		// The selected commit is master's tip, so pull targets that branch as selected.
-		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Pull/update selected branch")
-		t.Views().Menu().SelectedLine(Contains("g l").Contains("Pull/update selected branch"))
+		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Filter("Pull the selected branch")
+		t.Views().Menu().SelectedLine(Contains("g l").Contains("Pull the selected branch"))
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Cancel()
 		t.Views().MenuFilter().IsInvisible()
 		t.ExpectPopup().Menu().Title(Equals("Keybindings")).Cancel()

@@ -20,7 +20,7 @@ func (self *FilesController) nukeWorkingTree() error {
 		}
 		plan, err := target.git.Submodule.InspectSubmoduleNuke()
 		if err != nil {
-			return err
+			return helpers.InTheWayError(self.c.Tr, self.c.Tr.SubmoduleInTheWayNuke, nil, err)
 		}
 		self.c.OnUIThread(func() error {
 			if err := target.checkRepository(); err != nil {
@@ -63,7 +63,7 @@ func (self *FilesController) nuke(target *submoduleTarget, confirmed git_command
 
 		plan, err := target.git.Submodule.InspectSubmoduleNuke()
 		if err != nil {
-			return err
+			return helpers.InTheWayError(self.c.Tr, self.c.Tr.SubmoduleInTheWayNuke, nil, err)
 		}
 		// Nothing is to happen that the confirmation did not say.
 		if nukePrompt(self.c.Tr, plan) != prompt {
@@ -79,7 +79,7 @@ func (self *FilesController) nuke(target *submoduleTarget, confirmed git_command
 			return err
 		}
 
-		failures := helpers.UpdateResetSubmodules(target.git, plan, task)
+		failures := helpers.UpdateResetSubmodules(self.c.Tr, target.git, plan, task)
 		self.c.OnUIThread(func() error {
 			if len(failures) > 0 {
 				helpers.AlertSubmoduleFailures(self.c.HelperCommon, failures)

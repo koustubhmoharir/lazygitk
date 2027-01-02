@@ -9,9 +9,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <alt+up>, <pgup> (fn+up/shift+k) `` | Прокрутить вверх главную панель |  |
 | `` <alt+down>, <pgdown> (fn+down/shift+j) `` | Прокрутить вниз главную панель |  |
 | `` t l c `` | Открыть меню журнала команд | View options for the command log e.g. show/hide the command log and focus the command log. |
-| `` u `` | Update branch | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
-| `` p `` | Отправить изменения | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
-| `` g l `` | Получить и слить изменения | Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation. |
+| `` u `` | Update branch |  |
+| `` p `` | Отправить изменения |  |
+| `` g l `` | Получить и слить изменения |  |
 | `` t d > `` | Increase rename similarity threshold | Increase the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
 | `` t d < `` | Decrease rename similarity threshold | Decrease the similarity threshold for a deletion and addition pair to be treated as a rename.<br><br>The default can be changed in the config file with the key 'git.renameSimilarityThreshold'. |
 | `` t d + `` | Увеличить размер контекста, отображаемого вокруг изменений в просмотрщике сравнении | Increase the amount of the context shown around changes in the diff view.<br><br>The default can be changed in the config file with the key 'git.diffContextSize'. |

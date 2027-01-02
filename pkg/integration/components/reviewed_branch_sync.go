@@ -11,11 +11,11 @@ import (
 // integration confirmation so callers can verify state before approving it.
 // Custom storage and local upstream fixtures review those choices explicitly.
 func (self *TestDriver) ReviewCurrentBranchPull(name, remote, upstream, sourceOID, targetOID string) *ConfirmationDriver {
-	self.ExpectPopup().Menu().Title(Equals("Pull checked-out branch")).
-		Select(Contains("Fetch upstream for review")).Confirm()
+	self.ExpectPopup().Menu().Title(Equals(fmt.Sprintf("Pull %s from where?", name))).
+		Select(Contains("Fetch and continue")).Confirm()
 	self.ConfirmFastForwardFetch(name, remote, upstream)
-	self.ExpectPopup().Menu().Title(Equals("Integrate reviewed incoming commit")).
-		Select(MatchesRegexp(`Use Git's configured pull method|Configured (merge|rebase)`)).Confirm()
+	self.ExpectPopup().Menu().Title(Equals(fmt.Sprintf("How should %s be updated?", name))).
+		Select(Contains("As Git is configured")).Confirm()
 	return self.ExpectPopup().Confirmation().Title(Equals("Update")).
 		Content(Contains(name).Contains(utils.ShortHash(targetOID)))
 }

@@ -9,8 +9,8 @@ import (
 // ReviewFastForwardFetch opens and approves the fetch review.
 func (self *TestDriver) ReviewFastForwardFetch(branchName, remote, upstreamName string) {
 	self.ExpectPopup().Menu().
-		Title(Equals("Review selected branch fast-forward")).
-		Select(Contains("Fetch upstream for review")).
+		Title(Equals(fmt.Sprintf("Pull %s from where?", branchName))).
+		Select(Contains("Fetch and continue")).
 		Confirm()
 	self.ConfirmFastForwardFetch(branchName, remote, upstreamName)
 }
@@ -20,11 +20,10 @@ func (self *TestDriver) ReviewFastForwardFetch(branchName, remote, upstreamName 
 // of relying on this test-only convenience convention.
 func (self *TestDriver) ConfirmFastForwardFetch(branchName, remote, upstreamName string) {
 	self.ExpectPopup().Confirmation().
-		Title(Equals("Review upstream fetch")).
-		Content(Contains(fmt.Sprintf("remote %q", remote)).
-			Contains(fmt.Sprintf("branch %q", "refs/heads/"+upstreamName)).
-			Contains(fmt.Sprintf("tracking ref %q", "refs/remotes/"+remote+"/"+upstreamName)).
-			Contains(fmt.Sprintf("for local branch %q", branchName))).
+		Title(Equals("Fetch the branch?")).
+		Content(Contains(upstreamName + " on " + remote).
+			Contains(remote + "/" + upstreamName).
+			Contains(branchName + " will not change yet.")).
 		Confirm()
 }
 
@@ -32,11 +31,11 @@ func (self *TestDriver) ConfirmFastForwardFetch(branchName, remote, upstreamName
 // before approval. This also distinguishes native current-worktree integration
 // from a ref-only off-branch update.
 func (self *TestDriver) ExpectFastForwardReview(branchName, sourceOID, targetOID string, current bool) *ConfirmationDriver {
-	title := "Review branch fast-forward"
+	title := fmt.Sprintf("Fast-forward %s?", branchName)
 	if current {
 		title = "Update"
 	}
-	content := Contains(fmt.Sprintf("branch %q", branchName)).Contains(sourceOID).Contains(targetOID)
+	content := Contains(utils.ShortHash(sourceOID)).Contains(utils.ShortHash(targetOID))
 	if current {
 		content = Contains(fmt.Sprintf("Fast-forward %s to ", branchName)).Contains(utils.ShortHash(targetOID))
 	}

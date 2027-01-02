@@ -34,7 +34,7 @@ type SubmoduleResetOffer struct {
 func OfferSubmoduleReset(c *HelperCommon, offer SubmoduleResetOffer) error {
 	var blocked *types.DisabledReason
 	if offer.Plan.Blocked != nil {
-		blocked = &types.DisabledReason{Text: offer.Plan.Blocked.Error()}
+		blocked = &types.DisabledReason{Text: resetBlockedText(c.Tr, offer.Plan.Blocked)}
 	}
 	return c.Menu(types.CreateMenuOptions{
 		Title:  offer.Title,
@@ -83,9 +83,14 @@ func SubmoduleResetSaid(tr *i18n.TranslationSet, plan git_commands.SubmoduleRese
 	}
 	blocked := ""
 	if plan.Blocked != nil {
-		blocked = plan.Blocked.Error()
+		blocked = resetBlockedText(tr, plan.Blocked)
 	}
 	return JoinParagraphs(submodulesWithChanges(tr, plan), submoduleStashTooltip(tr, plan), blocked)
+}
+
+// resetBlockedText says why a hard reset is refused for the submodules.
+func resetBlockedText(tr *i18n.TranslationSet, blocked error) string {
+	return InTheWayError(tr, tr.SubmoduleInTheWayReset, nil, blocked).Error()
 }
 
 // ReinspectSubmoduleReset reads the submodules again, just before the reset to
@@ -124,7 +129,7 @@ func ResetWithSubmodules(
 	if err := reset(); err != nil {
 		return report, err
 	}
-	failures := UpdateResetSubmodules(git, plan, task)
+	failures := UpdateResetSubmodules(c.Tr, git, plan, task)
 	if len(failures) > 0 {
 		report = func() {
 			c.OnUIThread(func() error {
@@ -152,11 +157,11 @@ func StashSubmoduleChanges(git *commands.GitCommand, plan git_commands.Submodule
 
 // UpdateResetSubmodules checks out, without force, the commits that the parent
 // records after the reset, and returns a line for each submodule that failed.
-func UpdateResetSubmodules(git *commands.GitCommand, plan git_commands.SubmoduleResetPlan, task gocui.Task) []string {
+func UpdateResetSubmodules(tr *i18n.TranslationSet, git *commands.GitCommand, plan git_commands.SubmoduleResetPlan, task gocui.Task) []string {
 	var failures []string
 	for _, p := range plan.Restored {
 		if err := git.Submodule.UpdateToRecorded(&models.SubmoduleConfig{Path: p}, false, task); err != nil {
-			failures = append(failures, SubmoduleFailure(p, err))
+			failures = append(failures, SubmoduleFailure(tr, p, err))
 		}
 	}
 	return failures

@@ -33,23 +33,23 @@ var PullStackedBranchesCheckedOutInOtherWorktree = NewIntegrationTest(NewIntegra
 		t.Shell().RunShellCommand("cp .git/index .git/stack-occupied-main-index && cp \"$(git -C ../linked-worktree rev-parse --path-format=absolute --git-path index)\" .git/stack-occupied-linked-index && git -C ../linked-worktree status --porcelain=v1 -z --untracked-files=all > .git/stack-occupied-linked-status")
 
 		t.Views().Files().IsFocused().Press(keys.Universal.Pull)
-		t.ExpectPopup().Menu().Title(Equals("Pull checked-out branch")).
-			Select(Contains("Review updates for this branch and branches stacked below…")).Confirm()
-		t.ExpectPopup().Menu().Title(Equals("Pull checked-out branch")).
-			Select(Contains("Fetch upstream for review")).Confirm()
+		t.ExpectPopup().Menu().Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Pull this branch and the branches stacked below it…")).Confirm()
+		t.ExpectPopup().Menu().Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Fetch and continue")).Confirm()
 		t.ConfirmFastForwardFetch("branch3", "origin", "branch3")
-		t.ExpectPopup().Menu().Title(Equals("Integrate reviewed incoming commit")).
-			Select(MatchesRegexp(`Use Git's configured pull method|Configured rebase`)).Confirm()
+		t.ExpectPopup().Menu().Title(MatchesRegexp("^How should .+ be updated\\?$")).
+			Select(Contains("As Git is configured")).Confirm()
 		t.ExpectPopup().Confirmation().Title(Equals("Update")).
 			Content(Contains(target3OID[:8])).Confirm()
 
-		t.ExpectPopup().Menu().Title(Equals("Update selected branch without checkout")).
-			Select(Contains("Fetch upstream for review")).Confirm()
+		t.ExpectPopup().Menu().Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Fetch and continue")).Confirm()
 		t.ConfirmFastForwardFetch("branch2", "origin", "branch2")
 		t.ExpectFastForwardReview("branch2", branch2OID, target2OID, false).Confirm()
 
-		t.ExpectPopup().Menu().Title(Equals("Update selected branch without checkout")).
-			Select(Contains("Fetch upstream for review")).Confirm()
+		t.ExpectPopup().Menu().Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Fetch and continue")).Confirm()
 		t.ConfirmFastForwardFetch("branch1", "origin", "branch1")
 		t.ExpectPopup().Alert().Title(Equals("Error")).
 			Content(Contains("Can't fast-forward branch1: it is checked out in the worktree at")).Confirm()

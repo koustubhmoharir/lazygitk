@@ -139,7 +139,7 @@ func (target *submoduleTarget) update(unchanged bool) error {
 		defer target.refresh()
 		target.c.LogAction(target.c.Tr.Actions.UpdateSubmodule)
 		if err := target.git.Submodule.UpdateToRecorded(target.config, true, task); err != nil {
-			return err
+			return helpers.InTheWayError(target.c.Tr, target.c.Tr.SubmoduleInTheWayUpdate, target.placeholders(), err)
 		}
 		if unchanged {
 			target.c.OnUIThread(func() error {
@@ -312,7 +312,7 @@ func (target *submoduleTarget) restoreRecorded(file *models.File, inspection git
 			return err
 		}
 		if current.Replaced != nil {
-			return current.Replaced
+			return helpers.InTheWayError(target.c.Tr, target.c.Tr.SubmoduleInTheWayDiscard, target.placeholders(), current.Replaced)
 		}
 		target.c.LogAction(target.c.Tr.Actions.ResetSubmodule)
 		if err := target.git.WorkingTree.UnStageFile(file.Names(), file.Tracked); err != nil {

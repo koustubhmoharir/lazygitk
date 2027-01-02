@@ -38,8 +38,8 @@ var PullCommitTipBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Pull)
 
 		t.ExpectPopup().Menu().
-			Title(Equals("Update selected branch without checkout")).
-			Content(Contains("Local branch: topic")).
+			Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Content(Contains("topic will be fetched from origin")).
 			Cancel()
 
 		if got := t.Git().GetCommitHash("refs/heads/topic"); got != topicOID {

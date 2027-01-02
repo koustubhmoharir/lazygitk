@@ -239,7 +239,7 @@ func (captured *capturedUpstreamMenu) review(open func() error) error {
 		return err
 	}
 	target := captured.target
-	return target.c.WithWaitingStatus(target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return target.c.WithWaitingStatus(fmt.Sprintf(target.c.Tr.BranchSyncCheckingBranch, captured.info.Name), func(gocui.Task) error {
 		if err := captured.checkRepository(); err != nil {
 			return err
 		}

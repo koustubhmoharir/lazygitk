@@ -11,17 +11,13 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
-	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
 func (self *SyncController) reviewBranchStackUpdate(target *branchSyncTarget, info git_commands.BranchSyncInfo) error {
 	return target.inspectStack(info, func(members []git_commands.BranchStackMember) error {
 		if len(members) == 1 {
-			return target.c.Menu(types.CreateMenuOptions{
-				Title: target.c.Tr.BranchSyncStackUpdateTitle, Prompt: target.c.Tr.BranchSyncStackUpdateNoMembers,
-				Items:    []*types.MenuItem{{CommandID: "branch.update-stack.no-members", Verb: "cancel", Label: target.c.Tr.Cancel, OnPress: target.checkRepository}},
-				OnCancel: target.checkRepository,
-			})
+			target.c.Toast(fmt.Sprintf(target.c.Tr.BranchSyncStackUpdateNoMembers, target.source.name))
+			return nil
 		}
 		batch := &branchStackUpdateFlow{target: target, members: members}
 		return batch.reviewNext()
@@ -174,19 +170,24 @@ func (batch *branchStackUpdateFlow) hasCompleteReview() bool {
 	return currentCount <= 1
 }
 
+// planPrompt says what one branch of the batch will do. Its context line is added
+// by the collector.
 func (batch *branchStackUpdateFlow) planPrompt(plan reviewedBranchUpdate) string {
+	tr := batch.target.c.Tr
 	if plan.current != nil {
 		flow := &branchSyncUpdateFlow{target: batch.target}
-		prompt := flow.integrationReviewPrompt(*plan.current)
-		if paths := plan.current.IgnoredFiles(); len(paths) > 0 {
-			prompt += fmt.Sprintf(batch.target.c.Tr.BranchSyncStackUpdateIgnoredApproved, len(paths))
+		prompt := flow.integrationReviewPrompt(*plan.current, true)
+		if paths := plan.current.IgnoredFiles(); len(paths) == 1 {
+			prompt += "\n\n" + tr.BranchSyncStackUpdateIgnoredOne
+		} else if len(paths) > 1 {
+			prompt += "\n\n" + fmt.Sprintf(tr.BranchSyncStackUpdateIgnoredMany, len(paths))
 		}
 		return prompt
 	}
 	if !plan.forward.NeedsUpdate() {
-		return fmt.Sprintf(batch.target.c.Tr.BranchSyncAlreadyAhead, plan.name(), plan.sourceOID(), plan.targetOID())
+		return fmt.Sprintf(tr.BranchSyncAlreadyAhead, plan.name(), commitLabel(plan.targetOID(), plan.forward.TargetSubject()))
 	}
-	return fmt.Sprintf(batch.target.c.Tr.BranchSyncUpdateReviewPrompt, plan.name(), plan.sourceOID(), plan.targetOID())
+	return fastForwardPrompt(tr, *plan.forward)
 }
 
 func (batch *branchStackUpdateFlow) reviewBatch() error {
@@ -204,11 +205,15 @@ func (batch *branchStackUpdateFlow) reviewBatch() error {
 	for _, plan := range batch.executionOrder() {
 		prompt := batch.planPrompt(plan)
 		// Fork: the branch and the hashes are marked (fork_prompt_marks.go); the quotes are dropped.
-		label := fmt.Sprintf("%s %s → %s", promptmark.Branch(plan.name()), promptmark.Hash(utils.ShortHash(plan.sourceOID())), promptmark.Hash(utils.ShortHash(plan.targetOID())))
-		if plan.current != nil {
-			label = fmt.Sprintf(batch.target.c.Tr.BranchSyncStackUpdateCurrentLabel, plan.name(), utils.ShortHash(plan.targetOID()), utils.ShortHash(plan.sourceOID())) + batch.target.c.Tr.BranchSyncStackUpdateCurrentLast
-		} else if !plan.forward.NeedsUpdate() {
-			label = fmt.Sprintf(batch.target.c.Tr.BranchSyncStackUpdateNoopLabel, plan.name(), utils.ShortHash(plan.sourceOID()), utils.ShortHash(plan.targetOID()))
+		tr := batch.target.c.Tr
+		var label string
+		switch {
+		case plan.current != nil:
+			label = fmt.Sprintf(tr.BranchSyncStackUpdateCurrentLabel, plan.name(), pullMethodWord(tr, plan.current.Method()), utils.ShortHash(plan.targetOID())) + tr.BranchSyncStackUpdateCurrentLast
+		case !plan.forward.NeedsUpdate():
+			label = fmt.Sprintf(tr.BranchSyncStackUpdateNoopLabel, plan.name())
+		default:
+			label = fmt.Sprintf(tr.BranchSyncStackUpdateForwardLabel, plan.name(), utils.ShortHash(plan.sourceOID()), utils.ShortHash(plan.targetOID()))
 		}
 		items = append(items, &types.MenuItem{
 			CommandID: "branch.update-stack.inspect-plan", Verb: "inspect", OpensMenu: true, Label: label, Tooltip: prompt,
@@ -217,7 +222,7 @@ func (batch *branchStackUpdateFlow) reviewBatch() error {
 					return err
 				}
 				return batch.target.c.Menu(types.CreateMenuOptions{
-					Title: batch.target.c.Tr.BranchSyncStackUpdateTitle, Prompt: prompt,
+					Title: fmt.Sprintf(batch.target.c.Tr.BranchSyncStackUpdateTitle, len(batch.members)), Prompt: prompt,
 					Items:    []*types.MenuItem{{CommandID: "branch.update-stack.back", Verb: "back", Label: batch.target.c.Tr.Close, OpensMenu: true, OnPress: batch.reviewBatch}},
 					OnCancel: batch.reviewBatch,
 				})
@@ -225,7 +230,7 @@ func (batch *branchStackUpdateFlow) reviewBatch() error {
 		})
 	}
 	return batch.target.c.Menu(types.CreateMenuOptions{
-		Title: batch.target.c.Tr.BranchSyncStackUpdateTitle, Prompt: batch.target.c.Tr.BranchSyncStackUpdatePrompt,
+		Title: fmt.Sprintf(batch.target.c.Tr.BranchSyncStackUpdateTitle, len(batch.members)), Prompt: batch.target.c.Tr.BranchSyncStackUpdatePrompt,
 		Items: items, HideCancel: true, OnCancel: batch.target.checkRepository,
 	})
 }
@@ -288,9 +293,9 @@ func (batch *branchStackUpdateFlow) execute() error {
 			}
 		}
 		advanced := []string{}
-		for _, plan := range ordered {
+		for index, plan := range ordered {
 			if err := batch.target.checkRepository(); err != nil {
-				return fmt.Errorf(batch.target.c.Tr.BranchSyncStackUpdateStopped, plan.name(), advanced, err)
+				return stackStoppedError(batch.target.c.Tr, plan.name(), index == len(ordered)-1, advanced, err)
 			}
 			if plan.current != nil {
 				// Release this phase's current flag before queuing terminal work.
@@ -301,14 +306,14 @@ func (batch *branchStackUpdateFlow) execute() error {
 				return nil
 			}
 			if err := batch.target.git.Sync.ApplyBranchFastForward(*plan.forward); err != nil {
-				return fmt.Errorf(batch.target.c.Tr.BranchSyncStackUpdateStopped, plan.name(), advanced, helpers.BranchReservedRefusal(batch.target.c.HelperCommon, "fast-forward", err))
+				return stackStoppedError(batch.target.c.Tr, plan.name(), index == len(ordered)-1, advanced, helpers.BranchReservedRefusal(batch.target.c.HelperCommon, "fast-forward", err))
 			}
 			if plan.forward.NeedsUpdate() {
 				advanced = append(advanced, plan.name())
 			}
 		}
 		if err := batch.target.checkRepository(); err != nil {
-			return fmt.Errorf(batch.target.c.Tr.BranchSyncStackUpdateStopped, ordered[len(ordered)-1].name(), advanced, err)
+			return withUpdatedBranches(batch.target.c.Tr, advanced, err)
 		}
 		return nil
 	})
@@ -326,7 +331,7 @@ func (batch *branchStackUpdateFlow) integrateCurrent(plan git_commands.CurrentPu
 		}
 		return &branchUpdateProgressError{
 			batch: batch,
-			cause: fmt.Errorf(batch.target.c.Tr.BranchSyncStackUpdateCurrentStopped, plan.Name(), advanced, err),
+			cause: currentStoppedError(batch.target.c.Tr, plan.Name(), advanced, err),
 		}
 	}
 	if err := batch.target.checkRepository(); err != nil {

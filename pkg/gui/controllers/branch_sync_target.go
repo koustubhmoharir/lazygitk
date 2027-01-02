@@ -91,11 +91,11 @@ func (target *branchSyncTarget) noCommitsError() error {
 	}
 }
 
-// inspectingMessage says what the inspection of a push or an update reads. Other
-// targets keep the generic message.
+// inspectingMessage says what the inspection of a push or an update reads. For other
+// targets it only names the branch.
 func (target *branchSyncTarget) inspectingMessage() string {
 	if target.action == branchSyncActionUnspecified {
-		return target.c.Tr.BranchSyncInspecting
+		return fmt.Sprintf(target.c.Tr.BranchSyncCheckingBranch, target.source.name)
 	}
 	return fmt.Sprintf(target.c.Tr.BranchSyncReadingTracking, target.source.name)
 }

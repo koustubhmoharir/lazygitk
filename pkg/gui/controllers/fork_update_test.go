@@ -185,7 +185,7 @@ func TestForkUpdateIntegrationReviewPrompt(t *testing.T) {
 				tc.setup(t, f)
 			}
 			plan := integrationExecPlan(t, f, tc.method)
-			got := promptmark.Strip(forkUpdateIntegrationFlow(f).integrationReviewPrompt(plan))
+			got := promptmark.Strip(forkUpdateIntegrationFlow(f).integrationReviewPrompt(plan, false))
 			assert.Equal(t, tc.want(utils.ShortHash(plan.TargetOID())), got)
 		})
 	}

@@ -53,6 +53,7 @@ type branchSyncPushTestUI struct {
 	ui        []func() error
 	refreshes int
 	toasts    []string
+	alerts    []string
 }
 
 func (ui *branchSyncPushTestUI) Git() *commands.GitCommand   { return ui.git }
@@ -76,6 +77,11 @@ func (ui *branchSyncPushTestUI) WithWaitingStatus(_ string, f func(gocui.Task) e
 func (ui *branchSyncPushTestUI) RefreshFromWorker(types.RefreshOptions) { ui.refreshes++ }
 
 func (ui *branchSyncPushTestUI) Toast(message string) { ui.toasts = append(ui.toasts, message) }
+
+// Alert records the title and the prompt of an alert, joined.
+func (ui *branchSyncPushTestUI) Alert(title, prompt string) {
+	ui.alerts = append(ui.alerts, title+"\n"+prompt)
+}
 
 func (ui *branchSyncPushTestUI) LogAction(string) {}
 

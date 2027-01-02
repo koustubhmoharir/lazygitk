@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
@@ -22,7 +23,7 @@ func (target *branchSyncTarget) inspectStack(info git_commands.BranchSyncInfo, c
 	if mainBranches == nil {
 		return errors.New("main branch information is not loaded; reopen stack review after refreshing")
 	}
-	return target.c.WithWaitingStatus(target.c.Tr.BranchSyncInspecting, func(gocui.Task) error {
+	return target.c.WithWaitingStatus(fmt.Sprintf(target.c.Tr.BranchSyncCheckingBranch, info.Name), func(gocui.Task) error {
 		if err := target.checkRepository(); err != nil {
 			return err
 		}

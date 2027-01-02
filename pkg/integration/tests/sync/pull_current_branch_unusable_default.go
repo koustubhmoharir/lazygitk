@@ -26,19 +26,19 @@ var PullCurrentBranchUnusableDefault = NewIntegrationTest(NewIntegrationTestArgs
 
 		t.Views().Files().Focus().Press(keys.Universal.Pull)
 		t.ExpectPopup().Menu().
-			Title(Equals("Pull checked-out branch")).
-			Select(Contains("Fetch upstream for review")).
+			Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Fetch and continue")).
 			Confirm()
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Review upstream fetch")).
-			Content(Contains("refs/remotes/origin/master")).
+			Title(Equals("Fetch the branch?")).
+			Content(Contains("origin/master")).
 			Confirm()
 
-		integrationMenu := t.ExpectPopup().Menu().Title(Equals("Integrate reviewed incoming commit"))
+		integrationMenu := t.ExpectPopup().Menu().Title(MatchesRegexp("^How should .+ be updated\\?$"))
 		integrationMenu.
-			Select(Contains("Use Git's configured pull method")).
+			Select(Contains("As Git is configured")).
 			Tooltip(Contains(`unsupported pull.rebase value "bogus"; choose a method explicitly`))
-		integrationMenu.Select(Contains("Merge (fast-forward if possible)")).Confirm()
+		integrationMenu.Select(Contains("Merge, or fast-forward if possible")).Confirm()
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Update")).

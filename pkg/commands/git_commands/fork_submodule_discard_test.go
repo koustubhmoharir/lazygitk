@@ -98,7 +98,13 @@ func TestSubmoduleResetPlan(t *testing.T) {
 			gitTest(t, r.root, "submodule", "add", "-q", r.bare, location)
 
 			_, err := r.commands().InspectSubmoduleNuke()
-			assert.ErrorContains(t, err, location+" is a new submodule")
+			var way *SubmoduleInTheWay
+			if assert.ErrorAs(t, err, &way) {
+				assert.Equal(t, location, way.Path)
+				// A directory of HEAD is where the file is, and a file is above the submodule.
+				assert.Equal(t, map[string]string{"new/file": "new", "libs": "libs", "new": "new"}[tracked], way.At)
+				assert.Equal(t, tracked == "new" || tracked == "libs", way.IsFile)
+			}
 		})
 	}
 
@@ -144,7 +150,13 @@ func TestSubmoduleResetToTarget(t *testing.T) {
 
 		snapshot := r.capture().Keeping(plan.Changed)
 		gitTest(t, r.root, "reset", "-q", "--hard", "--no-recurse-submodules", "old")
-		assert.Equal(t, SubmoduleFollowResult{LeftAlone: []string{"sub"}}, r.commands().FollowSubmodules(snapshot, nil))
+		result := r.commands().FollowSubmodules(snapshot, nil)
+		assert.Empty(t, result.Moved)
+		assert.Empty(t, result.Failed)
+		if assert.Len(t, result.LeftAlone, 1) {
+			assert.Equal(t, "sub", result.LeftAlone[0].Path)
+			assert.Equal(t, SubmoduleLeftAloneKept, result.LeftAlone[0].Reason)
+		}
 		assert.Equal(t, next, gitTest(t, r.sub, "rev-parse", "HEAD"))
 		assert.FileExists(t, filepath.Join(r.sub, "untracked"))
 	})
@@ -227,7 +239,6 @@ func TestSubmoduleNestedFolderInTheWay(t *testing.T) {
 			config := &models.SubmoduleConfig{Name: "sub", Path: "sub"}
 			err := r.commands().UpdateToRecorded(config, false, nil)
 			assert.ErrorContains(t, err, "where submodule sub/inner is checked out")
-			assert.NotContains(t, err.Error(), "Nothing was changed")
 			assert.Equal(t, old, gitTest(t, r.sub, "rev-parse", "HEAD"))
 			assert.FileExists(t, filepath.Join(inner, "file"))
 			assert.Equal(t, replacing, gitTest(t, r.sub, "rev-parse", "origin/main"), "fetched to look at it")
@@ -235,8 +246,12 @@ func TestSubmoduleNestedFolderInTheWay(t *testing.T) {
 			// Now that the commit is here, the inspections say so beforehand.
 			gitTest(t, r.root, "commit", "-qm", "record replacing")
 			_, err = r.commands().InspectSubmoduleNuke()
-			assert.ErrorContains(t, err, "Nothing was changed")
-			assert.ErrorContains(t, err, "sub/inner")
+			var way *SubmoduleInTheWay
+			if assert.ErrorAs(t, err, &way) {
+				assert.Equal(t, "sub/inner", way.Path)
+				assert.Equal(t, "sub/inner", way.At)
+				assert.Equal(t, "replace inner", way.Subject)
+			}
 
 			writeTestFile(t, filepath.Join(r.sub, "untracked"), []byte("new\n"), 0o644)
 			plan, err := r.commands().InspectSubmoduleReset(gitTest(t, r.root, "rev-parse", "HEAD"))

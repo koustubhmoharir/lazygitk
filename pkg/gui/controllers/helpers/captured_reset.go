@@ -501,7 +501,7 @@ func resetRefusal(c *HelperCommon, err error) error {
 	if errors.Is(err, git_commands.ErrBranchActionChanged) {
 		return &resetMessageError{message: c.Tr.ResetBranchChangedError, cause: err}
 	}
-	return err
+	return InTheWayError(c.Tr, c.Tr.SubmoduleInTheWayReset, nil, err)
 }
 
 // resetRefusedText is the text for Git's refusal of a soft reset, "" for none.

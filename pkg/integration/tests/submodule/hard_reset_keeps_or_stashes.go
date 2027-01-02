@@ -28,7 +28,7 @@ var HardResetKeepsOrStashes = NewIntegrationTest(NewIntegrationTestArgs{
 		}
 
 		hardReset("Keep the changes in submodules")
-		t.ExpectToast(Equals("Left at its own commit: lib"))
+		t.ExpectToast(Contains("The changes in lib were kept. It is at "))
 		t.Views().Commits().
 			Lines(
 				Contains("add submodule"),

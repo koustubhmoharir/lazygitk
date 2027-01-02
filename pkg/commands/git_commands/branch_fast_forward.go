@@ -15,14 +15,19 @@ var ErrBranchSyncChanged = errors.New("the branch or sync target changed; review
 type BranchFastForwardPlan struct {
 	owner                   *GitCommon
 	name, oldOID, targetOID string
-	placement               BranchPlacementPlan
-	needsUpdate, prepared   bool
+	// targetSubject is the subject of targetOID.
+	targetSubject         string
+	placement             BranchPlacementPlan
+	needsUpdate, prepared bool
 }
 
 func (plan BranchFastForwardPlan) Name() string      { return plan.name }
 func (plan BranchFastForwardPlan) OldOID() string    { return plan.oldOID }
 func (plan BranchFastForwardPlan) TargetOID() string { return plan.targetOID }
 func (plan BranchFastForwardPlan) NeedsUpdate() bool { return plan.needsUpdate }
+
+// TargetSubject is the subject of the commit that the branch moves to.
+func (plan BranchFastForwardPlan) TargetSubject() string { return plan.targetSubject }
 
 // PrepareBranchFastForward permits equality, an already-ahead no-op, or a strict fast-forward.
 func (self *SyncCommands) PrepareBranchFastForward(name, expectedOID, targetOID string) (BranchFastForwardPlan, error) {
@@ -44,7 +49,11 @@ func (self *SyncCommands) PrepareBranchFastForward(name, expectedOID, targetOID 
 	if info.OID != expectedOID {
 		return BranchFastForwardPlan{}, ErrBranchSyncChanged
 	}
-	plan := BranchFastForwardPlan{owner: self.GitCommon, name: name, oldOID: expectedOID, targetOID: targetOID}
+	targetSubject, err := self.CommitSubject(targetOID)
+	if err != nil {
+		return BranchFastForwardPlan{}, err
+	}
+	plan := BranchFastForwardPlan{owner: self.GitCommon, name: name, oldOID: expectedOID, targetOID: targetOID, targetSubject: targetSubject}
 	if expectedOID == targetOID {
 		plan.prepared = true
 		return plan, nil

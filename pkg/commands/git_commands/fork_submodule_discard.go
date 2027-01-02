@@ -1,13 +1,10 @@
 package git_commands
 
 import (
-	"errors"
 	"maps"
 	"path"
 	"slices"
 	"strings"
-
-	"github.com/jesseduffield/lazygit/pkg/utils"
 )
 
 // Discarding a submodule's changes, with x in Files or with "Nuke working
@@ -28,8 +25,8 @@ type SubmoduleRestore struct {
 	// New lists the new submodules, whose folders stay, untracked.
 	New []string
 	// Replaced is a nested submodule whose folder moving the one above it
-	// would delete or write into, "" for none.
-	Replaced string
+	// would delete or write into, nil for none.
+	Replaced *SubmoduleInTheWay
 }
 
 // SubmoduleStagedCommits names the submodules of the one at Path whose commit
@@ -73,8 +70,8 @@ type submoduleLinks struct {
 // submodules. It fails when nothing may be started.
 func (self *SubmoduleCommands) InspectSubmoduleNuke() (SubmoduleResetPlan, error) {
 	plan, err := self.InspectSubmoduleReset("HEAD")
-	if err == nil && plan.Replaced != "" {
-		err = self.nestedFolderInTheWay(self.Tr.SubmoduleNestedFolderInTheWay, plan.Replaced)
+	if err == nil && plan.Replaced != nil {
+		err = plan.Replaced
 	}
 	if err == nil {
 		err = plan.Blocked
@@ -137,18 +134,12 @@ func (self *SubmoduleCommands) InspectSubmoduleReset(target string) (SubmoduleRe
 			continue
 		}
 		current, recorded := links.inHead[p], targetLinks[p]
-		// Without recursion, Git removes the folder for a file and writes into
-		// it for a directory.
-		overwritten, err := self.commitHasContentAt("", target, p)
+		way, err := self.submoduleInTheWay("", target, p)
 		if err != nil {
 			return plan, err
 		}
-		if overwritten {
-			message := self.Tr.SubmoduleFolderInTheWay
-			if current == "" && target == "HEAD" {
-				message = self.Tr.SubmoduleFolderWouldBeOverwritten
-			}
-			return plan, errors.New(utils.ResolvePlaceholderString(message, map[string]string{"path": p}))
+		if way != nil {
+			return plan, way
 		}
 
 		if staged := links.inIndex[p]; staged != "" && staged != current {
@@ -190,8 +181,8 @@ func (self *SubmoduleCommands) InspectSubmoduleReset(target string) (SubmoduleRe
 			}
 		}
 	}
-	if plan.Replaced != "" && plan.Blocked == nil {
-		plan.Blocked = self.nestedFolderInTheWay(self.Tr.SubmoduleNestedFolderKept, plan.Replaced)
+	if plan.Replaced != nil && plan.Blocked == nil {
+		plan.Blocked = plan.Replaced
 	}
 	slices.Sort(plan.Changed)
 	plan.Changed = slices.Compact(plan.Changed)
@@ -257,7 +248,7 @@ func (self *SubmoduleCommands) inspectSubmoduleRestore(
 				return false, err
 			}
 		}
-		if present && target != head && result.Replaced == "" {
+		if present && target != head && result.Replaced == nil {
 			paths := slices.AppendSeq(slices.Collect(maps.Keys(links.inHead)), maps.Keys(links.inIndex))
 			if result.Replaced, err = self.replacedSubmodule(dir, target, paths); err != nil {
 				return false, err
@@ -332,13 +323,12 @@ func (self *SubmoduleCommands) findNewSubmodules(
 		if !checkedOut {
 			continue
 		}
-		overwritten, err := self.commitHasContentAt(dir, "HEAD", p)
+		way, err := self.submoduleInTheWay(dir, "HEAD", p)
 		if err != nil {
 			return err
 		}
-		if overwritten {
-			return errors.New(utils.ResolvePlaceholderString(self.Tr.SubmoduleFolderWouldBeOverwritten,
-				map[string]string{"path": full}))
+		if way != nil {
+			return way
 		}
 		if recordedAfter[p] == "" {
 			result.New = append(result.New, full)
@@ -347,49 +337,25 @@ func (self *SubmoduleCommands) findNewSubmodules(
 	return nil
 }
 
-// replacedSubmodule returns the first of the paths in dir that has a checked
-// out submodule where commit has a file or a directory, "" for none. Moving dir
-// to commit would delete that folder, or write into it.
-func (self *SubmoduleCommands) replacedSubmodule(dir, commit string, paths []string) (string, error) {
+// replacedSubmodule returns the refusal for the first of the paths in dir that
+// has a checked out submodule where commit has a file or a directory, nil for
+// none. Moving dir to commit would delete that folder, or write into it.
+func (self *SubmoduleCommands) replacedSubmodule(dir, commit string, paths []string) (*SubmoduleInTheWay, error) {
 	slices.Sort(paths)
 	for _, p := range paths {
-		full := path.Join(dir, p)
-		checkedOut, err := self.submoduleCheckedOut(full)
+		checkedOut, err := self.submoduleCheckedOut(path.Join(dir, p))
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		if !checkedOut {
 			continue
 		}
-		replaced, err := self.commitHasContentAt(dir, commit, p)
-		if err != nil || replaced {
-			return full, err
+		way, err := self.submoduleInTheWay(dir, commit, p)
+		if err != nil || way != nil {
+			return way, err
 		}
 	}
-	return "", nil
-}
-
-// nestedFolderInTheWay is the error, worded by template, for moving the
-// submodule that contains the one at full.
-func (self *SubmoduleCommands) nestedFolderInTheWay(template, full string) error {
-	return errors.New(utils.ResolvePlaceholderString(template, map[string]string{"path": full}))
-}
-
-// commitHasContentAt reports whether commit, in the repository at dir, has a
-// file or a directory at relativePath, or a file where one of its parent
-// directories is.
-func (self *SubmoduleCommands) commitHasContentAt(dir, commit, relativePath string) (bool, error) {
-	for p, isParent := relativePath, false; p != "."; p, isParent = path.Dir(p), true {
-		entries, err := self.submoduleTreeEntries(dir, commit, []string{p})
-		if err != nil {
-			return false, err
-		}
-		kind := entries[p].kind
-		if kind == "blob" || (kind == "tree" && !isParent) {
-			return true, nil
-		}
-	}
-	return false, nil
+	return nil, nil
 }
 
 // submoduleHasOwnChanges reports whether a stash in the submodule at dir has

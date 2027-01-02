@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,7 +29,7 @@ func TestBranchSyncCurrentPullMenuUsesCurrentPullIdentityAndCopy(t *testing.T) {
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.ui.menus[0].Title; got != f.sync.c.Tr.BranchSyncPullCurrent {
+	if got := f.ui.menus[0].Title; got != fmt.Sprintf(f.sync.c.Tr.BranchSyncPullFromTitle, "main") {
 		t.Fatalf("title %q", got)
 	}
 	if got := f.ui.menus[0].Items[0].CommandID; got != "branch.pull-current.fetch" {
@@ -51,7 +52,7 @@ func TestBranchSyncCurrentPullRoutingKeepsSelectedBranchOffBranch(t *testing.T) 
 		t.Fatal(err)
 	}
 	menu := f.ui.menus[0]
-	if menu.Title != f.sync.c.Tr.BranchSyncUpdateMenu {
+	if menu.Title != fmt.Sprintf(f.sync.c.Tr.BranchSyncPullFromTitle, "topic") {
 		t.Fatalf("off-branch title %q", menu.Title)
 	}
 	if menu.Items[0].CommandID != "branch.update-selected.fetch" {
@@ -344,7 +345,7 @@ func TestBranchSyncCurrentPullCancelPhases(t *testing.T) {
 				if err := f.ui.confirms[len(f.ui.confirms)-1].HandleClose(); err != nil {
 					t.Fatal(err)
 				}
-				if len(f.ui.menus) != menusBefore+1 || f.ui.menus[len(f.ui.menus)-1].Title != f.sync.c.Tr.BranchSyncPullCurrent {
+				if len(f.ui.menus) != menusBefore+1 || f.ui.menus[len(f.ui.menus)-1].Title != fmt.Sprintf(f.sync.c.Tr.BranchSyncPullFromTitle, "main") {
 					t.Fatal("Escape on the fetch review did not reopen the pull menu")
 				}
 				branchSyncCurrentPullAssertUnchanged(t, f, before)
@@ -480,7 +481,7 @@ func TestBranchSyncCurrentPullPolicyChangeBeforeChoicesReinspectsWithoutRefetch(
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.ui.menus) != 2 || f.ui.menus[len(f.ui.menus)-1].Title != f.sync.c.Tr.BranchSyncPullCurrent {
+	if len(f.ui.menus) != 2 || f.ui.menus[len(f.ui.menus)-1].Title != fmt.Sprintf(f.sync.c.Tr.BranchSyncPullFromTitle, "main") {
 		t.Fatalf("stale integration choices were shown instead of fresh top-level review: %#v", f.ui.menus)
 	}
 	branchSyncCurrentPullAssertUnchanged(t, f, before)
@@ -802,7 +803,7 @@ func TestBranchSyncCurrentPullPolicyChangeBetweenFetchAndChoices(t *testing.T) {
 	if err := f.ui.runUI(t); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.ui.menus) != 2 || f.ui.menus[1].Title != f.sync.c.Tr.BranchSyncPullCurrent {
+	if len(f.ui.menus) != 2 || f.ui.menus[1].Title != fmt.Sprintf(f.sync.c.Tr.BranchSyncPullFromTitle, "main") {
 		t.Fatal("changed policy presented stale integration choices instead of top-level review")
 	}
 	if len(f.ui.workers) != 0 || len(f.ui.confirms) != 1 || ui.subprocessCalls != 0 {

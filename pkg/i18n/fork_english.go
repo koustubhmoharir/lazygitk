@@ -439,7 +439,6 @@ type ForkTranslationSet struct {
 	RefCountBranches                         string
 	RefCountRemoteBranches                   string
 	RefCountTags                             string
-	BranchSyncCurrentPullSummary             string
 	BranchSyncIntegrationMenu                string
 	BranchSyncIntegrationSummary             string
 	BranchSyncIntegrationDefault             string
@@ -464,7 +463,6 @@ type ForkTranslationSet struct {
 	BranchSyncIntegrationFFOptionLine        string
 	BranchSyncIntegrationRebaseOptions       string
 	BranchSyncIntegrationReplayBase          string
-	BranchSyncIntegrationDefaultError        string
 	BranchSyncIntegrationIgnoredTitle        string
 	BranchSyncIntegrationIgnoredPrompt       string
 	BranchSyncIntegrationApproveIgnored      string
@@ -488,10 +486,8 @@ type ForkTranslationSet struct {
 	BranchSyncStackUpdateExecute             string
 	BranchSyncStackUpdateStatus              string
 	BranchSyncStackUpdateNoMembers           string
-	BranchSyncStackUpdateStopped             string
 	BranchSyncStackUpdateCurrentStopped      string
 	BranchSyncStackUpdatePreflightFailed     string
-	BranchSyncStackUpdateIgnoredApproved     string
 	BranchSyncStackUpdateCurrentLast         string
 	BranchSyncStackUpdateCurrentLabel        string
 	BranchSyncStackUpdateNoopLabel           string
@@ -568,118 +564,163 @@ type ForkTranslationSet struct {
 	NamedCheckoutOldTipLine         string
 	NamedCheckoutCurrentFilesLine   string
 	// PreviousCheckoutName names the previous checkout in the status of its checkout.
-	PreviousCheckoutName                     string
-	NamedCheckoutMoveUnreachableOne          string
-	NamedCheckoutMoveUnreachableMany         string
-	NamedCheckoutChangedNote                 string
-	NamedCheckoutCreatePrompt                string
-	NamedCheckoutAttachPrompt                string
-	NamedCheckoutWorkingStatus               string
-	NamedCheckoutApplyingStatus              string
-	NamedCheckoutSelectCommit                string
-	NamedCheckoutSeveralCommits              string
-	NamedCheckoutRepositoryChanged           string
-	BranchCheckedOutOnlyOnce                 string
-	CheckoutByNameEmpty                      string
-	CheckoutByNameAmbiguous                  string
-	CheckoutByNameNoRef                      string
-	CheckoutByNameRemoteNotLoaded            string
-	CheckoutByNameRemoteNotLoadedWithKey     string
-	CheckoutRemoteBranchChanged              string
-	PlaceBranchNamePrompt                    string
-	PlaceBranchTooltip                       string
-	PlaceBranchMoveTitle                     string
-	PlaceBranchCreateTitle                   string
-	PlaceBranchMovePrompt                    string
-	PlaceBranchOldTipLine                    string
-	PlaceBranchNoChangeLine                  string
-	PlaceBranchChangedNote                   string
-	PlaceBranchCreateAgainPrompt             string
-	PlaceBranchAlreadyHere                   string
-	PlaceBranchWorkingStatus                 string
-	PlaceBranchMovingStatus                  string
-	PlaceBranchCreatingStatus                string
-	PlaceBranchSelectCommit                  string
-	PlaceBranchSeveralCommits                string
-	PlaceBranchRepositoryChanged             string
-	PlaceBranchCurrentBranch                 string
-	PlaceBranchCheckedOut                    string
-	BranchSyncRepositoryChanged              string
-	BranchSyncRepositoryChangedPush          string
-	BranchSyncRepositoryChangedUpdate        string
-	BranchSyncRepositoryChangedAfterGit      string
-	ExternalToolChooseDiffTitle              string
-	ExternalToolChooseMergeTitle             string
-	ExternalToolUseTitle                     string
-	ExternalToolUseOnce                      string
-	ExternalToolSaveDiff                     string
-	ExternalToolSaveMerge                    string
-	ExternalToolNotFoundDiff                 string
-	ExternalToolNotFoundMerge                string
-	ExternalToolSearching                    string
-	BranchSyncNoLongerCurrent                string
-	BranchSyncNoLongerCurrentPush            string
-	BranchSyncNoLongerCurrentUpdate          string
-	BranchSyncNoCommits                      string
-	BranchSyncNoCommitsPush                  string
-	BranchSyncNoCommitsUpdate                string
-	BranchSyncReadingTracking                string
-	BranchSyncComparingDestination           string
-	BranchSyncPreparingPush                  string
-	BranchSyncSeveralBranchesPush            string
-	BranchSyncSeveralBranchesUpdate          string
-	BranchSyncRemoteBranchPush               string
-	BranchSyncRemoteBranchUpdate             string
-	BranchSyncNotLocalBranchPush             string
-	BranchSyncNotLocalBranchUpdate           string
-	BranchSyncDetachedHeadPush               string
-	BranchSyncDetachedHeadUpdate             string
-	BranchSyncPushPrompt                     string
-	BranchSyncForcePushPrompt                string
-	BranchSyncTracksRemoteBranch             string
-	BranchSyncTracksInstead                  string
-	BranchSyncLeaseReplaces                  string
-	BranchSyncLeaseReplacesLoss              string
-	BranchSyncLeaseLossOne                   string
-	BranchSyncLeaseLossMany                  string
-	BranchSyncInspecting                     string
-	BranchSyncPushMenu                       string
-	BranchSyncPushSummary                    string
-	BranchSyncPushThisBranch                 string
-	BranchSyncPushDiverged                   string
-	BranchSyncPushDivergedUntracked          string
-	BranchSyncChooseRemote                   string
-	BranchSyncChooseDestination              string
-	BranchSyncSetUpstream                    string
-	BranchSyncUpstreamAmbiguousTitle         string
-	BranchSyncUpstreamAmbiguousPrompt        string
-	BranchSyncPushWithoutTracking            string
-	BranchSyncForceLease                     string
-	BranchSyncDestinationPrompt              string
-	BranchSyncReviewTitle                    string
-	SubmoduleUpdateTitle                     string
-	UpdatingSubmodulesStatus                 string
-	SubmodulesNotUpdatedTitle                string
-	SubmodulesLeftAtOwnCommit                string
-	SubmodulesStateUnreadable                string
-	SubmoduleLeftBehindOneCommit             string
-	SubmoduleLeftBehindCommits               string
-	SubmoduleAlreadyAtRecorded               string
-	SubmoduleCheckOutRecorded                string
-	SubmoduleStashAndCheckOutRecorded        string
-	SubmoduleStashChanges                    string
-	SubmoduleUnstagesCommit                  string
-	SubmoduleUnstageCommit                   string
-	InspectingSubmodulesStatus               string
-	NukeStashesSubmodules                    string
-	SubmoduleWillBeUnstaged                  string
-	NukeKeepsNewSubmodules                   string
-	SubmodulesChangedResetMsg                string
-	SubmodulesChangedDiscardMsg              string
-	SubmoduleFolderWouldBeOverwritten        string
-	SubmoduleFolderInTheWay                  string
-	SubmoduleNestedFolderInTheWay            string
-	SubmoduleNestedFolderKept                string
+	PreviousCheckoutName                 string
+	NamedCheckoutMoveUnreachableOne      string
+	NamedCheckoutMoveUnreachableMany     string
+	NamedCheckoutChangedNote             string
+	NamedCheckoutCreatePrompt            string
+	NamedCheckoutAttachPrompt            string
+	NamedCheckoutWorkingStatus           string
+	NamedCheckoutApplyingStatus          string
+	NamedCheckoutSelectCommit            string
+	NamedCheckoutSeveralCommits          string
+	NamedCheckoutRepositoryChanged       string
+	BranchCheckedOutOnlyOnce             string
+	CheckoutByNameEmpty                  string
+	CheckoutByNameAmbiguous              string
+	CheckoutByNameNoRef                  string
+	CheckoutByNameRemoteNotLoaded        string
+	CheckoutByNameRemoteNotLoadedWithKey string
+	CheckoutRemoteBranchChanged          string
+	PlaceBranchNamePrompt                string
+	PlaceBranchTooltip                   string
+	PlaceBranchMoveTitle                 string
+	PlaceBranchCreateTitle               string
+	PlaceBranchMovePrompt                string
+	PlaceBranchOldTipLine                string
+	PlaceBranchNoChangeLine              string
+	PlaceBranchChangedNote               string
+	PlaceBranchCreateAgainPrompt         string
+	PlaceBranchAlreadyHere               string
+	PlaceBranchWorkingStatus             string
+	PlaceBranchMovingStatus              string
+	PlaceBranchCreatingStatus            string
+	PlaceBranchSelectCommit              string
+	PlaceBranchSeveralCommits            string
+	PlaceBranchRepositoryChanged         string
+	PlaceBranchCurrentBranch             string
+	PlaceBranchCheckedOut                string
+	BranchSyncRepositoryChanged          string
+	BranchSyncRepositoryChangedPush      string
+	BranchSyncRepositoryChangedUpdate    string
+	BranchSyncRepositoryChangedAfterGit  string
+	ExternalToolChooseDiffTitle          string
+	ExternalToolChooseMergeTitle         string
+	ExternalToolUseTitle                 string
+	ExternalToolUseOnce                  string
+	ExternalToolSaveDiff                 string
+	ExternalToolSaveMerge                string
+	ExternalToolNotFoundDiff             string
+	ExternalToolNotFoundMerge            string
+	ExternalToolSearching                string
+	BranchSyncNoLongerCurrent            string
+	BranchSyncNoLongerCurrentPush        string
+	BranchSyncNoLongerCurrentUpdate      string
+	BranchSyncNoCommits                  string
+	BranchSyncNoCommitsPush              string
+	BranchSyncNoCommitsUpdate            string
+	BranchSyncReadingTracking            string
+	BranchSyncComparingDestination       string
+	BranchSyncPreparingPush              string
+	BranchSyncSeveralBranchesPush        string
+	BranchSyncSeveralBranchesUpdate      string
+	BranchSyncRemoteBranchPush           string
+	BranchSyncRemoteBranchUpdate         string
+	BranchSyncNotLocalBranchPush         string
+	BranchSyncNotLocalBranchUpdate       string
+	BranchSyncDetachedHeadPush           string
+	BranchSyncDetachedHeadUpdate         string
+	BranchSyncPushPrompt                 string
+	BranchSyncForcePushPrompt            string
+	BranchSyncTracksRemoteBranch         string
+	BranchSyncTracksInstead              string
+	BranchSyncLeaseReplaces              string
+	BranchSyncLeaseReplacesLoss          string
+	BranchSyncLeaseLossOne               string
+	BranchSyncLeaseLossMany              string
+	BranchSyncInspecting                 string
+	BranchSyncPushMenu                   string
+	BranchSyncPushSummary                string
+	BranchSyncPushThisBranch             string
+	BranchSyncPushDiverged               string
+	BranchSyncPushDivergedUntracked      string
+	BranchSyncChooseRemote               string
+	BranchSyncPullChooseRemote           string
+	BranchSyncChooseDestination          string
+	BranchSyncSetUpstream                string
+	BranchSyncUpstreamAmbiguousTitle     string
+	BranchSyncUpstreamAmbiguousPrompt    string
+	BranchSyncPushWithoutTracking        string
+	BranchSyncForceLease                 string
+	BranchSyncDestinationPrompt          string
+	BranchSyncReviewTitle                string
+
+	BranchSyncAlreadyAheadToast                    string
+	BranchSyncPullFromTitle                        string
+	BranchSyncPullNothingChosen                    string
+	BranchSyncPullLocalSummary                     string
+	BranchSyncPullFetchSummary                     string
+	BranchSyncPullThenCurrent                      string
+	BranchSyncPullThenOff                          string
+	BranchSyncCheckingBranch                       string
+	BranchSyncMethodFastForward                    string
+	BranchSyncMethodMerge                          string
+	BranchSyncMethodRebase                         string
+	BranchSyncStackUpdateForwardLabel              string
+	BranchSyncStackUpdateIgnoredOne                string
+	BranchSyncStackUpdateIgnoredMany               string
+	BranchSyncStackUpdateStopped                   string
+	BranchSyncStackUpdateStoppedLast               string
+	BranchSyncStackUpdateUpdated                   string
+	BranchSyncFetchedBranchPrompt                  string
+	BranchSyncLocalSourcePrompt                    string
+	BranchSyncDivergedTitle                        string
+	BranchSyncIntegrationStatementFastForward      string
+	BranchSyncIntegrationStatementMerge            string
+	BranchSyncIntegrationStatementNoFF             string
+	BranchSyncIntegrationStatementRebase           string
+	BranchSyncIntegrationStatementRebaseMerges     string
+	BranchSyncIntegrationStatementInteractive      string
+	BranchSyncIntegrationStatementConfiguredMerge  string
+	BranchSyncIntegrationStatementConfiguredRebase string
+
+	SubmoduleUpdateTitle              string
+	UpdatingSubmodulesStatus          string
+	SubmodulesNotUpdatedTitle         string
+	SubmodulesStateUnreadable         string
+	SubmoduleLeftBehindOneCommit      string
+	SubmoduleLeftBehindCommits        string
+	SubmoduleAlreadyAtRecorded        string
+	SubmoduleCheckOutRecorded         string
+	SubmoduleStashAndCheckOutRecorded string
+	SubmoduleStashChanges             string
+	SubmoduleUnstagesCommit           string
+	SubmoduleUnstageCommit            string
+	InspectingSubmodulesStatus        string
+	NukeStashesSubmodules             string
+	SubmoduleWillBeUnstaged           string
+	NukeKeepsNewSubmodules            string
+	SubmodulesChangedResetMsg         string
+	SubmodulesChangedDiscardMsg       string
+
+	// A file or a directory in the way of a submodule (fork_submodule_in_the_way.go
+	// in helpers): the start of each refusal, and the shared end.
+	SubmoduleInTheWayFile      string
+	SubmoduleInTheWayDirectory string
+	SubmoduleInTheWayEnd       string
+	SubmoduleInTheWayReset     string
+	SubmoduleInTheWayDiscard   string
+	SubmoduleInTheWayNuke      string
+	SubmoduleInTheWayUpdate    string
+
+	// Submodules that were left alone by an operation (fork_submodule_follow.go).
+	SubmoduleLeftAloneElsewhere              string
+	SubmoduleLeftAloneInside                 string
+	SubmoduleLeftAloneKept                   string
+	SubmoduleLeftAloneUnknown                string
+	SubmoduleAheadBehind                     string
+	SubmoduleAhead                           string
+	SubmoduleBehind                          string
 	SubmodulesWithChanges                    string
 	SubmoduleResetKeep                       string
 	SubmoduleResetKeepTooltip                string
@@ -762,9 +803,6 @@ type ForkTranslationSet struct {
 	ForkTrackingAhead                        string
 	ForkTrackingUpToDate                     string
 	BranchSyncNoCurrentLocalBranch           string
-	BranchSyncCaptureTooltip                 string
-	BranchSyncUpdateMenu                     string
-	BranchSyncUpdateSummary                  string
 	BranchSyncFetchForReview                 string
 	BranchSyncReviewLocalUpdate              string
 	BranchSyncChooseUpstreamBranch           string
@@ -1989,18 +2027,17 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RefCountBranches:                         "%d branches",
 		RefCountRemoteBranches:                   "%d remote branches",
 		RefCountTags:                             "%d tags",
-		BranchSyncCurrentPullSummary:             promptmark.Label("Checked-out branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Upstream branch:") + " " + promptmark.RemoteBranch("%s") + "\n" + promptmark.Label("Local tracking storage:") + " " + promptmark.RemoteBranch("%s") + "\n\nFetch first, then review the exact incoming commit and integration method before changing files. Saved upstream settings will not change.",
-		BranchSyncIntegrationMenu:                "Integrate reviewed incoming commit",
-		BranchSyncIntegrationSummary:             promptmark.Label("Checked-out branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Reviewed incoming commit:") + " " + promptmark.Hash("%s") + "\n\nChoose an integration method. The default uses Git configuration; explicit choices replace the corresponding defaults. No second network pull or autostash will run.",
-		BranchSyncIntegrationDefault:             "Use Git's configured pull method",
+		BranchSyncIntegrationMenu:                "How should %s be updated?",
+		BranchSyncIntegrationSummary:             "It is at %s, and %s at %s.",
+		BranchSyncIntegrationDefault:             "As Git is configured",
 		BranchSyncIntegrationFFOnly:              "Fast-forward only",
-		BranchSyncIntegrationMerge:               "Merge (fast-forward if possible)",
-		BranchSyncIntegrationNoFF:                "Merge (create a merge commit)",
-		BranchSyncIntegrationRebase:              "Rebase (linear history)",
-		BranchSyncIntegrationMerges:              "Rebase preserving merges",
+		BranchSyncIntegrationMerge:               "Merge, or fast-forward if possible",
+		BranchSyncIntegrationNoFF:                "Merge, always with a merge commit",
+		BranchSyncIntegrationRebase:              "Rebase",
+		BranchSyncIntegrationMerges:              "Rebase, and keep merge commits",
 		BranchSyncIntegrationInteractive:         "Interactive rebase",
-		BranchSyncIntegrationConfiguredMerge:     "Configured merge",
-		BranchSyncIntegrationConfiguredRebase:    "Configured rebase",
+		BranchSyncIntegrationConfiguredMerge:     "As Git is configured: merge",
+		BranchSyncIntegrationConfiguredRebase:    "As Git is configured: rebase",
 		BranchSyncIntegrationReviewTitle:         "Update",
 		BranchSyncIntegrationAskFastForward:      "Fast-forward " + promptmark.Branch("%[1]s") + " to %[2]s (" + promptmark.Hash("%[3]s") + ")?",
 		BranchSyncIntegrationAskMerge:            "Merge %[2]s (" + promptmark.Hash("%[3]s") + ") into " + promptmark.Branch("%[1]s") + "?",
@@ -2014,11 +2051,10 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncIntegrationFFOptionLine:        promptmark.Label("pull.ff:") + " %s",
 		BranchSyncIntegrationRebaseOptions:       "The rebase will use your rebase settings in Git, except rebase.updateRefs, which will be off: other branches will not be moved.",
 		BranchSyncIntegrationReplayBase:          "The tracked branch was rewritten, so only the commits of " + promptmark.Branch("%s") + " after " + promptmark.Hash("%s") + " will be rebased.",
-		BranchSyncIntegrationDefaultError:        "\n\n" + promptmark.Label("Configured method unavailable:") + " %s\nChoose an explicit method or cancel.",
 		BranchSyncIntegrationIgnoredTitle:        "Ignored files may be overwritten",
 		BranchSyncIntegrationIgnoredPrompt:       "\n\n" + promptmark.Warn("The ignored files below may be overwritten.") + " Git has no copies of them, so they can't be recovered.",
 		BranchSyncIntegrationApproveIgnored:      "Update anyway",
-		BranchSyncIntegrationStatus:              "Integrating reviewed commit into branch %q",
+		BranchSyncIntegrationStatus:              "Updating %s",
 		BranchSyncMergeSelectedIntoCurrent:       "Merge selected branch into current…",
 		BranchSyncRebaseCurrentOntoSelected:      "Rebase current onto selected branch…",
 		BranchSyncResetCurrentToSelected:         "Reset the current branch to this…",
@@ -2031,21 +2067,19 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchUpstreamStatus:                     "Changing the tracking branch of %s",
 		BranchSyncStackReviewStatus:              "Reviewing push for branch %q",
 		BranchSyncStackPreparePush:               "Review this branch's push",
-		BranchSyncStackContinue:                  "Continue reviewing remaining branches",
-		BranchSyncStackUpdateTitle:               "Review branch updates",
-		BranchSyncStackUpdateContext:             "Update review: branch " + promptmark.Count("%d") + " of " + promptmark.Count("%d") + ". Approved fetches may update tracking refs. Local branch tips and worktree integration wait for final batch approval.\n\n",
-		BranchSyncStackUpdatePrompt:              "Approved fetches may have changed tracking refs; local tips and files have not changed.\n\nApply ref-only fast-forwards first, then the checked-out integration, in the order below. Targets stay pinned: updating a selected local upstream does not retarget another plan.\n\nNot atomic: " + promptmark.Warn("earlier advances remain after failure") + ". No automatic retries, rollback, stash, divergent resets or updates of other worktrees.",
-		BranchSyncStackUpdateExecute:             "Apply all reviewed branch updates",
-		BranchSyncStackUpdateStatus:              "Applying reviewed branch updates",
-		BranchSyncStackUpdateNoMembers:           "No other unmerged local branch tips were found below the selected branch. No fetch or update ran; use the one-branch update action instead.",
-		BranchSyncStackUpdateStopped:             "Branch updates stopped at %q. Ref-only branches already advanced: %q. Later updates were not attempted. Inspect refs before retrying; a failing native ref transaction may have committed.\n\n%w",
-		BranchSyncStackUpdateCurrentStopped:      "Checked-out branch integration for %q stopped. Ref-only branches already advanced: %q. Do not repeat the batch automatically; inspect the current state and review any remaining work explicitly.\n\n%w",
-		BranchSyncStackUpdatePreflightFailed:     "Update preflight failed for %q. No local branch tip or worktree integration was changed by this batch; approved fetches may have updated tracking refs.\n\n%w",
-		BranchSyncStackUpdateIgnoredApproved:     "\n\nIgnored-file overwrite risk was explicitly approved for %d paths. Changed contents invalidate that approval before execution.",
-		BranchSyncStackUpdateCurrentLast:         " (checked-out integration, last)",
-		BranchSyncStackUpdateCurrentLabel:        promptmark.Branch("%s") + ": integrate " + promptmark.Hash("%s") + " into " + promptmark.Hash("%s"),
-		BranchSyncStackUpdateNoopLabel:           promptmark.Branch("%s") + ": keep " + promptmark.Hash("%s") + " (already contains " + promptmark.Hash("%s") + ")",
-		BranchSyncStackUpdateChoice:              "Review updates for this branch and branches stacked below…",
+		BranchSyncStackContinue:                  "Continue with the other branches",
+		BranchSyncStackUpdateTitle:               "Update these %d branches?",
+		BranchSyncStackUpdateContext:             "Branch " + promptmark.Count("%d") + " of " + promptmark.Count("%d") + ". No branch will change until you agree to all updates at the end.\n\n",
+		BranchSyncStackUpdatePrompt:              "They will be updated in the order below. If one fails, the branches after it will not be updated, and the ones before it will stay updated.",
+		BranchSyncStackUpdateExecute:             "Update the branches",
+		BranchSyncStackUpdateStatus:              "Updating %d branches",
+		BranchSyncStackUpdateNoMembers:           "No other branches are stacked below %s.",
+		BranchSyncStackUpdateCurrentStopped:      "The update of %s stopped.",
+		BranchSyncStackUpdatePreflightFailed:     "No branch was updated, because %s can't be updated.\n\n%w",
+		BranchSyncStackUpdateCurrentLast:         ", last",
+		BranchSyncStackUpdateCurrentLabel:        promptmark.Branch("%s") + ": %s " + promptmark.Hash("%s"),
+		BranchSyncStackUpdateNoopLabel:           promptmark.Branch("%s") + ": no change",
+		BranchSyncStackUpdateChoice:              "Pull this branch and the branches stacked below it…",
 		BranchSyncFastForwardSelected:            "Fast-forward to the tracking branch (without fetching)",
 		BranchSyncFastForwardTooltip:             "Move each selected branch to its tracking branch as it exists locally, without fetching. Your uncommitted changes are kept, and you are asked before ignored files are overwritten. Branches that could not be moved are listed at the end, with the reason.",
 		BranchSyncFastForwardSkippedTitle:        "Not fast-forwarded",
@@ -2160,13 +2194,14 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncLeaseReplacesLoss:              "This replaces the remote branch. %s The push will still be rejected if the remote branch is no longer at " + promptmark.Hash("%s") + ".",
 		BranchSyncLeaseLossOne:                   promptmark.Warn("1 commit on the remote branch may become unreachable."),
 		BranchSyncLeaseLossMany:                  promptmark.Warn("%d commits on the remote branch may become unreachable."),
-		BranchSyncInspecting:                     "Inspecting branch target",
+		BranchSyncInspecting:                     "Checking where the branch will start",
 		BranchSyncPushMenu:                       "Push",
 		BranchSyncPushSummary:                    promptmark.Label("Branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Remote branch:") + " " + promptmark.RemoteBranch("%s"),
 		BranchSyncPushThisBranch:                 "Push",
 		BranchSyncPushDiverged:                   "%s has commits that %s doesn't have. Update %s first, or force push.",
 		BranchSyncPushDivergedUntracked:          "%s has commits that %s doesn't have. Merge them first, or force push.",
 		BranchSyncChooseRemote:                   "Choose remote…",
+		BranchSyncPullChooseRemote:               "Choose another remote…",
 		BranchSyncChooseDestination:              "Choose remote branch…",
 		BranchSyncSetUpstream:                    "Track this remote branch",
 		BranchSyncUpstreamAmbiguousTitle:         "Tracking settings can't be changed",
@@ -2175,11 +2210,56 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncForceLease:                     "Force push (with lease)…",
 		BranchSyncDestinationPrompt:              "Remote branch",
 		BranchSyncReviewTitle:                    "Push",
-		SubmoduleUpdateTitle:                     "Update submodule",
-		UpdatingSubmodulesStatus:                 "Updating submodules",
-		SubmodulesNotUpdatedTitle:                "Submodules not updated",
-		SubmodulesLeftAtOwnCommit:                "Left at its own commit: {{.paths}}",
-		SubmodulesStateUnreadable:                "The submodules' state could not be read: {{.error}}",
+
+		BranchSyncAlreadyAheadToast:                    "%s already contains %s.",
+		BranchSyncPullFromTitle:                        "Pull %s from where?",
+		BranchSyncPullNothingChosen:                    "Choose the remote and the branch to pull from.",
+		BranchSyncPullLocalSummary:                     promptmark.Branch("%s") + " will be updated from the local branch " + promptmark.Branch("%s") + ".",
+		BranchSyncPullFetchSummary:                     promptmark.RemoteBranch("%s") + " will be fetched from " + promptmark.Remote("%s") + " into " + promptmark.RemoteBranch("%s") + ". %s",
+		BranchSyncPullThenCurrent:                      "You will then be asked how to update " + promptmark.Branch("%s") + ".",
+		BranchSyncPullThenOff:                          promptmark.Branch("%s") + " will then be fast-forwarded if you agree.",
+		BranchSyncCheckingBranch:                       "Checking %s",
+		BranchSyncMethodFastForward:                    "fast-forward",
+		BranchSyncMethodMerge:                          "merge",
+		BranchSyncMethodRebase:                         "rebase",
+		BranchSyncStackUpdateForwardLabel:              promptmark.Branch("%s") + ": " + promptmark.Hash("%s") + " → " + promptmark.Hash("%s"),
+		BranchSyncStackUpdateIgnoredOne:                promptmark.Count("1") + " ignored file will be overwritten, as you agreed.",
+		BranchSyncStackUpdateIgnoredMany:               promptmark.Count("%d") + " ignored files will be overwritten, as you agreed.",
+		BranchSyncStackUpdateStopped:                   "%s could not be updated, so the branches after it were not either.",
+		BranchSyncStackUpdateStoppedLast:               "%s could not be updated.",
+		BranchSyncStackUpdateUpdated:                   "Already updated: %s.",
+		BranchSyncFetchedBranchPrompt:                  "Branch to fetch:",
+		BranchSyncLocalSourcePrompt:                    "Local branch to update from:",
+		BranchSyncDivergedTitle:                        "%s can't be fast-forwarded",
+		BranchSyncIntegrationStatementFastForward:      promptmark.Branch("%[1]s") + " will be fast-forwarded to %[2]s (" + promptmark.Hash("%[3]s") + ").",
+		BranchSyncIntegrationStatementMerge:            "%[2]s (" + promptmark.Hash("%[3]s") + ") will be merged into " + promptmark.Branch("%[1]s") + ".",
+		BranchSyncIntegrationStatementNoFF:             "%[2]s (" + promptmark.Hash("%[3]s") + ") will be merged into " + promptmark.Branch("%[1]s") + " with a merge commit.",
+		BranchSyncIntegrationStatementRebase:           promptmark.Branch("%[1]s") + " will be rebased onto %[2]s (" + promptmark.Hash("%[3]s") + ").",
+		BranchSyncIntegrationStatementRebaseMerges:     promptmark.Branch("%[1]s") + " will be rebased onto %[2]s (" + promptmark.Hash("%[3]s") + "), keeping merge commits.",
+		BranchSyncIntegrationStatementInteractive:      "An interactive rebase of " + promptmark.Branch("%[1]s") + " onto %[2]s (" + promptmark.Hash("%[3]s") + ") will start.",
+		BranchSyncIntegrationStatementConfiguredMerge:  "%[2]s (" + promptmark.Hash("%[3]s") + ") will be merged into " + promptmark.Branch("%[1]s") + " as configured in Git.",
+		BranchSyncIntegrationStatementConfiguredRebase: promptmark.Branch("%[1]s") + " will be rebased onto %[2]s (" + promptmark.Hash("%[3]s") + ") as configured in Git.",
+
+		SubmoduleUpdateTitle:      "Update submodule",
+		UpdatingSubmodulesStatus:  "Updating submodules",
+		SubmodulesNotUpdatedTitle: "Submodules not updated",
+		SubmodulesStateUnreadable: "The submodules' state could not be read: {{.error}}",
+
+		SubmoduleInTheWayFile:      "a file at {{.path}}",
+		SubmoduleInTheWayDirectory: "a directory at {{.path}}",
+		SubmoduleInTheWayEnd:       "has {{.object}}, so the submodule {{.path}} would be overwritten, and Git can't restore its untracked and ignored files. Back up what you need and remove the submodule first.",
+		SubmoduleInTheWayReset:     "Can't reset: {{.commit}}",
+		SubmoduleInTheWayDiscard:   "Can't discard the changes of {{.path}}: {{.commit}}",
+		SubmoduleInTheWayNuke:      "Can't discard all changes: {{.commit}}",
+		SubmoduleInTheWayUpdate:    "Can't update {{.path}}: {{.commit}}",
+
+		SubmoduleLeftAloneElsewhere:              "{{.path}} was not updated, because it was not at the recorded commit before. It is at {{.head}}{{.counts}}, and {{.recorded}} is recorded now.",
+		SubmoduleLeftAloneInside:                 "{{.path}} was not updated, because its submodule {{.inner}} was not at its recorded commit before. {{.recorded}} is recorded for {{.path}} now.",
+		SubmoduleLeftAloneKept:                   "The changes in {{.path}} were kept. It is at {{.head}}{{.counts}}, and {{.recorded}} is recorded now.",
+		SubmoduleLeftAloneUnknown:                "{{.path}} was not updated. {{.recorded}} is recorded now.",
+		SubmoduleAheadBehind:                     "({{.ahead}} ahead, {{.behind}} behind)",
+		SubmoduleAhead:                           "({{.count}} ahead)",
+		SubmoduleBehind:                          "({{.count}} behind)",
 		SubmoduleLeftBehindOneCommit:             promptmark.Count("1") + " commit in " + promptmark.Folder("{{.path}}") + " is on no branch and may become unreachable.",
 		SubmoduleLeftBehindCommits:               promptmark.Count("{{.count}}") + " commits in " + promptmark.Folder("{{.path}}") + " are on no branch and may become unreachable.",
 		SubmoduleAlreadyAtRecorded:               "{{.path}} is already at the commit that this repository records.",
@@ -2194,18 +2274,14 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		NukeKeepsNewSubmodules:                   "New submodules will stay in their directories, untracked: {{.paths}}",
 		SubmodulesChangedResetMsg:                "The submodules changed in the meantime, so nothing was reset.",
 		SubmodulesChangedDiscardMsg:              "The submodules changed in the meantime, so nothing was discarded.",
-		SubmoduleFolderWouldBeOverwritten:        "Nothing was changed: {{.path}} is a new submodule where HEAD has a file or a directory, so its directory would be overwritten.",
-		SubmoduleFolderInTheWay:                  "Nothing was changed: the commit has a file or a directory where submodule {{.path}} is checked out, so its directory would be overwritten.",
-		SubmoduleNestedFolderInTheWay:            "Nothing was changed: a commit to check out has a file or a directory where submodule {{.path}} is checked out, so its directory would be overwritten.",
-		SubmoduleNestedFolderKept:                "The commit to check out has a file or a directory where submodule {{.path}} is checked out, so its directory would be overwritten.",
 		SubmodulesWithChanges:                    "Submodules with changes: {{.paths}}",
 		SubmoduleResetKeep:                       "Keep the changes in submodules",
 		SubmoduleResetKeepTooltip:                "Resets this repository only. Submodules with changes keep their files and commits, so they may then differ from the commit that this repository records. The others will be updated.",
 		SubmoduleResetStash:                      "Stash the changes in submodules",
 		SubmoduleResetStashTooltip:               "The changes in submodules will be stashed, and the submodules will be updated to the commits that this repository records after the reset.",
 		SubmoduleResetKeepsRemoved:               "Submodules that the commit doesn't have will stay in their directories as they are: {{.paths}}",
-		SubmoduleResolveWithRecorded:             "Resolve with recorded commit {{.commit}}",
-		SubmoduleResolvesConflict:                "Resolves the conflict with the recorded commit.",
+		SubmoduleResolveWithRecorded:             "Resolve with {{.commit}}, which HEAD records",
+		SubmoduleResolvesConflict:                "Resolves the conflict, and checks out that commit in the submodule.",
 		SubmoduleNothingToDiscard:                "{{.path}} has no changes of its own. Its submodules may have some.",
 		SubmoduleNotInHead:                       "HEAD has no submodule at this path, so there is no commit to go back to.",
 		SubmodulePushTitle:                       "Submodule commits not pushed",
@@ -2241,8 +2317,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchSyncForceConfirm:                   "Force push (with lease)",
 		BranchSyncPushSelected:                   "Push selected branch…",
 		BranchSyncPushCurrent:                    "Push checked-out branch",
-		BranchSyncPullSelected:                   "Pull/update selected branch…",
-		BranchSyncPullCurrent:                    "Pull checked-out branch",
+		BranchSyncPullSelected:                   "Pull the selected branch…",
+		BranchSyncPullCurrent:                    "Pull the current branch",
 		BranchSyncSelectOneLocalBranch:           "Select exactly one local branch.",
 		BranchSyncPushChooseTitle:                "Push which branch?",
 		BranchSyncPullChooseTitle:                "Pull which branch?",
@@ -2280,22 +2356,19 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ForkTrackingAhead:                        "Already up to date (ahead by %d)",
 		ForkTrackingUpToDate:                     "Already up to date",
 		BranchSyncNoCurrentLocalBranch:           "There is no checked-out local branch.",
-		BranchSyncCaptureTooltip:                 "Uses the branch selected when the action starts; changing selection cannot redirect an open prompt or running operation.",
-		BranchSyncUpdateMenu:                     "Update selected branch without checkout",
-		BranchSyncUpdateSummary:                  promptmark.Label("Local branch:") + " " + promptmark.Branch("%s") + " at " + promptmark.Hash("%s") + "\n" + promptmark.Label("Upstream remote:") + " " + promptmark.Remote("%s") + "\n" + promptmark.Label("Upstream branch:") + " " + promptmark.RemoteBranch("%s") + "\n" + promptmark.Label("Local tracking storage:") + " " + promptmark.RemoteBranch("%s") + "\n\nFetching does not move the local branch. A fast-forward needs a separate review. Saved upstream settings will not change.",
-		BranchSyncFetchForReview:                 "Fetch upstream for review",
-		BranchSyncReviewLocalUpdate:              "Review local upstream update",
-		BranchSyncChooseUpstreamBranch:           "Choose upstream branch…",
-		BranchSyncUpstreamBranchPrompt:           "Upstream branch (full refs/heads/ ref or branch name)",
-		BranchSyncChooseTrackingRef:              "Choose local tracking storage…",
-		BranchSyncTrackingRefPrompt:              "Local tracking storage (full ref; never a local branch or tag)",
-		BranchSyncFetchReviewTitle:               "Review upstream fetch",
-		BranchSyncFetchReviewPrompt:              "Fetch remote " + promptmark.Remote("%q") + ", branch " + promptmark.RemoteBranch("%q") + " into local tracking ref " + promptmark.RemoteBranch("%q") + " for local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + "?\n\nOnly this tracking ref will be updated. No checkout, branch advancement, integration, pruning, tag or submodule update will run. Review the fetched commit separately before moving the local branch.",
-		BranchSyncUpdateReviewTitle:              "Review branch fast-forward",
-		BranchSyncUpdateReviewPrompt:             "Advance local branch " + promptmark.Branch("%q") + " from " + promptmark.Hash("%s") + " to reviewed commit " + promptmark.Hash("%s") + "?\n\nThis is a verified fast-forward. HEAD, index, files and unrelated local branch tips will not change. Moving the upstream later will not substitute a different commit.",
-		BranchSyncAlreadyAhead:                   "Local branch " + promptmark.Branch("%q") + " at " + promptmark.Hash("%s") + " already contains the reviewed upstream commit " + promptmark.Hash("%s") + ". No branch update is needed; it will not be rewound.",
-		BranchSyncOffBranchOnly:                  "Branch %q is checked out here; use the current-branch fetch and integration review instead.",
-		BranchSyncUpdateDiverged:                 "The upstream was inspected but local branch " + promptmark.Branch("%q") + " has diverged. No local branch was moved. Integration needs an explicit checkout; this action will not reset, merge, rebase, stash or create a worktree.",
+		BranchSyncFetchForReview:                 "Fetch and continue",
+		BranchSyncReviewLocalUpdate:              "Continue",
+		BranchSyncChooseUpstreamBranch:           "Choose another branch to fetch…",
+		BranchSyncUpstreamBranchPrompt:           "Branch on %s to fetch:",
+		BranchSyncChooseTrackingRef:              "Choose where to fetch it into…",
+		BranchSyncTrackingRefPrompt:              "Remote-tracking branch to fetch into:",
+		BranchSyncFetchReviewTitle:               "Fetch the branch?",
+		BranchSyncFetchReviewPrompt:              promptmark.RemoteBranch("%s") + " on " + promptmark.Remote("%s") + " will be fetched into " + promptmark.RemoteBranch("%s") + ". " + promptmark.Branch("%s") + " will not change yet.",
+		BranchSyncUpdateReviewTitle:              "Fast-forward %s?",
+		BranchSyncUpdateReviewPrompt:             "It will move from " + promptmark.Hash("%s") + " to %s.",
+		BranchSyncAlreadyAhead:                   promptmark.Branch("%s") + " already contains %s.",
+		BranchSyncOffBranchOnly:                  "%s is checked out now. Start the pull again.",
+		BranchSyncUpdateDiverged:                 "It has diverged from " + promptmark.RemoteBranch("%s") + ". Check it out to merge or rebase it.",
 		ForkAuthRetry:                            "Authentication failed. Retrying with fresh credentials…",
 		ForkAuthRetrySkipped:                     "Not retried with fresh credentials: {{.reason}}",
 		ForkAuthRetryOneURL:                      "remote {{.remote}} has more than one URL",

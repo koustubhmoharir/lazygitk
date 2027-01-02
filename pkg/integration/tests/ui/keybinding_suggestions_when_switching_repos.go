@@ -32,12 +32,12 @@ var KeybindingSuggestionsWhenSwitchingRepos = NewIntegrationTest(NewIntegrationT
 
 		t.Views().Files().Focus()
 		t.Views().Options().Content(
-			Equals("u Update current  c Commit  s Stash  Ctrl+Alt+D Reset  ? Keybindings"))
+			Equals("u Update current  c Commit  Ctrl+Alt+D Reset  ? Keybindings"))
 
 		switchToRepo("other")
 		switchToRepo("repo")
 
 		t.Views().Options().Content(
-			Equals("u Update current  c Commit  s Stash  Ctrl+Alt+D Reset  ? Keybindings"))
+			Equals("u Update current  c Commit  Ctrl+Alt+D Reset  ? Keybindings"))
 	},
 })

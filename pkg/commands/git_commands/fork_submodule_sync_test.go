@@ -273,12 +273,6 @@ func TestSubmoduleFollow(t *testing.T) {
 			gitTest(r.t, r.root, "config", "submodule.recurse", "true")
 			return oid
 		}, want: SubmoduleFollowResult{}, branch: "main"},
-		{name: "was ahead", setup: func(r submoduleSyncRepos) string {
-			publishTarget(r, "main")
-			gitTest(r.t, r.sub, "reset", "-q", "--hard", r.base)
-			gitTest(r.t, r.sub, "commit", "-q", "--allow-empty", "-m", "ahead")
-			return gitTest(r.t, r.sub, "rev-parse", "HEAD")
-		}, want: SubmoduleFollowResult{LeftAlone: []string{"sub"}}, branch: "main"},
 		{name: "update none", setup: func(r submoduleSyncRepos) string {
 			publishTarget(r, "main")
 			gitTest(r.t, r.root, "config", "submodule.sub.update", "none")
@@ -297,6 +291,51 @@ func TestSubmoduleFollow(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A submodule that is not at its recorded commit is left alone, and the reason
+// names the commits that tell it apart from the recorded one.
+func TestSubmoduleFollowLeftAloneReasons(t *testing.T) {
+	publishTarget := func(r submoduleSyncRepos, branch string) string {
+		oid := r.publish(branch, "next")
+		r.fetch()
+		r.parentBranch("target", oid)
+		return oid
+	}
+
+	t.Run("at another commit", func(t *testing.T) {
+		r := newSubmoduleSyncRepos(t)
+		recorded := publishTarget(r, "main")
+		gitTest(t, r.sub, "reset", "-q", "--hard", r.base)
+		gitTest(t, r.sub, "commit", "-q", "--allow-empty", "-m", "ahead")
+		ahead := gitTest(t, r.sub, "rev-parse", "HEAD")
+
+		result := r.checkout("target")
+		assert.Empty(t, result.Moved)
+		assert.Empty(t, result.Failed)
+		assert.Equal(t, []SubmoduleLeftAlone{{
+			Path: "sub", Reason: SubmoduleLeftAloneElsewhere, Head: ahead, Recorded: recorded,
+			Counted: true, Ahead: 1, Behind: 1,
+		}}, result.LeftAlone)
+		requireSubmoduleAt(t, r.sub, "main", ahead)
+	})
+
+	t.Run("a submodule inside is not at its recorded commit", func(t *testing.T) {
+		r := newSubmoduleSyncRepos(t)
+		inner, _ := r.addNested()
+		gitTest(t, inner, "commit", "-q", "--allow-empty", "-m", "inner ahead")
+		recorded := publishTarget(r, "main")
+
+		result := r.checkout("target")
+		assert.Empty(t, result.Moved)
+		assert.Empty(t, result.Failed)
+		if assert.Len(t, result.LeftAlone, 1) {
+			left := result.LeftAlone[0]
+			assert.Equal(t, SubmoduleLeftAloneInside, left.Reason)
+			assert.Equal(t, "sub/inner", left.Inner)
+			assert.Equal(t, recorded, left.Recorded)
+		}
+	})
 }
 
 func TestSubmoduleFollowKeepsUpstreamConfiguration(t *testing.T) {

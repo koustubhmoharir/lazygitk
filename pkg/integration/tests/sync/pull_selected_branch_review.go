@@ -66,18 +66,18 @@ var PullSelectedBranchReview = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("topic")).Press(keys.Universal.Pull)
 		fetchMenu := t.ExpectPopup().Menu().
-			Title(Equals("Update selected branch without checkout")).
-			Select(Contains("Fetch upstream for review"))
+			Title(MatchesRegexp("^Pull .+ from where\\?$")).
+			Select(Contains("Fetch and continue"))
 		assertBeforeAdvance()
 		fetchMenu.Confirm()
 
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Review upstream fetch")).
-			Content(Contains("refs/remotes/origin/topic")).
+			Title(Equals("Fetch the branch?")).
+			Content(Contains("origin/topic")).
 			Confirm()
 
 		advanceReview := t.ExpectPopup().Confirmation().
-			Title(Equals("Review branch fast-forward")).
+			Title(MatchesRegexp("^Fast-forward .+\\?$")).
 			Content(Contains(topicOID[:7]).Contains(incomingOID[:7]))
 		assertBeforeAdvance()
 		if got := t.Git().GetCommitHash("refs/remotes/origin/topic"); got != incomingOID {

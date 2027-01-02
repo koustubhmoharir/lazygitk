@@ -72,8 +72,44 @@ type SubmoduleFollowFailure struct {
 // commit an operation changed.
 type SubmoduleFollowResult struct {
 	Moved     []string
-	LeftAlone []string
+	LeftAlone []SubmoduleLeftAlone
 	Failed    []SubmoduleFollowFailure
+}
+
+// SubmoduleLeftAloneReason says why a submodule was not moved to its newly
+// recorded commit.
+type SubmoduleLeftAloneReason int
+
+const (
+	// SubmoduleLeftAloneUnknown is for a submodule that had a conflict or no
+	// commit before, which the reasons below do not describe.
+	SubmoduleLeftAloneUnknown SubmoduleLeftAloneReason = iota
+	// SubmoduleLeftAloneElsewhere is for one that was at another commit than its
+	// recorded one before.
+	SubmoduleLeftAloneElsewhere
+	// SubmoduleLeftAloneInside is for one whose own commit was recorded before,
+	// but a submodule inside it was not.
+	SubmoduleLeftAloneInside
+	// SubmoduleLeftAloneKept is for one whose changes were kept by choice.
+	SubmoduleLeftAloneKept
+)
+
+// SubmoduleLeftAlone is a submodule whose recorded commit an operation changed,
+// and that is still at its own commit.
+type SubmoduleLeftAlone struct {
+	Path   string
+	Reason SubmoduleLeftAloneReason
+	// Inner is the submodule below Path that was not at its recorded commit, for
+	// SubmoduleLeftAloneInside.
+	Inner string
+	// Head is the commit that Path is at, and Recorded the commit it is recorded
+	// at now. Head is "" when it has no commit.
+	Head     string
+	Recorded string
+	// Counted says that Ahead and Behind were counted, against Recorded, which
+	// the submodule has.
+	Counted       bool
+	Ahead, Behind int
 }
 
 // SubmoduleRecordedIn says which of the parent's records of a submodule's
@@ -158,8 +194,8 @@ func (self *SubmoduleCommands) FollowSubmodules(snapshot SubmoduleSnapshot, task
 		switch {
 		case err != nil:
 			result.Failed = append(result.Failed, SubmoduleFollowFailure{Path: before.Path, Err: err})
-		case leftAlone:
-			result.LeftAlone = append(result.LeftAlone, before.Path)
+		case leftAlone != nil:
+			result.LeftAlone = append(result.LeftAlone, *leftAlone)
 		case moved:
 			result.Moved = append(result.Moved, before.Path)
 		}
@@ -167,52 +203,118 @@ func (self *SubmoduleCommands) FollowSubmodules(snapshot SubmoduleSnapshot, task
 	return result
 }
 
-func (self *SubmoduleCommands) followSubmodule(before SubmoduleState, recorded string, task gocui.Task) (moved bool, leftAlone bool, err error) {
+// followSubmodule moves one submodule to recorded, or says why it does not. It
+// returns what it left alone, and nil for a submodule that was moved or failed.
+func (self *SubmoduleCommands) followSubmodule(before SubmoduleState, recorded string, task gocui.Task) (moved bool, leftAlone *SubmoduleLeftAlone, err error) {
 	checkedOut, err := self.submoduleCheckedOut(before.Path)
 	if err != nil || !checkedOut {
-		return false, false, err
+		return false, nil, err
 	}
 	head, err := self.submoduleHead(before.Path)
 	if err != nil {
-		return false, false, err
+		return false, nil, err
 	}
 	// Not even its branch is chosen anew.
 	if before.kept {
-		return false, head != recorded, nil
+		if head == recorded {
+			return false, nil, nil
+		}
+		return false, self.leftAloneAt(before, SubmoduleLeftAloneKept, head, recorded), nil
 	}
 	// The operation may have moved it itself, as with submodule.recurse.
 	if head == recorded {
 		self.attachSubmodules("", before.Path, &before)
-		return false, false, nil
+		return false, nil, nil
 	}
 	if !before.InSync() {
-		return false, true, nil
+		reason, inner := SubmoduleLeftAloneUnknown, ""
+		if before.Recorded != "" && head != "" {
+			reason, inner = leftAloneReasonBefore(before)
+		}
+		left := self.leftAloneAt(before, reason, head, recorded)
+		left.Inner = inner
+		return false, left, nil
 	}
 
 	state, found, err := self.currentSubmodule("", before.Path)
 	if err != nil || !found {
-		return false, false, err
+		return false, nil, err
 	}
 	// Git will not move it, so there is nothing to report either.
 	if skipped, err := self.submoduleUpdateSkipped("", state); err != nil || skipped {
-		return false, false, err
+		return false, nil, err
 	}
 	if err := self.rejectSubmoduleOperations(state); err != nil {
-		return false, false, err
+		return false, nil, err
 	}
 	if err := self.rejectAbandoningCommits(state, recorded); err != nil {
-		return false, false, err
+		return false, nil, err
 	}
 
 	updateErr := self.updateSubmodule("", before.Path, false, task)
 	// A failure in a nested submodule can leave this one already moved.
 	self.attachSubmodules("", before.Path, &before)
 	if updateErr != nil {
-		return false, false, updateErr
+		return false, nil, updateErr
 	}
 	// Git succeeds without moving it when the configuration says to skip it.
 	newHead, err := self.submoduleHead(before.Path)
-	return err == nil && newHead != head, false, err
+	return err == nil && newHead != head, nil, err
+}
+
+// leftAloneReasonBefore says why a submodule that has a commit and is recorded
+// at one was not in step before. inner is the submodule below it that was not
+// at its recorded commit, when it is the reason.
+func leftAloneReasonBefore(before SubmoduleState) (reason SubmoduleLeftAloneReason, inner string) {
+	if before.Head != before.Recorded {
+		return SubmoduleLeftAloneElsewhere, ""
+	}
+	inner, _ = outOfStepBelow(before)
+	return SubmoduleLeftAloneInside, inner
+}
+
+// outOfStepBelow is the first submodule below state, in path order, that is not
+// at its recorded commit. A submodule below one that is at its own commit is
+// named by the one of its own children that is out of step.
+func outOfStepBelow(state SubmoduleState) (string, bool) {
+	for _, child := range state.Submodules {
+		if child.InSync() {
+			continue
+		}
+		if child.Head == child.Recorded {
+			if inner, found := outOfStepBelow(child); found {
+				return inner, true
+			}
+		}
+		return child.Path, true
+	}
+	return "", false
+}
+
+// leftAloneAt describes a submodule that stays at head, where recorded is
+// recorded now. Its commits are counted against recorded when it has that
+// commit.
+func (self *SubmoduleCommands) leftAloneAt(before SubmoduleState, reason SubmoduleLeftAloneReason, head, recorded string) *SubmoduleLeftAlone {
+	left := &SubmoduleLeftAlone{Path: before.Path, Reason: reason, Head: head, Recorded: recorded}
+	if head == "" || recorded == "" {
+		left.Reason = SubmoduleLeftAloneUnknown
+		return left
+	}
+	// The counts are left out when they can't be read: the reason is what matters.
+	if present, err := self.submoduleHasCommit(before.Path, recorded); err != nil || !present {
+		return left
+	}
+	output, err := self.submoduleOutput(before.Path, NewGitCmd("rev-list").
+		Arg("--left-right", "--count", head+"..."+recorded, "--"))
+	if err != nil {
+		return left
+	}
+	var ahead, behind int
+	if _, err := fmt.Sscan(output, &ahead, &behind); err != nil {
+		return left
+	}
+	left.Counted, left.Ahead, left.Behind = true, ahead, behind
+	return left
 }
 
 // InspectSubmoduleUpdate reads what UpdateToRecorded would act on, once the
@@ -279,8 +381,8 @@ func (self *SubmoduleCommands) InspectSubmoduleUpdate(config *models.SubmoduleCo
 		var differing []string
 		_, err = self.inspectSubmoduleRestore(dir, result.Recorded, result.Recorded, false, &restore, &visited, &differing)
 		result.LeftBehind, result.Unstage = restore.LeftBehind, restore.Unstage
-		if restore.Replaced != "" {
-			result.Replaced = self.nestedFolderInTheWay(self.Tr.SubmoduleNestedFolderInTheWay, restore.Replaced)
+		if restore.Replaced != nil {
+			result.Replaced = restore.Replaced
 		}
 		return result, err
 	}
@@ -568,8 +670,8 @@ func (self *SubmoduleCommands) rejectReplacingNested(dir, target string, task go
 		if err != nil {
 			return err
 		}
-		if replaced != "" {
-			return self.nestedFolderInTheWay(self.Tr.SubmoduleNestedFolderKept, replaced)
+		if replaced != nil {
+			return replaced
 		}
 	}
 

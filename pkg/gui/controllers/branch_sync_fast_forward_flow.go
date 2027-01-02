@@ -316,10 +316,9 @@ func (run *fastForwardRun) finishUI() error {
 	for _, skip := range run.skipped {
 		lines = append(lines, promptmark.Branch(skip.name)+": "+skip.reason)
 	}
-	// Only one alert can be open, so the submodules' failures go into this one.
-	lines = append(lines, run.follow.Failures()...)
+	// Only one alert can be open, so the submodules' lines go into this one.
+	lines = append(lines, run.follow.Lines()...)
 	run.target.c.Alert(run.target.c.Tr.BranchSyncFastForwardSkippedTitle, strings.Join(lines, "\n"))
-	run.follow.ToastLeftAlone()
 	return nil
 }
 

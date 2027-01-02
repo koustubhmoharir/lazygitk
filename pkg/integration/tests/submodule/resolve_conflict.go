@@ -72,7 +72,7 @@ var ResolveConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("my_submodule_path")).
-					Select(MatchesRegexp(`Resolve with recorded commit [0-9a-f]{8} left`)).
+					Select(MatchesRegexp(`Resolve with [0-9a-f]{8} .*, which HEAD records`)).
 					Cancel()
 			}).
 			// Space opens the same menu; take the incoming commit to resolve.

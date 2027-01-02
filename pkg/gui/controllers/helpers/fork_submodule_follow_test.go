@@ -161,7 +161,9 @@ func TestSubmoduleFollowReportsFailedAndLeftAlone(t *testing.T) {
 	}
 	assert.Contains(t, f.ui.alerts[0], f.c.Tr.SubmodulesNotUpdatedTitle+"\nlib: ")
 	assert.Contains(t, f.ui.alerts[0], "would be overwritten by checkout")
-	assert.Equal(t, []string{"Left at its own commit: own"}, f.ui.toasts)
+	// With failures, the left-alone line goes into the same alert.
+	assert.Contains(t, f.ui.alerts[0], "\nown was not updated, because it was not at the recorded commit before. It is at ")
+	assert.Empty(t, f.ui.toasts)
 	assert.Equal(t, "dirty\n", f.content("lib"))
 	assert.Equal(t, "new\n", f.content("own"))
 }
