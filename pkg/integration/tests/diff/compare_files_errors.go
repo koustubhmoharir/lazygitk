@@ -26,21 +26,21 @@ var CompareFilesErrors = NewIntegrationTest(NewIntegrationTestArgs{
 		prefix := absolute + string(filepath.Separator)
 
 		openFilePrompts(t)
-		t.ExpectPopup().Prompt().Title(Equals("Left file")).Type("nope").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Left file path:")).Type("nope").Confirm()
 		t.ExpectToast(Contains("No such file"))
-		t.ExpectPopup().Prompt().Title(Equals("Left file")).InitialText(Equals("nope")).Clear().Type("folder").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Left file path:")).InitialText(Equals("nope")).Clear().Type("folder").Confirm()
 		t.ExpectToast(Contains("Not a regular file"))
-		t.ExpectPopup().Prompt().Title(Equals("Left file")).InitialText(Equals("folder")).Clear().Type("one.t")
+		t.ExpectPopup().Prompt().Title(Equals("Left file path:")).InitialText(Equals("folder")).Clear().Type("one.t")
 		// Tab completes a file's name, with no separator.
 		t.Views().Prompt().PressTab()
 		t.Views().Prompt().Content(Equals("one.txt"))
-		t.ExpectPopup().Prompt().Title(Equals("Left file")).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Left file path:")).Confirm()
 
-		t.ExpectPopup().Prompt().Title(Equals("Right file")).Type("link.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Right file path:")).Type("link.txt").Confirm()
 		t.ExpectToast(Contains("That is the left file"))
 		// Escape goes back to the left prompt with its text, and Escape there cancels.
-		t.ExpectPopup().Prompt().Title(Equals("Right file")).InitialText(Equals(prefix + "link.txt")).Cancel()
-		t.ExpectPopup().Prompt().Title(Equals("Left file")).InitialText(Equals("one.txt")).Cancel()
+		t.ExpectPopup().Prompt().Title(Equals("Right file path:")).InitialText(Equals(prefix + "link.txt")).Cancel()
+		t.ExpectPopup().Prompt().Title(Equals("Left file path:")).InitialText(Equals("one.txt")).Cancel()
 		t.Views().Status().IsFocused()
 
 		// A file changed on disk is asked about before it is written.

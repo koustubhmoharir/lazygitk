@@ -11,6 +11,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/stretchr/testify/assert"
 )
 
 type capturedTagState struct {
@@ -188,9 +189,8 @@ func TestCapturedTagCreateOverwriteCancelAndStaleApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	namedCheckoutGit(t, g.root, "tag", "-fa", name, "-m", "concurrent", g.other)
-	if err := g.ui.runWorker(t); err == nil {
-		t.Fatal("approved replacement accepted changed old tag object")
-	}
+	err := g.ui.runWorker(t)
+	assert.EqualError(t, err, "The tag replace-me or Git's settings for tags changed in the meantime, so the tag was not created.")
 	if got := namedCheckoutGit(t, g.root, "rev-parse", "refs/tags/"+name); got == oldObject {
 		t.Fatal("concurrent tag update absent")
 	}

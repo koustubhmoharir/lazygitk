@@ -28,11 +28,11 @@ var DefaultPathTilde = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("New worktree")).
-					Select(Contains("New branch and worktree from 'mybranch'")).
+					Select(Contains("New branch from mybranch")).
 					Confirm()
 
 				t.ExpectPopup().Prompt().
-					Title(Equals("New branch and worktree name")).
+					Title(Equals("New branch and directory name:")).
 					Type("newbranch").
 					Confirm()
 
@@ -41,7 +41,7 @@ var DefaultPathTilde = NewIntegrationTest(NewIntegrationTestArgs{
 				// against the repo, so the candidate would still contain a "~".
 				home, _ := os.UserHomeDir()
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
+					Title(Equals("Where should the worktree be?")).
 					ContainsLines(
 						Contains(filepath.Join(home, "my-worktrees", "newbranch")).DoesNotContain("~"),
 					).

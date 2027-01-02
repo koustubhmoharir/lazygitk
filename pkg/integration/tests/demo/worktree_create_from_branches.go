@@ -40,21 +40,21 @@ var WorktreeCreateFromBranches = NewIntegrationTest(NewIntegrationTestArgs{
 
 				t.ExpectPopup().Menu().
 					Title(Equals("New worktree")).
-					Select(Contains("New branch and worktree from 'master'")).
+					Select(Contains("New branch from master")).
 					Confirm()
 
 				t.ExpectPopup().Prompt().
-					Title(Equals("New branch and worktree name")).
+					Title(Equals("New branch and directory name:")).
 					Type("hotfix/db-on-fire").
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
-					Select(Contains("Other…")).
+					Title(Equals("Where should the worktree be?")).
+					Select(Contains("Another directory…")).
 					Confirm()
 
 				t.ExpectPopup().Prompt().
-					Title(Equals("New worktree path")).
+					Title(Equals("New worktree directory path:")).
 					Clear().
 					Type("../hotfix").
 					Confirm()

@@ -65,7 +65,7 @@ func (self *ReposHelper) EnterSubmodule(submodule *models.SubmoduleConfig) error
 		GitLocationEnvVars: self.c.Git().RepoPaths.GitLocationEnvVars(),
 	})
 
-	return self.switchTo(submodule.FullPath(), self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
+	return self.switchTo(submodule.FullPath(), self.repoMissingText(submodule.FullPath()), context.NO_CONTEXT)
 }
 
 // What a repo has checked out. Exactly one of the two fields is set.
@@ -284,7 +284,7 @@ func (self *ReposHelper) recentRepoMenuItem(entry recentRepoEntry, widths recent
 			// if we were in a submodule, we want to forget about that stack of repos
 			// so that hitting escape in the new repo does nothing
 			self.c.State().GetRepoPathStack().Clear()
-			return self.switchTo(entry.path, self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
+			return self.switchTo(entry.path, self.repoMissingText(entry.path), context.NO_CONTEXT)
 		},
 	}
 }
@@ -360,7 +360,8 @@ func (self *ReposHelper) SwitchToParentRepo() error {
 		return nil
 	}
 	return self.afterLeavingWorkingFile(func() error {
-		return self.switchToLocation(self.c.State().GetRepoPathStack().Pop(), self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
+		location := self.c.State().GetRepoPathStack().Pop()
+		return self.switchToLocation(location, self.repoMissingText(location.Path), context.NO_CONTEXT)
 	})
 }
 

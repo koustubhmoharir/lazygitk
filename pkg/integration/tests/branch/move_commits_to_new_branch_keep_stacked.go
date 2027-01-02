@@ -39,11 +39,11 @@ var MoveCommitsToNewBranchKeepStacked = NewIntegrationTest(NewIntegrationTestArg
 
 		t.ExpectPopup().Menu().
 			Title(Equals("Move commits to new branch")).
-			Select(Contains("New branch stacked on current branch (feature)")).
+			Select(Contains("From feature (keeps the commits as they are)")).
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("New branch name (branch is off of 'feature')")).
+			Title(Equals("New branch name:")).
 			InitialText(Equals("myprefix/")).
 			Type("new branch").
 			Confirm()

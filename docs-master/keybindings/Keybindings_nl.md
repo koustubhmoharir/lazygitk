@@ -506,7 +506,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f2> `` | Edit | Wijzig remote |
 | `` f `` | Fetch | Fetch remote |
 | `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
-| `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
+| `` n f `` | Add fork remote | Adds the remote of a fork: its URL is that of origin with another owner. Can also check out a branch of it. |
 | `` / `` | Filter this list |  |
 
 ## Secondary
@@ -675,7 +675,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | New worktree |  |
 | `` s w `` | Switch | Switch to the selected worktree. |
 | `` e w `` | Openen in editor |  |
-| `` <delete> `` | Verwijderen | Remove the selected worktree. This will both delete the worktree's directory, as well as metadata about the worktree in the .git directory. |
+| `` <delete> `` | Verwijderen | Deletes the directory of the worktree, and Git's data about it. Its branch stays unless you choose to delete it. |
 | `` <f2> `` | Edit | Move, lock or unlock, or repair the selected worktree. |
 | `` <enter> `` | Bekijk commits |  |
 | `` / `` | Filter this list |  |

@@ -70,7 +70,7 @@ func (self *ReposHelper) afterCreateCheck(base string, input string, check folde
 			Prompt: utils.ResolvePlaceholderString(self.c.Tr.CreateOpenRepoPrompt,
 				map[string]string{"path": promptmark.Folder(displayRepoPath(check.path, home))}),
 			HandleConfirm: func() error {
-				return self.DispatchSwitchTo(check.path, self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
+				return self.DispatchSwitchTo(check.path, self.repoMissingText(check.path), context.NO_CONTEXT)
 			},
 		})
 		return nil
@@ -127,7 +127,7 @@ func (self *ReposHelper) createRepoAt(path string, input string) {
 			}
 			home := userHomeDir()
 			self.c.Toast(utils.ResolvePlaceholderString(self.c.Tr.CreatedRepoToast, map[string]string{"path": displayRepoPath(path, home)}))
-			return self.DispatchSwitchTo(path, self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
+			return self.DispatchSwitchTo(path, self.repoMissingText(path), context.NO_CONTEXT)
 		})
 		return nil
 	})

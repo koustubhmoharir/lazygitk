@@ -33,7 +33,7 @@ var Move = NewIntegrationTest(NewIntegrationTestArgs{
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("New directory of linked-worktree:")).
+			Title(Equals("New directory path of linked-worktree:")).
 			InitialText(Contains("linked-worktree")).
 			Clear().
 			Type("..").
@@ -43,7 +43,7 @@ var Move = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The prompt stays open with the text, and a missing parent folder is created.
 		t.ExpectPopup().Prompt().
-			Title(Equals("New directory of linked-worktree:")).
+			Title(Equals("New directory path of linked-worktree:")).
 			Clear().
 			Type("../new-parent/moved-worktree").
 			Confirm()

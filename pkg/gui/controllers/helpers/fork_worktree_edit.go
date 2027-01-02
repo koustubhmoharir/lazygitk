@@ -102,7 +102,7 @@ func (self *WorktreeHelper) moveCurrentWorktree(worktree *models.Worktree, targe
 		}
 		self.c.OnUIThread(func() error {
 			self.reposHelper.replaceRecentRepo(worktree.Path, target)
-			return self.reposHelper.switchTo(target, self.c.Tr.ErrWorktreeMovedOrRemoved, context.WORKTREES_CONTEXT_KEY)
+			return self.reposHelper.switchTo(target, self.worktreeMissingText(target), context.WORKTREES_CONTEXT_KEY)
 		})
 		return nil
 	})

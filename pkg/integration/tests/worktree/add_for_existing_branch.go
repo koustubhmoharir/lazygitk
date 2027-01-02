@@ -31,11 +31,11 @@ var AddForExistingBranch = NewIntegrationTest(NewIntegrationTestArgs{
 				t.ExpectPopup().
 					Menu().
 					Title(Equals("New worktree")).
-					Select(Contains("New worktree for mybranch")).
-					Tooltip(Contains("Branch mybranch is checked out by worktree repo")).
+					Select(Contains("Check out mybranch")).
+					Tooltip(Contains("mybranch is already checked out in the worktree repo.")).
 					Confirm().
 					Tap(func() {
-						t.ExpectToast(Contains("Branch mybranch is checked out by worktree repo"))
+						t.ExpectToast(Contains("mybranch is already checked out in the worktree repo."))
 					}).
 					Cancel()
 			}).
@@ -45,11 +45,11 @@ var AddForExistingBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("New worktree")).
-					Select(Contains("New worktree for otherbranch")).
+					Select(Contains("Check out otherbranch")).
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
+					Title(Equals("Where should the worktree be?")).
 					Confirm()
 				t.ExpectToast(Equals("Opened repo"))
 			})

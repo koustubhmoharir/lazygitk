@@ -28,27 +28,27 @@ var NewWorktreePicker = NewIntegrationTest(NewIntegrationTestArgs{
 				// mybranch is checked out by the current worktree, so it's not
 				// suggested; feature is
 				t.ExpectPopup().Prompt().
-					Title(Equals("New worktree for branch")).
+					Title(Equals("Branch for the new worktree (a new name creates a branch):")).
 					SuggestionLines(Contains("feature")).
 					// typing a checked-out branch verbatim is still rejected
 					Type("mybranch").
 					Confirm()
 
-				t.ExpectPopup().Alert().
-					Title(Equals("Error")).
-					Content(Contains("Branch mybranch is checked out by worktree repo")).
-					Confirm()
-			}).
-			Press(keys.Universal.New).
-			Tap(func() {
+				// The prompt opens again with the typed name and the reason.
+				t.ExpectPopup().Prompt().
+					Title(Equals("Branch for the new worktree (a new name creates a branch):")).
+					InitialText(Equals("mybranch"))
+				t.ExpectToast(Equals("mybranch is already checked out in the worktree repo."))
+
 				// picking an existing branch checks it out (no new branch)
 				t.ExpectPopup().Prompt().
-					Title(Equals("New worktree for branch")).
+					Title(Equals("Branch for the new worktree (a new name creates a branch):")).
+					Clear().
 					Type("feature").
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
+					Title(Equals("Where should the worktree be?")).
 					Confirm()
 				t.ExpectToast(Equals("Opened repo"))
 			}).

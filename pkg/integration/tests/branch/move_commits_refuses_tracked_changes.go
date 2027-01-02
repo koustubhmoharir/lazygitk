@@ -38,7 +38,7 @@ var MoveCommitsRefusesTrackedChanges = NewIntegrationTest(NewIntegrationTestArgs
 
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Contains("Commit or discard the changes to tracked files first. Moving commits never stashes.")).
+			Content(Contains("Commit, stash or discard the changes to tracked files first.")).
 			Confirm()
 
 		t.Views().Branches().

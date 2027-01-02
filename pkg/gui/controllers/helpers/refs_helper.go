@@ -348,13 +348,18 @@ func (self *RefsHelper) CanMoveCommitsToNewBranch() *types.DisabledReason {
 		return &types.DisabledReason{Text: self.c.Tr.CannotMoveCommitsFromDetachedHead, ShowErrorInPanel: true}
 	}
 	if !currentBranch.RemoteBranchStoredLocally() {
-		return &types.DisabledReason{Text: self.c.Tr.CannotMoveCommitsNoUpstream, ShowErrorInPanel: true}
+		text := self.c.Tr.MoveCommitsNoTrackingBranch
+		if currentBranch.IsTrackingRemote() {
+			// The branch tracks a branch that Git has not got.
+			text = self.c.Tr.MoveCommitsTrackingGone
+		}
+		return &types.DisabledReason{Text: fmt.Sprintf(text, currentBranch.Name), ShowErrorInPanel: true}
 	}
 	if currentBranch.IsBehindForPull() {
-		return &types.DisabledReason{Text: self.c.Tr.CannotMoveCommitsBehindUpstream, ShowErrorInPanel: true}
+		return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.MoveCommitsBehind, currentBranch.Name, currentBranch.ShortUpstreamRefName()), ShowErrorInPanel: true}
 	}
 	if !currentBranch.IsAheadForPull() {
-		return &types.DisabledReason{Text: self.c.Tr.CannotMoveCommitsNoUnpushedCommits, ShowErrorInPanel: true}
+		return &types.DisabledReason{Text: fmt.Sprintf(self.c.Tr.MoveCommitsNoUnpushed, currentBranch.Name), ShowErrorInPanel: true}
 	}
 
 	return nil

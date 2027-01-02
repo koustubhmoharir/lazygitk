@@ -36,17 +36,17 @@ var Crud = NewIntegrationTest(NewIntegrationTestArgs{
 				// a name that isn't an existing branch creates a new branch off
 				// the current one
 				t.ExpectPopup().Prompt().
-					Title(Equals("New worktree for branch")).
+					Title(Equals("Branch for the new worktree (a new name creates a branch):")).
 					Type("newbranch").
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
-					Select(Contains("Other…")).
+					Title(Equals("Where should the worktree be?")).
+					Select(Contains("Another directory…")).
 					Confirm()
 
 				t.ExpectPopup().Prompt().
-					Title(Equals("New worktree path")).
+					Title(Equals("New worktree directory path:")).
 					Clear().
 					Type("../linked-worktree").
 					Confirm()
@@ -77,7 +77,7 @@ var Crud = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Alert().
 					Title(Equals("Error")).
-					Content(Equals("You cannot remove the current worktree!")).
+					Content(Equals("The current worktree can't be removed. Switch to another one first.")).
 					Confirm()
 			}).
 			// confirm we cannot remove the main worktree
@@ -86,7 +86,7 @@ var Crud = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Alert().
 					Title(Equals("Error")).
-					Content(Equals("You cannot remove the main worktree!")).
+					Content(Equals("The main worktree can't be removed.")).
 					Confirm()
 			}).
 			// switch back to main worktree
@@ -111,7 +111,7 @@ var Crud = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Remove worktree 'linked-worktree'?")).
+					Title(Equals("Remove the worktree linked-worktree?")).
 					Select(MatchesRegexp("Remove worktree$")).
 					Confirm()
 			}).

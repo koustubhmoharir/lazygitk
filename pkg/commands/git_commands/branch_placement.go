@@ -179,10 +179,37 @@ func (self *BranchCommands) validatePlacementBranchName(name string) error {
 	return nil
 }
 
-// invalidBranchNameError refuses a name that Git would not accept as a literal
+// ErrBranchNameExists means refs/heads/<name> already exists.
+var ErrBranchNameExists = errors.New("branch already exists")
+
+// CheckNewBranchName refuses a name that is not a valid local branch name, or
+// that names a local branch which exists. It performs no writes.
+func (self *BranchCommands) CheckNewBranchName(name string) error {
+	if err := self.validatePlacementBranchName(name); err != nil {
+		return err
+	}
+	state, err := self.readPlacementRef("refs/heads/" + name)
+	if err != nil {
+		return err
+	}
+	if state.exists {
+		return ErrBranchNameExists
+	}
+	return nil
+}
+
+// InvalidBranchNameError refuses a name that Git would not accept as a literal
 // local branch name. Git's own message is not shown: it says nothing the user needs.
+type InvalidBranchNameError struct {
+	Name string
+}
+
+func (err *InvalidBranchNameError) Error() string {
+	return fmt.Sprintf("%q is not a valid branch name.", err.Name)
+}
+
 func invalidBranchNameError(name string) error {
-	return fmt.Errorf("%q is not a valid branch name.", name)
+	return &InvalidBranchNameError{Name: name}
 }
 
 // symbolicRefError refuses a ref that is a symbolic ref to another ref, such as

@@ -30,18 +30,51 @@ func moveCommitsRefreshOptions() types.RefreshOptions {
 	}
 }
 
+// moveCommitsBranches names the branches a refusal is about: the new branch,
+// the branch the commits leave, and its tracking branch.
+type moveCommitsBranches struct {
+	newName      string
+	oldName      string
+	upstreamName string
+}
+
+func moveCommitsBranchesOf(newName string, src git_commands.MoveCommitsSource) moveCommitsBranches {
+	return moveCommitsBranches{
+		newName:      newName,
+		oldName:      ShortBranchName(src.HeadRef()),
+		upstreamName: ShortBranchName(src.UpstreamRef()),
+	}
+}
+
+// moveCommitsNameRefusal is a refused name. The input opens again with the
+// typed text, and the message says why.
+type moveCommitsNameRefusal struct {
+	message string
+}
+
+func (err *moveCommitsNameRefusal) Error() string { return err.message }
+
 // moveCommitsToNewBranch is the entry point of g m n. It captures the source on
 // a worker, then offers the choice on the UI thread.
 func (self *RefsHelper) moveCommitsToNewBranch() error {
 	repository := captureActionRepository(self.c)
 	mainBranches := self.c.Model().MainBranches
-	return self.c.WithWaitingStatus(self.c.Tr.MoveCommitsReadingStatus, func(gocui.Task) error {
+	// The names in the progress and in the refusals are those of the model: the
+	// capture then checks the branch again.
+	current := self.GetCheckedOutRef()
+	readingStatus := self.c.Tr.MoveCommitsReadingStatus
+	var shownNames moveCommitsBranches
+	if current != nil && !current.DetachedHead {
+		readingStatus = fmt.Sprintf(self.c.Tr.MoveCommitsReadingBranchStatus, current.Name)
+		shownNames = moveCommitsBranches{oldName: current.Name, upstreamName: current.ShortUpstreamRefName()}
+	}
+	return self.c.WithWaitingStatus(readingStatus, func(gocui.Task) error {
 		if err := repository.checkRepository(); err != nil {
 			return err
 		}
 		src, err := repository.git.Branch.CaptureMoveCommitsSource()
 		if err != nil {
-			return self.moveCommitsError(err, "", "")
+			return self.moveCommitsError(err, shownNames)
 		}
 		currentName := ShortBranchName(src.HeadRef())
 		isMainBranch := lo.Contains(self.c.UserConfig().Git.MainBranches, currentName)
@@ -79,8 +112,11 @@ func (self *RefsHelper) moveCommitsToNewBranch() error {
 // stacked variant, which upstream also used without a menu.
 func (self *RefsHelper) confirmMoveCommitsFromMain(repository *capturedActionRepository, src git_commands.MoveCommitsSource, currentName string) {
 	prompt := utils.ResolvePlaceholderString(
-		self.c.Tr.MoveCommitsToNewBranchFromMainPrompt,
-		map[string]string{"baseBranchName": currentName},
+		self.c.Tr.MoveCommitsFromMainBranchPrompt,
+		map[string]string{
+			"branchName":         currentName,
+			"upstreamBranchName": ShortBranchName(src.UpstreamRef()),
+		},
 	)
 	self.c.Confirm(types.ConfirmOpts{
 		Title:  self.c.Tr.MoveCommitsToNewBranch,
@@ -92,16 +128,21 @@ func (self *RefsHelper) confirmMoveCommitsFromMain(repository *capturedActionRep
 }
 
 func (self *RefsHelper) chooseMoveCommitsVariant(repository *capturedActionRepository, src git_commands.MoveCommitsSource, currentName, baseName string) {
+	upstreamName := ShortBranchName(src.UpstreamRef())
 	prompt := utils.ResolvePlaceholderString(
-		self.c.Tr.MoveCommitsToNewBranchMenuPrompt,
-		map[string]string{"baseBranchName": baseName},
+		self.c.Tr.MoveCommitsChooseStartPrompt,
+		map[string]string{"branchName": currentName, "upstreamBranchName": upstreamName},
 	)
+	baseLabel := self.c.Tr.MoveCommitsFromMainBranchItem
+	if baseName != "" {
+		baseLabel = fmt.Sprintf(self.c.Tr.MoveCommitsFromBaseItem, baseName)
+	}
 	baseItem := &types.MenuItem{
-		Label:     fmt.Sprintf(self.c.Tr.MoveCommitsToNewBranchFromBaseItem, baseName),
+		Label:     baseLabel,
 		CommandID: "branch.move-commits-to-new-from-base",
 		Verb:      "move-commits",
 		OnPress: func() error {
-			return self.promptMoveCommitsName(repository, src, git_commands.MoveCommitsFromBase, baseName)
+			return self.promptMoveCommitsName(repository, src, git_commands.MoveCommitsFromBase, "")
 		},
 	}
 	if baseName == "" {
@@ -114,34 +155,45 @@ func (self *RefsHelper) chooseMoveCommitsVariant(repository *capturedActionRepos
 		Items: []*types.MenuItem{
 			baseItem,
 			{
-				Label:     fmt.Sprintf(self.c.Tr.MoveCommitsToNewBranchStackedItem, currentName),
+				Label:     fmt.Sprintf(self.c.Tr.MoveCommitsStackedItem, currentName),
 				CommandID: "branch.move-commits-to-new-stacked",
 				Verb:      "move-commits",
 				OnPress: func() error {
-					return self.promptMoveCommitsName(repository, src, git_commands.MoveCommitsStacked, currentName)
+					return self.promptMoveCommitsName(repository, src, git_commands.MoveCommitsStacked, "")
 				},
 			},
 		},
 	})
 }
 
-func (self *RefsHelper) promptMoveCommitsName(repository *capturedActionRepository, src git_commands.MoveCommitsSource, variant git_commands.MoveCommitsVariant, promptBaseName string) error {
-	prompt := utils.ResolvePlaceholderString(
-		self.c.Tr.NewBranchNameBranchOff,
-		map[string]string{"branchName": promptBaseName},
-	)
-	suggestedBranchName, err := self.getSuggestedBranchName()
-	if err != nil {
-		return err
+// promptMoveCommitsName asks for the new branch's name. initialContent is the
+// suggested name, or the name the user typed when the last one was refused.
+func (self *RefsHelper) promptMoveCommitsName(repository *capturedActionRepository, src git_commands.MoveCommitsSource, variant git_commands.MoveCommitsVariant, initialContent string) error {
+	if initialContent == "" {
+		suggestedBranchName, err := self.getSuggestedBranchName()
+		if err != nil {
+			return err
+		}
+		initialContent = suggestedBranchName
 	}
 	self.c.Prompt(types.PromptOpts{
-		Title:          prompt,
-		InitialContent: suggestedBranchName,
+		Title:          self.c.Tr.MoveCommitsNameTitle,
+		InitialContent: initialContent,
 		HandleConfirm: func(response string) error {
 			self.c.LogAction(self.c.Tr.MoveCommitsToNewBranch)
 			name := SanitizedBranchName(response)
 			return self.c.WithWaitingStatus(self.c.Tr.MovingCommitsToNewBranchStatus, func(task gocui.Task) error {
-				return self.runMoveCommits(task, repository, src, variant, name)
+				err := self.runMoveCommits(task, repository, src, variant, name)
+				var refusal *moveCommitsNameRefusal
+				if errors.As(err, &refusal) {
+					// Nothing has been written. The prompt opens again with the typed text.
+					self.c.OnUIThread(func() error {
+						self.c.ErrorToast(refusal.message)
+						return self.promptMoveCommitsName(repository, src, variant, response)
+					})
+					return nil
+				}
+				return err
 			})
 		},
 	})
@@ -154,10 +206,13 @@ func (self *RefsHelper) runMoveCommits(task gocui.Task, repository *capturedActi
 	if err := repository.checkRepository(); err != nil {
 		return err
 	}
-	oldName := ShortBranchName(src.HeadRef())
+	names := moveCommitsBranchesOf(name, src)
 	plan, err := repository.git.Branch.PrepareMoveCommits(variant, src, name)
 	if err != nil {
-		return self.moveCommitsError(err, name, oldName)
+		if isMoveCommitsNameRefusal(err) {
+			return &moveCommitsNameRefusal{message: self.moveCommitsError(err, names).Error()}
+		}
+		return self.moveCommitsError(err, names)
 	}
 	// The submodules follow once, when the whole move has finished.
 	follow := CaptureSubmodules(self.c, repository.git, repository.generation)
@@ -166,46 +221,55 @@ func (self *RefsHelper) runMoveCommits(task gocui.Task, repository *capturedActi
 		follow.Follow(task, err)
 		self.c.RefreshFromWorker(moveCommitsRefreshOptions())
 		follow.Report()
-		return self.moveCommitsError(err, name, oldName)
+		return self.moveCommitsError(err, names)
 	}
-	return self.runMoveCommitsFromBase(task, repository, plan, oldName, follow)
+	return self.runMoveCommitsFromBase(task, repository, plan, names, follow)
+}
+
+// isMoveCommitsNameRefusal reports whether err refuses the typed name, so that
+// the name prompt opens again.
+func isMoveCommitsNameRefusal(err error) bool {
+	var invalid *git_commands.InvalidBranchNameError
+	return errors.Is(err, git_commands.ErrMoveCommitsNameOption) ||
+		errors.Is(err, git_commands.ErrMoveCommitsNameExists) ||
+		errors.As(err, &invalid)
 }
 
 // runMoveCommitsFromBase creates the new branch, cherry-picks the captured
 // commits onto it, and moves the old branch once the picks have all landed.
-func (self *RefsHelper) runMoveCommitsFromBase(task gocui.Task, repository *capturedActionRepository, plan git_commands.MoveCommitsPlan, oldName string, follow *SubmoduleFollow) error {
-	name := plan.Name()
+func (self *RefsHelper) runMoveCommitsFromBase(task gocui.Task, repository *capturedActionRepository, plan git_commands.MoveCommitsPlan, names moveCommitsBranches, follow *SubmoduleFollow) error {
 	if err := repository.git.Branch.ApplyMoveCommitsFromBaseCreate(plan); err != nil {
-		return self.moveCommitsError(err, name, oldName)
+		return self.moveCommitsError(err, names)
 	}
 	pickErr := repository.git.Rebase.CherryPickCommits(plan.CherryPickCommits())
 	handled := self.rebaseHelper.CheckMergeOrRebaseWithRefreshOptions(pickErr, moveCommitsRefreshOptions())
 	if handled != nil {
-		return self.moveCommitsError(handled, name, oldName)
+		return self.moveCommitsError(handled, names)
 	}
 	if !repository.git.Status.WorkingTreeState().None() {
 		// A pick stopped on conflicts. The old branch keeps its commits until the
 		// operation ends by continue or skip; an abort leaves them where they are.
 		self.c.OnUIThread(func() error {
 			self.rebaseHelper.SetOnOperationFinished(func() error {
-				return self.c.WithWaitingStatus(self.c.Tr.MoveCommitsFinishingStatus, func(task gocui.Task) error {
+				finishingStatus := fmt.Sprintf(self.c.Tr.MoveCommitsFinishingStatus, names.oldName, names.upstreamName)
+				return self.c.WithWaitingStatus(finishingStatus, func(task gocui.Task) error {
 					// After a stop the submodules do not follow.
-					return self.finishMoveCommitsFromBase(task, repository, plan, oldName, nil)
+					return self.finishMoveCommitsFromBase(task, repository, plan, names, nil)
 				})
 			}, func() {
 				self.c.Alert(self.c.Tr.MoveCommitsNotFinishedTitle, utils.ResolvePlaceholderString(self.c.Tr.MoveCommitsNotFinishedOutside, map[string]string{
-					"newBranch": name,
-					"oldBranch": oldName,
+					"newBranch": names.newName,
+					"oldBranch": names.oldName,
 				}))
 			})
 			return nil
 		})
 		return nil
 	}
-	return self.finishMoveCommitsFromBase(task, repository, plan, oldName, follow)
+	return self.finishMoveCommitsFromBase(task, repository, plan, names, follow)
 }
 
-func (self *RefsHelper) finishMoveCommitsFromBase(task gocui.Task, repository *capturedActionRepository, plan git_commands.MoveCommitsPlan, oldName string, follow *SubmoduleFollow) error {
+func (self *RefsHelper) finishMoveCommitsFromBase(task gocui.Task, repository *capturedActionRepository, plan git_commands.MoveCommitsPlan, names moveCommitsBranches, follow *SubmoduleFollow) error {
 	if err := repository.checkRepository(); err != nil {
 		return err
 	}
@@ -213,12 +277,12 @@ func (self *RefsHelper) finishMoveCommitsFromBase(task gocui.Task, repository *c
 	follow.Follow(task, err)
 	self.c.RefreshFromWorker(moveCommitsRefreshOptions())
 	follow.Report()
-	return self.moveCommitsError(err, plan.Name(), oldName)
+	return self.moveCommitsError(err, names)
 }
 
 // moveCommitsError maps the flow's refusals and step failures to fork strings.
 // Other errors, such as Git's own, pass through unchanged.
-func (self *RefsHelper) moveCommitsError(err error, newName, oldName string) error {
+func (self *RefsHelper) moveCommitsError(err error, names moveCommitsBranches) error {
 	if err == nil {
 		return nil
 	}
@@ -227,38 +291,54 @@ func (self *RefsHelper) moveCommitsError(err error, newName, oldName string) err
 	if errors.As(err, &stepErr) {
 		cause := stepErr.Cause
 		switch stepErr.Step {
-		case git_commands.MoveCommitsStepCreate:
-			return fmt.Errorf(tr.MoveCommitsCreateFailed, newName, cause)
+		case git_commands.MoveCommitsStepCreate, git_commands.MoveCommitsStepCreateFromBase:
+			return fmt.Errorf(tr.MoveCommitsCreateFailed, names.newName, cause)
 		case git_commands.MoveCommitsStepCheckout:
-			return fmt.Errorf(tr.MoveCommitsCheckoutFailed, newName, newName, oldName, cause)
-		case git_commands.MoveCommitsStepCreateFromBase:
-			return fmt.Errorf(tr.MoveCommitsCreateFromBaseFailed, newName, cause)
+			return fmt.Errorf(tr.MoveCommitsCheckoutFailed, names.newName, names.oldName, cause)
 		case git_commands.MoveCommitsStepMoveOld:
-			return self.moveCommitsOldBranchError(cause, newName, oldName)
+			return self.moveCommitsOldBranchError(cause, names)
 		}
 	}
+	var invalid *git_commands.InvalidBranchNameError
 	switch {
+	case errors.Is(err, git_commands.ErrMoveCommitsDetached):
+		return errors.New(tr.CannotMoveCommitsFromDetachedHead)
+	case errors.Is(err, git_commands.ErrMoveCommitsNoUpstream):
+		return fmt.Errorf(tr.MoveCommitsNoTrackingBranch, names.oldName)
+	case errors.Is(err, git_commands.ErrMoveCommitsUpstreamGone):
+		return fmt.Errorf(tr.MoveCommitsTrackingGone, names.oldName)
+	case errors.Is(err, git_commands.ErrMoveCommitsNotAhead):
+		// The upstream has commits that the branch does not have, so the branch is behind.
+		return fmt.Errorf(tr.MoveCommitsBehind, names.oldName, names.upstreamName)
+	case errors.Is(err, git_commands.ErrMoveCommitsNothingToMove):
+		return fmt.Errorf(tr.MoveCommitsNoUnpushed, names.oldName)
 	case errors.Is(err, git_commands.ErrMoveCommitsTrackedChanges):
 		return errors.New(tr.MoveCommitsTrackedChanges)
 	case errors.Is(err, git_commands.ErrMoveCommitsChanged):
-		return errors.New(tr.MoveCommitsChanged)
+		var changed *git_commands.MoveCommitsChangedError
+		if errors.As(err, &changed) {
+			return fmt.Errorf(tr.MoveCommitsChanged, ShortBranchName(changed.Ref))
+		}
+		return errors.New(tr.MoveCommitsHeadChanged)
 	case errors.Is(err, git_commands.ErrMoveCommitsNameOption):
 		return errors.New(tr.MoveCommitsNameOption)
 	case errors.Is(err, git_commands.ErrMoveCommitsNameExists):
-		return fmt.Errorf(tr.MoveCommitsNameExists, newName)
+		return fmt.Errorf(tr.BranchNameExists, names.newName)
+	case errors.As(err, &invalid):
+		return errors.New(utils.ResolvePlaceholderString(tr.InvalidBranchName, map[string]string{"name": invalid.Name}))
 	}
 	return err
 }
 
-func (self *RefsHelper) moveCommitsOldBranchError(cause error, newName, oldName string) error {
+func (self *RefsHelper) moveCommitsOldBranchError(cause error, names moveCommitsBranches) error {
 	tr := self.c.Tr
 	switch {
 	case errors.Is(cause, git_commands.ErrMoveCommitsOldBranchChanged):
-		return fmt.Errorf(tr.MoveCommitsOldBranchChanged, oldName, newName)
+		return fmt.Errorf(tr.MoveCommitsOldBranchChanged, names.oldName, names.newName)
 	case errors.Is(cause, git_commands.ErrMoveCommitsOldBranchInUse):
-		return fmt.Errorf(tr.MoveCommitsOldBranchInUse, oldName, newName)
+		return fmt.Errorf(tr.MoveCommitsOldBranchInUse, names.oldName, names.newName)
 	case errors.Is(cause, git_commands.ErrMoveCommitsIncomplete):
-		return fmt.Errorf(tr.MoveCommitsIncomplete, oldName, newName)
+		return fmt.Errorf(tr.MoveCommitsIncomplete, names.oldName, names.newName)
 	}
-	return fmt.Errorf(tr.MoveCommitsOldBranchNotMoved, newName, oldName, cause)
+	return fmt.Errorf(tr.MoveCommitsOldBranchNotMoved, names.newName, names.oldName, cause)
 }

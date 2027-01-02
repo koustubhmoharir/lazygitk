@@ -52,7 +52,7 @@ func (gui *Gui) setupEmptyWorkspace() error {
 func (gui *Gui) emptyActions() []*types.Binding {
 	status := gui.Views.Status.Name()
 	actions := []*types.Binding{
-		{ViewName: status, CommandID: "repo.open-path", Verb: "switch-repository", Description: "Open repository", DisplayOnScreen: true, Handler: gui.helpers.Repos.OpenRepoPathPrompt},
+		{ViewName: status, CommandID: "repo.open-path", Verb: "switch-repository", Description: gui.Tr.OpenRepository, DisplayOnScreen: true, Handler: gui.helpers.Repos.OpenRepoPathPrompt},
 		{ViewName: status, CommandID: "repo.clone", Verb: "clone", Description: gui.Tr.CloneRepository, DisplayOnScreen: true, Handler: func() error { return gui.helpers.Repos.OpenCloneRepoPrompt(gui.InitialDir) }},
 		{ViewName: status, CommandID: "repo.create", Verb: "create-repository", Description: gui.Tr.CreateRepository, DisplayOnScreen: true, Handler: func() error { return gui.helpers.Repos.OpenCreateRepoPrompt(gui.InitialDir, gui.emptyStartInBare) }},
 		{ViewName: status, CommandID: "diff.compare-directories", Verb: "compare-directories", Description: gui.Tr.CompareDirectories, DisplayOnScreen: true, Handler: gui.promptForDirComparison},
@@ -100,7 +100,7 @@ func (gui *Gui) attachWithoutRepository(common *controllers.ControllerCommon) {
 		}
 		gui.c.RenderToMainViews(types.RefreshMainOpts{
 			Pair: gui.normalMainContextPair(),
-			Main: &types.ViewUpdateOpts{Title: "Repositories", Task: types.NewRenderStringTask(gui.emptyWorkspaceText())},
+			Main: &types.ViewUpdateOpts{Title: gui.Tr.EmptyWorkspaceTitle, Task: types.NewRenderStringTask(gui.emptyWorkspaceText())},
 		})
 	})
 }
@@ -124,8 +124,8 @@ func (gui *Gui) emptyBindings() ([]*types.Binding, []*types.Binding, []*gocui.Vi
 }
 
 func (gui *Gui) drawEmptyWorkspace() {
-	gui.Views.Status.SetContent(style.AttrBold.Sprint("No repository open"))
-	gui.Views.Main.Title = "Repositories"
+	gui.Views.Status.SetContent(style.AttrBold.Sprint(gui.Tr.EmptyWorkspaceStatus))
+	gui.Views.Main.Title = gui.Tr.EmptyWorkspaceTitle
 	gui.Views.Main.SetContent(gui.emptyWorkspaceText())
 }
 

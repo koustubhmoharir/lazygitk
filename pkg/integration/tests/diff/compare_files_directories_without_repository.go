@@ -35,20 +35,20 @@ var CompareFilesDirectoriesWithoutRepository = NewIntegrationTest(NewIntegration
 		t.Views().Main().Content(Contains("Compare two directories"))
 
 		openDirectoryPrompts(t)
-		t.ExpectPopup().Prompt().Title(Equals("Left directory")).Type("nope").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Left directory path:")).Type("nope").Confirm()
 		t.ExpectToast(Contains("No such directory"))
-		t.ExpectPopup().Prompt().Title(Equals("Left directory")).InitialText(Equals("nope")).Clear().Type("one/file.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Left directory path:")).InitialText(Equals("nope")).Clear().Type("one/file.txt").Confirm()
 		t.ExpectToast(Contains("Not a directory"))
-		t.ExpectPopup().Prompt().Title(Equals("Left directory")).InitialText(Equals("one/file.txt")).Clear().Type("on")
+		t.ExpectPopup().Prompt().Title(Equals("Left directory path:")).InitialText(Equals("one/file.txt")).Clear().Type("on")
 		// Tab completes directories.
 		t.Views().Prompt().PressTab()
 		t.Views().Prompt().Content(Equals("one/"))
-		t.ExpectPopup().Prompt().Title(Equals("Left directory")).Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Right directory")).InitialText(Equals(prefix)).Clear().Type("one").Confirm()
-		t.ExpectToast(Contains("Both are the same directory"))
-		t.ExpectPopup().Prompt().Title(Equals("Right directory")).InitialText(Equals("one")).Cancel()
-		t.ExpectPopup().Prompt().Title(Equals("Left directory")).InitialText(Equals("one/")).Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Right directory")).Clear().Type("two").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Left directory path:")).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Right directory path:")).InitialText(Equals(prefix)).Clear().Type("one").Confirm()
+		t.ExpectToast(Contains("That is the left directory. Choose another."))
+		t.ExpectPopup().Prompt().Title(Equals("Right directory path:")).InitialText(Equals("one")).Cancel()
+		t.ExpectPopup().Prompt().Title(Equals("Left directory path:")).InitialText(Equals("one/")).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Right directory path:")).Clear().Type("two").Confirm()
 
 		t.Views().DirDiff().IsFocused().
 			Title(Equals("one ↔ two")).
@@ -76,8 +76,8 @@ var CompareFilesDirectoriesWithoutRepository = NewIntegrationTest(NewIntegration
 		t.FileSystem().FileContent("../plain/two/file.txt", Equals("XYtwo\n"))
 
 		openDirectoryPrompts(t)
-		t.ExpectPopup().Prompt().Title(Equals("Left directory")).Type("one").Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Right directory")).Clear().Type("copy").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Left directory path:")).Type("one").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Right directory path:")).Clear().Type("copy").Confirm()
 		t.Views().DirDiff().IsFocused().Content(Contains("No differences"))
 		t.Views().Main().Content(Contains("No differences"))
 		t.Views().DirDiff().PressEscape()

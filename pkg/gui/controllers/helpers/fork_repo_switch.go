@@ -6,6 +6,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 )
 
@@ -107,4 +108,10 @@ func restoreProcessEnv(snapshot []string) {
 			_ = os.Setenv(name, value)
 		}
 	}
+}
+
+// repoMissingText says that the repository at path can't be found. The path is
+// in the text, so each switch passes its own.
+func (self *ReposHelper) repoMissingText(path string) string {
+	return utils.ResolvePlaceholderString(self.c.Tr.ErrRepositoryMissingAt, map[string]string{"path": path})
 }

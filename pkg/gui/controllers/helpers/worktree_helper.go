@@ -2,6 +2,7 @@ package helpers
 
 import (
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 
@@ -10,7 +11,9 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/samber/lo"
 )
 
@@ -57,14 +60,23 @@ func (self *WorktreeHelper) GetLinkedWorktreeName() string {
 }
 
 func (self *WorktreeHelper) NewWorktree() error {
+	return self.openWorktreeBranchPrompt("", "")
+}
+
+// openWorktreeBranchPrompt opens the branch prompt of n w with initialContent. errMsg, when set,
+// says why the typed name was refused.
+func (self *WorktreeHelper) openWorktreeBranchPrompt(initialContent string, errMsg string) error {
+	if errMsg != "" {
+		self.c.ErrorToast(errMsg)
+	}
 	self.c.Prompt(types.PromptOpts{
 		Title:               self.c.Tr.NewWorktreeForBranchTitle,
+		InitialContent:      initialContent,
 		FindSuggestionsFunc: self.suggestionsHelper.GetWorktreeBranchNameSuggestionsFunc(),
 		HandleConfirm: func(value string) error {
 			return self.newWorktreeForPickerValue(value)
 		},
 	})
-
 	return nil
 }
 
@@ -81,8 +93,7 @@ func (self *WorktreeHelper) newWorktreeForPickerValue(value string) error {
 		return branch.Name == value
 	}); ok {
 		if worktree, ok := git_commands.WorktreeForBranch(branch, self.c.Model().Worktrees); ok {
-			return errors.New(utils.ResolvePlaceholderString(self.c.Tr.BranchCheckedOutByWorktree,
-				map[string]string{"branchName": branch.Name, "worktreeName": worktree.Name}))
+			return self.openWorktreeBranchPrompt(value, self.branchCheckedOutText(branch, worktree))
 		}
 
 		prompt := utils.ResolvePlaceholderString(self.c.Tr.WorktreeLocationPromptCheckout,
@@ -95,18 +106,78 @@ func (self *WorktreeHelper) newWorktreeForPickerValue(value string) error {
 	if _, branchName, ok := self.refsHelper.ParseRemoteBranchName(value); ok {
 		prompt := utils.ResolvePlaceholderString(self.c.Tr.WorktreeLocationPromptTrackingBranch,
 			map[string]string{"name": branchName, "ref": value})
-		return self.promptForWorktreeLocation(branchName, prompt, func(path string) error {
-			return self.createWorktree(git_commands.NewWorktreeOpts{Path: path, Base: value, Branch: branchName}, context.WORKTREES_CONTEXT_KEY)
+		return self.checkNewBranchName(branchName, func(refusal string) error {
+			if refusal != "" {
+				return self.openWorktreeBranchPrompt(value, refusal)
+			}
+			return self.promptForWorktreeLocation(branchName, prompt, func(path string) error {
+				return self.createWorktree(git_commands.NewWorktreeOpts{Path: path, Base: value, Branch: branchName}, context.WORKTREES_CONTEXT_KEY)
+			})
 		})
 	}
 
+	// A refused name opens the prompt again with the typed text.
 	name := SanitizedBranchName(value)
 	base := self.refsHelper.GetCheckedOutRef().RefName()
-	prompt := utils.ResolvePlaceholderString(self.c.Tr.WorktreeLocationPromptNewBranch,
-		map[string]string{"name": name, "base": base})
-	return self.promptForWorktreeLocation(name, prompt, func(path string) error {
-		return self.createWorktree(git_commands.NewWorktreeOpts{Path: path, Base: base, Branch: name}, context.WORKTREES_CONTEXT_KEY)
+	return self.checkNewBranchName(name, func(refusal string) error {
+		if refusal != "" {
+			return self.openWorktreeBranchPrompt(value, refusal)
+		}
+		prompt := utils.ResolvePlaceholderString(self.c.Tr.WorktreeLocationPromptNewBranch,
+			map[string]string{"name": name, "base": promptmark.RefAs(base, base)})
+		return self.promptForWorktreeLocation(name, prompt, func(path string) error {
+			return self.createWorktree(git_commands.NewWorktreeOpts{Path: path, Base: base, Branch: name}, context.WORKTREES_CONTEXT_KEY)
+		})
 	})
+}
+
+// checkNewBranchName checks the name of a new branch on a worker, and then calls then on the UI
+// thread with the reason that the name is refused, or "".
+func (self *WorktreeHelper) checkNewBranchName(name string, then func(refusal string) error) error {
+	repository := captureActionRepository(self.c)
+	self.c.OnWorker(func(gocui.Task) error {
+		refusal := ""
+		if err := repository.git.Branch.CheckNewBranchName(name); err != nil {
+			refusal = branchNameRefusal(self.c.Tr, err, name)
+		}
+		self.c.OnUIThread(func() error {
+			if err := repository.checkRepository(); err != nil {
+				return err
+			}
+			return then(refusal)
+		})
+		return nil
+	})
+	return nil
+}
+
+// branchNameRefusal says why Git refuses name as a new branch, for the prompt that asks again.
+func branchNameRefusal(tr *i18n.TranslationSet, err error, name string) string {
+	var invalid *git_commands.InvalidBranchNameError
+	switch {
+	case errors.As(err, &invalid):
+		return utils.ResolvePlaceholderString(tr.InvalidBranchName, map[string]string{"name": name})
+	case errors.Is(err, git_commands.ErrBranchNameExists):
+		return fmt.Sprintf(tr.BranchNameExists, name)
+	}
+	return err.Error()
+}
+
+// branchCheckedOutText says that branch is checked out in worktree. A worktree
+// that is rebasing or bisecting on the branch uses it, which is not the same as
+// having it checked out.
+func (self *WorktreeHelper) branchCheckedOutText(branch *models.Branch, worktree *models.Worktree) string {
+	if worktree.IsRebasingOrBisecting {
+		return utils.ResolvePlaceholderString(self.c.Tr.WorktreeUsesBranch,
+			map[string]string{"branchName": branch.Name, "worktreeName": worktree.Name})
+	}
+	return utils.ResolvePlaceholderString(self.c.Tr.BranchCheckedOutByWorktree,
+		map[string]string{"branchName": branch.Name, "worktreeName": worktree.Name})
+}
+
+// worktreeMissingText says that no worktree is at path.
+func (self *WorktreeHelper) worktreeMissingText(path string) string {
+	return utils.ResolvePlaceholderString(self.c.Tr.WorktreeMissing, map[string]string{"path": path})
 }
 
 func (self *WorktreeHelper) Switch(worktree *models.Worktree, contextKey types.ContextKey) error {
@@ -116,7 +187,7 @@ func (self *WorktreeHelper) Switch(worktree *models.Worktree, contextKey types.C
 
 	self.c.LogAction(self.c.Tr.SwitchToWorktree)
 
-	return self.reposHelper.DispatchSwitchTo(worktree.Path, self.c.Tr.ErrWorktreeMovedOrRemoved, contextKey)
+	return self.reposHelper.DispatchSwitchTo(worktree.Path, self.worktreeMissingText(worktree.Path), contextKey)
 }
 
 // Remove deletes the worktree without confirming first; callers are expected to
@@ -277,7 +348,7 @@ func (self *WorktreeHelper) newBranchAndWorktreeItem(ref string, base string) *t
 		OnPress: func() error {
 			return self.startNewBranchWorktree("", base, func(name string) string {
 				return utils.ResolvePlaceholderString(self.c.Tr.WorktreeLocationPromptNewBranch,
-					map[string]string{"name": name, "base": ref})
+					map[string]string{"name": name, "base": promptmark.RefAs(base, ref)})
 			})
 		},
 	}
@@ -306,11 +377,33 @@ func (self *WorktreeHelper) newLocalBranchAndWorktreeItem(remoteBranch *models.R
 // location, then create a worktree on a freshly created branch of that name.
 // locationPrompt builds the location-menu prompt once the name is known.
 func (self *WorktreeHelper) startNewBranchWorktree(nameInitialContent string, base string, locationPrompt func(name string) string) error {
-	return self.promptForName(self.c.Tr.NewBranchAndWorktreeName, nameInitialContent, func(name string) error {
+	return self.promptForNewBranchName(self.c.Tr.NewBranchAndWorktreeName, nameInitialContent, func(name string) error {
 		return self.promptForWorktreeLocation(name, locationPrompt(name), func(path string) error {
 			return self.createWorktree(git_commands.NewWorktreeOpts{Path: path, Base: base, Branch: name}, context.LOCAL_BRANCHES_CONTEXT_KEY)
 		})
 	})
+}
+
+// promptForNewBranchName asks for the name of a new branch and checks it on a
+// worker before onConfirm runs. A refused name opens the prompt again with the
+// typed text.
+func (self *WorktreeHelper) promptForNewBranchName(title string, initialContent string, onConfirm func(name string) error) error {
+	self.c.Prompt(types.PromptOpts{
+		Title:          title,
+		InitialContent: initialContent,
+		HandleConfirm: func(response string) error {
+			name := SanitizedBranchName(response)
+			return self.checkNewBranchName(name, func(refusal string) error {
+				if refusal != "" {
+					self.c.ErrorToast(refusal)
+					return self.promptForNewBranchName(title, response, onConfirm)
+				}
+				return onConfirm(name)
+			})
+		},
+	})
+
+	return nil
 }
 
 // worktreeForBranchItem is the "check out an existing branch in a new worktree"
@@ -337,7 +430,7 @@ func (self *WorktreeHelper) worktreeForBranchItem(branch *models.Branch) *types.
 // directory name to use; when it's empty we prompt for one instead (commits, tags
 // and stashes have no good name to derive).
 func (self *WorktreeHelper) detachedWorktreeItem(ref string, base string, defaultDirName string) *types.MenuItem {
-	prompt := utils.ResolvePlaceholderString(self.c.Tr.WorktreeLocationPromptDetached, map[string]string{"ref": ref})
+	prompt := utils.ResolvePlaceholderString(self.c.Tr.WorktreeLocationPromptDetached, map[string]string{"ref": promptmark.RefAs(base, ref)})
 	create := func(path string) error {
 		return self.createWorktree(git_commands.NewWorktreeOpts{Path: path, Base: base, Detach: true}, context.LOCAL_BRANCHES_CONTEXT_KEY)
 	}
@@ -360,10 +453,7 @@ func (self *WorktreeHelper) detachedWorktreeItem(ref string, base string, defaul
 
 func (self *WorktreeHelper) branchCheckedOutDisabledReason(branch *models.Branch) *types.DisabledReason {
 	if worktree, ok := git_commands.WorktreeForBranch(branch, self.c.Model().Worktrees); ok {
-		return &types.DisabledReason{
-			Text: utils.ResolvePlaceholderString(self.c.Tr.BranchCheckedOutByWorktree,
-				map[string]string{"branchName": branch.Name, "worktreeName": worktree.Name}),
-		}
+		return &types.DisabledReason{Text: self.branchCheckedOutText(branch, worktree)}
 	}
 
 	return nil
@@ -455,7 +545,7 @@ func (self *WorktreeHelper) createWorktree(opts git_commands.NewWorktreeOpts, co
 		// because we checked above and creating the worktree is now
 		// complete, so switching to it is safe.
 		self.c.OnUIThread(func() error {
-			return self.reposHelper.switchTo(opts.Path, self.c.Tr.ErrWorktreeMovedOrRemoved, contextKey)
+			return self.reposHelper.switchTo(opts.Path, self.worktreeMissingText(opts.Path), contextKey)
 		})
 		return nil
 	})

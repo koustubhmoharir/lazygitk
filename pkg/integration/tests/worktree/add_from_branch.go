@@ -25,18 +25,18 @@ var AddFromBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("New worktree")).
-					Select(Contains("New branch and worktree from 'mybranch'")).
+					Select(Contains("New branch from mybranch")).
 					Confirm()
 
 				t.ExpectPopup().Prompt().
-					Title(Equals("New branch and worktree name")).
+					Title(Equals("New branch and directory name:")).
 					Type("newbranch").
 					Confirm()
 
 				// no existing worktrees and no configured default path, so the
 				// only candidate location is the repo's parent directory; accept it
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
+					Title(Equals("Where should the worktree be?")).
 					Confirm()
 				t.ExpectToast(Equals("Opened repo"))
 			}).

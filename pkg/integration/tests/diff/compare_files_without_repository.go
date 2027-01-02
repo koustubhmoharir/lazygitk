@@ -24,8 +24,8 @@ var CompareFilesWithoutRepository = NewIntegrationTest(NewIntegrationTestArgs{
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Main().Content(Contains("Compare two files"))
 		openFilePrompts(t)
-		t.ExpectPopup().Prompt().Title(Equals("Left file")).Type("left.txt").Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Right file")).Type("right.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Left file path:")).Type("left.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Right file path:")).Type("right.txt").Confirm()
 
 		t.Views().DiffEditor().IsFocused().Title(Equals("left.txt ↔ right.txt"))
 		t.Views().Status().IsInvisible()
@@ -83,6 +83,6 @@ var CompareFilesWithoutRepository = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// And once more, from the workspace that was left.
 		openFilePrompts(t)
-		t.ExpectPopup().Prompt().Title(Equals("Left file")).Cancel()
+		t.ExpectPopup().Prompt().Title(Equals("Left file path:")).Cancel()
 	},
 })

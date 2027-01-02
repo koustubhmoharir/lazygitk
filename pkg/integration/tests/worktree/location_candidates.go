@@ -28,20 +28,20 @@ var LocationCandidates = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("New worktree")).
-					Select(Contains("New branch and worktree from 'mybranch'")).
+					Select(Contains("New branch from mybranch")).
 					Confirm()
 
 				// the space is sanitized to a dash so it's a valid branch (and
 				// directory) name
 				t.ExpectPopup().Prompt().
-					Title(Equals("New branch and worktree name")).
+					Title(Equals("New branch and directory name:")).
 					Type("new feature").
 					Confirm()
 
 				// the parent of the existing worktree comes first, then the
 				// configured default path; both target the sanitized name
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
+					Title(Equals("Where should the worktree be?")).
 					ContainsLines(
 						Contains("manual-worktrees").Contains("new-feature"),
 						Contains("config-worktrees").Contains("new-feature"),

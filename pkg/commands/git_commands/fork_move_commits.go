@@ -40,6 +40,7 @@ var (
 	ErrMoveCommitsTrackedChanges = errors.New("tracked files have changes")
 	// ErrMoveCommitsChanged means the captured branch, upstream or base no longer
 	// has the captured value.
+	// A branch that changed is named by a MoveCommitsChangedError.
 	ErrMoveCommitsChanged = errors.New("the branch changed since the action started")
 	// ErrMoveCommitsNameOption means the name would be read as a Git option.
 	ErrMoveCommitsNameOption = errors.New("branch name starts with '-'")
@@ -54,8 +55,12 @@ var (
 	// ErrMoveCommitsIncomplete means the new branch does not hold one commit per
 	// captured commit, for example because a pick was skipped.
 	ErrMoveCommitsIncomplete = errors.New("the new branch does not hold every moved commit")
+	// ErrMoveCommitsDetached means HEAD is not on a branch.
+	ErrMoveCommitsDetached = errors.New("HEAD is detached")
 	// ErrMoveCommitsNoUpstream means the checked-out branch has no upstream.
 	ErrMoveCommitsNoUpstream = errors.New("the branch has no upstream")
+	// ErrMoveCommitsUpstreamGone means the branch tracks a branch that Git does not have.
+	ErrMoveCommitsUpstreamGone = errors.New("the upstream does not exist")
 	// ErrMoveCommitsNotAhead means the upstream is not an ancestor of the branch,
 	// so there is no unpushed commit range to move.
 	ErrMoveCommitsNotAhead = errors.New("the branch is not ahead of its upstream")
@@ -153,7 +158,7 @@ func (self *BranchCommands) CaptureMoveCommitsSource() (MoveCommitsSource, error
 		return MoveCommitsSource{}, err
 	}
 	if headRef == "" {
-		return MoveCommitsSource{}, fmt.Errorf("cannot move commits from a detached HEAD")
+		return MoveCommitsSource{}, ErrMoveCommitsDetached
 	}
 	if headOID == "" {
 		return MoveCommitsSource{}, fmt.Errorf("cannot move commits from an unborn branch")
@@ -181,8 +186,11 @@ func (self *BranchCommands) CaptureMoveCommitsSource() (MoveCommitsSource, error
 	if err != nil {
 		return MoveCommitsSource{}, err
 	}
-	if !upstream.exists || upstream.symbolic != "" {
-		return MoveCommitsSource{}, ErrMoveCommitsChanged
+	if !upstream.exists {
+		return MoveCommitsSource{}, ErrMoveCommitsUpstreamGone
+	}
+	if upstream.symbolic != "" {
+		return MoveCommitsSource{}, &MoveCommitsChangedError{Ref: upstreamRef}
 	}
 
 	ancestor := self.cmd.New(NewGitCmd("merge-base").
@@ -223,7 +231,7 @@ func (self *BranchCommands) WithMoveCommitsBase(src MoveCommitsSource, baseRef s
 		return MoveCommitsSource{}, err
 	}
 	if !base.exists || base.symbolic != "" {
-		return MoveCommitsSource{}, fmt.Errorf("base branch %q is not a direct ref: %w", baseRef, ErrMoveCommitsChanged)
+		return MoveCommitsSource{}, &MoveCommitsChangedError{Ref: baseRef}
 	}
 	src.baseRef = baseRef
 	src.baseOID = base.oid
@@ -380,6 +388,18 @@ func (self *BranchCommands) moveCommitsOldBranch(src MoveCommitsSource) error {
 		DisableLockRetries().SetWd(self.repoPaths.WorktreePath()).Run()
 }
 
+// MoveCommitsChangedError is the ErrMoveCommitsChanged of a branch that no longer
+// has the captured value.
+type MoveCommitsChangedError struct {
+	Ref string
+}
+
+func (err *MoveCommitsChangedError) Error() string {
+	return fmt.Sprintf("%s changed since the action started", err.Ref)
+}
+
+func (err *MoveCommitsChangedError) Is(target error) bool { return target == ErrMoveCommitsChanged }
+
 // checkMoveCommitsSource reports ErrMoveCommitsChanged if the current branch, its
 // upstream or the base branch no longer has the captured value.
 func (self *BranchCommands) checkMoveCommitsSource(src MoveCommitsSource) error {
@@ -387,15 +407,18 @@ func (self *BranchCommands) checkMoveCommitsSource(src MoveCommitsSource) error 
 	if err != nil {
 		return err
 	}
-	if ref != src.headRef || oid != src.headOID {
+	if ref != src.headRef {
 		return ErrMoveCommitsChanged
+	}
+	if oid != src.headOID {
+		return &MoveCommitsChangedError{Ref: src.headRef}
 	}
 	upstream, err := self.readPlacementRef(src.upstreamRef)
 	if err != nil {
 		return err
 	}
 	if !upstream.exists || upstream.symbolic != "" || upstream.oid != src.upstreamOID {
-		return ErrMoveCommitsChanged
+		return &MoveCommitsChangedError{Ref: src.upstreamRef}
 	}
 	if src.baseRef != "" {
 		base, err := self.readPlacementRef(src.baseRef)
@@ -403,7 +426,7 @@ func (self *BranchCommands) checkMoveCommitsSource(src MoveCommitsSource) error 
 			return err
 		}
 		if !base.exists || base.symbolic != "" || base.oid != src.baseOID {
-			return ErrMoveCommitsChanged
+			return &MoveCommitsChangedError{Ref: src.baseRef}
 		}
 	}
 	return nil

@@ -19,16 +19,16 @@ var Add = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.New).
 			Tap(func() {
 				t.ExpectPopup().Prompt().
-					Title(Equals("New submodule URL:")).
+					Title(Equals("Submodule URL:")).
 					Type("../other_repo").Confirm()
 
 				t.ExpectPopup().Prompt().
-					Title(Equals("New submodule name:")).
+					Title(Equals("Submodule name:")).
 					InitialText(Equals("other_repo")).
 					Clear().Type("my_submodule").Confirm()
 
 				t.ExpectPopup().Prompt().
-					Title(Equals("New submodule path:")).
+					Title(Equals("Submodule directory path:")).
 					InitialText(Equals("my_submodule")).
 					Clear().Type("my_submodule_path").Confirm()
 			}).

@@ -119,15 +119,15 @@ func openFilePrompts(t *TestDriver) {
 	t.Views().Status().Focus().Press(config.Keybinding{"n"})
 	t.ExpectPopup().Menu().Title(Equals("n"))
 	t.Views().Menu().Press(config.Keybinding{"f"})
-	t.ExpectPopup().Prompt().Title(Equals("Left file"))
+	t.ExpectPopup().Prompt().Title(Equals("Left file path:"))
 }
 
 // compareFiles opens the comparison of two files named relative to the start directory.
 func compareFiles(t *TestDriver, left string, right string) {
 	openFilePrompts(t)
-	t.ExpectPopup().Prompt().Title(Equals("Left file")).Type(left).Confirm()
+	t.ExpectPopup().Prompt().Title(Equals("Left file path:")).Type(left).Confirm()
 	absolute, _ := filepath.Abs(".")
-	t.ExpectPopup().Prompt().Title(Equals("Right file")).
+	t.ExpectPopup().Prompt().Title(Equals("Right file path:")).
 		InitialText(Equals(absolute + string(filepath.Separator))).
 		Clear().
 		Type(right).

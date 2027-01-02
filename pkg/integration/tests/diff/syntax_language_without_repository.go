@@ -23,8 +23,8 @@ var SyntaxLanguageWithoutRepository = NewIntegrationTest(NewIntegrationTestArgs{
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		openFilePrompts(t)
-		t.ExpectPopup().Prompt().Title(Equals("Left file")).Type("left.qzx").Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Right file")).Type("right.qzx").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Left file path:")).Type("left.qzx").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Right file path:")).Type("right.qzx").Confirm()
 		t.Views().DiffEditor().IsFocused().PressEscape()
 
 		t.Views().Main().IsFocused().DoesNotContainColoredText(syntaxKeyword, "return")

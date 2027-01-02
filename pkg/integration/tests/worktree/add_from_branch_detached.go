@@ -25,18 +25,18 @@ var AddFromBranchDetached = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("New worktree")).
-					Select(Contains("New detached worktree at 'mybranch'")).
+					Select(Contains("Detached HEAD at mybranch")).
 					Confirm()
 
 				// the location menu defaults the directory name to the branch
 				// name; pick "Other…" to type a different path instead
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
-					Select(Contains("Other…")).
+					Title(Equals("Where should the worktree be?")).
+					Select(Contains("Another directory…")).
 					Confirm()
 
 				t.ExpectPopup().Prompt().
-					Title(Equals("New worktree path")).
+					Title(Equals("New worktree directory path:")).
 					InitialText(Contains("mybranch")).
 					Clear().
 					Type("../linked-worktree").

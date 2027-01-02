@@ -33,11 +33,11 @@ var RemoveWorktreeAndBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Remove worktree 'detached-worktree'?")).
-					Select(Contains("Remove worktree and delete branch")).
-					Tooltip(Contains("This worktree is not checked out on a branch")).
-					Select(Contains("Remove worktree and delete local and remote branch")).
-					Tooltip(Contains("This worktree is not checked out on a branch")).
+					Title(Equals("Remove the worktree detached-worktree?")).
+					Select(Contains("Remove worktree and delete its branch")).
+					Tooltip(Contains("HEAD is detached in this worktree, so there is no branch to delete.")).
+					Select(Contains("Remove worktree, delete its branch and the tracking branch")).
+					Tooltip(Contains("HEAD is detached in this worktree, so there is no branch to delete.")).
 					Cancel()
 			}).
 			// Remove a worktree and delete its branch at once. newbranch has no
@@ -46,10 +46,10 @@ var RemoveWorktreeAndBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Remove worktree 'linked-worktree'?")).
-					Select(Contains("Remove worktree and delete local and remote branch")).
-					Tooltip(Contains("The selected branch has no tracking branch")).
-					Select(Contains("Remove worktree and delete branch")).
+					Title(Equals("Remove the worktree linked-worktree?")).
+					Select(Contains("Remove worktree, delete its branch and the tracking branch")).
+					Tooltip(Contains("newbranch has no tracking branch.")).
+					Select(Contains("Remove worktree and delete newbranch")).
 					Confirm()
 
 				// newbranch isn't fully merged, so we get the force-delete warning

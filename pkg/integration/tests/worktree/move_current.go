@@ -38,7 +38,7 @@ var MoveCurrent = NewIntegrationTest(NewIntegrationTestArgs{
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("New directory of linked-worktree:")).
+			Title(Equals("New directory path of linked-worktree:")).
 			Clear().
 			Type("../moved-worktree").
 			Confirm()

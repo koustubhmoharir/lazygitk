@@ -31,7 +31,7 @@ var NewWorktreePickerRemote = NewIntegrationTest(NewIntegrationTestArgs{
 				// origin/existing is left out too (you'd reach it via the local
 				// entry); origin/feature has no local branch, so it's offered
 				t.ExpectPopup().Prompt().
-					Title(Equals("New worktree for branch")).
+					Title(Equals("Branch for the new worktree (a new name creates a branch):")).
 					SuggestionLines(
 						Contains("existing"),
 						Contains("origin/feature"),
@@ -40,7 +40,7 @@ var NewWorktreePickerRemote = NewIntegrationTest(NewIntegrationTestArgs{
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
+					Title(Equals("Where should the worktree be?")).
 					Confirm()
 				t.ExpectToast(Equals("Opened repo"))
 			}).

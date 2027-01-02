@@ -13,6 +13,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/samber/lo"
 )
 
 type RemotesController struct {
@@ -206,10 +207,12 @@ func (self *RemotesController) ensureForkRemoteAndCheckout(remoteName string, re
 		if remote.Name == remoteName {
 			hasTheSameUrl := slices.Contains(remote.Urls, remoteUrl)
 			if !hasTheSameUrl {
+				urls := lo.Map(remote.Urls, func(url string, _ int) string { return safeRemoteURL(url) })
 				return errors.New(utils.ResolvePlaceholderString(
-					self.c.Tr.IncompatibleForkAlreadyExistsError,
+					self.c.Tr.ForkRemoteUrlDiffers,
 					map[string]string{
 						"remoteName": remoteName,
+						"url":        strings.Join(urls, ", "),
 					},
 				))
 			}
@@ -218,6 +221,13 @@ func (self *RemotesController) ensureForkRemoteAndCheckout(remoteName string, re
 		}
 	}
 	return self.addAndCheckoutRemote(remoteName, remoteUrl, branchToCheckout)
+}
+
+// safeRemoteURL is a remote URL for a message, without the quotes that
+// safeBranchSyncURL adds. The user part of the URL, which can hold a password,
+// is shown as [redacted], and the query and fragment are left out.
+func safeRemoteURL(url string) string {
+	return strings.Trim(safeBranchSyncURL(url), `"`)
 }
 
 func (self *RemotesController) add() error {
@@ -296,7 +306,8 @@ func (self *RemotesController) addFork() error {
 			originUrl := origin.Urls[0]
 			remoteUrl, err := replaceForkUsername(originUrl, forkUsername, self.c.RunningIntegrationTest())
 			if err != nil {
-				return err
+				return errors.New(utils.ResolvePlaceholderString(self.c.Tr.ForkUrlUnsupported,
+					map[string]string{"url": safeRemoteURL(originUrl)}))
 			}
 
 			self.c.LogAction(self.c.Tr.Actions.AddForkRemote)
@@ -308,9 +319,22 @@ func (self *RemotesController) addFork() error {
 }
 
 func (self *RemotesController) remove(remote *models.Remote) error {
+	// Git removes the tracking configuration of the local branches that track the remote.
+	trackingBranches := lo.CountBy(self.c.Model().Branches, func(branch *models.Branch) bool {
+		return branch.UpstreamRemote == remote.Name
+	})
+	prompt := self.c.Tr.RemoveRemotePrompt
+	switch trackingBranches {
+	case 0:
+	case 1:
+		prompt += " " + self.c.Tr.RemoveRemoteOneBranch
+	default:
+		prompt += " " + fmt.Sprintf(self.c.Tr.RemoveRemoteManyBranches, trackingBranches)
+	}
 	self.c.Confirm(types.ConfirmOpts{
-		Title:  self.c.Tr.RemoveRemote,
-		Prompt: self.c.Tr.RemoveRemotePrompt + " '" + remote.Name + "'?",
+		Title: utils.ResolvePlaceholderString(self.c.Tr.RemoveRemoteTitle,
+			map[string]string{"remoteName": remote.Name}),
+		Prompt: prompt,
 		HandleConfirm: func() error {
 			self.c.LogAction(self.c.Tr.Actions.RemoveRemote)
 			if err := self.c.Git().Remote.RemoveRemote(remote.Name); err != nil {

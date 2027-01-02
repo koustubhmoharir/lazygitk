@@ -164,7 +164,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Przełącz | Przełącz wybrany commit jako odłączoną HEAD. |
 | `` e b `` | Otwórz commit w przeglądarce |  |
-| `` g m n `` | Przenieś commity do nowej gałęzi | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | Przenieś commity do nowej gałęzi | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | Nowe drzewo pracy |  |
 | `` e d d `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
@@ -269,7 +269,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Przełącz | Przełącz wybrany commit jako odłączoną HEAD. |
 | `` e b `` | Otwórz commit w przeglądarce |  |
-| `` g m n `` | Przenieś commity do nowej gałęzi | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | Przenieś commity do nowej gałęzi | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | Nowe drzewo pracy |  |
 | `` e d d `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
@@ -326,7 +326,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w b `` | Show branch / tag |  |
 | `` w v `` | Show in Commits |  |
 | `` s c `` | Przełącz | Przełącz wybrany element. |
-| `` g m n `` | Przenieś commity do nowej gałęzi | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | Przenieś commity do nowej gałęzi | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | Nowe drzewo pracy |  |
 | `` e p c `` | Utwórz żądanie ściągnięcia |  |
 | `` e p o `` | Zobacz opcje tworzenia pull requesta |  |
@@ -558,7 +558,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Przełącz | Przełącz wybrany commit jako odłączoną HEAD. |
 | `` e b `` | Otwórz commit w przeglądarce |  |
-| `` g m n `` | Przenieś commity do nowej gałęzi | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | Przenieś commity do nowej gałęzi | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | Nowe drzewo pracy |  |
 | `` e d d `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
@@ -638,7 +638,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f2> `` | Edytuj | Edytuj nazwę lub URL wybranego zdalnego. |
 | `` f `` | Pobierz | Pobierz aktualizacje z zdalnego repozytorium. Pobiera nowe commity i gałęzie bez scalania ich z lokalnymi gałęziami. |
 | `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
-| `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
+| `` n f `` | Add fork remote | Adds the remote of a fork: its URL is that of origin with another owner. Can also check out a branch of it. |
 | `` / `` | Filtruj bieżący widok po tekście |  |
 
 ## Zdalne gałęzie

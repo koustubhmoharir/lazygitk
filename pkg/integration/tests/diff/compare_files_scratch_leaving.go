@@ -47,7 +47,7 @@ var CompareFilesScratchLeaving = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Prompt().Title(Equals("Save Untitled left as")).Type("left.txt").Confirm()
 		// The file that the left side was just saved to is its own now.
 		t.ExpectPopup().Prompt().Title(Equals("Save Untitled right as")).Type("left.txt").Confirm()
-		t.ExpectToast(Contains("That is the other side's file"))
+		t.ExpectToast(Contains("That is the file of the other side"))
 		t.ExpectPopup().Prompt().Title(Equals("Save Untitled right as")).
 			Clear().
 			Type(filepath.Join(absolute, "right.txt")).

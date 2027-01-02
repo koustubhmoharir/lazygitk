@@ -95,7 +95,7 @@ func (self *ReposHelper) confirmRepoPath(repoRoot string, input string) error {
 		return self.reopenRepoPathPrompt(repoRoot, input, "")
 	}
 
-	if err := self.DispatchSwitchTo(path, self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT); err != nil {
+	if err := self.DispatchSwitchTo(path, self.repoMissingText(path), context.NO_CONTEXT); err != nil {
 		// Fork: only a directory git cannot open keeps the prompt open with its
 		// text. Other failures, such as a repo config that does not load, are
 		// shown as errors (notAGitRepoError, fork_repo_switch.go).

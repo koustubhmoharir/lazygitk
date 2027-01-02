@@ -33,10 +33,11 @@ func (self *BranchesHelper) ConfirmLocalDelete(branches []*models.Branch) error 
 			return errors.New(self.c.Tr.SomeBranchesCheckedOutByWorktreeError)
 		}
 	} else if self.checkedOutByOtherWorktree(branches[0]) {
+		removeLabel, detachLabel := self.worktreeBranchDeleteLabels(branches[0], false)
 		return self.promptWorktreeBranchDelete(
 			branches[0],
-			self.c.Tr.RemoveWorktreeAndDeleteBranch,
-			self.c.Tr.DetachWorktreeAndDeleteBranch,
+			removeLabel,
+			detachLabel,
 			self.deleteLocalBranchesContinuation(branches),
 		)
 	}
@@ -110,10 +111,11 @@ func (self *BranchesHelper) ConfirmLocalAndRemoteDelete(branches []*models.Branc
 			return errors.New(self.c.Tr.SomeBranchesCheckedOutByWorktreeError)
 		}
 	} else if self.checkedOutByOtherWorktree(branches[0]) {
+		removeLabel, detachLabel := self.worktreeBranchDeleteLabels(branches[0], true)
 		return self.promptWorktreeBranchDelete(
 			branches[0],
-			self.c.Tr.RemoveWorktreeAndDeleteBothBranches,
-			self.c.Tr.DetachWorktreeAndDeleteBothBranches,
+			removeLabel,
+			detachLabel,
 			self.deleteLocalAndRemoteBranchesContinuation(branches),
 		)
 	}
@@ -201,12 +203,8 @@ func (self *BranchesHelper) promptWorktreeBranchDelete(
 		return nil
 	}
 
-	title := utils.ResolvePlaceholderString(self.c.Tr.BranchCheckedOutByWorktree, map[string]string{
-		"worktreeName": worktree.Name,
-		"branchName":   branch.Name,
-	})
 	return self.c.Menu(types.CreateMenuOptions{
-		Title: title,
+		Title: self.worktreeHelper.branchCheckedOutText(branch, worktree),
 		Items: []*types.MenuItem{
 			{
 				Label:     removeLabel,
@@ -233,6 +231,21 @@ func (self *BranchesHelper) promptWorktreeBranchDelete(
 			},
 		},
 	})
+}
+
+// worktreeBranchDeleteLabels names the items that delete a branch checked out in
+// another worktree: remove the worktree or detach its HEAD, then delete the
+// branch, and the remote branch too when withUpstream is set and the branch
+// tracks one. Without a tracking branch, the local labels are used.
+func (self *BranchesHelper) worktreeBranchDeleteLabels(branch *models.Branch, withUpstream bool) (string, string) {
+	if withUpstream && branch.IsTrackingRemote() && branch.ShortUpstreamRefName() != "" {
+		names := map[string]string{"branchName": branch.Name, "upstreamName": branch.ShortUpstreamRefName()}
+		return utils.ResolvePlaceholderString(self.c.Tr.RemoveWorktreeAndDeleteNamedBothBranches, names),
+			utils.ResolvePlaceholderString(self.c.Tr.DetachWorktreeAndDeleteNamedBothBranches, names)
+	}
+	names := map[string]string{"branchName": branch.Name}
+	return utils.ResolvePlaceholderString(self.c.Tr.RemoveWorktreeAndDeleteNamedBranch, names),
+		utils.ResolvePlaceholderString(self.c.Tr.DetachWorktreeAndDeleteNamedBranch, names)
 }
 
 // RemoveWorktreeMenu shows the menu for removing a worktree, optionally along
@@ -262,8 +275,13 @@ func (self *BranchesHelper) RemoveWorktreeMenu(worktree *models.Worktree) error 
 	// A worktree with a detached HEAD has no branch to delete
 	detachedReason := &types.DisabledReason{Text: self.c.Tr.WorktreeNotCheckedOutOnBranch}
 
+	removeWorktreeAndBranchLabel := self.c.Tr.RemoveWorktreeAndDeleteBranch
+	if branchFound {
+		removeWorktreeAndBranchLabel = utils.ResolvePlaceholderString(self.c.Tr.RemoveWorktreeAndDeleteNamedBranch,
+			map[string]string{"branchName": branch.Name})
+	}
 	removeWorktreeAndBranchItem := &types.MenuItem{
-		Label:     self.c.Tr.RemoveWorktreeAndDeleteBranch,
+		Label:     removeWorktreeAndBranchLabel,
 		CommandID: "worktree.delete-and-local-branch",
 		Verb:      "delete-worktree-and-branch",
 		Keys:      menuKey('b'),
@@ -275,8 +293,14 @@ func (self *BranchesHelper) RemoveWorktreeMenu(worktree *models.Worktree) error 
 		removeWorktreeAndBranchItem.DisabledReason = detachedReason
 	}
 
+	// The label names the remote branch only when it is known to exist.
+	removeWorktreeAndBothBranchesLabel := self.c.Tr.RemoveWorktreeAndDeleteBothBranches
+	if branchFound && branch.IsTrackingRemote() && !branch.UpstreamGone {
+		removeWorktreeAndBothBranchesLabel = utils.ResolvePlaceholderString(self.c.Tr.RemoveWorktreeAndDeleteNamedBothBranches,
+			map[string]string{"branchName": branch.Name, "upstreamName": branch.ShortUpstreamRefName()})
+	}
 	removeWorktreeAndBothBranchesItem := &types.MenuItem{
-		Label:     self.c.Tr.RemoveWorktreeAndDeleteBothBranches,
+		Label:     removeWorktreeAndBothBranchesLabel,
 		CommandID: "worktree.delete-and-branches",
 		Verb:      "delete-worktree-and-branches",
 		Keys:      menuKey('r'),
@@ -286,9 +310,13 @@ func (self *BranchesHelper) RemoveWorktreeMenu(worktree *models.Worktree) error 
 	}
 	if !branchFound {
 		removeWorktreeAndBothBranchesItem.DisabledReason = detachedReason
-	} else if !branch.IsTrackingRemote() || branch.UpstreamGone {
+	} else if !branch.IsTrackingRemote() {
 		removeWorktreeAndBothBranchesItem.DisabledReason = &types.DisabledReason{
-			Text: self.c.Tr.UpstreamNotSetError,
+			Text: utils.ResolvePlaceholderString(self.c.Tr.WorktreeBranchNoTracking, map[string]string{"branchName": branch.Name}),
+		}
+	} else if branch.UpstreamGone {
+		removeWorktreeAndBothBranchesItem.DisabledReason = &types.DisabledReason{
+			Text: utils.ResolvePlaceholderString(self.c.Tr.WorktreeBranchTrackingGone, map[string]string{"branchName": branch.Name}),
 		}
 	}
 

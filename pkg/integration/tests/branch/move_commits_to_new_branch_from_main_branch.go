@@ -33,11 +33,11 @@ var MoveCommitsToNewBranchFromMainBranch = NewIntegrationTest(NewIntegrationTest
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Move commits to new branch")).
-			Content(Contains("This will take all unpushed commits and move them to a new branch (off of master).")).
+			Content(Contains("Move the unpushed commits of master to a new branch? master will be reset to origin/master.")).
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("New branch name (branch is off of 'master')")).
+			Title(Equals("New branch name:")).
 			Type("new branch").
 			Confirm()
 

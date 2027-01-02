@@ -30,13 +30,13 @@ var ForceRemoveWorktreeWithSubmodules = NewIntegrationTest(NewIntegrationTestArg
 			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Remove worktree 'linked-worktree'?")).
+					Title(Equals("Remove the worktree linked-worktree?")).
 					Select(MatchesRegexp("Remove worktree$")).
 					Confirm()
 
 				t.ExpectPopup().Confirmation().
-					Title(Equals("Remove worktree")).
-					Content(Equals("'linked-worktree' contains modified or untracked files, or submodules (or all of these). Are you sure you want to remove it?")).
+					Title(Equals("Remove the worktree?")).
+					Content(Equals("Remove linked-worktree anyway? It has uncommitted changes, untracked files or submodules. They will be deleted with it.")).
 					Confirm()
 			}).
 			Lines(

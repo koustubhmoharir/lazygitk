@@ -28,16 +28,16 @@ var AddFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("New worktree")).
-					Select(Contains("New branch and worktree from")).
+					Select(Contains("New branch from")).
 					Confirm()
 
 				t.ExpectPopup().Prompt().
-					Title(Equals("New branch and worktree name")).
+					Title(Equals("New branch and directory name:")).
 					Type("newbranch").
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
+					Title(Equals("Where should the worktree be?")).
 					Confirm()
 				t.ExpectToast(Equals("Opened repo"))
 			}).

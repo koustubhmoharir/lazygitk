@@ -1990,22 +1990,21 @@ that way.
   edits, custom-patch moves and removals, and discarding changes from a commit. For amend-to,
   the review comes before anything is written, so Cancel changes nothing. The approval is selected; choose Cancel or press Escape to
   stop. Cancel keeps a reword's message as a draft. The rebase review also lists ignored files where Git's rename detection may place replayed files.
-- `g m n` moves the unpushed commits of the checked-out branch to a new
-  branch. Its menu offers two variants: a new branch stacked on the current
-  branch, or a new branch off the base branch with the commits cherry-picked
-  onto it. On the main branch it asks to confirm the stacked variant only.
-  The name prompt suggests a name, and the flow refuses before writing if:
-  the name starts with `-`, is not a valid branch name, or names an existing
-  branch; tracked files have staged or unstaged changes (commit or discard
-  them first; nothing is stashed); or the branch, its upstream or the base has
-  moved since the action started. Untracked files are fine. Nothing is
-  stashed. The source keeps its commits until the new branch has them: the
-  current branch is moved back to its upstream only after the new branch holds
-  the commits. With the base variant, a conflict stops the cherry-picks, and
-  the current branch is moved only after the operation is continued and the
-  new branch holds one commit per moved commit; a skipped pick leaves the
-  current branch untouched, and an abort does too. If the picks end outside
-  lazygitk, the current branch is not moved back and an alert says so.
+- `g m n` moves the unpushed commits of the current branch to a new branch, and
+  resets the current branch to its tracking branch. It asks where the new branch
+  starts: from the main branch, with the commits cherry-picked onto it, or from
+  the current branch, which keeps the commits as they are. On a main branch only
+  the second is possible, and it asks to confirm it.
+  The name input suggests a name. A name that starts with `-`, is not valid or
+  names an existing branch is refused, and the input stays open. Nothing starts
+  while tracked files have changes, staged or not, or when the branch, its
+  tracking branch or the main branch changed in the meantime. Untracked files are
+  fine. Nothing is stashed.
+  The current branch is reset only after the new branch holds the commits. A
+  conflict stops the cherry-picks, and the reset then waits until the operation
+  is continued and the new branch holds a copy of each commit; after a skipped
+  commit or an abort the current branch stays as it is. If the cherry-picks end
+  outside lazygitk, the current branch is not reset and a message says so.
 - `s h`, `s m`, `s s` reset the checked-out branch to the selection, with a
   question explaining what the mode does to the index and files and how many
   commits would become unreachable. The question is asked again if the facts
@@ -2297,7 +2296,7 @@ above it. Once the values are set, the commit is started again by hand.
 
 F2 on a worktree opens "Edit <name>", a menu:
 
-- `m` Move: a prompt "New directory of <name>:", starting with the worktree's
+- `m` Move: a prompt "New directory path of <name>:", starting with the worktree's
   path. `~` and relative paths work, and directories are suggested as in the other
   directory prompts. A directory that exists is refused, and the prompt stays open
   with the text. Missing parent directories are created, and removed again when

@@ -27,7 +27,7 @@ var AddForkRemote = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Branches.AddForkRemote)
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("Fork owner (username/org). Use username:branch to check out a branch")).
+			Title(Equals("Fork owner (owner:branch also checks out the branch):")).
 			Type("fork:feature").
 			Confirm()
 

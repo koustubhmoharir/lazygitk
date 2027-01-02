@@ -83,13 +83,13 @@ var CompareFilesScratch = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Prompt().Content(Equals("existing.txt"))
 		prompt().Confirm()
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Overwrite file")).
+			Title(Equals("Overwrite the file?")).
 			Content(Contains("existing.txt already exists")).
 			Cancel()
 		t.FileSystem().FileContent("existing.txt", Equals("existing\n"))
 		prompt().InitialText(Equals("existing.txt")).Confirm()
 		t.ExpectPopup().Confirmation().
-			Title(Equals("Overwrite file")).
+			Title(Equals("Overwrite the file?")).
 			Content(Contains("existing.txt already exists")).
 			Confirm()
 		t.Views().DiffEditor().IsFocused().Title(Equals("existing.txt ↔ Untitled right*"))
@@ -109,7 +109,7 @@ var CompareFilesScratch = NewIntegrationTest(NewIntegrationTestArgs{
 			return t.ExpectPopup().Prompt().Title(Equals("Save Untitled right as"))
 		}
 		right().Type("link.txt").Confirm()
-		t.ExpectToast(Contains("That is the other side's file"))
+		t.ExpectToast(Contains("That is the file of the other side"))
 		right().Clear().Type("folder/right.txt").Confirm()
 		t.Views().DiffEditor().IsFocused().Title(Equals("existing.txt ↔ right.txt"))
 		t.FileSystem().FileContent("folder/right.txt", Equals("new"))

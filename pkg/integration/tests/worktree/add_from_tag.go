@@ -26,17 +26,17 @@ var AddFromTag = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("New worktree")).
-					Select(Contains("New detached worktree at 'v1.0'")).
+					Select(Contains("Detached HEAD at v1.0")).
 					Confirm()
 
 				// a tag has no good name to derive, so we're asked for one
 				t.ExpectPopup().Prompt().
-					Title(Equals("New worktree name")).
+					Title(Equals("New directory name:")).
 					Type("tag-worktree").
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
+					Title(Equals("Where should the worktree be?")).
 					Confirm()
 				t.ExpectToast(Equals("Opened repo"))
 			})

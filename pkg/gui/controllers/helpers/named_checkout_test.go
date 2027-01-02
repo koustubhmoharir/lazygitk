@@ -29,6 +29,7 @@ type namedCheckoutFakeIGuiCommon struct {
 	prompts      []types.PromptOpts
 	confirms     []types.ConfirmOpts
 	alerts       []string
+	errorToasts  []string
 	workers      []func(gocui.Task) error
 	ui           []func() error
 	refreshes    []types.RefreshOptions
@@ -53,6 +54,9 @@ func (f *namedCheckoutFakeIGuiCommon) Confirm(opts types.ConfirmOpts) {
 
 func (f *namedCheckoutFakeIGuiCommon) Alert(title, message string) {
 	f.alerts = append(f.alerts, title+"\n"+message)
+}
+func (f *namedCheckoutFakeIGuiCommon) ErrorToast(message string) {
+	f.errorToasts = append(f.errorToasts, message)
 }
 func (f *namedCheckoutFakeIGuiCommon) LogAction(string)           {}
 func (f *namedCheckoutFakeIGuiCommon) OnUIThread(fn func() error) { f.ui = append(f.ui, fn) }

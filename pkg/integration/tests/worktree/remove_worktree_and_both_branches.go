@@ -31,8 +31,8 @@ var RemoveWorktreeAndBothBranches = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(keys.Universal.Remove).
 			Tap(func() {
 				t.ExpectPopup().Menu().
-					Title(Equals("Remove worktree 'linked-worktree'?")).
-					Select(Contains("Remove worktree and delete local and remote branch")).
+					Title(Equals("Remove the worktree linked-worktree?")).
+					Select(Contains("Remove worktree, delete mybranch and origin/mybranch")).
 					Confirm()
 
 				// mybranch isn't fully merged, so we get the force-delete warning

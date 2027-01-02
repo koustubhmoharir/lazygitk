@@ -144,9 +144,9 @@ var CompareFilesDirectories = NewIntegrationTest(NewIntegrationTestArgs{
 // directory.
 func compareDirectories(t *TestDriver, left string, right string) {
 	openDirectoryPrompts(t)
-	t.ExpectPopup().Prompt().Title(Equals("Left directory")).Type(left).Confirm()
+	t.ExpectPopup().Prompt().Title(Equals("Left directory path:")).Type(left).Confirm()
 	absolute, _ := filepath.Abs(".")
-	t.ExpectPopup().Prompt().Title(Equals("Right directory")).
+	t.ExpectPopup().Prompt().Title(Equals("Right directory path:")).
 		InitialText(Equals(absolute + string(filepath.Separator))).
 		Clear().
 		Type(right).
@@ -158,5 +158,5 @@ func openDirectoryPrompts(t *TestDriver) {
 	t.Views().Status().Focus().Press(config.Keybinding{"n"})
 	t.ExpectPopup().Menu().Title(Equals("n"))
 	t.Views().Menu().Press(config.Keybinding{"d"})
-	t.ExpectPopup().Prompt().Title(Equals("Left directory"))
+	t.ExpectPopup().Prompt().Title(Equals("Left directory path:"))
 }

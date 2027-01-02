@@ -24,7 +24,7 @@ var CrudAnnotated = NewIntegrationTest(NewIntegrationTestArgs{
 					Title(Equals("Tag name")).
 					Type("new-tag").
 					SwitchToDescription().
-					Title(Equals("Tag description")).
+					Title(Equals("Message (optional; makes an annotated tag)")).
 					Type("message").
 					SwitchToSummary().
 					Confirm()

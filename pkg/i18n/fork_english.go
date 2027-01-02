@@ -117,65 +117,76 @@ type ForkTranslationSet struct {
 
 	// Blame view: its title is "Blame: path (version)", and its version is the working file, the index,
 	// or a commit.
-	BlameLoading                           string
-	BlameBinaryFile                        string
-	BlameTitle                             string
-	BlameViewTitle                         string
-	BlameWorkingFile                       string
-	BlameStagedFile                        string
-	BlameNotCommitted                      string
-	BlameShowMessage                       string
-	BlameOpenCommitFiles                   string
-	BlamePrevious                          string
-	BlameCopyLine                          string
-	BlameEditAtLine                        string
-	BlameUncommittedReason                 string
-	BlameNoHeadReason                      string
-	BlameShallowReason                     string
-	BlameAddedFileReason                   string
-	BlameEditNotWorkingReason              string
-	BlameFile                              string
-	BlameSubmoduleReason                   string
-	BlameConflictedReason                  string
-	BlameNoCommitsReason                   string
-	BlameUntrackedReason                   string
-	BlameNoRowReason                       string
-	BlameNoSidesReason                     string
-	BlameNoVersionReason                   string
-	BlameOptionOutsideReason               string
-	BlameDetectMoves                       string
-	FocusPanel                             string
-	FileContentTitle                       string
-	FileContentDeletedTitle                string
-	BinaryFileNote                         string
-	CommitFileUnchanged                    string
-	CommitFolderUnchanged                  string
-	FolderListingTitle                     string
-	FolderListingEntries                   string
-	FolderListingEntry                     string
-	FolderListingSubmodule                 string
-	SubmoduleTitle                         string
-	SubmoduleCommitLabel                   string
-	SubmodulePreviousLabel                 string
-	SubmoduleRemoved                       string
-	ForkToggleFileStage                    string
-	ForkRemovePatchSelection               string
-	CheckoutDetached                       string
-	MoveCommitsReadingStatus               string
-	MoveCommitsFinishingStatus             string
-	MoveCommitsTrackedChanges              string
-	MoveCommitsChanged                     string
-	MoveCommitsNameOption                  string
-	MoveCommitsNameExists                  string
-	MoveCommitsCreateFailed                string
-	MoveCommitsCheckoutFailed              string
-	MoveCommitsCreateFromBaseFailed        string
-	MoveCommitsOldBranchChanged            string
-	MoveCommitsOldBranchInUse              string
-	MoveCommitsIncomplete                  string
-	MoveCommitsOldBranchNotMoved           string
-	MoveCommitsNotFinishedTitle            string
-	MoveCommitsNotFinishedOutside          string
+	BlameLoading                  string
+	BlameBinaryFile               string
+	BlameTitle                    string
+	BlameViewTitle                string
+	BlameWorkingFile              string
+	BlameStagedFile               string
+	BlameNotCommitted             string
+	BlameShowMessage              string
+	BlameOpenCommitFiles          string
+	BlamePrevious                 string
+	BlameCopyLine                 string
+	BlameEditAtLine               string
+	BlameUncommittedReason        string
+	BlameNoHeadReason             string
+	BlameShallowReason            string
+	BlameAddedFileReason          string
+	BlameEditNotWorkingReason     string
+	BlameFile                     string
+	BlameSubmoduleReason          string
+	BlameConflictedReason         string
+	BlameNoCommitsReason          string
+	BlameUntrackedReason          string
+	BlameNoRowReason              string
+	BlameNoSidesReason            string
+	BlameNoVersionReason          string
+	BlameOptionOutsideReason      string
+	BlameDetectMoves              string
+	FocusPanel                    string
+	FileContentTitle              string
+	FileContentDeletedTitle       string
+	BinaryFileNote                string
+	CommitFileUnchanged           string
+	CommitFolderUnchanged         string
+	FolderListingTitle            string
+	FolderListingEntries          string
+	FolderListingEntry            string
+	FolderListingSubmodule        string
+	SubmoduleTitle                string
+	SubmoduleCommitLabel          string
+	SubmodulePreviousLabel        string
+	SubmoduleRemoved              string
+	ForkToggleFileStage           string
+	ForkRemovePatchSelection      string
+	CheckoutDetached              string
+	MoveCommitsReadingStatus      string
+	MoveCommitsFinishingStatus    string
+	MoveCommitsTrackedChanges     string
+	MoveCommitsChanged            string
+	MoveCommitsHeadChanged        string
+	MoveCommitsNameOption         string
+	MoveCommitsCreateFailed       string
+	MoveCommitsCheckoutFailed     string
+	MoveCommitsOldBranchChanged   string
+	MoveCommitsOldBranchInUse     string
+	MoveCommitsIncomplete         string
+	MoveCommitsOldBranchNotMoved  string
+	MoveCommitsNotFinishedTitle   string
+	MoveCommitsNotFinishedOutside string
+
+	MoveCommitsReadingBranchStatus         string
+	MoveCommitsFromMainBranchPrompt        string
+	MoveCommitsChooseStartPrompt           string
+	MoveCommitsFromBaseItem                string
+	MoveCommitsFromMainBranchItem          string
+	MoveCommitsStackedItem                 string
+	MoveCommitsNameTitle                   string
+	MoveCommitsNoTrackingBranch            string
+	MoveCommitsTrackingGone                string
+	MoveCommitsBehind                      string
+	MoveCommitsNoUnpushed                  string
 	CherryPickEndedOutsideLazygitk         string
 	CombineSelected                        string
 	CombineSelectCommits                   string
@@ -302,7 +313,6 @@ type ForkTranslationSet struct {
 	BranchActionCreateConfiguredTracking   string
 	BranchActionCreateDirectTracking       string
 	BranchActionCreateDirectUnavailable    string
-	BranchActionTagCreateReview            string
 	BranchActionDeleteNoRemote             string
 	BranchActionDeleteTitle                string
 	BranchActionDeleteTitleMany            string
@@ -1608,6 +1618,43 @@ type ForkTranslationSet struct {
 	UntrackedAllNoDiff                     string
 	UntrackedFolderNoDiff                  string
 	NoChangedFiles                         string
+
+	// Creating a tag (see captured_tag_create.go).
+	TagCheckingSource string
+	TagCheckingName   string
+	TagMoveTitle      string
+	TagReplaceTitle   string
+	TagMovePrompt     string
+	TagReplacePrompt  string
+	TagNameEmpty      string
+	TagNameInvalid    string
+	TagSymbolicRef    string
+	TagSourceChanged  string
+	TagHeadChanged    string
+	TagChanged        string
+
+	// Worktrees (see worktree_helper.go and branches_helper.go).
+	WorktreeUsesBranch                       string
+	WorktreeMissing                          string
+	WorktreeBranchNoTracking                 string
+	WorktreeBranchTrackingGone               string
+	RemoveWorktreeAndDeleteNamedBranch       string
+	RemoveWorktreeAndDeleteNamedBothBranches string
+	DetachWorktreeAndDeleteNamedBranch       string
+	DetachWorktreeAndDeleteNamedBothBranches string
+	BranchNameExists                         string
+
+	// Remotes (see remotes_controller.go).
+	ForkRemoteUrlDiffers     string
+	ForkUrlUnsupported       string
+	RemoveRemoteTitle        string
+	RemoveRemoteOneBranch    string
+	RemoveRemoteManyBranches string
+
+	// Repositories and comparisons (see fork_open_repo_path.go, fork_file_comparison.go).
+	ErrRepositoryMissingAt string
+	EmptyWorkspaceStatus   string
+	EmptyWorkspaceTitle    string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -1619,69 +1666,80 @@ const ignoredOverwriteNote = "Git may overwrite the files below and can't restor
 func forkEnglishTranslationSet(set *TranslationSet) {
 	upstream := *set
 	set.ForkTranslationSet = ForkTranslationSet{
-		BranchAlreadyCurrent:                     "%s is already the current branch.",
-		CommitPrefixPatternInvalid:               "The commitPrefix pattern in your configuration is not a valid regular expression: %s",
-		GitCommandFailedWithLog:                  "%s. Git's output is in the command log (%s).",
-		UnstagedFilesBeforeContinue:              "Some files have unstaged changes. Stage them and continue the %s?",
-		BlameLoading:                             "Loading the blame...",
-		BlameBinaryFile:                          "Binary file: it has no lines to blame.",
-		BlameTitle:                               "Blame: %s (%s)",
-		BlameViewTitle:                           "Blame",
-		BlameWorkingFile:                         "working file",
-		BlameStagedFile:                          "staged",
-		BlameNotCommitted:                        "Not committed yet",
-		BlameShowMessage:                         "Show commit message",
-		BlameOpenCommitFiles:                     "Show the commit's changed files",
-		BlamePrevious:                            "Blame the version before this line's commit",
-		BlameCopyLine:                            "Copy the selected line",
-		BlameEditAtLine:                          "Edit the working file at this line",
-		BlameUncommittedReason:                   "This line is not committed yet",
-		BlameNoHeadReason:                        "There is no commit to compare with",
-		BlameShallowReason:                       "The history before this commit is not in this clone",
-		BlameAddedFileReason:                     "This commit added the file",
-		BlameEditNotWorkingReason:                "Only the working file can be edited at a line",
-		BlameFile:                                "Blame the file",
-		BlameSubmoduleReason:                     "A submodule has no blame; enter it to blame its files",
-		BlameConflictedReason:                    "A conflicted file has no version to blame yet",
-		BlameNoCommitsReason:                     "The repository has no commits yet",
-		BlameUntrackedReason:                     "An untracked file has no history",
-		BlameNoRowReason:                         "Only a line of a file's diff can be blamed",
-		BlameNoSidesReason:                       "This diff has no file to blame a row of",
-		BlameNoVersionReason:                     "This side of the diff has no version to blame",
-		BlameOptionOutsideReason:                 "Only in the blame view",
-		BlameDetectMoves:                         "Detect moved and copied lines",
-		FocusPanel:                               "Focus %s panel",
-		FileContentTitle:                         "File content",
-		FileContentDeletedTitle:                  "File content before this commit (deleted)",
-		BinaryFileNote:                           "Binary file, not shown",
-		CommitFileUnchanged:                      "This file is unchanged in this commit.",
-		CommitFolderUnchanged:                    "Nothing under this directory changed in this commit.",
-		FolderListingTitle:                       "Directory: {{.path}}",
-		FolderListingEntries:                     "({{.count}} entries)",
-		FolderListingEntry:                       "(1 entry)",
-		FolderListingSubmodule:                   "(submodule)",
-		SubmoduleTitle:                           "Submodule: {{.path}}",
-		SubmoduleCommitLabel:                     "Commit:",
-		SubmodulePreviousLabel:                   "Previous:",
-		SubmoduleRemoved:                         "none, removed by this commit",
-		ForkToggleFileStage:                      "Toggle staging of selected files",
-		ForkRemovePatchSelection:                 "Remove selected lines from custom patch",
-		CheckoutDetached:                         "Checkout detached HEAD",
-		MoveCommitsReadingStatus:                 "Reading the branch to move commits from",
-		MoveCommitsFinishingStatus:               "Moving the old branch back to its upstream",
-		MoveCommitsTrackedChanges:                "Commit or discard the changes to tracked files first. Moving commits never stashes.",
-		MoveCommitsChanged:                       "The branch changed since the action started. Nothing was changed; start the action again.",
-		MoveCommitsNameOption:                    "A branch name cannot start with '-'. Choose another name.",
-		MoveCommitsNameExists:                    "A branch named %s already exists. Nothing was changed; choose another name.",
-		MoveCommitsCreateFailed:                  "Could not create branch %s. Nothing was changed. Git said: %v",
-		MoveCommitsCheckoutFailed:                "Created branch %s, but could not check it out. The commits are on %s, and %s was not moved. Git said: %v",
-		MoveCommitsCreateFromBaseFailed:          "Could not create branch %s from the base branch. Nothing was changed. Git said: %v",
-		MoveCommitsOldBranchChanged:              "%s was not moved because it changed since the action started. Its commits are still on it, and %s has the moved commits.",
-		MoveCommitsOldBranchInUse:                "%s is checked out or reserved in another worktree, so it was not moved. Its commits are still on it, and %s has the moved commits.",
-		MoveCommitsIncomplete:                    "%s was not moved, because %s does not hold one commit for each moved commit (a pick was skipped, or the branch has other commits). Its commits are still on it.",
-		MoveCommitsOldBranchNotMoved:             "The moved commits are on %s, but %s was not moved. Git said: %v",
-		MoveCommitsNotFinishedTitle:              "Move commits not finished",
-		MoveCommitsNotFinishedOutside:            "The cherry-picks onto '" + promptmark.Branch("{{.newBranch}}") + "' ended outside lazygitk, so '" + promptmark.Branch("{{.oldBranch}}") + "' was not moved back and still has the commits.",
+		BranchAlreadyCurrent:          "%s is already the current branch.",
+		CommitPrefixPatternInvalid:    "The commitPrefix pattern in your configuration is not a valid regular expression: %s",
+		GitCommandFailedWithLog:       "%s. Git's output is in the command log (%s).",
+		UnstagedFilesBeforeContinue:   "Some files have unstaged changes. Stage them and continue the %s?",
+		BlameLoading:                  "Loading the blame...",
+		BlameBinaryFile:               "Binary file: it has no lines to blame.",
+		BlameTitle:                    "Blame: %s (%s)",
+		BlameViewTitle:                "Blame",
+		BlameWorkingFile:              "working file",
+		BlameStagedFile:               "staged",
+		BlameNotCommitted:             "Not committed yet",
+		BlameShowMessage:              "Show commit message",
+		BlameOpenCommitFiles:          "Show the commit's changed files",
+		BlamePrevious:                 "Blame the version before this line's commit",
+		BlameCopyLine:                 "Copy the selected line",
+		BlameEditAtLine:               "Edit the working file at this line",
+		BlameUncommittedReason:        "This line is not committed yet",
+		BlameNoHeadReason:             "There is no commit to compare with",
+		BlameShallowReason:            "The history before this commit is not in this clone",
+		BlameAddedFileReason:          "This commit added the file",
+		BlameEditNotWorkingReason:     "Only the working file can be edited at a line",
+		BlameFile:                     "Blame the file",
+		BlameSubmoduleReason:          "A submodule has no blame; enter it to blame its files",
+		BlameConflictedReason:         "A conflicted file has no version to blame yet",
+		BlameNoCommitsReason:          "The repository has no commits yet",
+		BlameUntrackedReason:          "An untracked file has no history",
+		BlameNoRowReason:              "Only a line of a file's diff can be blamed",
+		BlameNoSidesReason:            "This diff has no file to blame a row of",
+		BlameNoVersionReason:          "This side of the diff has no version to blame",
+		BlameOptionOutsideReason:      "Only in the blame view",
+		BlameDetectMoves:              "Detect moved and copied lines",
+		FocusPanel:                    "Focus %s panel",
+		FileContentTitle:              "File content",
+		FileContentDeletedTitle:       "File content before this commit (deleted)",
+		BinaryFileNote:                "Binary file, not shown",
+		CommitFileUnchanged:           "This file is unchanged in this commit.",
+		CommitFolderUnchanged:         "Nothing under this directory changed in this commit.",
+		FolderListingTitle:            "Directory: {{.path}}",
+		FolderListingEntries:          "({{.count}} entries)",
+		FolderListingEntry:            "(1 entry)",
+		FolderListingSubmodule:        "(submodule)",
+		SubmoduleTitle:                "Submodule: {{.path}}",
+		SubmoduleCommitLabel:          "Commit:",
+		SubmodulePreviousLabel:        "Previous:",
+		SubmoduleRemoved:              "none, removed by this commit",
+		ForkToggleFileStage:           "Toggle staging of selected files",
+		ForkRemovePatchSelection:      "Remove selected lines from custom patch",
+		CheckoutDetached:              "Checkout detached HEAD",
+		MoveCommitsReadingStatus:      "Checking the unpushed commits",
+		MoveCommitsFinishingStatus:    "Resetting %s to %s",
+		MoveCommitsTrackedChanges:     "Commit, stash or discard the changes to tracked files first.",
+		MoveCommitsChanged:            "%s changed in the meantime, so no commits were moved.",
+		MoveCommitsHeadChanged:        "Another branch was checked out in the meantime, so no commits were moved.",
+		MoveCommitsNameOption:         `A branch name can't start with "-".`,
+		MoveCommitsCreateFailed:       "Could not create branch %s, so no commits were moved. Git said: %v",
+		MoveCommitsCheckoutFailed:     "%s was created but could not be checked out. The commits are on both branches, and %s was not reset. Git said: %v",
+		MoveCommitsOldBranchChanged:   "%s was not reset, because it changed in the meantime. It still has the commits, and %s has them too.",
+		MoveCommitsOldBranchInUse:     "%s was not reset, because it is in use in another worktree. It still has the commits, and %s has them too.",
+		MoveCommitsIncomplete:         "%s was not reset and still has the commits, because %s doesn't have a copy of each one.",
+		MoveCommitsOldBranchNotMoved:  "%s has the commits, but %s could not be reset. Git said: %v",
+		MoveCommitsNotFinishedTitle:   "Commits not moved completely",
+		MoveCommitsNotFinishedOutside: "The cherry-pick onto " + promptmark.Branch("{{.newBranch}}") + " was ended outside lazygitk, so " + promptmark.Branch("{{.oldBranch}}") + " was not reset and still has the commits.",
+
+		MoveCommitsReadingBranchStatus:           "Checking the commits of %s",
+		MoveCommitsFromMainBranchPrompt:          "Move the unpushed commits of " + promptmark.Branch("{{.branchName}}") + " to a new branch? " + promptmark.Branch("{{.branchName}}") + " will be reset to " + promptmark.RemoteBranch("{{.upstreamBranchName}}") + ".",
+		MoveCommitsChooseStartPrompt:             "Where should the new branch start? The unpushed commits of " + promptmark.Branch("{{.branchName}}") + " will move to it, and " + promptmark.Branch("{{.branchName}}") + " will be reset to " + promptmark.RemoteBranch("{{.upstreamBranchName}}") + ".",
+		MoveCommitsFromBaseItem:                  "From " + promptmark.Branch("%s") + " (cherry-picks the commits)",
+		MoveCommitsFromMainBranchItem:            "From the main branch (cherry-picks the commits)",
+		MoveCommitsStackedItem:                   "From " + promptmark.Branch("%s") + " (keeps the commits as they are)",
+		MoveCommitsNameTitle:                     "New branch name:",
+		MoveCommitsNoTrackingBranch:              "%s has no tracking branch, so its unpushed commits are not known.",
+		MoveCommitsTrackingGone:                  "The tracking branch of %s was deleted, or not fetched yet, so its unpushed commits are not known.",
+		MoveCommitsBehind:                        "%s is behind %s. Pull first.",
+		MoveCommitsNoUnpushed:                    "%s has no unpushed commits.",
 		CherryPickEndedOutsideLazygitk:           "The cherry-pick ended outside lazygitk, so the picked commits stay selected.",
 		CombineSelected:                          "Combine selected commits",
 		CombineSelectCommits:                     "Select two or more commits to combine.",
@@ -1808,7 +1866,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		BranchActionCreateConfiguredTracking:     "Use Git's configured tracking policy",
 		BranchActionCreateDirectTracking:         "Track the selected source branch directly",
 		BranchActionCreateDirectUnavailable:      "Direct tracking needs a local or remote branch source.",
-		BranchActionTagCreateReview:              "Tag " + promptmark.Tag("%q") + " currently names object " + promptmark.Hash("%s") + ".\n" + promptmark.Label("Source:") + " %s (" + promptmark.Hash("%s") + ").\n" + promptmark.Warn("Overwrite this tag") + " with the reviewed source commit?",
 		BranchActionDeleteNoRemote:               "This repository has no remotes. Add one in Remotes.",
 		BranchActionDeleteTitle:                  "Delete %s?",
 		BranchActionDeleteTitleMany:              "Delete %d branches?",
@@ -2388,7 +2445,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ResetIgnoredTitle:                        "Untracked or ignored files will be overwritten",
 		ResetIgnoredPrompt:                       "They are untracked or ignored, and Git can't restore them. Back up the ones you need first.",
 		ResetApproveIgnored:                      "Reset and allow overwriting",
-		RepoPathPrompt:                           "Repository path",
+		RepoPathPrompt:                           "Repository directory path:",
 		CompareFiles:                             "Compare two files",
 		CompareDirectories:                       "Compare two directories",
 		DirDiffTitle:                             "Compared directories",
@@ -2396,9 +2453,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DirDiffNoDifferences:                     "No differences",
 		DirDiffSummary:                           "{{.name}}\n\n{{.added}} added, {{.deleted}} deleted, {{.modified}} modified",
 		DirDiffUnreadable:                        "{{.count}} could not be read. {{.reason}}",
-		DirDiffLeftPrompt:                        "Left directory",
-		DirDiffRightPrompt:                       "Right directory",
-		DirDiffSameDirectory:                     "Both are the same directory",
+		DirDiffLeftPrompt:                        "Left directory path:",
+		DirDiffRightPrompt:                       "Right directory path:",
+		DirDiffSameDirectory:                     "That is the left directory. Choose another.",
 		DirDiffNoSuchDirectory:                   "No such directory: {{.path}}",
 		DirDiffNotDirectory:                      "Not a directory: {{.path}}",
 		DirDiffOpen:                              "Open directory or go to diff",
@@ -2436,11 +2493,11 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DirActionIsDirectory:                     "{{.path}} is a directory",
 		DirActionSpecial:                         "{{.path}} is not a file or a link",
 		LeaveComparison:                          "Leave comparison",
-		FileComparisonLeftPrompt:                 "Left file",
-		FileComparisonRightPrompt:                "Right file",
+		FileComparisonLeftPrompt:                 "Left file path:",
+		FileComparisonRightPrompt:                "Right file path:",
 		FileComparisonNoSuchFile:                 "No such file: {{.path}}",
 		FileComparisonNotRegular:                 "Not a regular file: {{.path}}",
-		FileComparisonSameFile:                   "That is the left file; choose another",
+		FileComparisonSameFile:                   "That is the left file. Choose another.",
 		FileComparisonControlCharacter:           "A path with a control character can't be compared: {{.path}}",
 		FileComparisonNoDifferences:              "The two files have the same content",
 		CompareScratch:                           "Compare typed text",
@@ -2450,9 +2507,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ScratchSaveAsPrompt:                      "Save %s as",
 		ScratchNoSuchDirectory:                   "No such directory: {{.path}}",
 		ScratchIsDirectory:                       "That is a directory: {{.path}}",
-		ScratchOtherSidesFile:                    "That is the other side's file; choose another",
-		ScratchOverwriteTitle:                    "Overwrite file",
-		ScratchOverwritePrompt:                   "{{.path}} already exists. Overwrite it?",
+		ScratchOtherSidesFile:                    "That is the file of the other side. Choose another.",
+		ScratchOverwriteTitle:                    "Overwrite the file?",
+		ScratchOverwritePrompt:                   promptmark.Path("{{.path}}") + " already exists.",
 		ErrRepoPathNotDirectory:                  "Not a directory: {{.path}}",
 		ErrRepoPathNotGitRepo:                    "Not a Git repository: {{.path}}",
 		NoConflictedFilesSelected:                "No conflicted files selected",
@@ -2795,7 +2852,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorktreeMoveDisabledLocked:     "It is locked. Unlock it first.",
 		WorktreeMoveDisabledMissing:    "Its directory is missing. Use Repair if it was moved.",
 		WorktreeMoveDisabledSubmodules: "Git can't move a worktree with submodules.",
-		WorktreeMovePrompt:             "New directory of %s:",
+		WorktreeMovePrompt:             "New directory path of %s:",
 		WorktreeMoveTargetExists:       "{{.path}} already exists.",
 		WorktreeMovingStatus:           "Moving {{.name}}",
 		WorktreeMovedToast:             "Moved to {{.path}}",
@@ -2970,6 +3027,39 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		UntrackedAllNoDiff:                     "All the changed files are untracked, so there is no diff.",
 		UntrackedFolderNoDiff:                  "All the changed files in the directory are untracked, so there is no diff.",
 		NoChangedFiles:                         "There are no changed files.",
+
+		TagCheckingSource: "Checking %s",
+		TagCheckingName:   "Checking the tag %s",
+		TagMoveTitle:      "Move the tag?",
+		TagReplaceTitle:   "Replace the tag?",
+		TagMovePrompt:     promptmark.Tag("{{.tagName}}") + " already exists at {{.oldLocation}}. Move it to {{.newLocation}}?",
+		TagReplacePrompt:  promptmark.Tag("{{.tagName}}") + " already exists at {{.oldLocation}}. Replace it?",
+		TagNameEmpty:      "A tag needs a name.",
+		TagNameInvalid:    "{{.name}} isn't a valid tag name.",
+		TagSymbolicRef:    "{{.name}} is a symbolic ref, so it can't be moved.",
+		TagSourceChanged:  "%s or HEAD changed in the meantime, so the tag was not created.",
+		TagHeadChanged:    "HEAD changed in the meantime, so the tag was not created.",
+		TagChanged:        "The tag %s or Git's settings for tags changed in the meantime, so the tag was not created.",
+
+		WorktreeUsesBranch:                       "The worktree {{.worktreeName}} uses {{.branchName}}.",
+		WorktreeMissing:                          "There is no worktree at {{.path}}. It was moved or removed.",
+		WorktreeBranchNoTracking:                 "{{.branchName}} has no tracking branch.",
+		WorktreeBranchTrackingGone:               "The tracking branch of {{.branchName}} was deleted, or not fetched yet.",
+		RemoveWorktreeAndDeleteNamedBranch:       "Remove worktree and delete {{.branchName}}",
+		RemoveWorktreeAndDeleteNamedBothBranches: "Remove worktree, delete {{.branchName}} and {{.upstreamName}}",
+		DetachWorktreeAndDeleteNamedBranch:       "Detach HEAD in the worktree and delete {{.branchName}}",
+		DetachWorktreeAndDeleteNamedBothBranches: "Detach HEAD in the worktree, delete {{.branchName}} and {{.upstreamName}}",
+		BranchNameExists:                         "A branch named %s already exists.",
+
+		ForkRemoteUrlDiffers:     "The remote {{.remoteName}} already exists with another URL: {{.url}}",
+		ForkUrlUnsupported:       "The fork's URL can't be made from that of origin: {{.url}}",
+		RemoveRemoteTitle:        "Remove the remote {{.remoteName}}?",
+		RemoveRemoteOneBranch:    promptmark.Count("1") + " branch will lose its tracking branch.",
+		RemoveRemoteManyBranches: promptmark.Count("%d") + " branches will lose their tracking branch.",
+
+		ErrRepositoryMissingAt: "There is no repository at {{.path}}. It was moved or deleted.",
+		EmptyWorkspaceStatus:   "No repository open",
+		EmptyWorkspaceTitle:    "Repositories",
 	}
 	// Fork: the message and text filters, and the history search.
 	set.FilterByMessage = "Filter by message"
@@ -2993,7 +3083,51 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.NoOccurrences = "No occurrence of a text filter (w t) is shown"
 	// Fork: a command that needs the whole log asks to remove the log filter and continue; see fork_filter_guard.go.
 	set.MustExitFilterModeTitle = "Remove the log filter?"
-	set.MoveCommitsToNewBranchFromMainPrompt = "This will take all unpushed commits and move them to a new branch (off of " + promptmark.Branch("{{.baseBranchName}}") + "). The current branch is then moved back to its upstream branch. Nothing is stashed: commit or discard tracked changes first. Do you want to continue?"
+	set.MoveCommitsToNewBranchTooltip = "Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter."
+	// Fork: the message panel of a new tag; its summary is the name.
+	set.TagMessageTitle = "Message (optional; makes an annotated tag)"
+	set.CannotMoveCommitsFromDetachedHead = "HEAD is detached, so there is no branch to move commits from."
+	// Fork: the worktree messages of n w, the worktree menus and their tooltips.
+	set.NewWorktreeForBranchTitle = "Branch for the new worktree (a new name creates a branch):"
+	set.NewBranchAndWorktreeFromRef = "New branch from {{.ref}}"
+	set.NewLocalBranchAndWorktreeFromRef = "New branch that tracks {{.ref}}"
+	set.WorktreeForRef = "Check out {{.ref}}"
+	set.DetachedWorktreeAtRef = "Detached HEAD at {{.ref}}"
+	set.NewBranchAndWorktreeName = "New branch and directory name:"
+	set.NewWorktreeName = "New directory name:"
+	set.NewWorktreePath = "New worktree directory path:"
+	set.WorktreeLocationTitle = "Where should the worktree be?"
+	set.WorktreeLocationPromptNewBranch = "New branch {{.name}} from {{.base}}:"
+	set.WorktreeLocationPromptTrackingBranch = "New branch {{.name}} that tracks {{.ref}}:"
+	set.WorktreeLocationPromptCheckout = "Worktree for {{.branchName}}:"
+	set.WorktreeLocationPromptDetached = "Detached HEAD at {{.ref}}:"
+	set.WorktreeLocationOther = "Another directory…"
+	set.BranchCheckedOutByWorktree = "{{.branchName}} is already checked out in the worktree {{.worktreeName}}."
+	set.AlreadyInWorktree = "This is the current worktree."
+	set.CantDeleteMainWorktree = "The main worktree can't be removed."
+	set.CantDeleteCurrentWorktree = "The current worktree can't be removed. Switch to another one first."
+	set.RemoveWorktreeAndDeleteBranch = "Remove worktree and delete its branch"
+	set.RemoveWorktreeAndDeleteBothBranches = "Remove worktree, delete its branch and the tracking branch"
+	set.RemoveWorktreeMenuTitle = "Remove the worktree {{.worktreeName}}?"
+	set.WorktreeNotCheckedOutOnBranch = "HEAD is detached in this worktree, so there is no branch to delete."
+	set.DetachWorktreeTooltip = "Detaches HEAD in the worktree, so the branch can be checked out elsewhere. Its files stay as they are."
+	set.RemoveWorktreeTooltip = "Deletes the directory of the worktree, and Git's data about it. Its branch stays unless you choose to delete it."
+	set.RemoveWorktreeTitle = "Remove the worktree?"
+	set.ForceRemoveWorktreePrompt = "Remove {{.worktreeName}} anyway? It has uncommitted changes, untracked files or submodules. They will be deleted with it."
+	set.AddingWorktree = "Creating the worktree"
+	set.RemovingWorktree = "Removing the worktree"
+	set.NewRemoteName = "Remote name:"
+	set.NewRemoteUrl = "Remote URL:"
+	set.AddForkRemoteUsername = "Fork owner (owner:branch also checks out the branch):"
+	set.NoOriginRemote = "The fork's URL is made from that of origin, and there is no remote named origin."
+	set.AddForkRemoteTooltip = "Adds the remote of a fork: its URL is that of origin with another owner. Can also check out a branch of it."
+	set.RemoveRemotePrompt = "Its remote-tracking branches will be removed here. Nothing changes on the remote."
+	set.RemoveRemoteTooltip = "Removes the remote and its remote-tracking branches here. Nothing changes on the remote."
+	set.NewSubmoduleUrl = "Submodule URL:"
+	set.NewSubmoduleName = "Submodule name:"
+	set.NewSubmodulePath = "Submodule directory path:"
+	set.SwitchRepo = "Switch to a recent repository"
+	set.CantSwitchWhileOperationInProgress = "Wait for the running operation to finish before switching to another repository."
 	// "Nuke working tree" stashes in submodules and updates them without force.
 	set.AndResetSubmodules = "And update submodules"
 	set.NukeDescription = "If you want to make all the changes in the worktree go away, this is the way to do it. Uncommitted changes in submodules are stashed there, and the submodules return to the commits that HEAD records. The confirmation lists what is affected."

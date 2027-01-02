@@ -155,8 +155,8 @@ var upstreamPromptMarks = []upstreamPromptMark{
 	{field: func(s *TranslationSet) *string { return &s.Actions.CheckoutBranchAtCommit }, text: "'%s'", mark: promptmark.Branch, value: "%s", unquote: true},
 	{field: func(s *TranslationSet) *string { return &s.PushOnlyCurrentBranch }, text: "'{{.branchName}}'", mark: promptmark.Branch, value: "{{.branchName}}", unquote: true},
 	{field: func(s *TranslationSet) *string { return &s.PullOnlyCurrentBranch }, text: "'{{.branchName}}'", mark: promptmark.Branch, value: "{{.branchName}}", unquote: true},
-	{field: func(s *TranslationSet) *string { return &s.WorktreeForRef }, text: "'{{.ref}}'", mark: promptmark.Branch, value: "{{.ref}}", unquote: true},
-	{field: func(s *TranslationSet) *string { return &s.NewLocalBranchAndWorktreeFromRef }, text: "'{{.ref}}'", mark: promptmark.RemoteBranch, value: "{{.ref}}", unquote: true},
+	{field: func(s *TranslationSet) *string { return &s.WorktreeForRef }, text: "{{.ref}}", mark: promptmark.Branch, value: "{{.ref}}"},
+	{field: func(s *TranslationSet) *string { return &s.NewLocalBranchAndWorktreeFromRef }, text: "{{.ref}}", mark: promptmark.RemoteBranch, value: "{{.ref}}"},
 	{field: func(s *TranslationSet) *string { return &s.SimpleRebase }, text: "'{{.ref}}'", mark: nil, value: "{{.ref}}", unquote: true},
 	{field: func(s *TranslationSet) *string { return &s.InteractiveRebase }, text: "'{{.ref}}'", mark: nil, value: "{{.ref}}", unquote: true},
 }

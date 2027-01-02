@@ -52,7 +52,7 @@ var ForkRepoSwitchFeedback = NewIntegrationTest(NewIntegrationTestArgs{
 		switchToRepo("gone")
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Contains("Cannot find repo")).
+			Content(Contains("There is no repository at")).
 			Confirm()
 		t.Views().Status().Content(Contains("repo → master"))
 		t.Views().Commits().Content(Contains("repo commit").DoesNotContain("other commit"))

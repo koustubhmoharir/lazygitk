@@ -34,18 +34,18 @@ var AddFromRemoteBranch = NewIntegrationTest(NewIntegrationTestArgs{
 			Tap(func() {
 				t.ExpectPopup().Menu().
 					Title(Equals("New worktree")).
-					Select(Contains("New local branch and worktree from origin/feature")).
+					Select(Contains("New branch that tracks origin/feature")).
 					Confirm()
 
 				// the new branch name defaults to the remote branch name with
 				// the remote stripped off
 				t.ExpectPopup().Prompt().
-					Title(Equals("New branch and worktree name")).
+					Title(Equals("New branch and directory name:")).
 					InitialText(Equals("feature")).
 					Confirm()
 
 				t.ExpectPopup().Menu().
-					Title(Equals("Worktree location")).
+					Title(Equals("Where should the worktree be?")).
 					Confirm()
 				t.ExpectToast(Equals("Opened repo"))
 			})

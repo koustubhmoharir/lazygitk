@@ -167,6 +167,23 @@ func (m *moveCommitsFixture) run(t *testing.T, variant git_commands.MoveCommitsV
 	return m.name(t, name)
 }
 
+// assertNameRefused checks that the name prompt refused name with reason: an
+// error toast says why, and the prompt opens again with the typed name.
+func (m *moveCommitsFixture) assertNameRefused(t *testing.T, name, reason string) {
+	t.Helper()
+	prompts := len(m.ui.prompts)
+	if err := m.name(t, name); err != nil {
+		t.Fatalf("a refused name must not be an error, got %v", err)
+	}
+	if len(m.ui.errorToasts) != 1 || m.ui.errorToasts[0] != reason {
+		t.Fatalf("expected the toast %q, got %q", reason, m.ui.errorToasts)
+	}
+	if len(m.ui.prompts) != prompts+1 {
+		t.Fatalf("expected the name prompt to open again, got %d prompts", len(m.ui.prompts)-prompts)
+	}
+	assert.Equal(t, name, m.ui.prompts[len(m.ui.prompts)-1].InitialContent, "the prompt keeps the typed name")
+}
+
 // assertUntouched checks that feature keeps its unpushed commits, HEAD is still
 // headRef, and nothing was stashed.
 func (m *moveCommitsFixture) assertUntouched(t *testing.T, headRef string) {
@@ -233,10 +250,9 @@ func TestMoveCommitsRefusesExistingNameWithNothingChanged(t *testing.T) {
 			m := newMoveCommitsFixture(t)
 			headRef, _ := m.head(t)
 			other := namedCheckoutGit(t, m.root, "rev-parse", "refs/heads/other")
-			err := m.run(t, variant, "other")
-			if err == nil || !strings.Contains(err.Error(), "already exists") {
-				t.Fatalf("expected an existing-name refusal, got %v", err)
-			}
+			m.begin(t)
+			m.choose(t, variant)
+			m.assertNameRefused(t, "other", "A branch named other already exists.")
 			assert.Equal(t, other, namedCheckoutGit(t, m.root, "rev-parse", "refs/heads/other"), "the existing branch must not move")
 			m.assertUntouched(t, headRef)
 		})
@@ -248,10 +264,9 @@ func TestMoveCommitsRefusesOptionLookingNameWithNothingChanged(t *testing.T) {
 		t.Run(map[git_commands.MoveCommitsVariant]string{git_commands.MoveCommitsStacked: "stacked", git_commands.MoveCommitsFromBase: "base"}[variant], func(t *testing.T) {
 			m := newMoveCommitsFixture(t)
 			headRef, _ := m.head(t)
-			err := m.run(t, variant, "--show-current")
-			if err == nil || !strings.Contains(err.Error(), "'-'") {
-				t.Fatalf("expected an option-name refusal, got %v", err)
-			}
+			m.begin(t)
+			m.choose(t, variant)
+			m.assertNameRefused(t, "--show-current", `A branch name can't start with "-".`)
 			m.assertUntouched(t, headRef)
 			assert.Empty(t, namedCheckoutGit(t, m.root, "for-each-ref", "--format=%(refname)", "refs/heads/--show-current"), "no branch named by the option")
 		})
@@ -309,7 +324,7 @@ func TestMoveCommitsRefusesHeadChangedAfterCaptureWithNothingChanged(t *testing.
 	// Another branch is checked out while the name prompt is open.
 	namedCheckoutGit(t, m.root, "checkout", "-q", "main")
 	err := m.name(t, "moved")
-	if err == nil || !strings.Contains(err.Error(), "changed since the action started") {
+	if err == nil || err.Error() != "Another branch was checked out in the meantime, so no commits were moved." {
 		t.Fatalf("expected a changed-branch refusal, got %v", err)
 	}
 	assert.Empty(t, namedCheckoutGit(t, m.root, "branch", "--list", "moved"))
@@ -324,7 +339,7 @@ func TestMoveCommitsRefusesUpstreamMovedAfterCapture(t *testing.T) {
 	m.choose(t, git_commands.MoveCommitsFromBase)
 	namedCheckoutGit(t, m.root, "update-ref", "refs/remotes/origin/feature", m.unpushed[0])
 	err := m.name(t, "moved")
-	if err == nil || !strings.Contains(err.Error(), "changed since the action started") {
+	if err == nil || !strings.Contains(err.Error(), "changed in the meantime") {
 		t.Fatalf("expected a changed-upstream refusal, got %v", err)
 	}
 	assert.Empty(t, namedCheckoutGit(t, m.root, "branch", "--list", "moved"))
@@ -338,7 +353,7 @@ func TestMoveCommitsStackedCheckoutFailureKeepsCommitsOnBothBranches(t *testing.
 	// An index lock makes the checkout step fail after the create step succeeded.
 	namedCheckoutWrite(t, m.root, filepath.Join(".git", "index.lock"), "")
 	err := m.run(t, git_commands.MoveCommitsStacked, "moved")
-	if err == nil || !strings.Contains(err.Error(), "could not check it out") {
+	if err == nil || !strings.Contains(err.Error(), "could not be checked out") {
 		t.Fatalf("expected a checkout-step failure, got %v", err)
 	}
 	assert.Equal(t, m.unpushed[1], namedCheckoutGit(t, m.root, "rev-parse", "refs/heads/moved"))
@@ -352,7 +367,7 @@ func TestMoveCommitsStackedOldBranchLockedKeepsCommitsOnNewBranch(t *testing.T) 
 	// new branch exists and is checked out.
 	namedCheckoutWrite(t, m.root, filepath.Join(".git", "refs", "heads", "feature.lock"), "")
 	err := m.run(t, git_commands.MoveCommitsStacked, "moved")
-	if err == nil || !strings.Contains(err.Error(), "was not moved") {
+	if err == nil || !strings.Contains(err.Error(), "could not be reset") {
 		t.Fatalf("expected an old-branch failure, got %v", err)
 	}
 	ref, head := m.head(t)
@@ -366,7 +381,7 @@ func TestMoveCommitsFromBaseCreateFailureCreatesNothing(t *testing.T) {
 	namedCheckoutWrite(t, m.root, filepath.Join(".git", "index.lock"), "")
 	headRef, _ := m.head(t)
 	err := m.run(t, git_commands.MoveCommitsFromBase, "moved")
-	if err == nil || !strings.Contains(err.Error(), "Nothing was changed") {
+	if err == nil || !strings.Contains(err.Error(), "no commits were moved") {
 		t.Fatalf("expected a create-step failure, got %v", err)
 	}
 	assert.Empty(t, namedCheckoutGit(t, m.root, "branch", "--list", "moved"))
@@ -425,7 +440,7 @@ func TestMoveCommitsFromBaseOldBranchMovedWhileStoppedIsReported(t *testing.T) {
 	namedCheckoutGit(t, m.root, "update-ref", "refs/heads/feature", m.conflictBase)
 	m.helper.rebaseHelper.settleOperationFinished(REBASE_OPTION_CONTINUE, nil)
 	err := drainCheckoutByName(t, m.ui.checkoutByNameUI)
-	if err == nil || !strings.Contains(err.Error(), "was not moved") || !strings.Contains(err.Error(), "changed") {
+	if err == nil || !strings.Contains(err.Error(), "was not reset") || !strings.Contains(err.Error(), "changed") {
 		t.Fatalf("expected a changed-old-branch report, got %v", err)
 	}
 	assert.Equal(t, m.conflictBase, namedCheckoutGit(t, m.root, "rev-parse", "refs/heads/feature"))
@@ -494,4 +509,77 @@ func namedCheckoutGitEnv(t *testing.T, root string, env []string, args ...string
 		t.Fatalf("git %v: %v\n%s", args, err, out)
 	}
 	return strings.TrimSpace(string(out))
+}
+
+// The disabled reason of g m n names the branch and says why its commits cannot be moved.
+func TestMoveCommitsDisabledReasonsNameTheBranch(t *testing.T) {
+	m := newMoveCommitsFixture(t)
+	cases := []struct {
+		name   string
+		branch *models.Branch
+		want   string
+	}{
+		{"no tracking branch", &models.Branch{Name: "feature"},
+			"feature has no tracking branch, so its unpushed commits are not known."},
+		{"tracking branch gone", &models.Branch{Name: "feature", UpstreamRemote: "origin", UpstreamBranch: "feature", AheadForPull: "?", BehindForPull: "?"},
+			"The tracking branch of feature was deleted, or not fetched yet, so its unpushed commits are not known."},
+		{"behind", &models.Branch{Name: "feature", UpstreamRemote: "origin", UpstreamBranch: "feature", AheadForPull: "2", BehindForPull: "1"},
+			"feature is behind origin/feature. Pull first."},
+		{"nothing unpushed", &models.Branch{Name: "feature", UpstreamRemote: "origin", UpstreamBranch: "feature", AheadForPull: "0", BehindForPull: "0"},
+			"feature has no unpushed commits."},
+		{"ahead", &models.Branch{Name: "feature", UpstreamRemote: "origin", UpstreamBranch: "feature", AheadForPull: "2", BehindForPull: "0"}, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			c.branch.Head = true
+			m.ui.model.Branches = []*models.Branch{c.branch}
+			reason := m.helper.CanMoveCommitsToNewBranch()
+			if c.want == "" {
+				assert.Nil(t, reason)
+				return
+			}
+			if reason == nil || reason.Text != c.want {
+				t.Fatalf("expected the reason %q, got %+v", c.want, reason)
+			}
+		})
+	}
+}
+
+// A branch whose upstream configuration is gone is refused by the capture with the same reason.
+func TestMoveCommitsCaptureRefusesBranchWithoutTrackingWithItsReason(t *testing.T) {
+	m := newMoveCommitsFixture(t)
+	namedCheckoutGit(t, m.root, "config", "--unset", "branch.feature.merge")
+	namedCheckoutGit(t, m.root, "config", "--unset", "branch.feature.remote")
+	if err := m.helper.MoveCommitsToNewBranch(); err != nil {
+		t.Fatal(err)
+	}
+	err := drainCheckoutByName(t, m.ui.checkoutByNameUI)
+	if err == nil || err.Error() != "feature has no tracking branch, so its unpushed commits are not known." {
+		t.Fatalf("expected the no-tracking reason, got %v", err)
+	}
+	assert.Empty(t, m.ui.menus)
+}
+
+// A changed tracking branch or base is the branch that the refusal names, not the current one.
+func TestMoveCommitsRefusalNamesTheBranchThatChanged(t *testing.T) {
+	for _, c := range []struct{ ref, want string }{
+		{"refs/heads/feature", "feature"},
+		{"refs/remotes/origin/feature", "origin/feature"},
+		{"refs/heads/main", "main"},
+	} {
+		m := newMoveCommitsFixture(t)
+		err := m.helper.moveCommitsError(&git_commands.MoveCommitsChangedError{Ref: c.ref}, moveCommitsBranches{oldName: "feature"})
+		assert.EqualError(t, err, c.want+" changed in the meantime, so no commits were moved.")
+	}
+}
+
+func TestMoveCommitsCaptureRefusesAMissingTrackingBranchWithItsReason(t *testing.T) {
+	m := newMoveCommitsFixture(t)
+	upstream := namedCheckoutGit(t, m.root, "rev-parse", "--symbolic-full-name", "feature@{upstream}")
+	namedCheckoutGit(t, m.root, "update-ref", "-d", upstream)
+	if err := m.helper.MoveCommitsToNewBranch(); err != nil {
+		t.Fatal(err)
+	}
+	err := drainCheckoutByName(t, m.ui.checkoutByNameUI)
+	assert.EqualError(t, err, "The tracking branch of feature was deleted, or not fetched yet, so its unpushed commits are not known.")
 }

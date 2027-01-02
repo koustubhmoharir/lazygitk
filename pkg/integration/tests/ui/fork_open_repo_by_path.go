@@ -43,7 +43,7 @@ var ForkOpenRepoByPath = NewIntegrationTest(NewIntegrationTestArgs{
 
 		openPathPrompt()
 		t.ExpectPopup().Prompt().
-			Title(Equals("Repository path")).
+			Title(Equals("Repository directory path:")).
 			InitialText(Equals(prefilled))
 		t.Views().Suggestions().Content(Contains("other/").Contains("repo/").Contains("plain/"))
 
@@ -54,7 +54,7 @@ var ForkOpenRepoByPath = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Prompt().PressTab()
 		t.Views().Prompt().Content(Equals(prefilled + "other/"))
 		t.Views().Prompt().IsFocused()
-		t.ExpectPopup().Prompt().Title(Equals("Repository path")).Cancel()
+		t.ExpectPopup().Prompt().Title(Equals("Repository directory path:")).Cancel()
 
 		// Typing narrows the suggestions to the sibling.
 		openPathPrompt()
@@ -67,7 +67,7 @@ var ForkOpenRepoByPath = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Prompt().IsFocused()
 
 		// Enter switches to the sibling repository.
-		t.ExpectPopup().Prompt().Title(Equals("Repository path")).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Repository directory path:")).Confirm()
 		t.ExpectToast(Equals("Opened other"))
 		t.Views().Status().Content(Contains("other → master"))
 
@@ -85,10 +85,10 @@ var ForkOpenRepoByPath = NewIntegrationTest(NewIntegrationTestArgs{
 		// the current repository in place.
 		openPathPrompt()
 		t.ExpectPopup().Prompt().Type("nope")
-		t.ExpectPopup().Prompt().Title(Equals("Repository path")).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Repository directory path:")).Confirm()
 		t.ExpectToast(Contains("Not a directory"))
 		t.ExpectPopup().Prompt().
-			Title(Equals("Repository path")).
+			Title(Equals("Repository directory path:")).
 			InitialText(Equals(prefilled + "nope")).
 			Cancel()
 		t.Views().Status().Content(Contains("other → master"))
@@ -96,10 +96,10 @@ var ForkOpenRepoByPath = NewIntegrationTest(NewIntegrationTestArgs{
 		// A directory that is not a Git repository is refused the same way.
 		openPathPrompt()
 		t.ExpectPopup().Prompt().Type("plain")
-		t.ExpectPopup().Prompt().Title(Equals("Repository path")).Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Repository directory path:")).Confirm()
 		t.ExpectToast(Contains("Not a Git repository"))
 		t.ExpectPopup().Prompt().
-			Title(Equals("Repository path")).
+			Title(Equals("Repository directory path:")).
 			InitialText(Equals(prefilled + "plain")).
 			Cancel()
 		t.Views().Status().Content(Contains("other → master"))

@@ -212,7 +212,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Checkout | Checkout the selected commit as a detached HEAD. |
 | `` e b `` | Open commit in browser |  |
-| `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | Move commits to new branch | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | New worktree |  |
 | `` e d d `` | Open external diff tool (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
@@ -343,7 +343,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w b `` | Show branch / tag |  |
 | `` w v `` | Show in Commits |  |
 | `` s c `` | Checkout | Checkout selected item. |
-| `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | Move commits to new branch | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | New worktree |  |
 | `` e p c `` | Create pull request |  |
 | `` e p o `` | View create pull request options |  |
@@ -438,7 +438,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Checkout | Checkout the selected commit as a detached HEAD. |
 | `` e b `` | Open commit in browser |  |
-| `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | Move commits to new branch | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | New worktree |  |
 | `` e d d `` | Open external diff tool (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
@@ -502,11 +502,11 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` <enter> `` | View branches |  |
 | `` n r `` | New remote |  |
-| `` <delete> `` | Remove | Remove the selected remote. Any local branches tracking a remote branch from the remote will be unaffected. |
+| `` <delete> `` | Remove | Removes the remote and its remote-tracking branches here. Nothing changes on the remote. |
 | `` <f2> `` | Edit | Edit the selected remote's name or URL. |
 | `` f `` | Fetch | Fetch updates from the remote repository. This retrieves new commits and branches without merging them into your local branches. |
 | `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
-| `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
+| `` n f `` | Add fork remote | Adds the remote of a fork: its URL is that of origin with another owner. Can also check out a branch of it. |
 | `` / `` | Filter this list |  |
 
 ## Secondary
@@ -569,7 +569,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n s `` | Compare typed text |  |
 | `` e a `` | Edit config file | Open file in external editor. |
 | `` t a u `` | Check for update |  |
-| `` s r `` | Switch to a recent repo |  |
+| `` s r `` | Switch to a recent repository |  |
 | `` t l n `` | Show/cycle all branch logs |  |
 | `` t l p `` | Show/cycle all branch logs (reverse) |  |
 | `` <enter>, 0 `` | Focus main view |  |
@@ -598,7 +598,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | Checkout | Checkout the selected commit as a detached HEAD. |
 | `` e b `` | Open commit in browser |  |
-| `` g m n `` | Move commits to new branch | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | Move commits to new branch | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | New worktree |  |
 | `` e d d `` | Open external diff tool (git difftool) |  |
 | `` t l s `` | Select commits of current branch |  |
@@ -675,7 +675,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n w `` | New worktree |  |
 | `` s w `` | Switch | Switch to the selected worktree. |
 | `` e w `` | Open in editor |  |
-| `` <delete> `` | Remove | Remove the selected worktree. This will both delete the worktree's directory, as well as metadata about the worktree in the .git directory. |
+| `` <delete> `` | Remove | Deletes the directory of the worktree, and Git's data about it. Its branch stays unless you choose to delete it. |
 | `` <f2> `` | Edit | Move, lock or unlock, or repair the selected worktree. |
 | `` <enter> `` | View commits |  |
 | `` / `` | Filter this list |  |

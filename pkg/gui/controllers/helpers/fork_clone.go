@@ -147,7 +147,7 @@ func (self *ReposHelper) finishClone(dir string, cloneErr error, submodulesErr e
 	if submodulesErr == nil {
 		self.c.Toast(utils.ResolvePlaceholderString(self.c.Tr.ClonedToast, map[string]string{"path": displayRepoPath(dir, home)}))
 	}
-	err := self.DispatchSwitchTo(dir, self.c.Tr.ErrRepositoryMovedOrDeleted, context.NO_CONTEXT)
+	err := self.DispatchSwitchTo(dir, self.repoMissingText(dir), context.NO_CONTEXT)
 	if submodulesErr != nil {
 		self.c.Alert(self.c.Tr.CloneRepository, submodulesErr.Error())
 	}

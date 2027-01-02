@@ -194,7 +194,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | チェックアウト（ブランチの切り替え） | 選択したコミットをデタッチドヘッド（特定のブランチに属さない状態）としてチェックアウトします。 |
 | `` e b `` | ブラウザでコミットを開く |  |
-| `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | コミットを新しいブランチに移動 | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | 新しいワークツリー |  |
 | `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` t l s `` | 現在のブランチのコミットを選択 |  |
@@ -286,7 +286,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | チェックアウト（ブランチの切り替え） | 選択したコミットをデタッチドヘッド（特定のブランチに属さない状態）としてチェックアウトします。 |
 | `` e b `` | ブラウザでコミットを開く |  |
-| `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | コミットを新しいブランチに移動 | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | 新しいワークツリー |  |
 | `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` t l s `` | 現在のブランチのコミットを選択 |  |
@@ -539,7 +539,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g c `` | Combine selected commits |  |
 | `` s c `` | チェックアウト（ブランチの切り替え） | 選択したコミットをデタッチドヘッド（特定のブランチに属さない状態）としてチェックアウトします。 |
 | `` e b `` | ブラウザでコミットを開く |  |
-| `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | コミットを新しいブランチに移動 | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | 新しいワークツリー |  |
 | `` e d d `` | 外部差分ツールを開く（git difftool） |  |
 | `` t l s `` | 現在のブランチのコミットを選択 |  |
@@ -568,7 +568,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <f2> `` | 編集 | 選択したリモートの名前またはURLを編集します。 |
 | `` f `` | フェッチ | リモートリポジトリから更新をフェッチします。これにより、ローカルブランチにマージせずに新しいコミットとブランチを取得します。 |
 | `` g p `` | Prune | Remove the remote-tracking branches that the remote no longer has. Local branches stay. |
-| `` n f `` | Add fork remote | Quickly add a fork remote by replacing the owner in the origin URL and optionally check out a branch from new remote. |
+| `` n f `` | Add fork remote | Adds the remote of a fork: its URL is that of origin with another owner. Can also check out a branch of it. |
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
 
 ## リモートブランチ
@@ -633,7 +633,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` w b `` | Show branch / tag |  |
 | `` w v `` | Show in Commits |  |
 | `` s c `` | チェックアウト（ブランチの切り替え） | 選択した項目をチェックアウトします。 |
-| `` g m n `` | コミットを新しいブランチに移動 | Create a new branch and move the unpushed commits of the current branch to it. Useful if you meant to start new work and forgot to create a new branch first.<br><br>Note that this disregards the selection, the new branch is always created either from the main branch or stacked on top of the current branch (you get to choose which). |
+| `` g m n `` | コミットを新しいブランチに移動 | Moves the unpushed commits of the current branch to a new branch, and resets the current branch to its tracking branch. For when you forgot to create a branch first. The selection does not matter. |
 | `` n w `` | 新しいワークツリー |  |
 | `` e p c `` | プルリクエストを作成 |  |
 | `` e p o `` | プルリクエスト作成オプションを表示 |  |

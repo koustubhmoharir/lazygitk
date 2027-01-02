@@ -1,11 +1,38 @@
 package git_commands
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
+	"github.com/jesseduffield/lazygit/pkg/utils"
 )
+
+// ErrTagNameEmpty means the tag name is empty.
+var ErrTagNameEmpty = errors.New("a tag needs a name")
+
+// ErrTagChanged means the tag, or the configuration that says how it is made,
+// changed after the plan was made.
+var ErrTagChanged = errors.New("the tag or its configuration changed")
+
+// InvalidTagNameError refuses a name that Git does not accept as a tag name.
+type InvalidTagNameError struct {
+	Name string
+}
+
+func (err *InvalidTagNameError) Error() string {
+	return fmt.Sprintf("%q is not a valid tag name.", err.Name)
+}
+
+// TagSymbolicRefError refuses to move a tag whose ref is a symbolic ref.
+type TagSymbolicRefError struct {
+	Name string
+}
+
+func (err *TagSymbolicRefError) Error() string {
+	return fmt.Sprintf("tag %q is a symbolic ref", err.Name)
+}
 
 // BranchActionTagCreatePlan is an opaque snapshot for creating one native tag.
 type BranchActionTagCreatePlan struct {
@@ -34,15 +61,25 @@ func (self *TagCommands) PrepareBranchActionTagCreate(target BranchActionTarget,
 	if err := b.CheckBranchActionTarget(target); err != nil {
 		return BranchActionTagCreatePlan{}, err
 	}
-	if name == "" || strings.HasPrefix(name, "-") || strings.ContainsAny(name, "\x00\r\n") {
-		return BranchActionTagCreatePlan{}, fmt.Errorf("invalid literal tag name")
+	if name == "" {
+		return BranchActionTagCreatePlan{}, ErrTagNameEmpty
+	}
+	if strings.ContainsRune(name, '\x00') {
+		return BranchActionTagCreatePlan{}, utils.BugError("the tag name contains NUL")
+	}
+	if strings.HasPrefix(name, "-") || strings.ContainsAny(name, "\r\n") {
+		return BranchActionTagCreatePlan{}, &InvalidTagNameError{Name: name}
 	}
 	if strings.ContainsRune(description, '\x00') {
-		return BranchActionTagCreatePlan{}, fmt.Errorf("tag description contains NUL")
+		return BranchActionTagCreatePlan{}, utils.BugError("the tag description contains NUL")
 	}
 	ref := "refs/tags/" + name
-	if err := self.cmd.New(NewGitCmd("check-ref-format").Arg(ref).ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().Run(); err != nil {
-		return BranchActionTagCreatePlan{}, fmt.Errorf("invalid tag name: %w", err)
+	err := self.cmd.New(NewGitCmd("check-ref-format").Arg(ref).ToArgv()).SetWd(self.repoPaths.WorktreePath()).DontLog().Run()
+	if commandExitedWithOne(err) {
+		return BranchActionTagCreatePlan{}, &InvalidTagNameError{Name: name}
+	}
+	if err != nil {
+		return BranchActionTagCreatePlan{}, fmt.Errorf("check tag name %q: %w", name, err)
 	}
 	state, err := b.readPlacementRef(ref)
 	if err != nil {
@@ -66,7 +103,7 @@ func (self *TagCommands) PrepareBranchActionTagCreate(target BranchActionTarget,
 	}
 	signed := sign || (forceSignAnnotated && description != "")
 	if state.symbolic != "" {
-		return BranchActionTagCreatePlan{}, fmt.Errorf("tag destination is a symbolic ref")
+		return BranchActionTagCreatePlan{}, &TagSymbolicRefError{Name: name}
 	}
 	return BranchActionTagCreatePlan{owner: self.GitCommon, target: target, name: name, description: description, configSignature: config, oldOID: state.oid, exists: state.exists, annotated: description != "" || sign, signed: signed, prepared: true}, nil
 }
@@ -100,11 +137,30 @@ func (self *TagCommands) BranchActionTagCreateCommand(plan BranchActionTagCreate
 		return nil, err
 	}
 	if fresh.oldOID != plan.oldOID || fresh.exists != plan.exists || fresh.annotated != plan.annotated || fresh.signed != plan.signed || fresh.configSignature != plan.configSignature {
-		return nil, ErrBranchActionChanged
+		return nil, ErrTagChanged
 	}
 	if plan.exists && !plan.overwriteApproved {
 		return nil, fmt.Errorf("overwriting a tag requires explicit approval")
 	}
 	args := NewGitCmd("tag").ArgIf(plan.annotated, "-m", plan.description).ArgIf(plan.exists && plan.overwriteApproved, "--force").Arg("--", plan.name, plan.target.sourceOID+"^{commit}").ToArgv()
 	return self.cmd.New(args).SetWd(self.repoPaths.WorktreePath()).DisableLockRetries(), nil
+}
+
+// BranchActionTagCreateOldCommit returns the commit that the tag the plan would
+// replace points to, peeled through annotated tags. It is "" when the tag does
+// not point to a commit. It performs no writes.
+func (self *TagCommands) BranchActionTagCreateOldCommit(plan BranchActionTagCreatePlan) (string, error) {
+	if !plan.prepared || plan.owner != self.GitCommon || !plan.exists {
+		return "", utils.BugError("the old tag of a tag plan was asked for without an existing tag")
+	}
+	output, err := self.cmd.New(NewGitCmd("rev-parse").
+		Arg("--verify", "--quiet", plan.oldOID+"^{commit}").ToArgv()).
+		SetWd(self.repoPaths.WorktreePath()).DontLog().RunForStdout()
+	if commandExitedWithOne(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("peel tag %q: %w", plan.name, err)
+	}
+	return strings.TrimSpace(output), nil
 }

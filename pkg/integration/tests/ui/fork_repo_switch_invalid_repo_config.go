@@ -37,7 +37,7 @@ var ForkRepoSwitchInvalidRepoConfig = NewIntegrationTest(NewIntegrationTestArgs{
 			t.ExpectPopup().Menu().Title(Equals("s"))
 			t.Views().Menu().Press(config.Keybinding{"n"})
 			t.ExpectPopup().Prompt().Type(name)
-			t.ExpectPopup().Prompt().Title(Equals("Repository path")).Confirm()
+			t.ExpectPopup().Prompt().Title(Equals("Repository directory path:")).Confirm()
 		}
 		expectStayedInRepo := func() {
 			// The panes show the repository we stayed in, not the one that failed.
