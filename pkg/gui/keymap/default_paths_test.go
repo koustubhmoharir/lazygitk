@@ -119,7 +119,7 @@ func TestDefaultPathsUnknownAndIntentionalEmpty(t *testing.T) {
 		"commit.find-fixup-target",
 		"branch.create-and-checkout",
 		"branch.reset-menu",
-		"branch.force-checkout", "file.toggle-stage-all", "diff.primary-selection",
+		"branch.force-checkout", "file.toggle-stage-all",
 		"diff.discard-selection",
 		"file.refresh",
 	} {

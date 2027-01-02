@@ -18,7 +18,7 @@ var (
 )
 
 func (self *StashContext) GetDiffMainViewType() types.DiffMainViewType {
-	return types.DiffMainViewTypePatchBuilding
+	return types.DiffMainViewTypeCommit
 }
 
 func NewStashContext(
@@ -52,10 +52,6 @@ func NewStashContext(
 			c: c,
 		},
 	}
-}
-
-func (self *StashContext) CanRebase() bool {
-	return false
 }
 
 func (self *StashContext) GetSelectedRef() models.Ref {

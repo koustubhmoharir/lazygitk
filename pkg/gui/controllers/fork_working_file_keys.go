@@ -49,26 +49,6 @@ func (self *MainViewController) nextWorkingComparison() bool {
 	return true
 }
 
-// patchingDisabledReason is the reason Space, which takes lines into the custom patch, is off. Over
-// a commit's diff it is on, unless the commit is a page or a revision comparison, which the menus
-// show crossed out with the way out as the reason.
-func (self *MainViewController) patchingDisabledReason() *types.DisabledReason {
-	if self.context.ShowsFolderPage() || self.context.ShowsStashEntry() {
-		return self.folderPageReadOnlyReason()
-	}
-	// A commit's page is read-only, so no line goes into the custom patch from it.
-	if self.context.ShowsCommitView() {
-		return &types.DisabledReason{Text: self.c.Tr.CommitViewNoPatchReason}
-	}
-	if ctx := self.c.Contexts().CommitFiles; ctx != nil && ctx.Comparison != nil {
-		return &types.DisabledReason{Text: self.c.Tr.ComparisonUnavailable}
-	}
-	if reason := self.textReviewDisabledReason(); reason != nil {
-		return reason
-	}
-	return self.diffSelectionDisabledReason()
-}
-
 // workingFileEditBindings also owns F6 for compatibility with existing key
 // overrides. Review can focus either side of any built-in text comparison.
 // Only a working file has an edit target, switched in Staged vs Working.

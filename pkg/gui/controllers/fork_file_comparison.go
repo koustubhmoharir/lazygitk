@@ -463,8 +463,6 @@ type fileComparisonActions struct {
 	c *ControllerCommon
 }
 
-var _ types.FocusedMainViewActions = &fileComparisonActions{}
-
 // PlainDiff is made from the sides as they are shown, edits and all: git has no diff of those.
 func (self *fileComparisonActions) PlainDiff(types.DiffPaneContext, []string) string {
 	session := self.c.Contexts().Files.EditSession()
@@ -472,11 +470,6 @@ func (self *fileComparisonActions) PlainDiff(types.DiffPaneContext, []string) st
 	// Named from the filesystem's root, as DiffLineHelper.worktreePath reads it.
 	name := filepath.ToSlash(strings.TrimPrefix(path, string(filepath.Separator)))
 	return filediff.UnifiedDiff(name, session.Document(filediff.SideOld), session.Document(filediff.SideNew), session.Blocks())
-}
-
-// PrimaryAction has nothing to stage.
-func (self *fileComparisonActions) PrimaryAction(types.DiffPaneContext, int, int) error {
-	return nil
 }
 
 func (self *fileComparisonActions) DiscardSelection(pane types.DiffPaneContext, first int, last int) error {
@@ -487,9 +480,5 @@ func (self *fileComparisonActions) DiscardSelectionDisabledReason(pane types.Dif
 	if newWorkingFileEditor(self.c).unavailableIn(pane) {
 		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
 	}
-	return nil
-}
-
-func (self *fileComparisonActions) PatchInclusion() func(types.DiffLineInfo) bool {
 	return nil
 }

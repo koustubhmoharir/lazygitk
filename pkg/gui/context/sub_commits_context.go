@@ -30,7 +30,7 @@ var (
 )
 
 func (self *SubCommitsContext) GetDiffMainViewType() types.DiffMainViewType {
-	return types.DiffMainViewTypePatchBuilding
+	return types.DiffMainViewTypeCommit
 }
 
 // This panel shows the commits of the branch it was entered from, and of the branches
@@ -206,10 +206,6 @@ func (self *SubCommitsViewModel) SetShowBranchHeads(value bool) {
 
 func (self *SubCommitsViewModel) GetShowBranchHeads() bool {
 	return self.showBranchHeads
-}
-
-func (self *SubCommitsContext) CanRebase() bool {
-	return false
 }
 
 func (self *SubCommitsContext) GetSelectedRef() models.Ref {

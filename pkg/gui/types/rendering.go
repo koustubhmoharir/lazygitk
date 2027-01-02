@@ -15,7 +15,7 @@ func NewMainContextPair(main Context, secondary Context) MainContextPair {
 
 // MainPanes says which of the two panes of the main section are shown. Most content
 // takes the main pane alone; content with two sides to it — the working tree's
-// unstaged and staged changes, a commit's diff and the patch built from it — takes
+// unstaged and staged changes and a commit's diff — takes
 // both; and content whose only side is the second one takes the secondary pane alone,
 // so that it has the whole section rather than sitting under an empty pane.
 type MainPanes int

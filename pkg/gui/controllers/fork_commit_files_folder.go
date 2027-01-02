@@ -50,8 +50,6 @@ func (self *CommitFilesController) renderCommitFilesFolderPage() bool {
 	update := types.RefreshMainOpts{Pair: self.c.MainViewPairs().Normal}
 	if r != nil {
 		title = r.Label()
-	} else {
-		update.Secondary = secondaryPatchPanelUpdateOpts(self.c)
 	}
 	update.Main = &types.ViewUpdateOpts{Title: title, SubTitle: task.Options.Subtitle, Task: task}
 	self.c.RenderToMainViews(update)

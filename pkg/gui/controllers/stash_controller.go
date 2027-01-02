@@ -120,7 +120,6 @@ func (self *StashController) GetOnRenderToMain() func() {
 				SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
 				Task:     task,
 			},
-			Secondary: secondaryPatchPanelUpdateOpts(self.c),
 		})
 	}
 }

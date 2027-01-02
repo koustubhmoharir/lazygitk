@@ -14,7 +14,6 @@ type CommitFilesEntry struct {
 	Ref         models.Ref
 	RefRange    *types.RefRange
 	FullListing bool
-	CanRebase   bool
 	// Parent is the pane that Escape in the list returns to.
 	Parent     types.Context
 	WindowName string
@@ -30,7 +29,6 @@ func (self *CommitFilesContext) Enter(entry CommitFilesEntry) {
 	// The listing mode is set after ReInit, which keeps the mode on refreshes.
 	self.SetFullListingMode(entry.FullListing)
 	self.SetSelection(0)
-	self.SetCanRebase(entry.CanRebase)
 	self.SetParentContext(entry.Parent)
 	self.SetWindowName(entry.WindowName)
 	self.GetView().TitlePrefix = entry.TitlePrefix
@@ -72,7 +70,6 @@ func (self *CommitFilesContext) State() CommitFilesState {
 			Ref:         self.GetRef(),
 			RefRange:    self.GetRefRange(),
 			FullListing: self.IsFullListing(),
-			CanRebase:   self.GetCanRebase(),
 			Parent:      self.GetParentContext(),
 			WindowName:  self.GetWindowName(),
 			TitlePrefix: self.GetView().TitlePrefix,

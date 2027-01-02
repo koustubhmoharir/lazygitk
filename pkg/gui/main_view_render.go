@@ -23,14 +23,6 @@ type renderSpec struct {
 	width int
 }
 
-// renderWidth is the width a render into view is laid out to: the view's own, less the
-// columns the custom patch's marks take from it where they are drawn over the render
-// (see DiffLineHelper.ShowsInclusionGutter).
-func (gui *Gui) renderWidth(view *gocui.View) int {
-	// Fork: the width is read by the diff line helper, which the side-by-side layout's clicks share.
-	return gui.helpers.DiffLine.RenderWidth(view)
-}
-
 // The start and onClose functions a render hands to its task: how to get the
 // command running and the output reader for it, and how to tear it down again
 // once the task is stopped.

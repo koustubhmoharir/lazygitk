@@ -26,7 +26,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | フェッチ | リモートから変更をフェッチします。 |
 | `` : `` | シェルコマンドを実行 | 実行するシェルコマンドを入力するプロンプトを表示します。 |
-| `` g h o `` | カスタムパッチオプションを表示 |  |
 | `` g o `` | マージ/リベースオプションを表示 | 現在のマージ/リベースを中止/継続/スキップするオプションを表示します。 |
 | `` <f5> `` | 更新 | Gitの状態を更新します（`git status`、`git branch`などをバックグラウンドで実行してパネルの内容を更新します）。これは`git fetch`を実行しません。 |
 | `` =, + `` | 次の画面モード（通常/半分/全画面） |  |
@@ -232,8 +231,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
 | `` e e `` | 編集 | 外部エディタでファイルを開きます。 |
 | `` e d d `` | 外部差分ツールを開く（git difftool） |  |
-| `` <space>, g h t `` | パッチに含めるファイルを切り替え | ファイルがカスタムパッチに含まれるかどうかを切り替えます。https://github.com/jesseduffield/lazygit#rebase-magic-custom-patchesを参照してください。 |
-| `` g h a `` | すべてのファイルを切り替え | コミットのすべてのファイルをカスタムパッチに追加/削除します。https://github.com/jesseduffield/lazygit#rebase-magic-custom-patchesを参照してください。 |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
 | `` t t t `` | ファイルツリービューを切り替え | ファイル表示をフラット表示とツリー表示で切り替えます。フラット表示はすべてのファイルパスを一覧で表示し、ツリー表示はディレクトリごとにファイルをグループ化します。<br><br>デフォルトは設定ファイル内の 'gui.showFileTree' キーで変更できます。 |
 | `` t t c `` | すべてのファイルを折りたたむ | ファイルツリー内のすべてのディレクトリを折りたたみます |
@@ -359,10 +356,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
-| `` g h t `` | パッチ内の行を切り替え |  |
-| `` <space> `` | パッチ内の行を切り替え |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 前のハンクに移動 |  |
@@ -481,10 +474,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
-| `` g h t `` | パッチ内の行を切り替え |  |
-| `` <space> `` | パッチ内の行を切り替え |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 前のハンクに移動 |  |

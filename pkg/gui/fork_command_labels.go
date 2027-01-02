@@ -12,10 +12,6 @@ func (gui *Gui) labelForkCommandVariant(binding *types.Binding) {
 		description, tooltip = gui.Tr.ForkToggleFileStage, gui.Tr.StageTooltip
 	case "conflict.file.resolve":
 		description = gui.Tr.InspectResolveConflict
-	case "patch.toggle-selection":
-		description = gui.Tr.ToggleSelectionForPatch
-	case "patch.remove-selection":
-		description = gui.Tr.ForkRemovePatchSelection
 	default:
 		return
 	}

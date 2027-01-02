@@ -67,7 +67,7 @@ func (gui *Gui) newRenderTaskKeyed(view *gocui.View, cmd *exec.Cmd, prefix types
 		spec := renderSpec{
 			view:         view,
 			cmd:          cmd,
-			width:        gui.renderWidth(view),
+			width:        gui.helpers.DiffLine.RenderWidth(view),
 			isSuperseded: func() bool { return manager.IsSuperseded(reservation) },
 		}
 		return gui.newTaskForRender(reservation, spec, prefix, key, run)

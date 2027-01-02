@@ -34,8 +34,8 @@ const (
 	// one before it when the commit changed the submodule.
 	CommitFileShowSubmodule
 	// CommitFileShowBuiltinDiff: a changed file of the changed-files listing, shown as its
-	// inline diff in the built-in view. It is a diff of the file, so the patch can be built
-	// from it as from any diff (see ShowsBuiltinDiff). The full listing never shows it.
+	// inline diff in the built-in view. It is a diff of the file, like any other diff in
+	// the built-in view (see ShowsBuiltinDiff). The full listing never shows it.
 	CommitFileShowBuiltinDiff
 )
 

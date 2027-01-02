@@ -267,7 +267,7 @@ func mainPanesFor(opts types.RefreshMainOpts) types.MainPanes {
 // already been told where to put its selection — by the action that caused all this —
 // keeps what it was told.
 func (gui *Gui) followFocusIntoWorkablePane(opts types.RefreshMainOpts) {
-	// The focused main view's two panes only: the staging and patch-building views
+	// The focused main view's two panes only: the staging and commit views
 	// arrange theirs for themselves, and the merge-conflicts view has just the one.
 	if opts.Pair.Main.GetKey() != context.NORMAL_MAIN_CONTEXT_KEY {
 		return
@@ -303,8 +303,7 @@ func (gui *Gui) followFocusIntoWorkablePane(opts types.RefreshMainOpts) {
 // keepDiffSelectionAcrossACommitRewrite arranges for a selection in the focused main
 // view to come back on the same change of the diff when the render about to happen is
 // of a different diff from the one on screen. This happens when a commit is rewritten
-// under the user, by moving a patch out of it, discarding lines from it, or undoing
-// either. The selection is then left at a position in a rendering that no longer exists.
+// under the user, by discarding changes from it or undoing that. The selection is then left at a position in a rendering that no longer exists.
 //
 // What is remembered is which change of the diff the selection was on rather than which
 // line of which file, a rewrite being precisely a change to those lines: the change that
@@ -455,7 +454,7 @@ func (gui *Gui) clearMainView(mainContext types.Context) {
 
 // updateDiffPaneDecorations re-derives what is drawn over a main pane's content, rather
 // than being part of it: whether a selection is shown, and which lines are marked as
-// being in the custom patch.
+// being in the diff.
 //
 // A pane holds something for a selection to sit on only beneath a panel whose main
 // view is a diff, only while the pane is showing that diff rather than a message like
@@ -484,12 +483,6 @@ func (gui *Gui) updateDiffPaneDecorations(view *gocui.View, contentIsComplete bo
 		gui.State.ContextMgr.UpdateSelectionHighlights()
 	} else {
 		gui.readOnUntilTheDiffPaneCanTell(view)
-	}
-
-	// The marks are over the diff in the upper pane; the lower one shows the patch
-	// they are marks of.
-	if view == gui.Views.Main {
-		gui.helpers.DiffLine.RefreshInclusionGutter()
 	}
 }
 

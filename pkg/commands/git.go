@@ -8,7 +8,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_config"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
-	"github.com/jesseduffield/lazygit/pkg/commands/patch"
 	"github.com/jesseduffield/lazygit/pkg/common"
 	"github.com/jesseduffield/lazygit/pkg/env"
 	"github.com/jesseduffield/lazygit/pkg/utils"
@@ -25,7 +24,6 @@ type GitCommand struct {
 	Diff           *git_commands.DiffCommands
 	File           *git_commands.FileCommands
 	Flow           *git_commands.FlowCommands
-	Patch          *git_commands.PatchCommands
 	Rebase         *git_commands.RebaseCommands
 	Remote         *git_commands.RemoteCommands
 	Stash          *git_commands.StashCommands
@@ -133,18 +131,6 @@ func NewGitCommandAux(
 	workingTreeCommands := git_commands.NewWorkingTreeCommands(gitCommon, submoduleCommands, fileLoader)
 	rebaseCommands := git_commands.NewRebaseCommands(gitCommon, commitCommands, workingTreeCommands)
 	stashCommands := git_commands.NewStashCommands(gitCommon, fileLoader, workingTreeCommands)
-	patchBuilder := patch.NewPatchBuilder(cmn.Log,
-		func(from string, to string, reverse bool, filename string, previousPath string) (string, error) {
-			// A patch is built from git's own diff: what a rendering would make of it
-			// is a picture of it, not something that can be applied.
-			return workingTreeCommands.ShowFileDiff(from, to, reverse, filename, previousPath, git_commands.DiffModePlain)
-		},
-		func() (string, error) {
-			// Under lazygit's own temp dir, so that it honours the configured location
-			// and is cleaned up with everything else when we exit.
-			return os.MkdirTemp(osCommand.GetTempDir(), "custom-patch-")
-		})
-	patchCommands := git_commands.NewPatchCommands(gitCommon, rebaseCommands, commitCommands, statusCommands, stashCommands, patchBuilder)
 	bisectCommands := git_commands.NewBisectCommands(gitCommon)
 	worktreeCommands := git_commands.NewWorktreeCommands(gitCommon)
 	blameCommands := git_commands.NewBlameCommands(gitCommon)
@@ -170,7 +156,6 @@ func NewGitCommandAux(
 		Diff:           diffCommands,
 		File:           fileCommands,
 		Flow:           flowCommands,
-		Patch:          patchCommands,
 		Rebase:         rebaseCommands,
 		Remote:         remoteCommands,
 		Stash:          stashCommands,

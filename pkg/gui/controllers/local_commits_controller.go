@@ -758,31 +758,7 @@ func (self *LocalCommitsController) GetOnRenderToMain() func() {
 				SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
 				Task:     task,
 			},
-			Secondary: secondaryPatchPanelUpdateOpts(self.c),
 		})
-	}
-}
-
-// secondaryPatchPanelUpdateOpts renders the custom patch being built into the pane
-// beside the diff it is being built from, as a diff of the two trees the patch is
-// materialized into. This way it is shown by whatever renders the rest of the diffs,
-// and its lines can be pointed at and taken back out of the patch.
-func secondaryPatchPanelUpdateOpts(c *ControllerCommon) *types.ViewUpdateOpts {
-	if !c.Git().Patch.PatchBuilder.Active() {
-		return nil
-	}
-
-	// A render of the same patch reuses the trees; only a change to the patch writes them
-	// again.
-	if err := c.Git().Patch.EnsureCustomPatchDiffTrees(); err != nil {
-		c.Log.Error(err)
-	}
-
-	cmdObj := c.Git().Diff.CustomPatchDiffCmdObj(c.Git().Patch.PatchBuilder.TempDir(), git_commands.DiffModeRaw)
-
-	return &types.ViewUpdateOpts{
-		Task:  types.NewMainViewDiffTask(cmdObj.GetCmd()),
-		Title: c.Tr.CustomPatch,
 	}
 }
 

@@ -21,7 +21,7 @@ var forkPalettePaneOrder = []string{
 	"status", "dirDiff", "files", "allFiles", "worktrees", "submodules",
 	"localBranches", "remotes", "remoteBranches", "tags",
 	"commits", "reflogCommits", "subCommits", "commitFiles", "stash",
-	// The main area: staging and patch building are commands of the main view.
+	// The main area: staging and the commands on a diff are commands of the main view.
 	"main", "secondary", "blame",
 	"extras", "information",
 }

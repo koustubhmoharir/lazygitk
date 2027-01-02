@@ -26,7 +26,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | Fetch | Fetch changes from remote. |
 | `` : `` | Voer shellcommando uit | Bring up a prompt where you can enter a shell command to execute. |
-| `` g h o `` | Bekijk aangepaste patch opties |  |
 | `` g o `` | Bekijk merge/rebase opties | Toon abort/continue/skip opties voor huidige merge/rebase. |
 | `` <f5> `` | Verversen | Refresh the git state (i.e. run `git status`, `git branch`, etc in background to update the contents of panels). This does not run `git fetch`. |
 | `` =, + `` | Volgende scherm modus (normaal/half/groot) |  |
@@ -246,8 +245,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e o `` | Open bestand | Open bestand in standaardapplicatie. |
 | `` e e `` | Edit | Open bestand in externe editor. |
 | `` e d d `` | Open externe diff applicatie (git difftool) |  |
-| `` <space>, g h t `` | Toggle bestand inbegrepen in patch | Toggle whether the file is included in the custom patch. See https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
-| `` g h a `` | Toggle all files | Add/remove all commit's files to custom patch. See https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
 | `` t t t `` | Toggle bestandsboom weergave | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
 | `` t t c `` | Collapse all files | Collapse all directories in the files tree |
@@ -389,10 +386,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Wissel tussen hunk selectie aan of uit | Wissel tussen regel-voor-regel of hunk selectie modus. |
 | `` e e `` | Verander bestand | Open bestand in externe editor. |
-| `` g h t `` | Voeg toe/verwijder lijn(en) in patch |  |
-| `` <space> `` | Voeg toe/verwijder lijn(en) in patch |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Selecteer de vorige hunk |  |
@@ -518,10 +511,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Wissel tussen hunk selectie aan of uit | Wissel tussen regel-voor-regel of hunk selectie modus. |
 | `` e e `` | Verander bestand | Open bestand in externe editor. |
-| `` g h t `` | Voeg toe/verwijder lijn(en) in patch |  |
-| `` <space> `` | Voeg toe/verwijder lijn(en) in patch |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Selecteer de vorige hunk |  |

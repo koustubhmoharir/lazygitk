@@ -22,7 +22,7 @@ var (
 )
 
 func (self *ReflogCommitsContext) GetDiffMainViewType() types.DiffMainViewType {
-	return types.DiffMainViewTypePatchBuilding
+	return types.DiffMainViewTypeCommit
 }
 
 func NewReflogCommitsContext(c *ContextCommon) *ReflogCommitsContext {
@@ -96,10 +96,6 @@ func (self *ReflogCommitsContext) FocusLine(scrollIntoView bool) {
 func (self *ReflogCommitsContext) HandleRender() {
 	self.ListContextTrait.HandleRender()
 	syncCommitSet(self, self.ListContextTrait.c.Tr)
-}
-
-func (self *ReflogCommitsContext) CanRebase() bool {
-	return false
 }
 
 func (self *ReflogCommitsContext) GetSelectedRef() models.Ref {

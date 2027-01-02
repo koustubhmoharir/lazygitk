@@ -412,7 +412,11 @@ func TestWorkingTreeShowFileDiff(t *testing.T) {
 
 			instance := buildWorkingTreeCommands(commonDeps{runner: s.runner, userConfig: userConfig, appState: &config.AppState{}, repoPaths: &repoPaths})
 
-			result, err := instance.ShowFileDiff(s.from, s.to, s.reverse, s.fileName, s.previousPath, s.mode)
+			fileNames := []string{s.fileName}
+			if s.previousPath != "" {
+				fileNames = append(fileNames, s.previousPath)
+			}
+			result, err := instance.ShowFileDiffCmdObj(s.from, s.to, s.reverse, fileNames, s.mode).RunForStdout()
 			assert.NoError(t, err)
 			assert.Equal(t, expectedResult, result)
 			s.runner.CheckForMissingCalls()

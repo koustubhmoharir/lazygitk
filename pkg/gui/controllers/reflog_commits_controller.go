@@ -80,7 +80,6 @@ func (self *ReflogCommitsController) GetOnRenderToMain() func() {
 				Title: self.c.Helpers().Diff.MainViewTitle(task, "Reflog Entry"),
 				Task:  task,
 			},
-			Secondary: secondaryPatchPanelUpdateOpts(self.c),
 		})
 	}
 }

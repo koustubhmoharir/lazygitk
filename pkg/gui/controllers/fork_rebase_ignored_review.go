@@ -12,7 +12,7 @@ import (
 )
 
 // Fork: generic history-editing starts (reword, move, drop, edit, amend-to, author
-// edits, custom patch and discard-from-commit) go through
+// edits and discard-from-commit) go through
 // runWithIgnoredRebaseReview. The backend refuses such a start, before Git writes,
 // when Git's rewind could overwrite ignored files, and the refusal arrives as an
 // *IgnoredRebaseRiskError. Here the refusal opens the same review as the selected-

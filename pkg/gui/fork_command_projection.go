@@ -19,12 +19,8 @@ var forkCommandVariants = map[string][]forkCommandVariant{
 	"file.toggle-stage": {
 		{"file.toggle-stage", "toggle-stage"}, {"conflict.file.resolve", "resolve"},
 	},
-	// Fork: Git's diff of the working tree is read-only, so Space has no route there, and neither
-	// has x, except in a working file's built-in comparison (below).
-	"diff.primary-selection": {
-		{"patch.toggle-selection", "toggle-patch-selection"},
-		{"patch.remove-selection", "remove-from-patch"},
-	},
+	// Fork: Git's diff of the working tree and a commit's diff are read-only, so x has no route
+	// there, except in a working file's built-in comparison (below).
 	"diff.discard-selection": {
 		// Fork: x takes lines in a working file's built-in comparison (fork_working_file_edit.go).
 		{"diff.working-file.take", "take"},
@@ -101,11 +97,6 @@ func (gui *Gui) projectForkBindings(bindings []*types.Binding) ([]*types.Binding
 				forkShowWhileActive(&copy)
 			}
 			output = append(output, &copy)
-			if original.CommandID == "diff.primary-selection" {
-				if spaceRoute := gui.forkSpaceRouteSplit(&copy, original.ViewName); spaceRoute != nil {
-					output = append(output, spaceRoute)
-				}
-			}
 		}
 	}
 	return output, nil
@@ -214,27 +205,6 @@ func forkShowWhileActive(binding *types.Binding) {
 	}
 }
 
-// forkSpaceRouteSplit separates Space from the other selection routes so the built-in
-// comparison can use it for review mode while other views retain selection.
-func (gui *Gui) forkSpaceRouteSplit(binding *types.Binding, view string) *types.Binding {
-	spaceKey, _ := config.KeyFromLabel("space")
-	spaceRoute := forkSplitRoute(binding, spaceKey)
-	if spaceRoute == nil {
-		return nil
-	}
-	toggles := binding.CommandActive
-	spaceRoute.CommandActive = func() bool {
-		if !toggles() {
-			return false
-		}
-		if view == "main" {
-			return forkSelectionSpaceAllowed(gui.c.Context().CurrentSide())
-		}
-		return true
-	}
-	return spaceRoute
-}
-
 // forkRowEnterRouteSplit separates Commits' Enter from the other routes to the changed
 // files, so that on a collapsed row Enter is history.list-row-commits' alone while v d
 // stays. Keys that the user set for either command are left as they are.
@@ -278,11 +248,6 @@ func forkSplitRoute(binding *types.Binding, key gocui.Key) *types.Binding {
 	splitRoute.SetCommandPaths(split)
 	binding.SetCommandPaths(others)
 	return &splitRoute
-}
-
-func forkSelectionSpaceAllowed(side any) bool {
-	// Space in a folder's page is for the review, as in a commit's page.
-	return !showsBuiltinPage(side)
 }
 
 func forkCommandView(view string) bool {

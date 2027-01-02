@@ -63,7 +63,6 @@ func (self *MainViewController) openCommitViewFile(review *context.DiffReview, t
 	commitFiles.Enter(context.CommitFilesEntry{
 		Ref:         ref,
 		RefRange:    refRange,
-		CanRebase:   canRebaseDiffFiles(panel, refRange),
 		Parent:      side,
 		WindowName:  side.GetWindowName(),
 		TitlePrefix: side.GetView().TitlePrefix,

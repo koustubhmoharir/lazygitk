@@ -147,8 +147,7 @@ func (self *QuitActions) Escape() error {
 
 	for _, mode := range self.c.Helpers().Mode.Statuses() {
 		if mode.IsActive() {
-			// Fork: the custom patch is confirmed first.
-			return resetModeByEscape(self.c, mode)
+			return mode.Reset()
 		}
 	}
 

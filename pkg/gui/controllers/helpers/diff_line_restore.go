@@ -581,9 +581,9 @@ func patchLineOf(info types.DiffLineInfo) patchLine {
 // it was left showing the last time it was used doesn't appear for a frame.
 //
 // advanceBy moves on by that many changes past the place remembered, for an action that
-// leaves the diff as it was: lines taken into a custom patch are still in the commit's
-// diff, so the place remembered is still the line acted on, and carrying on means going
-// past the lines just dealt with rather than staying on them.
+// leaves the diff as it was: the lines acted on are still in the diff, so the place
+// remembered is still the line acted on, and carrying on means going past the lines
+// just dealt with rather than staying on them.
 //
 // done, which may be nil, is called once the selection is where it belongs, or once it
 // turns out that no render is coming to put it there — for a caller that must not let

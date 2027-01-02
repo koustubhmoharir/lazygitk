@@ -42,7 +42,7 @@ func (v *View) lineWrapping(bufferLine int) LineWrapping {
 }
 
 // ReviewLine describes decorations on one visible screen line. Coordinates
-// exclude the optional custom-patch gutter. End columns are exclusive.
+// exclude the optional inclusion gutter. End columns are exclusive.
 type ReviewLine struct {
 	Numbers   [2]ColumnRange
 	Selection ColumnRange

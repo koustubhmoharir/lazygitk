@@ -26,7 +26,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | Buscar | Buscar alterações do controle remoto. |
 | `` : `` | Executar comando da shell | Traga um prompt onde você pode digitar um comando shell para executar. |
-| `` g h o `` | Ver opções de patch personalizadas |  |
 | `` g o `` | Ver opções de mesclar/rebase | Ver opções para abortar/continuar/pular o merge/rebase atual. |
 | `` <f5> `` | Atualizar | Atualize o estado do git (ou seja, execute `git status`, `git branch`, etc em segundo plano para atualizar o conteúdo de painéis). Isso não executa `git fetch`. |
 | `` =, + `` | Modo de tela seguinte (normal/metade/tela cheia) |  |
@@ -268,8 +267,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e o `` | Abrir arquivo | Abrir arquivo no aplicativo padrão. |
 | `` e e `` | Editar | Abrir arquivo no editor externo. |
 | `` e d d `` | Abrir ferramenta de diff externa (git difftool) |  |
-| `` <space>, g h t `` | Alternar entre o arquivo incluído no patch | Alternar se o arquivo está incluído no patch personalizado. Veja https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
-| `` g h a `` | Alternar todos os arquivos | Adicionar/remover todos os arquivos de commit para atualização personalizada. Consulte https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
 | `` t t t `` | Alternar exibição de árvore de arquivo | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
 | `` t t c `` | Recolher todos os arquivos | Recolher todos os diretórios na árvore de arquivos |
@@ -447,10 +444,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Ativa/desativa modo linha por linha vs. modo de seleção por partes. |
 | `` e e `` | Editar arquivo | Abrir arquivo no editor externo. |
-| `` g h t `` | Alternar linhas no caminho |  |
-| `` <space> `` | Alternar linhas no caminho |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Ir para o local anterior |  |
@@ -545,10 +538,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Ativa/desativa modo linha por linha vs. modo de seleção por partes. |
 | `` e e `` | Editar arquivo | Abrir arquivo no editor externo. |
-| `` g h t `` | Alternar linhas no caminho |  |
-| `` <space> `` | Alternar linhas no caminho |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Ir para o local anterior |  |

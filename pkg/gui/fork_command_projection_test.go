@@ -78,41 +78,6 @@ func newForkKeymapTestGuiWithConfig(t testing.TB, cfg *config.AppConfig) *Gui {
 	return gui
 }
 
-func TestForkProjectionKeepsModeRoutesLiveWithoutReusingStageForPatch(t *testing.T) {
-	gui := newForkKeymapTestGui(t)
-	id := "patch.toggle-selection"
-	original := &types.Binding{
-		CommandID: "diff.primary-selection", ViewName: "main", Description: "Selection action",
-		CommandIDFunc: func() string { return id },
-		Keys:          []gocui.Key{gocui.NewKeyRune(' ')},
-	}
-	bindings, err := gui.projectForkBindings([]*types.Binding{original})
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Space is a route of its own, after the toggle, so that a commit's built-in view can use it for Text
-	// while g h t still toggles (see forkSpaceRouteSplit).
-	assert.Len(t, bindings, 4)
-	byID := map[string]*types.Binding{}
-	for _, binding := range bindings {
-		if _, seen := byID[binding.CommandID]; !seen {
-			byID[binding.CommandID] = binding
-		}
-	}
-	assert.Equal(t, []string{"g h t"}, byID["patch.toggle-selection"].KeyLabels())
-	assert.Equal(t, "patch.toggle-selection", bindings[1].CommandID)
-	assert.Equal(t, []string{"<space>"}, bindings[1].KeyLabels())
-	assert.Nil(t, byID["patch.toggle-selection"].GetDisabledReason())
-	assert.True(t, byID["patch.remove-selection"].GetDisabledReason().Inapplicable)
-	id = "patch.remove-selection"
-	assert.True(t, byID["patch.toggle-selection"].GetDisabledReason().Inapplicable)
-	assert.Nil(t, byID["patch.remove-selection"].GetDisabledReason())
-	// Over Git's diff of the working tree neither route is offered: no command is named there.
-	id = ""
-	assert.Empty(t, forkApplicableBindings(bindings))
-	assert.Equal(t, []gocui.Key{gocui.NewKeyRune(' ')}, original.Keys)
-}
-
 func TestForkProjectionContextControlsAndExplicitCommandOverride(t *testing.T) {
 	gui := newForkKeymapTestGui(t)
 	gui.Config.GetUserConfig().CommandBindings = map[string]config.CommandBindingPaths{
@@ -217,7 +182,7 @@ func TestForkProjectionDiscardIsOnlyOfferedToTakeInAWorkingFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// x has no route over Git's diff of the working tree, staged or not, nor over a commit's custom patch.
+	// x has no route over Git's diff of the working tree, staged or not, nor over a commit's diff.
 	assert.Len(t, bindings, 1)
 	assert.Empty(t, forkApplicableBindings(bindings))
 	id = "diff.working-file.take"
@@ -225,51 +190,6 @@ func TestForkProjectionDiscardIsOnlyOfferedToTakeInAWorkingFile(t *testing.T) {
 	assert.Equal(t, []string{"x"}, bindings[0].KeyLabels())
 	assert.Equal(t, "diff.working-file.take", bindings[0].CommandID)
 	assert.Nil(t, bindings[0].GetDisabledReason())
-}
-
-func TestForkProjectionNamesInactiveActionsByTheirOwnVerb(t *testing.T) {
-	gui := newForkKeymapTestGui(t)
-	bindings, err := gui.projectForkBindings([]*types.Binding{{CommandID: "diff.primary-selection", ViewName: "main", CommandIDFunc: func() string { return "patch.remove-selection" }, DescriptionFunc: func() string { return "Remove current mode" }, TooltipFunc: func() string { return "Current patch tooltip" }}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	labels := map[string]string{}
-	for _, b := range bindings {
-		labels[b.CommandID] = b.GetDescription()
-		if b.CommandID != "patch.remove-selection" {
-			assert.NotEqual(t, "Current patch tooltip", b.GetTooltip())
-		}
-	}
-	assert.Equal(t, gui.Tr.ToggleSelectionForPatch, labels["patch.toggle-selection"])
-	assert.Equal(t, gui.Tr.ForkRemovePatchSelection, labels["patch.remove-selection"])
-}
-
-func TestForkProjectionLegacyModeKeyStaysLiveWithSpecificOverride(t *testing.T) {
-	t.Setenv(config.HonourKeyConfigEnvVar, "1")
-	gui := newForkKeymapTestGui(t)
-	path := filepath.Join(t.TempDir(), "config.yml")
-	if err := os.WriteFile(path, []byte("keybinding:\n  universal:\n    select: '<f6>'\ncommandBindings:\n  patch.toggle-selection: [['g', 'p']]\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := gui.Config.ReloadUserConfigForRepo([]*config.ConfigFile{{Path: path, Policy: config.ConfigFilePolicyErrorIfMissing}}); err != nil {
-		t.Fatal(err)
-	}
-	gui.Common.SetUserConfig(gui.Config.GetUserConfig())
-	id := "patch.remove-selection"
-	bindings, err := gui.projectForkBindings([]*types.Binding{{CommandID: "diff.primary-selection", ViewName: "main", CommandIDFunc: func() string { return id }}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	byID := map[string]*types.Binding{}
-	for _, b := range bindings {
-		byID[b.CommandID] = b
-	}
-	assert.Equal(t, []string{"<f6>"}, byID["patch.remove-selection"].KeyLabels())
-	assert.Equal(t, []string{"g p"}, byID["patch.toggle-selection"].KeyLabels())
-	assert.Equal(t, []*types.Binding{byID["patch.remove-selection"]}, forkApplicableBindings(bindings))
-	id = "patch.toggle-selection"
-	assert.Equal(t, []*types.Binding{byID["patch.toggle-selection"]}, forkApplicableBindings(bindings))
-	assert.False(t, byID["patch.toggle-selection"].DefaultCommand)
 }
 
 // Fork: item 1 of "browse a commit's files". Commits, Sub-commits, Reflog and Stash open
@@ -421,13 +341,12 @@ func TestForkListingYieldsToExplicitSpaceClaim(t *testing.T) {
 	assert.False(t, forkExplicitDescendants(node), "the listing menu under Space must stay default so the explicit leaf wins")
 }
 
-// Fork: a commit's diff is read-only, so x has no route in its main pane. The custom patch pane keeps
-// its discard route, which explains that it can't discard, and the palette lists no discard that x
-// would run where it isn't the one that applies.
-func TestForkProjectionCommitDiffHasNoDiscardRouteOutsideTheCustomPatch(t *testing.T) {
+// Fork: a commit's diff is read-only, so x has no route in either main pane. The palette lists no
+// discard that x would run where it isn't the one that applies.
+func TestForkProjectionCommitDiffHasNoDiscardRoute(t *testing.T) {
 	gui := newForkKeymapTestGui(t)
-	// Neither a commit's diff nor the custom patch above it has a discard route: x takes lines only in a
-	// working file's built-in comparison, and the palette lists no x entry where it does not.
+	// Neither pane has a discard route over a commit's diff: x takes lines only in a working file's
+	// built-in comparison, and the palette lists no x entry where it does not.
 	for _, view := range []string{"main", "secondary"} {
 		bindings, err := gui.projectForkBindings([]*types.Binding{{
 			CommandID: "diff.discard-selection", ViewName: view, CommandIDFunc: func() string { return "" },
@@ -476,16 +395,6 @@ func TestForkProjectionKeepsTheCommitFinderInThePalette(t *testing.T) {
 		assert.Empty(t, binding.KeyLabels())
 	}
 	assert.Equal(t, 3, found, "Files, and both panes of a working file's diff")
-}
-
-type forkTestDiffShower bool
-
-func (s forkTestDiffShower) ShowsBuiltinDiff() bool { return bool(s) }
-
-func TestForkCommandSelectionSpaceRenderer(t *testing.T) {
-	assert.False(t, forkSelectionSpaceAllowed(forkTestDiffShower(true)))
-	assert.True(t, forkSelectionSpaceAllowed(forkTestDiffShower(false)))
-	assert.True(t, forkSelectionSpaceAllowed(struct{}{}))
 }
 
 // forkDefaultBinding returns the binding of a command in a view, as the default keymap projects it.

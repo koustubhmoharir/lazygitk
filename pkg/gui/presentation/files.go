@@ -5,7 +5,6 @@ import (
 
 	"github.com/gookit/color"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
-	"github.com/jesseduffield/lazygit/pkg/commands/patch"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation/icons"
@@ -13,7 +12,6 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/theme"
 	"github.com/jesseduffield/lazygit/pkg/utils"
-	"github.com/samber/lo"
 )
 
 const (
@@ -40,42 +38,14 @@ func RenderFileTree(
 
 func RenderCommitFileTree(
 	tree *filetree.CommitFileTreeViewModel,
-	patchBuilder *patch.PatchBuilder,
 	submoduleConfigs []*models.SubmoduleConfig,
 	showFileIcons bool,
 	customIconsConfig *config.CustomIconsConfig,
 ) []string {
 	collapsedPaths := tree.CollapsedPaths()
 	return renderAux(tree.GetRoot().Raw(), collapsedPaths, -1, -1, func(node *filetree.Node[models.CommitFile], treeDepth int, visualDepth int, isCollapsed bool) string {
-		status := commitFilePatchStatus(node, tree, patchBuilder)
-
-		return getCommitFileLine(isCollapsed, treeDepth, visualDepth, node, status, IsSubmoduleInCommit(node.File, submoduleConfigs), showFileIcons, customIconsConfig)
+		return getCommitFileLine(isCollapsed, treeDepth, visualDepth, node, IsSubmoduleInCommit(node.File, submoduleConfigs), showFileIcons, customIconsConfig)
 	})
-}
-
-// Returns the status of a commit file in terms of its inclusion in the custom patch
-func commitFilePatchStatus(node *filetree.Node[models.CommitFile], tree *filetree.CommitFileTreeViewModel, patchBuilder *patch.PatchBuilder) patch.PatchStatus {
-	// This is a little convoluted because we're dealing with either a leaf or a non-leaf.
-	// But this code actually applies to both. If it's a leaf, the status will just
-	// be whatever status it is, but if it's a non-leaf it will determine its status
-	// based on the leaves of that subtree.
-	// Fork: only the files the commit changed can be in the patch, so the unchanged
-	// files of the full listing are left out; a folder with none of them is unselected.
-	files := tree.ChangedFilesUnder(node)
-	if len(files) == 0 || files[0].MergeReview {
-		return patch.UNSELECTED
-	}
-	refName := tree.GetRef().RefName()
-	if lo.EveryBy(files, func(file *models.CommitFile) bool {
-		return patchBuilder.GetFileStatus(file.Path, refName) == patch.WHOLE
-	}) {
-		return patch.WHOLE
-	} else if lo.EveryBy(files, func(file *models.CommitFile) bool {
-		return patchBuilder.GetFileStatus(file.Path, refName) == patch.UNSELECTED
-	}) {
-		return patch.UNSELECTED
-	}
-	return patch.PART
 }
 
 func renderAux[T any](
@@ -264,7 +234,6 @@ func getCommitFileLine(
 	treeDepth int,
 	visualDepth int,
 	node *filetree.Node[models.CommitFile],
-	status patch.PatchStatus,
 	isFolder bool, // Fork: whether a file is drawn as a folder, as a submodule is.
 	showFileIcons bool,
 	customIconsConfig *config.CustomIconsConfig,
@@ -276,44 +245,23 @@ func getCommitFileLine(
 
 	isDirectory := commitFile == nil
 
-	nameColor := theme.DefaultTextColor
-
-	switch status {
-	case patch.WHOLE:
-		nameColor = style.FgGreen
-	case patch.PART:
-		nameColor = style.FgYellow
-	case patch.UNSELECTED:
-		nameColor = theme.DefaultTextColor
-	}
-
 	if isDirectory {
 		arrow := EXPANDED_ARROW
 		if isCollapsed {
 			arrow = COLLAPSED_ARROW
 		}
 
-		output += nameColor.Sprint(arrow) + " "
+		output += theme.DefaultTextColor.Sprint(arrow) + " "
 	} else {
-		var symbol string
-		symbolStyle := nameColor
-
-		switch status {
-		case patch.WHOLE:
-			symbol = "●"
-		case patch.PART:
-			symbol = "◐"
-		case patch.UNSELECTED:
-			symbol = commitFile.ChangeStatus
-			symbolStyle = getColorForChangeStatus(symbol)
-		}
+		symbol := commitFile.ChangeStatus
+		symbolStyle := getColorForChangeStatus(symbol)
 
 		// Fork: a file the commit did not change (full listing) has no status letter;
 		// a blank keeps its name aligned with the changed files.
 		if symbol == "" {
 			symbol = " "
 		}
-		if commitFile.MergeReview && status == patch.UNSELECTED {
+		if commitFile.MergeReview {
 			for _, ch := range symbol {
 				part := string(ch)
 				output += getColorForChangeStatus(part).Sprint(part)
@@ -333,8 +281,8 @@ func getCommitFileLine(
 		output += paint.Sprint(icon.Icon) + " "
 	}
 
-	// Fork: the name has the colours of paths rather than nameColor, so it no longer shows what
-	// is in the patch; the marks, the status letters and the folder arrows do.
+	// Fork: the name has the colours of paths, so it shows no status of its own; the status
+	// letters and the folder arrows do.
 	output += styledTreeName(previousName, name, isDirectory || isFolder)
 	return output
 }

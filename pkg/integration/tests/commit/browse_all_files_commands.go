@@ -6,7 +6,7 @@ import (
 )
 
 var BrowseAllFilesCommands = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "In the full listing, the commands that need a changed file are disabled on an unchanged file and act only on the changed files under a directory",
+	Description:  "In the full listing, the commands that need a changed file are disabled on an unchanged file, and a directory shows its entries in the main view",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -39,9 +39,8 @@ var BrowseAllFilesCommands = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("    top.txt"),
 			)
 
-		// top.txt is unchanged: removing it from the commit and toggling it into the
-		// custom patch are crossed out with the reason. Removing has no key, so the palette
-		// runs it.
+		// top.txt is unchanged: removing it from the commit is crossed out with the reason.
+		// Removing has no key, so the palette runs it.
 		t.Views().CommitFiles().
 			NavigateToLine(Equals("    top.txt")).
 			Press(keys.Universal.OptionMenu)
@@ -50,10 +49,6 @@ var BrowseAllFilesCommands = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectToast(Equals("Disabled: This file is unchanged in this commit."))
 		palette.Cancel()
 		palette.Cancel()
-
-		t.Views().CommitFiles().
-			Press(keys.Universal.Select)
-		t.ExpectToast(Equals("Disabled: This file is unchanged in this commit."))
 
 		// Expand a: it holds the changed x.txt and the unchanged folder b.
 		t.Views().CommitFiles().
@@ -66,22 +61,6 @@ var BrowseAllFilesCommands = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("    M x.txt"),
 				Equals("    top.txt"),
 			)
-
-		// Toggling a adds only its changed file to the custom patch. A folder whose
-		// changed files are all in the patch is whole, even with unchanged files
-		// beside them, so toggling it again removes x.txt rather than adding it again.
-		t.Views().CommitFiles().
-			Press(keys.Universal.Select)
-		t.Views().Secondary().Content(Contains("+x changed"))
-		t.Views().CommitFiles().
-			Press(keys.Universal.Select)
-		t.Views().Secondary().Content(DoesNotContain("x changed"))
-
-		// Folder b holds only unchanged files, so toggling it is crossed out.
-		t.Views().CommitFiles().
-			NavigateToLine(Equals("    ▶ b")).
-			Press(keys.Universal.Select)
-		t.ExpectToast(Equals("Disabled: Nothing under this directory changed in this commit."))
 
 		// A folder shows its entries in the main view, not its diff.
 		t.Views().CommitFiles().

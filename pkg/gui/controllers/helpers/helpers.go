@@ -27,7 +27,6 @@ type Helpers struct {
 	MergeAndRebase *MergeAndRebaseHelper
 	CherryPick     *CherryPickHelper
 	Host           *HostHelper
-	CustomPatch    *CustomPatchHelper
 	GPG            *GpgHelper
 	Upstream       *UpstreamHelper
 	AmendHelper    *AmendHelper
@@ -75,7 +74,6 @@ func NewStubHelpers() *Helpers {
 		MergeAndRebase:    &MergeAndRebaseHelper{},
 		CherryPick:        &CherryPickHelper{},
 		Host:              &HostHelper{},
-		CustomPatch:       &CustomPatchHelper{},
 		GPG:               &GpgHelper{},
 		Upstream:          &UpstreamHelper{},
 		AmendHelper:       &AmendHelper{},

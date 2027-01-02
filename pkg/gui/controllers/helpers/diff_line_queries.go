@@ -1,9 +1,6 @@
 package helpers
 
 import (
-	"path/filepath"
-	"strings"
-
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/samber/lo"
@@ -34,101 +31,7 @@ func (self *DiffLineHelper) DiffLinesInBufferRange(view *gocui.View, first int, 
 	for bufferLine := first; bufferLine <= min(last, len(identities)-1); bufferLine++ {
 		infos = append(infos, identities[bufferLine]...)
 	}
-	return self.inRepoTerms(view, infos)
-}
-
-// ChangeLineOrdinals says, for each of the given change lines, which of its file's
-// changes it is in the given diff — its place among them, counted from the top of the
-// file — keyed by file. Lines the diff doesn't have are left out.
-//
-// It is how a line is named in something built out of a diff rather than being that diff:
-// the custom patch holds the lines it was given in the order the file has them, so a
-// place among a file's changes is a line of the patch.
-func (self *DiffLineHelper) ChangeLineOrdinals(
-	diff string, infos []types.DiffLineInfo,
-) map[string][]int {
-	toDiffLineInfo := self.diffLineInfoConverter()
-	ordinals := map[patchLine]int{}
-	counts := map[string]int{}
-	for _, parsed := range parseAllDiffLinesFromBuffer(strings.Split(diff, "\n")) {
-		if !parsed.ok {
-			continue
-		}
-		info := toDiffLineInfo(parsed.parsed)
-		if !info.IsChange() {
-			continue
-		}
-		ordinals[patchLineOf(info)] = counts[info.Path]
-		counts[info.Path]++
-	}
-
-	ordinalsByPath := map[string][]int{}
-	for _, info := range infos {
-		if ordinal, ok := ordinals[patchLineOf(info)]; ok {
-			ordinalsByPath[info.Path] = append(ordinalsByPath[info.Path], ordinal)
-		}
-	}
-	return ordinalsByPath
-}
-
-// inRepoTerms brings the paths of lines recovered from a view into the repo's terms.
-//
-// They are in them already for a diff of the repo's own files. The pane previewing the
-// custom patch, though, shows a diff of the two trees the patch was materialized into: a
-// diff renderer states the path it was handed there, which is under the tree's own name,
-// while the diff's text names the trees where an ordinary diff has git's a/ and b/
-// prefixes and so needs nothing.
-func (self *DiffLineHelper) inRepoTerms(view *gocui.View, infos []types.DiffLineInfo) []types.DiffLineInfo {
-	toRepoTerms := self.repoTermsMapper(view)
-	return lo.Map(infos, func(info types.DiffLineInfo, _ int) types.DiffLineInfo {
-		info.Path = toRepoTerms(info.Path)
-		return info
-	})
-}
-
-// repoTermsMapper returns how a path recovered from view is brought into the repo's
-// terms, for the callers that have a path rather than a whole identity to bring. The
-// mapping is worked out once, per view rather than per path.
-func (self *DiffLineHelper) repoTermsMapper(view *gocui.View) func(string) string {
-	if !self.ShowsCustomPatch(view) {
-		return func(path string) string { return path }
-	}
-
-	worktreePath := self.worktreePath()
-	treesDir := self.c.Git().Patch.PatchBuilder.TempDir()
-	return func(path string) string {
-		return repoPathOfTreePath(path, treesDir, worktreePath)
-	}
-}
-
-// repoPathOfTreePath maps a path under one of the trees the custom patch was materialized
-// into to the file of the repo it stands for: the path is the tree's name followed by the
-// file's own, stated either against the directory holding the trees or against the repo,
-// depending on how the renderer that stated it was given it.
-func repoPathOfTreePath(path string, treesDir string, worktreePath string) string {
-	root := worktreePath
-	if treesDir != "" && strings.HasPrefix(path, treesDir+string(filepath.Separator)) {
-		root = treesDir
-	}
-	relativePath, err := filepath.Rel(root, path)
-	if err != nil {
-		return path
-	}
-
-	segments := strings.Split(filepath.ToSlash(relativePath), "/")
-	if len(segments) > 1 && (segments[0] == "a" || segments[0] == "b") {
-		relativePath = filepath.Join(segments[1:]...)
-	}
-	return filepath.Join(worktreePath, relativePath)
-}
-
-// ChangeLinesInBufferRange returns the change lines — the additions and deletions —
-// among the diff lines shown by the rows in the inclusive buffer-line range. Those are
-// the lines a patch is built from: a patch carries whatever context it needs around
-// them by itself, so a selection contributes only its changes.
-func (self *DiffLineHelper) ChangeLinesInBufferRange(view *gocui.View, first int, last int) []types.DiffLineInfo {
-	return lo.Filter(self.DiffLinesInBufferRange(view, first, last),
-		func(info types.DiffLineInfo, _ int) bool { return info.IsChange() })
+	return infos
 }
 
 // changeLines resolves view's rendered diff to one flag per buffer line: whether
@@ -220,7 +123,7 @@ func (self *DiffLineHelper) ViewHasChangeLines(view *gocui.View) bool {
 
 // IsChangeLine reports whether the given view line of view's rendered diff is a
 // change line rather than context, a header, or an unresolvable row — i.e. whether
-// pointing at it points at something a patch could be built from.
+// pointing at it points at something that can be acted on.
 func (self *DiffLineHelper) IsChangeLine(view *gocui.View, viewLineIdx int) bool {
 	info, ok := self.GetDiffLineInfo(view, viewLineIdx)
 	return ok && info.IsChange()
@@ -368,19 +271,14 @@ func (self *DiffLineHelper) StartOfFileInDiff(view *gocui.View, path string) (in
 	return view.ViewLineForBufferLine(start.row)
 }
 
-// filePaths resolves view's rendered diff to the path each buffer line belongs to, in
-// the repo's terms, and empty for a row whose identity couldn't be recovered. Naming the
-// files the way the rest of the queries name them means a row of the custom patch's
-// preview belongs to the repo's file rather than to the copy of it in the tree the patch
-// was materialized into, so that both halves of a change belong to the same file however
-// the diff renderer states them.
+// filePaths resolves view's rendered diff to the path each buffer line belongs to, and
+// empty for a row whose identity couldn't be recovered.
 func (self *DiffLineHelper) filePaths(view *gocui.View) []string {
 	resolved := self.resolveDiffLines(diffLineContents(view))
-	toRepoTerms := self.repoTermsMapper(view)
 	paths := make([]string, len(resolved))
 	for i, row := range resolved {
 		if row.ok {
-			paths[i] = toRepoTerms(row.info.Path)
+			paths[i] = row.info.Path
 		}
 	}
 	return paths

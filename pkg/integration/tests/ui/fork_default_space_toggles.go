@@ -6,7 +6,7 @@ import (
 )
 
 var ForkDefaultSpaceToggles = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "Real default Space: in Commit files it toggles the file in the custom patch and Enter shows its diff; in a regular menu Space runs nothing and Enter runs the item",
+	Description: "Real default Space: in Commit files it runs nothing and Enter shows the file's diff; in a regular menu Space runs nothing and Enter runs the item",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -28,8 +28,7 @@ var ForkDefaultSpaceToggles = NewIntegrationTest(NewIntegrationTestArgs{
 		shell.UpdateFile("file1", "changed\n")
 	},
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
-		// a. In Commit files, Space adds the selected file to the custom patch, and
-		// Space again removes it.
+		// a. In Commit files, Space runs nothing: the selection stays where it is.
 		t.Views().Commits().
 			Focus().
 			Lines(
@@ -44,19 +43,9 @@ var ForkDefaultSpaceToggles = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.Views().CommitFiles().
 			ContainsLines(
-				Contains("● file1").IsSelected(),
-				Contains("A file2"),
-			)
-		t.Views().Information().Content(Contains("Building patch"))
-
-		t.Views().CommitFiles().Press(config.Keybinding{"<space>"})
-
-		t.Views().CommitFiles().
-			ContainsLines(
 				Contains("A file1").IsSelected(),
 				Contains("A file2"),
 			)
-		t.Views().Information().Content(DoesNotContain("Building patch"))
 
 		// b. Enter shows the file's diff with the main view focused. Escape returns to
 		// Commit files.

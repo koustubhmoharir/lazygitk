@@ -1,7 +1,6 @@
 package controllers
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
@@ -54,10 +53,6 @@ func (self *RenameSimilarityThresholdController) Context() types.Context {
 }
 
 func (self *RenameSimilarityThresholdController) Increase() error {
-	if err := self.checkCanChangeThreshold(); err != nil {
-		return err
-	}
-
 	old_size := self.c.UserConfig().Git.RenameSimilarityThreshold
 
 	if old_size < 100 {
@@ -68,10 +63,6 @@ func (self *RenameSimilarityThresholdController) Increase() error {
 }
 
 func (self *RenameSimilarityThresholdController) Decrease() error {
-	if err := self.checkCanChangeThreshold(); err != nil {
-		return err
-	}
-
 	old_size := self.c.UserConfig().Git.RenameSimilarityThreshold
 
 	if old_size > 5 {
@@ -96,13 +87,5 @@ func (self *RenameSimilarityThresholdController) applyChange() error {
 	default:
 		currentContext.HandleRenderToMain()
 	}
-	return nil
-}
-
-func (self *RenameSimilarityThresholdController) checkCanChangeThreshold() error {
-	if self.c.Git().Patch.PatchBuilder.Active() {
-		return errors.New(self.c.Tr.CantChangeRenameThresholdError)
-	}
-
 	return nil
 }

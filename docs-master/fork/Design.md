@@ -257,7 +257,7 @@ recorded here or in the user guide.
   - Enter goes in: it opens a layer that Escape leaves (a list, a focused
     diff, conflict resolution, a submodule). Switching worktree is not going
     in: nothing returns from it.
-  - Space toggles membership (staged, selected, in the patch, picked) and
+  - Space toggles membership (staged, selected, picked) and
     never navigates. In a built-in comparison it toggles Row and Text.
   - `v` chooses how to go in, as a menu, only where there is more than one
     way; Enter is its first entry.
@@ -269,7 +269,7 @@ recorded here or in the user guide.
     there is nothing to leave, it stops a running Git command, and it asks first
     unless the command only reads, fetches or pushes. Where leaving loses
     something that takes more than a key to get back (a comparison, a merge
-    review, a custom patch), it asks first, once.
+    review), it asks first, once.
 - **Starting asks nothing.** lazygitk is a terminal UI, not a command that
   asks questions: it opens what it can, and offers the rest inside the UI.
 - **Everything is discoverable.** Every action is in the `?` palette with its
@@ -294,7 +294,7 @@ recorded here or in the user guide.
   and Git's output is left alone.
 - Colour in a path says what the path is, as in termex: only its last part is
   coloured, as a file or a directory, and an extension by its kind. State has
-  marks of its own (status letters, patch marks, directory arrows) and never
+  marks of its own (status letters, directory arrows) and never
   colours a name, except that a missing worktree is red.
 - Yellow in a title marks where the focus is: the active tab of the focused
   pane, or the title of a focused pane without tabs. It is distinct from the
@@ -327,8 +327,6 @@ recorded here or in the user guide.
   for absolute age so colors stay comparable across revisions. Show the selected subject from the
   blame data and load full commit messages only on request.
 - A commit's or stash entry's diff is read-only. `x` does nothing there.
-  In Row, `g h t` still toggles lines in the custom patch, which changes the
-  commit only when the patch is removed from it.
 - Focusing a diff never changes how it is shown. Acting on lines requires rows
   that can be placed in the file; where they can't, the line actions say so
   instead.

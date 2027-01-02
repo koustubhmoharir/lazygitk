@@ -26,7 +26,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | 擷取 | 同步遠端異動 |
 | `` : `` | 執行 Shell 命令 | 調出可輸入shell命令執行的提示符。 |
-| `` g h o `` | 檢視自訂補丁選項 |  |
 | `` g o `` | 查看合併/變基選項 | 檢視目前合併或變基的中止、繼續、跳過選項。 |
 | `` <f5> `` | 重新整理 | 重新整理Git狀態（即在背景執行`git status`、`git branch`等命令以更新面板內容）。此操作不會執行`git fetch`。 |
 | `` =, + `` | 下一個螢幕模式（常規/半螢幕/全螢幕） |  |
@@ -145,10 +144,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切換程式碼塊選擇 | 切換逐行選擇與程式碼塊選擇模式。 |
 | `` e e `` | 編輯檔案 | 使用外部編輯器開啟 |
-| `` g h t `` | 向 (或從) 補丁中添加/刪除行 |  |
-| `` <space> `` | 向 (或從) 補丁中添加/刪除行 |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 選擇上一段 |  |
@@ -348,8 +343,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e o `` | 開啟檔案 | 使用預設軟體開啟 |
 | `` e e `` | 編輯 | 使用外部編輯器開啟 |
 | `` e d d `` | 開啟外部差異工具 (git difftool) |  |
-| `` <space>, g h t `` | 切換檔案是否包含在補丁中 | 切換檔案是否包含在自定義補丁中。請參閱 https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches。 |
-| `` g h a `` | 切換所有檔案是否包含在補丁中 | 新增或刪除所有提交中的檔案到自定義的補丁中。請參閱 https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches。 |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
 | `` t t t `` | 顯示檔案樹狀視圖 | 在平面佈局和樹佈局之間切換檔案檢視。平面佈局在單個列表中顯示所有檔案路徑，樹佈局按目錄分組檔案。<br><br>可以在設定檔中使用 'gui.showFileTree' 鍵更改預設設定。 |
 | `` t t c `` | 摺疊全部檔案 | 摺疊檔案樹中的全部目錄 |
@@ -571,10 +564,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切換程式碼塊選擇 | 切換逐行選擇與程式碼塊選擇模式。 |
 | `` e e `` | 編輯檔案 | 使用外部編輯器開啟 |
-| `` g h t `` | 向 (或從) 補丁中添加/刪除行 |  |
-| `` <space> `` | 向 (或從) 補丁中添加/刪除行 |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 選擇上一段 |  |

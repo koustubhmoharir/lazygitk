@@ -44,7 +44,6 @@ func (self *CommitFilesController) renderFullListingFolderOrSubmodule(node *file
 			Title: title,
 			Task:  types.NewLoadedStringTask(key, load),
 		},
-		Secondary: secondaryPatchPanelUpdateOpts(self.c),
 	})
 	return true
 }

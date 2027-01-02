@@ -35,13 +35,6 @@ func (self *Hunk) newLength() int {
 	return nLinesWithKind(self.bodyLines, []PatchLineKind{CONTEXT, ADDITION})
 }
 
-// Returns true if the hunk contains any changes (i.e. if it's not just a context hunk).
-// We'll end up with a context hunk if we're transforming a patch and one of the hunks
-// has no selected lines.
-func (self *Hunk) containsChanges() bool {
-	return nLinesWithKind(self.bodyLines, []PatchLineKind{ADDITION, DELETION}) > 0
-}
-
 // Returns the number of lines in the hunk, including the header line
 func (self *Hunk) lineCount() int {
 	return len(self.bodyLines) + 1

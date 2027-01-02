@@ -26,7 +26,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | 抓取 | 从远程获取变更 |
 | `` : `` | 执行 Shell 命令 | 调出可输入shell命令执行的提示符。 |
-| `` g h o `` | 查看自定义补丁选项 |  |
 | `` g o `` | 查看合并/变基选项 | 查看当前合并或变基的中止、继续、跳过选项 |
 | `` <f5> `` | 刷新 | 刷新Git状态（即在后台运行`git status`、`git branch`等命令以更新面板内容）。此操作不会执行`git fetch`。 |
 | `` =, + `` | 下一屏模式(正常/半屏/全屏) |  |
@@ -347,8 +346,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e o `` | 打开文件 | 使用默认程序打开该文件 |
 | `` e e `` | 编辑(Edit) | 使用外部编辑器打开文件 |
 | `` e d d `` | 使用外部差异比较工具(git difftool) |  |
-| `` <space>, g h t `` | 补丁中包含的切换文件 | 切换文件是否包含在自定义补丁中。请参阅 https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches。 |
-| `` g h a `` | 操作所有文件 | 添加或删除所有提交中的文件到自定义的补丁中。请参阅 https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches。 |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
 | `` t t t `` | 切换文件树视图 | 在平面布局和树布局之间切换文件视图。平面布局在单个列表中显示所有文件路径，树布局按目录分组文件。<br><br>可以在配置文件中使用 'gui.showFileTree' 键更改默认设置。 |
 | `` t t c `` | 折叠全部文件 | 折叠文件树中的全部目录 |
@@ -513,10 +510,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
 | `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
-| `` g h t `` | 添加/移除 行到补丁 |  |
-| `` <space> `` | 添加/移除 行到补丁 |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 选择上一个区块 |  |
@@ -549,10 +542,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
 | `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
-| `` g h t `` | 添加/移除 行到补丁 |  |
-| `` <space> `` | 添加/移除 行到补丁 |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | 选择上一个区块 |  |

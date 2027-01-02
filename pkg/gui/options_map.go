@@ -105,10 +105,6 @@ func (self *OptionsMapMgr) renderContextOptionsMap() {
 		}
 	}
 
-	if git := self.c.Git(); git != nil && git.Patch.PatchBuilder.Active() {
-		optionsMap = appendModeHint(optionsMap, effectiveModeHint(displayBindings, "patch.options-menu", self.c.Tr.ViewPatchOptions, self.c.Tr.ViewPatchOptions, modeHintBindings))
-	}
-
 	// The overflow button offers the same actions as F10, only where that
 	// menu has an item to act on. Elsewhere the marker is informational.
 	var more *bindingInfo

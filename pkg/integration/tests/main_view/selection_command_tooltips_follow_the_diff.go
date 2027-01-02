@@ -37,8 +37,8 @@ var SelectionCommandTooltipsFollowTheDiff = NewIntegrationTest(NewIntegrationTes
 
 		t.Views().Main().PressEscape()
 
-		// Over a commit's diff Space builds a custom patch, which is not the index, so its
-		// tooltip says so. Nothing takes lines out of the commit itself.
+		// Over a commit's diff no key takes lines out of the commit or into the index, so the
+		// palette offers none of them.
 		t.Views().Commits().
 			Focus().
 			PressEnter()
@@ -52,11 +52,6 @@ var SelectionCommandTooltipsFollowTheDiff = NewIntegrationTest(NewIntegrationTes
 			Press(keys.Universal.OptionMenu)
 
 		palette = t.ExpectPopup().Menu().Title(Equals("Keybindings"))
-		palette.Filter("Toggle lines in patch")
-		t.Views().Menu().SelectedLine(Contains("Toggle lines in patch"))
-		// The fixture gives the command two keys, and the tooltip lists only them.
-		palette.Tooltip(Equals("Keybindings: <ctrl+alt+t>, <space>"))
-		palette.Cancel()
 		palette.Filter("Remove lines from commit")
 		t.Views().Menu().Content(DoesNotContain("Remove lines from commit"))
 		palette.Cancel()

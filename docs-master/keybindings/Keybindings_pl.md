@@ -26,7 +26,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` g n `` | Name and email | Set the name and email that commits are made with, here or in all repositories. |
 | `` f `` | Pobierz | Pobierz zmiany ze zdalnego serwera. |
 | `` : `` | Wykonaj polecenie w powłoce | Bring up a prompt where you can enter a shell command to execute. |
-| `` g h o `` | Wyświetl opcje niestandardowej łatki |  |
 | `` g o `` | Pokaż opcje scalania/rebase | Pokaż opcje do przerwania/kontynuowania/pominięcia bieżącego scalania/rebase. |
 | `` <f5> `` | Odśwież | Odśwież stan git (tj. uruchom `git status`, `git branch`, itp. w tle, aby zaktualizować zawartość paneli). To nie uruchamia `git fetch`. |
 | `` =, + `` | Następny tryb ekranu (normalny/półpełny/pełnoekranowy) |  |
@@ -208,10 +207,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
-| `` g h t `` | Przełącz linie w łatce |  |
-| `` <space> `` | Przełącz linie w łatce |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Idź do poprzedniego fragmentu |  |
@@ -372,10 +367,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
-| `` g h t `` | Przełącz linie w łatce |  |
-| `` <space> `` | Przełącz linie w łatce |  |
-| `` g h t `` | Remove selected lines from custom patch |  |
-| `` <space> `` | Remove selected lines from custom patch |  |
 | `` x `` | Take the other side's lines | Take the other side's version of the selected lines into this side, as an unsaved edit. Ctrl+S saves the side. |
 | `` y d `` | Copy selected diff lines to clipboard |  |
 | `` [, t p h `` | Idź do poprzedniego fragmentu |  |
@@ -473,8 +464,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
 | `` e e `` | Edytuj | Otwórz plik w zewnętrznym edytorze. |
 | `` e d d `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
-| `` <space>, g h t `` | Przełącz plik włączony w łatkę | Przełącz, czy plik jest włączony w niestandardową łatkę. Zobacz https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
-| `` g h a `` | Przełącz wszystkie pliki | Dodaj/usuń wszystkie pliki commita do niestandardowej łatki. Zobacz https://github.com/jesseduffield/lazygit#rebase-magic-custom-patches. |
 | `` <enter> `` | Focus file diff / Toggle directory | If a file is selected, focus its diff so you can act on individual lines. If it is a directory, collapse or expand it. |
 | `` t t t `` | Przełącz widok drzewa plików | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
 | `` t t c `` | Collapse all files | Collapse all directories in the files tree |

@@ -151,12 +151,6 @@ var CommitView = NewIntegrationTest(NewIntegrationTestArgs{
 			PressEscape().
 			SelectedLines(listLine("aaa.txt"))
 
-		// The page is read-only: no line goes into the custom patch from it, and g h says why.
-		main.Press(config.Keybinding{"g"})
-		t.Views().Menu().Press(config.Keybinding{"h"}).Press(config.Keybinding{"t"})
-		t.ExpectToast(Contains("can't be added to the custom patch from the commit view"))
-		t.Views().Menu().PressEscape().PressEscape()
-
 		// Text pages down past what was read at first, to the end of the page.
 		main.IsFocused().
 			Press(config.Keybinding{" "}).

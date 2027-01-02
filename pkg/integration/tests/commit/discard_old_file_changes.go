@@ -115,8 +115,8 @@ var DiscardOldFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			PressEscape()
 
-		// Check removing multiple files from 2 directories w/ a custom patch.
-		// This checks node selection logic & if the custom patch is getting reset.
+		// Check removing multiple files from 2 directories.
+		// This checks node selection logic.
 		t.Views().Commits().
 			IsFocused().
 			Lines(
@@ -136,26 +136,6 @@ var DiscardOldFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("  ▼ subd1"),
 				Equals("    A file2ToRemove"),
 			).
-			NavigateToLine(Contains("multiLineFile")).
-			PressEnter()
-
-		t.Views().Main().
-			IsFocused().
-			SelectedLine(
-				Contains("+ this file has"),
-			)
-		t.Views().Main().PressTogglePatchLines()
-		t.Views().Main().PressEscape()
-
-		t.Views().CommitFiles().
-			IsFocused().
-			Lines(
-				Equals("▼ dir1"),
-				Equals("  A fileToRemove"),
-				Equals("  ◐ multiLineFile").IsSelected(),
-				Equals("  ▼ subd1"),
-				Equals("    A file2ToRemove"),
-			).
 			NavigateToLine(Contains("dir1")).
 			Press(keys.Universal.ToggleRangeSelect).
 			NavigateToLine(Contains("subd1")).
@@ -166,11 +146,8 @@ var DiscardOldFileChanges = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Remove from commit")).
-			Content(Equals("Remove the changes to 3 files from " + t.Git().GetCommitHash("HEAD")[:8] + " \"remove changes in multiple dirs from this commit\"? The changes will be lost.\n\nThe custom patch you are building will be discarded.")).
+			Content(Equals("Remove the changes to 3 files from " + t.Git().GetCommitHash("HEAD")[:8] + " \"remove changes in multiple dirs from this commit\"? The changes will be lost.")).
 			Confirm()
-
-		// "Building patch" will still be in this view if the patch isn't reset properly
-		t.Views().Information().Content(DoesNotContain("Building patch"))
 
 		t.Views().CommitFiles().
 			IsFocused().

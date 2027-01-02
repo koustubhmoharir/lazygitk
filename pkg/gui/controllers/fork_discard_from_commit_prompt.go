@@ -10,8 +10,8 @@ import (
 )
 
 // Fork: the question of discarding the changes to some files from a commit. It names the files and
-// the commit, then what else the discard does: the commits after the commit are rebased, and a
-// custom patch is discarded. discardFromCommitQuestion reads the counts from Git.
+// the commit, then what else the discard does: the commits after the commit are rebased.
+// discardFromCommitQuestion reads the counts from Git.
 
 // discardFromCommitOptions describes what discarding the changes to Paths from a commit does.
 type discardFromCommitOptions struct {
@@ -21,8 +21,6 @@ type discardFromCommitOptions struct {
 	Label string
 	// Rebased is the number of commits after the commit, which the discard rebases.
 	Rebased int
-	// CustomPatch is set when a custom patch is active, which the discard discards too.
-	CustomPatch bool
 }
 
 // discardFromCommitPrompt words the question. Paragraphs are separated by an empty line.
@@ -36,9 +34,6 @@ func discardFromCommitPrompt(tr *i18n.TranslationSet, opts discardFromCommitOpti
 	paragraphs := []string{question}
 	if opts.Rebased > 0 {
 		paragraphs = append(paragraphs, countText(opts.Rebased, tr.DiscardFromCommitRebasedOne, tr.DiscardFromCommitRebasedMany))
-	}
-	if opts.CustomPatch {
-		paragraphs = append(paragraphs, tr.DiscardFromCommitCustomPatch)
 	}
 	return strings.Join(paragraphs, "\n\n")
 }
@@ -57,9 +52,8 @@ func (self *CommitFilesController) discardFromCommitQuestion(target *historyTarg
 		return "", err
 	}
 	opts := discardFromCommitOptions{
-		Label:       label,
-		Rebased:     counts.Others,
-		CustomPatch: self.c.Git().Patch.PatchBuilder.Active(),
+		Label:   label,
+		Rebased: counts.Others,
 	}
 	for _, file := range files {
 		opts.Paths = append(opts.Paths, file.Path)

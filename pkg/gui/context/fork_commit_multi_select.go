@@ -106,7 +106,7 @@ func (self *forkCommitSet) multiSelectActive(list *commitListModel) bool {
 
 // areMultipleItemsSelected overrides the cursor's answer, which knows only about a run. It
 // is true with an explicit set too, so that single-item checks (singleItemSelected, the
-// discard and custom patch paths) refuse a multi-selection rather than act on the cursor
+// discard path) refuse a multi-selection rather than act on the cursor
 // commit. The set's commands are scoped in controllers/fork_commit_multi_select.go.
 func (self *forkCommitSet) areMultipleItemsSelected(list *commitListModel) bool {
 	return self.HasCommitSet() || (list != nil && list.AreMultipleItemsSelected())

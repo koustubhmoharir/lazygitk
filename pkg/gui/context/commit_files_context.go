@@ -42,7 +42,7 @@ func (self *CommitFilesContext) GetDiffMainViewType() types.DiffMainViewType {
 	if self.Comparison != nil && self.Comparison.Merge != nil || self.ShowsNoDiff() {
 		return types.DiffMainViewTypeNone
 	}
-	return types.DiffMainViewTypePatchBuilding
+	return types.DiffMainViewTypeCommit
 }
 
 // PullRequestDiff asks the panel this one was entered from. The files listed here are
@@ -80,7 +80,7 @@ func NewCommitFilesContext(c *ContextCommon) *CommitFilesContext {
 		}
 
 		showFileIcons := icons.IsIconEnabled() && c.UserConfig().Gui.ShowFileIcons
-		lines := presentation.RenderCommitFileTree(viewModel, c.Git().Patch.PatchBuilder, c.Model().Submodules, showFileIcons, &c.UserConfig().Gui.CustomIcons)
+		lines := presentation.RenderCommitFileTree(viewModel, c.Model().Submodules, showFileIcons, &c.UserConfig().Gui.CustomIcons)
 		return lo.Map(lines, func(line string, _ int) []string {
 			return []string{line}
 		})

@@ -11,7 +11,7 @@ Agreed:
 - No diff or file is drawn by another program: delta, the custom renderers and
   their settings and keys are gone. lazygitk is as self-contained as possible.
 - Git's diff of a working file is read-only. Lines are staged, unstaged and
-  discarded in the built-in comparison, and leave a commit through the custom patch.
+  discarded in the built-in comparison. A commit's diff is read-only.
 - Folders get a page of all their files, like the commit view. Submodules,
   symlinks and changes of only the mode or name are described in words.
 - The external tools (`e d …`, `e m`) stay, since they are opened explicitly.

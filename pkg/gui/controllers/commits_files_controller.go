@@ -7,14 +7,11 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
 	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
-	"github.com/jesseduffield/lazygit/pkg/commands/patch"
-	"github.com/jesseduffield/lazygit/pkg/constants"
 	"github.com/jesseduffield/lazygit/pkg/gocui"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 )
 
@@ -56,7 +53,7 @@ func (self *CommitFilesController) diffTarget() *commitDiffTarget {
 		return nil
 	}
 	from, to := self.context().GetFromAndToForDiff()
-	return &commitDiffTarget{from: from, to: to, canRebase: self.context().GetCanRebase()}
+	return &commitDiffTarget{from: from, to: to}
 }
 
 func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
@@ -117,29 +114,6 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
 			Handler:           self.withItem(self.openDiffTool),
 			GetDisabledReason: self.require(self.singleItemSelected(self.changedFileReason)),
 			Description:       self.c.Tr.OpenDiffTool,
-		},
-		{
-			Keys:              opts.GetKeys(opts.Config.Universal.Select),
-			CommandID:         "patch.toggle-file-selection",
-			Verb:              "toggle-patch-selection",
-			Handler:           self.withItems(self.toggleForPatch),
-			GetDisabledReason: self.require(self.itemsSelected(self.changedFilesReason)),
-			Description:       self.c.Tr.ToggleAddToPatch,
-			Tooltip: utils.ResolvePlaceholderString(self.c.Tr.ToggleAddToPatchTooltip,
-				map[string]string{"doc": constants.Links.Docs.CustomPatchDemo},
-			),
-			DisplayOnScreen: true,
-		},
-		{
-			Keys:              opts.GetKeys(opts.Config.Files.ToggleStagedAll),
-			CommandID:         "patch.toggle-all-file-selection",
-			Verb:              "toggle-all-patch-selection",
-			Handler:           self.withItem(self.toggleAllForPatch),
-			GetDisabledReason: self.require(self.changedRootReason),
-			Description:       self.c.Tr.ToggleAllInPatch,
-			Tooltip: utils.ResolvePlaceholderString(self.c.Tr.ToggleAllInPatchTooltip,
-				map[string]string{"doc": constants.Links.Docs.CustomPatchDemo},
-			),
 		},
 		{
 			Keys:              opts.GetKeys(opts.Config.Universal.GoInto),
@@ -235,15 +209,14 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 		}
 		node := self.context().GetSelected()
 		if node == nil {
-			// Fork: upstream renders nothing here, which leaves the previous diff and custom
-			// patch on screen, for example after a patch took a commit's last change.
+			// Fork: upstream renders nothing here, which leaves the previous diff on
+			// screen, for example after a commit's last change was discarded.
 			self.c.RenderToMainViews(types.RefreshMainOpts{
 				Pair: self.c.MainViewPairs().Normal,
 				Main: &types.ViewUpdateOpts{
 					Title: self.c.Tr.Patch,
 					Task:  types.NewRenderStringTask(filetree.EmptyListMessage(self.context(), self.c.Tr.NoChangedFiles)),
 				},
-				Secondary: secondaryPatchPanelUpdateOpts(self.c),
 			})
 			return
 		}
@@ -281,7 +254,6 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 					SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
 					Task:     types.NewRenderStringTask(self.c.Tr.CommitFolderUnchanged),
 				},
-				Secondary: secondaryPatchPanelUpdateOpts(self.c),
 			})
 			return
 		}
@@ -298,7 +270,6 @@ func (self *CommitFilesController) GetOnRenderToMain() func() {
 				SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
 				Task:     task,
 			},
-			Secondary: secondaryPatchPanelUpdateOpts(self.c),
 		})
 	}
 }
@@ -405,17 +376,12 @@ func (self *CommitFilesController) discard(selectedNodes []*filetree.CommitFileN
 				}
 
 				// Fork: the start is reviewed for ignored files; see fork_rebase_ignored_review.go.
-				// The patch is reset in finish, after the start, so that a refusal keeps it.
 				return runWithIgnoredRebaseReview(self.c, func(_ *git_commands.RebaseCommands) error {
 					if err := target.verify(); err != nil {
 						return err
 					}
 					return self.c.Git().Rebase.DiscardOldFileChanges(target.targets.Commits, 0, filePaths)
 				}, func(err error) error {
-					// Reset the current patch if there is one.
-					if self.c.Git().Patch.PatchBuilder.Active() {
-						self.c.Git().Patch.PatchBuilder.Reset()
-					}
 					if err := self.c.Helpers().MergeAndRebase.CheckMergeOrRebase(err); err != nil {
 						return err
 					}
@@ -452,9 +418,9 @@ func (self *CommitFilesController) canDiscardFileChanges(nodes []*filetree.Commi
 		}
 	}
 
-	if self.c.Git().Status.WorkingTreeState().Any() {
+	if state := self.c.Git().Status.WorkingTreeState(); state.Any() {
 		return &types.DisabledReason{
-			Text:             self.c.Tr.CantPatchWhileRebasingError,
+			Text:             fmt.Sprintf(self.c.Tr.NoCommitNotDuringOperation, state.CommandName()),
 			ShowErrorInPanel: true,
 		}
 	}
@@ -507,72 +473,6 @@ func (self *CommitFilesController) openDiffTool(node *filetree.CommitFileNode) e
 		_, err := self.c.RunSubprocess(cmd)
 		return err
 	}, nil)
-}
-
-func (self *CommitFilesController) toggleForPatch(selectedNodes []*filetree.CommitFileNode) error {
-	if self.c.UserConfig().Git.DiffContextSize == 0 {
-		return fmt.Errorf(self.c.Tr.Actions.NotEnoughContextForCustomPatch,
-			self.c.CommandKeyLabel("diff.context.increase", ""))
-	}
-
-	// Fork: only the changed files under the selection can be in the patch. Their diffs are
-	// loaded on a worker, and the patch changes in one step on the UI thread
-	// (patch/fork_toggle_files.go).
-	files := lo.Map(self.changedFilesUnder(normalisedSelectedCommitFileNodes(selectedNodes)),
-		func(file *models.CommitFile, _ int) patch.FileToToggle {
-			return patch.FileToToggle{Path: file.Path, PreviousPath: file.PreviousPath}
-		})
-	patchBuilder := self.c.Git().Patch.PatchBuilder
-
-	toggle := func() error {
-		prepared := patchBuilder.PrepareToggle(files)
-		return self.c.WithWaitingStatus(self.c.Tr.UpdatingPatch, func(gocui.Task) error {
-			if err := patchBuilder.LoadDiffs(prepared); err != nil {
-				return err
-			}
-			self.c.OnUIThread(func() error {
-				patchBuilder.ApplyToggle(prepared)
-				self.c.PostRefreshUpdate(self.context())
-				return nil
-			})
-			return nil
-		})
-	}
-
-	from, to := self.context().GetFromAndToForDiff()
-	mustDiscardPatch := self.c.Git().Patch.PatchBuilder.Active() && self.c.Git().Patch.PatchBuilder.NewPatchRequired(from, to, false)
-	return self.c.ConfirmIf(mustDiscardPatch, types.ConfirmOpts{
-		Title:  self.c.Tr.DiscardPatch,
-		Prompt: self.c.Tr.DiscardPatchConfirm,
-		HandleConfirm: func() error {
-			if mustDiscardPatch {
-				self.c.Git().Patch.PatchBuilder.Reset()
-			}
-
-			if !self.c.Git().Patch.PatchBuilder.Active() {
-				if err := self.startPatchBuilder(); err != nil {
-					return err
-				}
-			}
-
-			return toggle()
-		},
-	})
-}
-
-func (self *CommitFilesController) toggleAllForPatch(_ *filetree.CommitFileNode) error {
-	root := self.context().CommitFileTreeViewModel.GetRoot()
-	return self.toggleForPatch([]*filetree.CommitFileNode{root})
-}
-
-func (self *CommitFilesController) startPatchBuilder() error {
-	commitFilesContext := self.context()
-
-	canRebase := commitFilesContext.GetCanRebase()
-	from, to := self.context().GetFromAndToForDiff()
-
-	self.c.Git().Patch.PatchBuilder.Start(from, to, false, canRebase)
-	return nil
 }
 
 func (self *CommitFilesController) enter(node *filetree.CommitFileNode) error {

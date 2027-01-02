@@ -116,7 +116,6 @@ func (self *CommitFilesController) renderBuiltinFileDiff(node *filetree.CommitFi
 			SubTitle: self.c.Helpers().Diff.IgnoringWhitespaceSubTitle(),
 			Task:     task,
 		},
-		Secondary: secondaryPatchPanelUpdateOpts(self.c),
 	})
 	return true
 }

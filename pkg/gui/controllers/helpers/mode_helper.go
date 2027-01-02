@@ -14,7 +14,6 @@ import (
 type ModeHelper struct {
 	c *HelperCommon
 
-	customPatchHelper            *CustomPatchHelper
 	cherryPickHelper             *CherryPickHelper
 	mergeAndRebaseHelper         *MergeAndRebaseHelper
 	bisectHelper                 *BisectHelper
@@ -23,31 +22,19 @@ type ModeHelper struct {
 
 func NewModeHelper(
 	c *HelperCommon,
-	customPatchHelper *CustomPatchHelper,
 	cherryPickHelper *CherryPickHelper,
 	mergeAndRebaseHelper *MergeAndRebaseHelper,
 	bisectHelper *BisectHelper,
 ) *ModeHelper {
 	return &ModeHelper{
 		c:                    c,
-		customPatchHelper:    customPatchHelper,
 		cherryPickHelper:     cherryPickHelper,
 		mergeAndRebaseHelper: mergeAndRebaseHelper,
 		bisectHelper:         bisectHelper,
 	}
 }
 
-// Fork: ModeKind tells apart the modes that Escape asks about before it resets them (see
-// controllers/fork_leave_confirm.go).
-type ModeKind int
-
-const (
-	ModeOther ModeKind = iota
-	ModeCustomPatch
-)
-
 type ModeStatus struct {
-	Kind        ModeKind
 	IsActive    func() bool
 	InfoLabel   func() string
 	CancelLabel func() string
@@ -60,17 +47,6 @@ func (self *ModeHelper) Statuses() []ModeStatus {
 		return nil
 	}
 	return []ModeStatus{
-		{
-			Kind:     ModeCustomPatch,
-			IsActive: self.c.Git().Patch.PatchBuilder.Active,
-			InfoLabel: func() string {
-				return self.withResetButton(self.c.Tr.BuildingPatch, style.FgYellow.SetBold())
-			},
-			CancelLabel: func() string {
-				return self.c.Tr.ResetCustomPatch
-			},
-			Reset: self.customPatchHelper.Reset,
-		},
 		{
 			IsActive: self.c.Modes().Filtering.Active,
 			InfoLabel: func() string {

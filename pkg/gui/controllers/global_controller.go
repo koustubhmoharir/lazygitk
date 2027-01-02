@@ -48,14 +48,6 @@ func (self *GlobalController) GetKeybindings(opts types.KeybindingsOpts) []*type
 			OpensMenu:   true,
 		},
 		{
-			CommandID:   "patch.options-menu",
-			Verb:        "patch-options",
-			Keys:        opts.GetKeys(opts.Config.Universal.CreatePatchOptionsMenu),
-			Handler:     self.createCustomPatchOptionsMenu,
-			Description: self.c.Tr.ViewPatchOptions,
-			OpensMenu:   true,
-		},
-		{
 			CommandID:         "branch.merge-rebase-menu",
 			Verb:              "merge-rebase-options",
 			Keys:              opts.GetKeys(opts.Config.Universal.CreateRebaseOptionsMenu),
@@ -182,10 +174,6 @@ func (self *GlobalController) Context() types.Context {
 
 func (self *GlobalController) shellCommand() error {
 	return (&ShellCommandAction{c: self.c}).Call()
-}
-
-func (self *GlobalController) createCustomPatchOptionsMenu() error {
-	return (&CustomPatchOptionsMenuAction{c: self.c}).Call()
 }
 
 func (self *GlobalController) refresh() error {

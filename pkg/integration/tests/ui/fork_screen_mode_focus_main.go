@@ -7,7 +7,7 @@ import (
 )
 
 var ForkScreenModeFocusMain = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "Enlarging the side area with + stays enlarged when the patch is focused with 0; + in the patch then enlarges the main area",
+	Description: "Enlarging the side area with + stays enlarged when the main view is focused with 0; + in the main view then enlarges the main area",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		loaded := appConfig.GetUserConfig()
 		appearance := loaded.Gui
@@ -34,15 +34,15 @@ var ForkScreenModeFocusMain = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(keys.Universal.NextScreenMode)
 		t.ExpectScreenMode(types.SCREEN_HALF, types.SCREEN_AREA_SIDE)
 
-		// 0 focuses the patch. The side area stays enlarged, so the side panels
-		// are still shown beside the patch.
+		// 0 focuses the main view. The side area stays enlarged, so the side panels
+		// are still shown beside the main view.
 		t.GlobalPress(keys.Universal.FocusMainView)
 		t.Views().Main().IsFocused()
 		t.ExpectScreenMode(types.SCREEN_HALF, types.SCREEN_AREA_SIDE)
 		t.Views().Commits().HasScreenArea()
 		t.Views().Main().HasScreenArea()
 
-		// + now enlarges the area of the focused patch one step, starting from normal:
+		// + now enlarges the area of the focused main view one step, starting from normal:
 		// the list remains visible while the command log is hidden.
 		t.Views().Main().Press(keys.Universal.NextScreenMode)
 		t.ExpectScreenMode(types.SCREEN_HALF, types.SCREEN_AREA_MAIN)

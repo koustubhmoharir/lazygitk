@@ -1,15 +1,10 @@
 package controllers
 
 import (
-	"fmt"
-
-	"github.com/jesseduffield/generics/set"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
-	"github.com/jesseduffield/lazygit/pkg/commands/patch"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
-	"github.com/samber/lo"
 )
 
 // CommitDiffActions implements what a panel showing a commit's diff offers on that diff
@@ -26,15 +21,12 @@ type CommitDiffActions struct {
 	target func() *commitDiffTarget
 }
 
-// commitDiffTarget is the diff a panel is showing: the two ends of it, and whether it
-// belongs to a commit lazygit may rewrite.
+// commitDiffTarget is the diff a panel is showing: the two ends of it.
 type commitDiffTarget struct {
-	from      string
-	to        string
-	canRebase bool
+	from string
+	to   string
 }
 
-var _ types.FocusedMainViewActions = &CommitDiffActions{}
 var _ types.FocusedMainViewDiscardActions = &CommitDiffActions{}
 
 func NewCommitDiffActions(
@@ -43,8 +35,8 @@ func NewCommitDiffActions(
 	return &CommitDiffActions{c: c, panel: panel, target: target}
 }
 
-// Only Commit files can host an explicit comparison. Never apply its rows
-// to a commit patch, even when another pane has a local commit selected.
+// Only Commit files can host an explicit comparison. Its rows belong to it even when another
+// pane has a local commit selected.
 func (self *CommitDiffActions) comparison() *context.Comparison {
 	if ctx, ok := self.panel.(*context.CommitFilesContext); ok && ctx != nil {
 		return ctx.Comparison
@@ -53,13 +45,7 @@ func (self *CommitDiffActions) comparison() *context.Comparison {
 }
 
 // PlainDiff hands out the diff the asking pane is showing, for the given files — the
-// commit's diff as in the main view, only without the commit's message and stat above it,
-// or the diff the custom patch is previewed as, whose lines are the patch's own rather
-// than the commit's.
-//
-// The patch's own diff is handed out whole: it is only ever as big as the patch, and it
-// names its files under the trees the patch was materialized into rather than under the
-// paths asked for.
+// commit's diff as in the main view, only without the commit's message and stat above it.
 func (self *CommitDiffActions) PlainDiff(pane types.DiffPaneContext, paths []string) string {
 	if r := self.comparison(); r != nil {
 		out, err := self.c.Git().WorkingTree.RevisionDiff(r.RevisionComparison, paths, git_commands.DiffModePlain).RunForStdout()
@@ -68,10 +54,6 @@ func (self *CommitDiffActions) PlainDiff(pane types.DiffPaneContext, paths []str
 		}
 		return out
 	}
-	if self.showsCustomPatch(pane) {
-		return self.customPatchDiff()
-	}
-
 	target := self.target()
 	if target == nil {
 		return ""
@@ -86,166 +68,9 @@ func (self *CommitDiffActions) PlainDiff(pane types.DiffPaneContext, paths []str
 	return diff
 }
 
-// customPatchDiff is the diff the custom patch is previewed as, as git writes it — the
-// diff behind what the pane previewing the patch shows, in which the lines shown there
-// can be found again.
-func (self *CommitDiffActions) customPatchDiff() string {
-	treesDir := self.c.Git().Patch.PatchBuilder.TempDir()
-	if treesDir == "" {
-		return ""
-	}
-	// An error means the two trees differ, as they do for any patch with something in
-	// it. We are after the diff itself either way.
-	diff, _ := self.c.Git().Diff.
-		CustomPatchDiffCmdObj(treesDir, git_commands.DiffModePlain).
-		RunForStdout()
-	return diff
-}
-
-// PrimaryAction takes the selected lines into the custom patch being built from this
-// diff, or back out of it when the first of them is already in — the same toggling the
-// commit files panel does to a whole file at a time.
-//
-// The commit is not touched, so the diff stays as it is: what changes is the patch
-// beside it, and which of its lines are marked as being in that patch.
-func (self *CommitDiffActions) PrimaryAction(pane types.DiffPaneContext, firstBufferLine int, lastBufferLine int) error {
-	// In the pane showing the patch, the lines are the patch's own, so there they only
-	// come back out of it.
-	if self.showsCustomPatch(pane) {
-		return self.removePatchLines(pane, firstBufferLine, lastBufferLine)
-	}
-
-	if self.c.UserConfig().Git.DiffContextSize == 0 {
-		return fmt.Errorf(self.c.Tr.Actions.NotEnoughContextForCustomPatch,
-			self.c.CommandKeyLabel("diff.context.increase", ""))
-	}
-
-	target := self.target()
-	if target == nil {
-		return nil
-	}
-	lines := self.c.Helpers().DiffLine.ChangeLinesInBufferRange(pane.GetView(), firstBufferLine, lastBufferLine)
-	if len(lines) == 0 {
-		return nil
-	}
-	selection, err := self.selectionByFile(lines)
-	if err != nil {
-		return err
-	}
-
-	patchBuilder := self.c.Git().Patch.PatchBuilder
-	from := target.from
-	// A patch is built from one diff, so building from another one means giving up the
-	// patch there is — which the user is asked about, as entering the patch builder asks.
-	mustDiscardPatch := patchBuilder.Active() && patchBuilder.NewPatchRequired(from, target.to, false)
-	return self.c.ConfirmIf(mustDiscardPatch, types.ConfirmOpts{
-		Title:  self.c.Tr.DiscardPatch,
-		Prompt: self.c.Tr.DiscardPatchConfirm,
-		HandleConfirm: func() error {
-			if mustDiscardPatch {
-				patchBuilder.Reset()
-			}
-			if !patchBuilder.Active() {
-				patchBuilder.Start(from, target.to, false, target.canRebase)
-			}
-
-			err := self.togglePatchLines(selection)
-			// Taking the last line back out ends the patch rather than leaving an empty
-			// one, so that the pane previewing it and the marks over the diff go with it.
-			// The same goes for a patch just started that no line could be put into.
-			if patchBuilder.IsEmpty() {
-				patchBuilder.Reset()
-			}
-			if err != nil {
-				return err
-			}
-
-			// The diff on screen is the one the marks belong to, so they can be brought up
-			// to date at once rather than waiting for the render below.
-			self.c.Helpers().DiffLine.RefreshInclusionGutter()
-
-			// The selection moves on past the lines just toggled, to the next change of
-			// the diff — which is still there, a toggle leaving the diff as it was, so
-			// hold input back until it has moved: a second press meanwhile would toggle
-			// the same lines straight back.
-			self.c.GocuiGui().BeginBlockingEvents()
-			self.c.Helpers().DiffLine.RevealSelectionAfterAction(pane, pane, firstBufferLine, len(lines),
-				self.c.GocuiGui().EndBlockingEvents)
-
-			// The panel's own render, which is all that is needed: the marks over the diff
-			// and the patch previewed beside it have changed, while the commit has not.
-			self.c.PostRefreshUpdate(self.panel)
-			return nil
-		},
-	})
-}
-
-// removePatchLines takes the selected lines of the custom patch out of it. The primary
-// action does this in the pane showing the patch: everything shown there is in the patch
-// already, so there is nothing else it could mean.
-//
-// A line of the patch is named by its position among its file's changes, counted in the
-// diff the patch is shown as. That position is the same one the line has among the
-// changes the patch holds for that file. Line numbers would not do: a patch that leaves
-// an earlier addition out numbers everything after it differently from the commit's diff.
-func (self *CommitDiffActions) removePatchLines(
-	pane types.DiffPaneContext, firstBufferLine int, lastBufferLine int,
-) error {
-	lines := self.c.Helpers().DiffLine.ChangeLinesInBufferRange(pane.GetView(), firstBufferLine, lastBufferLine)
-	if len(lines) == 0 {
-		return nil
-	}
-
-	patchBuilder := self.c.Git().Patch.PatchBuilder
-	files, err := self.filesInDiff()
-	if err != nil {
-		return err
-	}
-	indicesByFilename := map[string][]int{}
-	for path, ordinals := range self.c.Helpers().DiffLine.ChangeLineOrdinals(self.customPatchDiff(), lines) {
-		filename := self.patchBuilderPath(path)
-		if filename == "" {
-			return diffLinesFileNotFoundError(self.c, path)
-		}
-		included := patchBuilder.IncludedChangeLineIndices(filename)
-		indices := []int{}
-		for _, ordinal := range ordinals {
-			if ordinal < len(included) {
-				indices = append(indices, included[ordinal])
-			}
-		}
-		if len(indices) == 0 {
-			return diffLinesNotFoundError(self.c, filename)
-		}
-		indicesByFilename[filename] = indices
-	}
-	for filename, indices := range indicesByFilename {
-		if err := patchBuilder.RemoveFileLineRange(filename, files.previousPath(filename), indices); err != nil {
-			return err
-		}
-	}
-	// Taking the last line out ends the patch rather than leaving an empty one, as it does
-	// in the diff beside this pane.
-	if patchBuilder.IsEmpty() {
-		patchBuilder.Reset()
-	}
-
-	self.c.Helpers().DiffLine.RefreshInclusionGutter()
-
-	// The lines are gone from the patch, so the selection carries on from where they were,
-	// as unstaging leaves it. Input is held until it has moved, so that a second press acts
-	// on the patch as it now is.
-	self.c.GocuiGui().BeginBlockingEvents()
-	self.c.Helpers().DiffLine.RevealSelectionAfterAction(pane, pane, firstBufferLine, 0,
-		self.c.GocuiGui().EndBlockingEvents)
-
-	self.c.PostRefreshUpdate(self.panel)
-	return nil
-}
-
 // DiscardSelection takes the selected lines of a revision comparison's working file, which
-// x does in the comparison's built-in view. Taking lines out of a commit's diff is not offered:
-// that rewrote the commit, and the custom patch takes them out of what it is built from instead.
+// x does in the comparison's built-in view. Taking lines out of a commit's diff is not offered,
+// since that would rewrite the commit.
 func (self *CommitDiffActions) DiscardSelection(pane types.DiffPaneContext, firstBufferLine int, lastBufferLine int) error {
 	if r := self.comparison(); r != nil {
 		if r.Right != "" {
@@ -269,192 +94,14 @@ func (self *CommitDiffActions) DiscardSelectionDisabledReason(pane types.DiffPan
 	return nil
 }
 
-// PatchInclusion says which lines of the commit's diff are in the custom patch being
-// built from it. nil when there is no such patch: none is being built at all, or the one
-// being built is of another diff, whose lines are not these however alike they look.
-func (self *CommitDiffActions) PatchInclusion() func(types.DiffLineInfo) bool {
-	if r := self.comparison(); r != nil {
-		return nil
-	}
-	patchBuilder := self.c.Git().Patch.PatchBuilder
-	target := self.target()
-	if !patchBuilder.Active() || target == nil {
-		return nil
-	}
-	if patchBuilder.NewPatchRequired(target.from, target.to, false) {
-		return nil
-	}
-
-	// Which lines of a file are in the patch is asked of the patch builder per file, and
-	// a diff can span many, so each is asked about when a line of it first comes up.
-	includedByPath := map[string]*set.Set[patch.LineIdentity]{}
-	return func(info types.DiffLineInfo) bool {
-		path := self.patchBuilderPath(info.Path)
-		if path == "" {
-			return false
-		}
-		included, asked := includedByPath[path]
-		if !asked {
-			included = set.NewFromSlice(patchBuilder.IncludedLineIdentities(path))
-			includedByPath[path] = included
-		}
-		return included.Includes(info.PatchLineIdentity())
-	}
-}
-
-// commitDiffSelection is the selected lines of a commit's diff, by the file they belong
-// to: a patch is built a file at a time, while a selection can span several of them.
-type commitDiffSelection struct {
-	// What the diff says about each of the files it covers.
-	files commitDiffFiles
-
-	// The files the selection covers, in the order the diff shows them.
-	paths []string
-
-	// Per file, the lines of it that are selected.
-	linesByPath map[string][]patch.LineIdentity
-}
-
-// selectionByFile groups the given lines of the commit's diff by the file they belong
-// to. If a line belongs to no file of the diff, the diff on screen and the one the
-// patch is built from disagree, so this fails and we build nothing.
-func (self *CommitDiffActions) selectionByFile(lines []types.DiffLineInfo) (commitDiffSelection, error) {
-	files, err := self.filesInDiff()
-	if err != nil {
-		return commitDiffSelection{}, err
-	}
-	selection := commitDiffSelection{files: files, linesByPath: map[string][]patch.LineIdentity{}}
-	for _, line := range lines {
-		path := self.patchBuilderPath(line.Path)
-		if _, ok := files[path]; !ok {
-			return commitDiffSelection{}, diffLinesFileNotFoundError(self.c, line.Path)
-		}
-		if _, seen := selection.linesByPath[path]; !seen {
-			selection.paths = append(selection.paths, path)
-		}
-		selection.linesByPath[path] = append(selection.linesByPath[path], line.PatchLineIdentity())
-	}
-	return selection, nil
-}
-
-// togglePatchLines takes the selected lines of the commit's diff into the custom patch,
-// or out of it. The first line of the selection decides which of the two happens, once
-// for the whole selection: pointing at a line that is already in the patch takes the
-// whole selection out of it, as toggling a selection of files in the commit files panel
-// does.
-func (self *CommitDiffActions) togglePatchLines(selection commitDiffSelection) error {
-	patchBuilder := self.c.Git().Patch.PatchBuilder
-	files, paths := selection.files, selection.paths
-
-	indicesByPath := map[string][]int{}
-	wholeFileByPath := map[string]bool{}
-	for _, path := range paths {
-		indices, everyChange, err := patchBuilder.PatchLineIndicesForLines(
-			path, files.previousPath(path), selection.linesByPath[path])
-		if err != nil {
-			return err
-		}
-		if len(indices) == 0 {
-			return diffLinesNotFoundError(self.c, path)
-		}
-		indicesByPath[path] = indices
-
-		// Selecting every change of a file the commit adds or deletes is selecting the
-		// file: what the commit did to it is not something its content lines can carry,
-		// so a patch of those alone would move the content and leave the file behind.
-		wholeFileByPath[path] = everyChange && files.isWholeFileOperation(path)
-	}
-
-	included, err := patchBuilder.GetFileIncLineIndices(paths[0], files.previousPath(paths[0]))
-	if err != nil {
-		return err
-	}
-	removing := lo.Contains(included, indicesByPath[paths[0]][0])
-
-	for _, path := range paths {
-		previousPath := files.previousPath(path)
-		var err error
-		switch {
-		case wholeFileByPath[path] && removing:
-			err = patchBuilder.RemoveFile(path, previousPath)
-		case wholeFileByPath[path]:
-			err = patchBuilder.AddFileWhole(path, previousPath)
-		case removing:
-			err = patchBuilder.RemoveFileLineRange(path, previousPath, indicesByPath[path])
-		default:
-			err = patchBuilder.AddFileLineRange(path, previousPath, indicesByPath[path])
-		}
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// commitDiffFiles records what the diff a patch is being built from says about each of
-// the files it covers, by the path the diff shows them under.
-type commitDiffFiles map[string]*models.CommitFile
-
-// previousPath says what a file of the diff was called before, and is empty for one
-// that wasn't renamed. A renamed file's diff only comes out as a rename when git is
-// asked about both of its paths, and its lines are numbered in the file under its old
-// name, so the patch builder has to be told the old path along with them.
-func (self commitDiffFiles) previousPath(path string) string {
-	if file, ok := self[path]; ok {
-		return file.PreviousPath
-	}
-	return ""
-}
-
-// isWholeFileOperation reports whether what the commit did to this file is something
-// its diff's content lines don't say: creating it or deleting it, which the file
-// header carries and a patch built from lines alone would leave out.
-func (self commitDiffFiles) isWholeFileOperation(path string) bool {
-	file, ok := self[path]
-	return ok && (file.Added() || file.Deleted())
-}
-
-// filesInDiff asks git which files the diff a patch is being built from covers, and
-// what it does to each.
-func (self *CommitDiffActions) filesInDiff() (commitDiffFiles, error) {
-	target := self.target()
-	if target == nil {
-		return nil, nil
-	}
-	files, err := self.c.Git().Loaders.CommitFileLoader.GetFilesInDiff(target.from, target.to, false)
-	if err != nil {
-		return nil, err
-	}
-
-	return lo.SliceToMap(files, func(file *models.CommitFile) (string, *models.CommitFile) {
-		return file.Path, file
-	}), nil
-}
-
-// patchBuilderPath turns the absolute path a diff line carries into the repo-relative
-// one the patch builder keys a file by, and "" for a path that is no file of this repo.
-func (self *CommitDiffActions) patchBuilderPath(path string) string {
-	return repoRelativePath(self.c.Git().RepoPaths.WorktreePath(), path)
-}
-
-// showsCustomPatch reports whether the given main pane is the one previewing the custom
-// patch being built, rather than the commit's diff — which for a commit's diff is always
-// the lower one.
-func (self *CommitDiffActions) showsCustomPatch(pane types.DiffPaneContext) bool {
-	return pane.GetKey() == self.c.Contexts().NormalSecondary.GetKey()
-}
-
 // BlameSides says which two versions of a file the commit's diff compares, for a row of it in path: the
 // commit's file before and after, in any renderer. A diff of a commit range is the same pair of trees
-// the main view shows. A custom patch's preview has no such sides, as its lines are the patch's own.
+// the main view shows.
 func (self *CommitDiffActions) BlameSides(pane types.DiffPaneContext, path string, removed bool) (types.FileRevision, types.FileRevision, bool) {
 	// Fork: the actual compared revisions own the two blame targets.
 	if ctx := self.c.Contexts().CommitFiles; self.panel == ctx && ctx.Comparison != nil && ctx.GetSelectedFile() != nil {
 		old, newSide := comparisonSides(ctx.Comparison, ctx.GetSelectedFile())
 		return old, newSide, true
-	}
-	if self.showsCustomPatch(pane) {
-		return types.FileRevision{}, types.FileRevision{}, false
 	}
 	target := self.target()
 	if target == nil {

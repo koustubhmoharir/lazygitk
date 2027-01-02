@@ -15,7 +15,6 @@ var _ types.IController = &SwitchToDiffFilesController{}
 
 type CanSwitchToDiffFiles interface {
 	types.IListContext
-	CanRebase() bool
 	GetSelectedRef() models.Ref
 	GetSelectedRefRangeForDiffFiles() *types.RefRange
 }
@@ -66,21 +65,7 @@ func (self *SwitchToDiffFilesController) diffTarget() *commitDiffTarget {
 	}
 	refRange := self.context.GetSelectedRefRangeForDiffFiles()
 	from, to := context.FromAndToForDiff(ref, refRange)
-	return &commitDiffTarget{from: from, to: to, canRebase: self.canRebase(refRange)}
-}
-
-// canRebase reports whether the given selection is one lazygit may rewrite: the panel
-// has to allow it in the first place, and a range of commits can't be rewritten as one.
-func (self *SwitchToDiffFilesController) canRebase(refRange *types.RefRange) bool {
-	return canRebaseDiffFiles(self.context, refRange)
-}
-
-// Fork: split from canRebase for the other way into the files, from a commit's page.
-func canRebaseDiffFiles(context CanSwitchToDiffFiles, refRange *types.RefRange) bool {
-	if !context.CanRebase() {
-		return false
-	}
-	return refRange == nil
+	return &commitDiffTarget{from: from, to: to}
 }
 
 func (self *SwitchToDiffFilesController) GetKeybindings(opts types.KeybindingsOpts) []*types.Binding {
@@ -150,7 +135,6 @@ func (self *SwitchToDiffFilesController) enterListing(fullListing bool) error {
 	refsRange := self.context.GetSelectedRefRangeForDiffFiles()
 	commitFilesContext := self.c.Contexts().CommitFiles
 
-	canRebase := self.canRebase(refsRange)
 	// Fork: see CommitFilesContext.SetGlobAside.
 	commitFilesContext.PutGlobBack()
 
@@ -158,7 +142,6 @@ func (self *SwitchToDiffFilesController) enterListing(fullListing bool) error {
 		Ref:         ref,
 		RefRange:    refsRange,
 		FullListing: fullListing,
-		CanRebase:   canRebase,
 		Parent:      self.context,
 		WindowName:  self.context.GetWindowName(),
 		TitlePrefix: self.context.GetView().TitlePrefix,

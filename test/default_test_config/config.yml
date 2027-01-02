@@ -138,12 +138,10 @@ keybinding:
     pickBothHunks: b
     editSelectHunk: '<ctrl+alt+e>'
 # The legacy keys above hide some of the built-in views' default paths, so these commands have a key
-# of their own here: g h t (ViewDriver.PressTogglePatchLines), ] and [ (PressNextChange, PressPreviousChange).
+# of their own here: ] and [ (PressNextChange, PressPreviousChange).
 commandBindings:
   navigation.diff.next-hunk: [['<right>'], ['l'], ['<ctrl+alt+j>']]
   navigation.diff.previous-hunk: [['<left>'], ['h'], ['<ctrl+alt+k>']]
-  patch.toggle-selection: [['<space>'], ['<ctrl+alt+t>']]
-  patch.remove-selection: [['<space>'], ['<ctrl+alt+t>']]
 
 gui:
   theme:

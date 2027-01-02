@@ -42,7 +42,7 @@ var (
 )
 
 func (self *LocalCommitsContext) GetDiffMainViewType() types.DiffMainViewType {
-	return types.DiffMainViewTypePatchBuilding
+	return types.DiffMainViewTypeCommit
 }
 
 // This panel shows the commits of the checked-out branch, and of the branches below it
@@ -438,10 +438,6 @@ func NewLocalCommitsViewModel(getModel func() []*models.Commit, c *ContextCommon
 	self.initSimplifiedGraph(c)
 
 	return self
-}
-
-func (self *LocalCommitsContext) CanRebase() bool {
-	return true
 }
 
 func (self *LocalCommitsContext) GetSelectedRef() models.Ref {

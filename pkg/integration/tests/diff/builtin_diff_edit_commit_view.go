@@ -37,12 +37,11 @@ var BuiltinDiffEditCommitView = NewIntegrationTest(NewIntegrationTestArgs{
 			IsFocused().
 			Content(Contains("committed five"))
 
-		// A commit's diff is read-only: x does nothing and Space switches review mode, with no prompt and no patch built.
+		// A commit's diff is read-only: x does nothing and Space switches review mode, with no prompt.
 		t.Views().Main().NavigateToLine(Contains("- line 5"))
 		t.Views().Main().Press(config.Keybinding{"x"})
 		t.Views().Main().Press(config.Keybinding{"<space>"})
 		t.Views().Confirmation().IsInvisible()
-		t.Views().Information().Content(DoesNotContain("Building patch"))
 		t.Views().Main().IsFocused()
 
 		t.Views().Main().Press(config.Keybinding{"<space>"})
@@ -51,7 +50,7 @@ var BuiltinDiffEditCommitView = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Press(config.Keybinding{"z"})
 		t.Views().Main().Press(config.Keybinding{"u"})
 		// z is a group key with nothing to offer here, so the printable keys after it
-		// are ignored for half a second. Wait that out before g h t below.
+		// are ignored for half a second. Wait that out before the keys below.
 		t.Wait(600)
 		t.Views().Confirmation().IsInvisible()
 		t.Views().Main().IsFocused()
@@ -66,9 +65,10 @@ var BuiltinDiffEditCommitView = NewIntegrationTest(NewIntegrationTestArgs{
 		t.FileSystem().FileContent("index-notes.txt", Equals(notesWith("committed five", "line 15")))
 		t.Views().Main().Content(Contains("committed five"))
 
-		// g h t still toggles the line into the custom patch, which changes nothing in the commit.
+		// g h t does nothing over a commit's diff, and the commit is not changed by it.
 		pressEditPath(t, t.Views().Main(), "g", "h", "t")
-		t.Views().Information().Content(Contains("Building patch"))
+		t.Views().Menu().PressEscape()
+		t.Views().Main().IsFocused()
 		t.FileSystem().FileContent("notes.txt", Equals(savedWorking))
 	},
 })

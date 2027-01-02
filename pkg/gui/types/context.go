@@ -202,10 +202,9 @@ const (
 	// DiffMainViewTypeStaging: the diff is the working tree's, so the selection can
 	// be staged or unstaged (the files panel).
 	DiffMainViewTypeStaging
-	// DiffMainViewTypePatchBuilding: the diff belongs to a commit, so the selection
-	// can be taken into a custom patch (the commit files / commits / sub-commits /
-	// reflog / stash panels).
-	DiffMainViewTypePatchBuilding
+	// DiffMainViewTypeCommit: the diff belongs to a commit (the commit files / commits /
+	// sub-commits / reflog / stash panels).
+	DiffMainViewTypeCommit
 )
 
 // PullRequestDiffContext is implemented by the side panel contexts that show, in
@@ -291,29 +290,6 @@ type FocusedMainViewDiffSource interface {
 // false when the panel's diff has no such file, as a panel that shows no diff of files.
 type FocusedMainViewBlameSource interface {
 	BlameSides(pane DiffPaneContext, path string, removed bool) (oldSide FileRevision, newSide FileRevision, ok bool)
-}
-
-// FocusedMainViewActions describes what a side panel does when the user acts on a
-// selection of diff lines in the focused main view. The main view owns the selection
-// and the keys; what acting on it means is the panel's business. Here that is the
-// custom patch: the lines of a commit's diff that Space takes into it or removes.
-//
-// It extends the diff source rather than standing beside it, because acting on a
-// selection needs the diff behind the rendering just as reading it does.
-type FocusedMainViewActions interface {
-	FocusedMainViewDiffSource
-
-	// PrimaryAction acts on the diff lines in the inclusive buffer-line range that the
-	// current selection in the given pane covers (see View.SelectedBufferLineRange): a
-	// single line, a range, or a hunk. The panel re-renders the diff itself, being the
-	// one that knows what it did to it.
-	PrimaryAction(pane DiffPaneContext, firstBufferLine int, lastBufferLine int) error
-
-	// PatchInclusion says which lines of the diff this panel shows are in the custom
-	// patch being built from it. The marks over those lines are drawn from this. nil
-	// where nothing about this diff is being built into a patch, which is always so
-	// for a diff that can't be.
-	PatchInclusion() func(info DiffLineInfo) bool
 }
 
 // FocusedMainViewDiscardActions describes what a side panel does with a selection of

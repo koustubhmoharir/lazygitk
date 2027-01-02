@@ -119,7 +119,6 @@ type ForkTranslationSet struct {
 	CommitViewModeChanged       string
 	CommitViewCopied            string
 	CommitViewRenamed           string
-	CommitViewNoPatchReason     string
 	// What Enter does in the page (see gui/fork_commit_view_review.go).
 	CommitViewEnter              string
 	CommitViewGoToDiffHint       string
@@ -133,10 +132,7 @@ type ForkTranslationSet struct {
 	LeaveComparisonConfirmTitle  string
 
 	// The other questions Escape asks before it closes something.
-	LeaveMergeReviewConfirmTitle   string
-	DiscardCustomPatchConfirmTitle string
-	CustomPatchHasOneFile          string
-	CustomPatchHasFiles            string
+	LeaveMergeReviewConfirmTitle string
 
 	// What a question about leaving a merge review or a comparison says it closes.
 	LeaveMergeReviewText string
@@ -189,7 +185,6 @@ type ForkTranslationSet struct {
 	SubmodulePreviousLabel        string
 	SubmoduleRemoved              string
 	ForkToggleFileStage           string
-	ForkRemovePatchSelection      string
 	CheckoutDetached              string
 	MoveCommitsReadingStatus      string
 	MoveCommitsFinishingStatus    string
@@ -910,7 +905,6 @@ type ForkTranslationSet struct {
 	RewordFailedMessageKept            string
 	HistoryTargetChanged               string
 	HistoryRepositoryChanged           string
-	MovePatchIntoNewCommitBeforeRoot   string
 	FindingCommitStatus                string
 	LoadingCommitsStatus               string
 	CommandPaletteFocusedSectionTitle  string
@@ -1160,7 +1154,6 @@ type ForkTranslationSet struct {
 	DiscardFromCommitManyPrompt  string
 	DiscardFromCommitRebasedOne  string
 	DiscardFromCommitRebasedMany string
-	DiscardFromCommitCustomPatch string
 
 	// Interactive rebase menu (g i): its two starts, and the reason that edit and move
 	// are disabled outside a rebase.
@@ -1779,7 +1772,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		SubmodulePreviousLabel:        "Previous:",
 		SubmoduleRemoved:              "none, removed by this commit",
 		ForkToggleFileStage:           "Toggle staging of selected files",
-		ForkRemovePatchSelection:      "Remove selected lines from custom patch",
 		CheckoutDetached:              "Checkout detached HEAD",
 		MoveCommitsReadingStatus:      "Checking the unpushed commits",
 		MoveCommitsFinishingStatus:    "Resetting %s to %s",
@@ -2462,7 +2454,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		RewordFailedMessageKept:                  "Your message is saved. Press Up in the message box to get it back.",
 		HistoryTargetChanged:                     "The current branch changed, so nothing was done. Start again.",
 		HistoryRepositoryChanged:                 "The repository changed, so nothing was done. Start again.",
-		MovePatchIntoNewCommitBeforeRoot:         "Cannot move the patch into a commit before the first commit of the history.",
 		CommandPaletteFocusedSectionTitle:        "%s and global",
 		CommandPaletteAvailableIn:                "Available in %s",
 		FindingCommitStatus:                      "Finding commit",
@@ -2708,7 +2699,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DiscardFromCommitManyPrompt:              "Remove the changes to " + promptmark.Count("%d") + " files from %s? The changes will be lost.",
 		DiscardFromCommitRebasedOne:              "The commit after it will be rebased, which may cause conflicts.",
 		DiscardFromCommitRebasedMany:             "The " + promptmark.Count("%d") + " commits after it will be rebased, which may cause conflicts.",
-		DiscardFromCommitCustomPatch:             promptmark.Warn("The custom patch you are building will be discarded."),
 		InteractiveRebaseBranchItem:              "All commits of the branch",
 		InteractiveRebaseSelectedItem:            "From the selected commit",
 		InteractiveRebaseCollapsedItem:           "From the %d selected commits",
@@ -2766,7 +2756,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CommitViewModeChanged:                    "Mode changed from %s to %s",
 		CommitViewCopied:                         "Copied without changes",
 		CommitViewRenamed:                        "Renamed without changes",
-		CommitViewNoPatchReason:                  "Lines can't be added to the custom patch from the commit view; use Enter on the commit to open its files",
 		CommitViewEnter:                          "Go to the diff, or open the file, under the cursor",
 		CommitViewGoToDiffHint:                   "Go to diff",
 		CommitViewOpenFileHint:                   "Open file",
@@ -2778,9 +2767,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WholeFileNeedsFileReason:                 "Put the cursor on a file of the focused commit view",
 		LeaveComparisonConfirmTitle:              "Leave the comparison?",
 		LeaveMergeReviewConfirmTitle:             "Leave the merge review?",
-		DiscardCustomPatchConfirmTitle:           "Discard the custom patch?",
-		CustomPatchHasOneFile:                    "The patch has " + promptmark.Count("1") + " file.",
-		CustomPatchHasFiles:                      "The patch has " + promptmark.Count("%d") + " files.",
 		MultipleBaseCommitsFound:                 "Multiple base commits found",
 		StatusPageForkOf:                         "lazygitk is a fork of lazygit, the original program by Jesse Duffield: %s",
 		StatusPageDonate:                         "Donate to Jesse Duffield: %s",

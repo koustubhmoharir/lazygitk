@@ -19,8 +19,6 @@ type ICommitFileTreeViewModel interface {
 	SetRef(models.Ref)
 	GetRefRange() *types.RefRange // can be nil, in which case GetRef should be used
 	SetRefRange(*types.RefRange)  // should be set to nil when selection is not a range
-	GetCanRebase() bool
-	SetCanRebase(bool)
 }
 
 type CommitFileTreeViewModel struct {
@@ -34,10 +32,6 @@ type CommitFileTreeViewModel struct {
 	// this is a commit range for which we're viewing the files. Can be nil, in
 	// which case ref is used.
 	refRange *types.RefRange
-
-	// we set this to true when you're viewing the files within the checked-out branch's commits.
-	// If you're viewing the files of some random other branch we can't do any rebase stuff.
-	canRebase bool
 
 	searchHistory *utils.HistoryBuffer[string]
 
@@ -58,7 +52,6 @@ func NewCommitFileTreeViewModel(getFiles func() []*models.CommitFile, common *co
 		IListCursor:     listCursor,
 		ref:             nil,
 		refRange:        nil,
-		canRebase:       false,
 		searchHistory:   utils.NewHistoryBuffer[string](1000),
 		// Fork: the changed-files listing starts with the tree's own folder state.
 		changedCollapsed: fileTree.CollapsedPaths(),
@@ -79,14 +72,6 @@ func (self *CommitFileTreeViewModel) GetRefRange() *types.RefRange {
 
 func (self *CommitFileTreeViewModel) SetRefRange(refsForRange *types.RefRange) {
 	self.refRange = refsForRange
-}
-
-func (self *CommitFileTreeViewModel) GetCanRebase() bool {
-	return self.canRebase
-}
-
-func (self *CommitFileTreeViewModel) SetCanRebase(canRebase bool) {
-	self.canRebase = canRebase
 }
 
 func (self *CommitFileTreeViewModel) GetSelected() *CommitFileNode {
@@ -151,7 +136,7 @@ func (self *CommitFileTreeViewModel) GetSelectedPath() string {
 
 // SetTree rebuilds the tree and clamps the selection so it stays in range. The
 // embedded tree's SetTree only rebuilds the node list and doesn't touch the
-// cursor, so after a shrinking rebuild (e.g. moving a patch out into the index)
+// cursor, so after a shrinking rebuild (e.g. moving a commit's changes into the index)
 // the selection index could be left past the end of the tree; GetSelectedItems
 // would then return a nil node and crash callers such as canEditFiles when the
 // options map is rendered during layout.

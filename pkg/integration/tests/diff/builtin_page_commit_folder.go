@@ -50,15 +50,6 @@ var BuiltinPageCommitFolder = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().CommitFiles().
 			SelectedLine(Contains("src"))
 
-		// Patching is crossed out, and the reason says to open the file.
-		for _, path := range [][]string{{"g", "h", "t"}} {
-			pressEditPath(t, t.Views().Main(), path...)
-			t.ExpectToast(Contains("Open the file with Enter to work with its lines"))
-			for i := 0; i < len(path)-1; i++ {
-				t.Views().Menu().PressEscape()
-			}
-			t.Views().Main().IsFocused()
-		}
 		t.Views().Confirmation().IsInvisible()
 	},
 })

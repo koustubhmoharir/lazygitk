@@ -37,19 +37,6 @@ func TestDiscardFromCommitPrompt(t *testing.T) {
 			want: "Remove the changes to 2 files from abc1234 \"Fix the parser\"? The changes will be lost.\n\n" +
 				"The 4 commits after it will be rebased, which may cause conflicts.",
 		},
-		{
-			name: "custom patch",
-			opts: discardFromCommitOptions{Paths: []string{"a.go"}, Label: label, CustomPatch: true},
-			want: "Remove the changes to a.go from abc1234 \"Fix the parser\"? The change will be lost.\n\n" +
-				"The custom patch you are building will be discarded.",
-		},
-		{
-			name: "commits after it and a custom patch",
-			opts: discardFromCommitOptions{Paths: []string{"a.go"}, Label: label, Rebased: 2, CustomPatch: true},
-			want: "Remove the changes to a.go from abc1234 \"Fix the parser\"? The change will be lost.\n\n" +
-				"The 2 commits after it will be rebased, which may cause conflicts.\n\n" +
-				"The custom patch you are building will be discarded.",
-		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.want, promptmark.Strip(discardFromCommitPrompt(i18n.EnglishTranslationSet(), tc.opts)))

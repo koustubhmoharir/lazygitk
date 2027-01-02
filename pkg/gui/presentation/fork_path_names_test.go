@@ -5,7 +5,6 @@ import (
 
 	"github.com/gookit/color"
 	"github.com/jesseduffield/lazygit/pkg/commands/models"
-	"github.com/jesseduffield/lazygit/pkg/commands/patch"
 	"github.com/jesseduffield/lazygit/pkg/common"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/filetree"
@@ -136,12 +135,12 @@ func TestRenderFileTreeColours(t *testing.T) {
 	}
 }
 
-// The names of a commit's files have the colours of paths, whatever is in the patch; the marks,
-// the status letters and the folder arrows still show it.
+// The names of a commit's files have the colours of paths; the status letters and the folder
+// arrows show what the file is.
 func TestCommitFileLineColours(t *testing.T) {
 	forceColours(t)
 
-	green, yellow, plain := style.FgGreen, style.FgYellow, theme.DefaultTextColor
+	plain := theme.DefaultTextColor
 	files := []*models.CommitFile{
 		{Path: "dir/a.go", ChangeStatus: "M"},
 		{Path: "dir/new.go", PreviousPath: "dir/old.go", ChangeStatus: "R"},
@@ -153,26 +152,24 @@ func TestCommitFileLineColours(t *testing.T) {
 	viewModel := filetree.NewCommitFileTreeViewModel(func() []*models.CommitFile { return files }, common, true)
 	viewModel.SetRef(models.NewCommit(&utils.StringPool{}, models.NewCommitOpts{Hash: "1234"}))
 	viewModel.SetTree()
-	line := func(internalPath string, status patch.PatchStatus) string {
+	line := func(internalPath string) string {
 		for _, node := range viewModel.GetAllItems() {
 			if node.GetInternalPath() == internalPath {
 				depth := 1
 				if node.Raw().File == nil {
 					depth = 0
 				}
-				return getCommitFileLine(false, depth, 0, node.Raw(), status, IsSubmoduleInCommit(node.Raw().File, submodules), false, &config.CustomIconsConfig{})
+				return getCommitFileLine(false, depth, 0, node.Raw(), IsSubmoduleInCommit(node.Raw().File, submodules), false, &config.CustomIconsConfig{})
 			}
 		}
 		t.Fatalf("no node at %q", internalPath)
 		return ""
 	}
 
-	assert.Equal(t, green.Sprint("●")+" "+fileName("a.go"), line("dir/a.go", patch.WHOLE))
-	assert.Equal(t, yellow.Sprint("◐")+" "+fileName("a.go"), line("dir/a.go", patch.PART))
-	assert.Equal(t, getColorForChangeStatus("M").Sprint("M")+" "+fileName("a.go"), line("dir/a.go", patch.UNSELECTED))
+	assert.Equal(t, getColorForChangeStatus("M").Sprint("M")+" "+fileName("a.go"), line("dir/a.go"))
 	assert.Equal(t,
-		green.Sprint("●")+" "+fileName("old.go")+plain.Sprint(" → ")+fileName("new.go"),
-		line("dir/new.go", patch.WHOLE))
-	assert.Equal(t, green.Sprint("●")+" "+folderName("sub.d"), line("dir/sub.d", patch.WHOLE))
-	assert.Equal(t, yellow.Sprint("▼")+" "+folderName("dir"), line("dir", patch.PART))
+		getColorForChangeStatus("R").Sprint("R")+" "+fileName("old.go")+plain.Sprint(" → ")+fileName("new.go"),
+		line("dir/new.go"))
+	assert.Equal(t, getColorForChangeStatus("M").Sprint("M")+" "+folderName("sub.d"), line("dir/sub.d"))
+	assert.Equal(t, plain.Sprint("▼")+" "+folderName("dir"), line("dir"))
 }

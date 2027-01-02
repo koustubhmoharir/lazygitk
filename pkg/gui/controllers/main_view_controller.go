@@ -104,23 +104,6 @@ func (self *MainViewController) GetKeybindings(opts types.KeybindingsOpts) []*ty
 			GetDisabledReason: self.diffSelectionDisabledReason,
 			Tooltip:           self.c.Tr.EditFileTooltip,
 		},
-		// Fork: the primary and discard commands are dynamic: their command IDs and verbs
-		// depend on the diff in the view (diff_command_identity.go). Over the working tree's
-		// diff neither is offered; Space is for a commit's diff, and x for a working file's
-		// built-in comparison.
-		{
-			Keys:          opts.GetKeys(opts.Config.Universal.Select),
-			CommandID:     "diff.primary-selection",
-			CommandIDFunc: self.primaryActionCommandID,
-			Verb:          "primary-action",
-			VerbFunc:      self.primaryActionVerb,
-			Handler:       self.primaryAction,
-			// Over a commit's diff the key toggles lines in the custom patch, which the
-			// description says for itself.
-			Description:       self.c.Tr.ToggleSelectionForPatch,
-			GetDisabledReason: self.patchingDisabledReason,
-			DisplayOnScreen:   true,
-		},
 		{
 			Keys:              opts.GetKeys(opts.Config.Universal.Remove),
 			Handler:           self.discardSelection,
@@ -534,32 +517,10 @@ func (self *MainViewController) diffSource() types.FocusedMainViewDiffSource {
 	return sidePanel.GetFocusedMainViewDiffSource()
 }
 
-// focusedMainViewActions returns what the panel beneath the focused main view does to
-// a selection in its diff, or nil where it does nothing to it — a panel whose diff can
-// be read and copied but not acted on.
-func (self *MainViewController) focusedMainViewActions() types.FocusedMainViewActions {
-	actions, _ := self.diffSource().(types.FocusedMainViewActions)
-	return actions
-}
-
 // focusedMainViewDiscardActions is focusedMainViewActions for taking lines out of the diff.
 func (self *MainViewController) focusedMainViewDiscardActions() types.FocusedMainViewDiscardActions {
 	actions, _ := self.diffSource().(types.FocusedMainViewDiscardActions)
 	return actions
-}
-
-// primaryAction acts on the selected diff lines, leaving what that means to the panel
-// beneath — which also re-renders the diff, since it is the one that changed it.
-func (self *MainViewController) primaryAction() error {
-	actions := self.focusedMainViewActions()
-	if actions == nil {
-		return nil
-	}
-	first, last, ok := self.context.GetView().SelectedBufferLineRange()
-	if !ok {
-		return nil
-	}
-	return actions.PrimaryAction(self.context, first, last)
 }
 
 // discardSelection takes the selected diff lines out of what they are part of, which — like the
@@ -720,15 +681,10 @@ func (self *MainViewController) discardSelectionDisabledReason() *types.Disabled
 
 // openPullRequestDisabledReason disables opening a line in the pull request where the
 // pull request has no view of what is on screen. The branch may have no pull request,
-// the commits may be on several branches of a stack and so in several pull requests,
-// and the pane may be showing a diff that is not the commit's own: the custom patch,
-// whose lines sit at the numbers the patch gives them rather than the commit's.
+// and the commits may be on several branches of a stack and so in several pull requests.
 func (self *MainViewController) openPullRequestDisabledReason() *types.DisabledReason {
 	if reason := self.diffSelectionDisabledReason(); reason != nil {
 		return reason
-	}
-	if self.c.Helpers().DiffLine.ShowsCustomPatch(self.context.GetView()) {
-		return &types.DisabledReason{Text: self.c.Tr.NotAvailableForCustomPatch}
 	}
 	diff := self.pullRequestDiff()
 	if diff.SpansBranches {

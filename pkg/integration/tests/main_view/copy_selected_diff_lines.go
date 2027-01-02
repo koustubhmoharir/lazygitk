@@ -126,33 +126,5 @@ var CopySelectedDiffLines = NewIntegrationTest(NewIntegrationTestArgs{
 		// code.
 		expectClipboard(t, MatchesRegexp(
 			`\A {4}two\n\n1 file changed \+1 -1\nM file1  \+1 -1 \+-\n\nM file1 ─+\n one\n-two\n\z`))
-
-		// The custom patch pane is a diff too, of the patch's own lines. The lines go into
-		// the patch from a file's diff of the commit, since the page is read-only.
-		t.Views().Main().
-			PressEscape()
-		t.Views().Commits().
-			Focus().
-			PressEnter()
-		t.Views().CommitFiles().
-			IsFocused().
-			PressEnter()
-		t.Views().Main().
-			IsFocused().
-			NavigateToLine(Contains("- two")).
-			Press(keys.Universal.RangeSelectDown).
-			PressTogglePatchLines().
-			Press(keys.Universal.TogglePanel)
-
-		// The patch pane shows the patch's own lines, with no column for the sign's space.
-		t.Views().Secondary().
-			IsFocused().
-			SelectedLines(
-				Contains("-two"),
-				Contains("+TWO"),
-			).
-			Press(keys.Universal.CopyToClipboard)
-
-		expectClipboard(t, Equals("-two\n+TWO\n"))
 	},
 })

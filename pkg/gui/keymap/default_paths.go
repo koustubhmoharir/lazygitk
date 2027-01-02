@@ -112,8 +112,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("ui.screen.next-mode", "+")
 	add("ui.screen.previous-mode", "-")
 	add("file.toggle-stage diff.toggle-text", "space")
-	// Fork: Space also toggles the selected lines in the custom patch.
-	add("patch.toggle-selection patch.remove-selection", "space")
 	add("navigation.diff.next-hunk", "]")
 	add("navigation.diff.previous-hunk", "[")
 	add("navigation.diff.next-file", "}")
@@ -190,9 +188,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("stash.create-menu", "g s o")
 	add("stash.pop", "g s p")
 	add("stash.apply", "g s a")
-	add("patch.toggle-file-selection patch.toggle-selection patch.remove-selection", "g h t")
-	add("patch.toggle-all-file-selection", "g h a")
-	add("patch.options-menu", "g h o")
 	add("submodule.update", "g u s")
 	add("submodule.initialize", "g u i")
 	add("submodule.bulk-menu", "g u b")
@@ -305,9 +300,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// commits in Commits (controllers/fork_ref_multi_select.go).
 	add("selection.ref.toggle", "space")
 	add("selection.ref.clear", "t c")
-	// Fork: Space toggles the selected file in the custom patch in Commit files, as
-	// g h t does. Enter shows its diff (navigation.open-history-file-diff).
-	add("patch.toggle-file-selection", "space")
 
 	// Fork: the commit listings' v opens a menu: d lists the changed files and f
 	// every file of the commit. Commits, Sub-commits and Reflog keep it; the
@@ -326,7 +318,7 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	// commit.create lost its Enter route: Files commits through c (see
 	// file.commit-or-continue) and the palette keeps the command.
 	// commit.discard-file-changes has no key by design (Design.md); the palette runs it.
-	for _, id := range strings.Fields("commit.create file.refresh file.copy-menu history-file.copy-menu commit.copy-attribute-menu commit.find-fixup-target branch.create-and-checkout branch.reset-menu branch.checkout-by-name filter.options-menu branch.force-checkout file.toggle-stage-all diff.primary-selection diff.discard-selection commit.discard-file-changes") {
+	for _, id := range strings.Fields("commit.create file.refresh file.copy-menu history-file.copy-menu commit.copy-attribute-menu commit.find-fixup-target branch.create-and-checkout branch.reset-menu branch.checkout-by-name filter.options-menu branch.force-checkout file.toggle-stage-all diff.discard-selection commit.discard-file-changes") {
 		if _, exists := paths[id]; !exists {
 			paths[id] = nil
 		}

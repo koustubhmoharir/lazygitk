@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffLineActions = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The line actions work on the rows of the built-in view: y d copies a removed or an added line, g h t puts an added line in the custom patch, e opens it, ~ keeps the selected line, and t d w hides a whitespace-only change",
+	Description:  "The line actions work on the rows of the built-in view: y d copies a removed or an added line, e opens it, ~ keeps the selected line, and t d w hides a whitespace-only change",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {
@@ -74,17 +74,7 @@ var BuiltinDiffLineActions = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectToast(Equals("Selected diff lines copied to clipboard"))
 		t.FileSystem().FileContent("clipboard", Equals("changed five\n"))
 
-		// g h t puts the selected added line in the custom patch built from the commit.
-		pressPath(t.Views().Main(), "g", "h", "t")
-		// The custom patch is in the other pane, shown with the toggle as in the custom patch scenarios.
-		t.Views().Secondary().Content(Contains("+changed five"))
-		pressPath(t.Views().Main(), "t", "n", "d")
-		t.Views().Secondary().
-			IsFocused().
-			Title(Equals("Custom patch")).
-			Content(Contains("+changed five"))
-		pressPath(t.Views().Secondary(), "t", "n", "d")
-		// A toggle moves the selection on to the next change, so go back to the added line.
+		// The selection is back on the added line, for the next action.
 		t.Views().Main().
 			IsFocused().
 			NavigateToLine(Contains("changed five"))

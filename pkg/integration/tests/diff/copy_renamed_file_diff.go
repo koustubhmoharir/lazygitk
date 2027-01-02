@@ -1,16 +1,9 @@
-package patch_building
+package diff
 
 import (
 	"github.com/jesseduffield/lazygit/pkg/config"
 	. "github.com/jesseduffield/lazygit/pkg/integration/components"
 )
-
-// note: this is required to simulate the clipboard during CI
-func expectClipboard(t *TestDriver, matcher *TextMatcher) {
-	defer t.Shell().DeleteFile("clipboard")
-
-	t.FileSystem().FileContent("clipboard", matcher)
-}
 
 var CopyRenamedFileDiff = NewIntegrationTest(NewIntegrationTestArgs{
 	Description:  "Copy the diff of a renamed file to the clipboard; the diff shows the rename rather than a delete and add",

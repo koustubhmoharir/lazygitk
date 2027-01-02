@@ -97,12 +97,6 @@ func (self *Common) ConfirmDiscardLines() {
 		Confirm()
 }
 
-func (self *Common) SelectPatchOption(matcher *TextMatcher) {
-	self.t.GlobalPress(self.t.keys.Universal.CreatePatchOptionsMenu)
-
-	self.t.ExpectPopup().Menu().Title(Equals("Patch options")).Select(matcher).Confirm()
-}
-
 func (self *Common) ResetBisect() {
 	self.t.Views().Commits().
 		Focus().
@@ -118,15 +112,6 @@ func (self *Common) ResetBisect() {
 				Content(Contains("Are you sure you want to reset 'git bisect'?")).
 				Confirm()
 		})
-}
-
-func (self *Common) ResetCustomPatch() {
-	self.t.GlobalPress(self.t.keys.Universal.CreatePatchOptionsMenu)
-
-	self.t.ExpectPopup().Menu().
-		Title(Equals("Patch options")).
-		Select(Contains("Reset patch")).
-		Confirm()
 }
 
 // TakeConflictedFileSide resolves a conflicted file, which must be selected in

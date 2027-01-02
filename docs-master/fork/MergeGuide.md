@@ -646,18 +646,34 @@ re-apply it if upstream changes that code.
   `workingFileReadOnlyReason`, `diffLineSelection`, `applyDiffLineSelection`,
   `buildDiffLinesPatch`, the `PatchInclusion` of the working tree, the Space
   identity over it, `diffActionDescription`). The interface
-  `types.FocusedMainViewActions` keeps its custom patch methods, and
+  `types.FocusedMainViewActions` is removed with the custom patch, and
   `types.FocusedMainViewDiscardActions` holds x. The config field
   `Main.EditSelectHunk` stays unused, as the other removed keys do. Fork texts that lost their last use are gone from `fork_english.go`
   (`ForkUnstageSelection`, `WorkingBuiltinReadOnlyReason`, `ForkDiscardChangePrompt`);
   the upstream texts of `english.go` stay. A merge that brings back a line action
   on Git's diff, or a rebase of a commit from its diff, should take it out again.
+- Removed, and to stay removed on merge: the custom patch. That is building a
+  patch from a commit's, a stash entry's or a reflog entry's diff, and acting on
+  it: the patch builder and its Git commands (`commands/patch/patch_builder.go`,
+  `commands/patch/fork_toggle_files.go`, `git_commands/patch.go`), the menu and its
+  helper (`controllers/custom_patch_options_menu_action.go`,
+  `controllers/fork_patch_source.go`, `controllers/helpers/custom_patch_helper.go`,
+  the `g h o` key), the keys `g h t` and `g h a`, Space over a commit's diff and
+  over Commit files, the `ModeCustomPatch` mode, the patch pane and its marks and
+  inclusion gutter (`helpers/diff_line_selection.go`), `diff.primary-selection`
+  and the `patch.*` commands, `commit_diff_actions.go`'s patch actions and the
+  `CanRebase` gating of the commit lists. The fork texts that only it used are
+  gone from `fork_english.go`. `Universal.CreatePatchOptionsMenu` stays as an
+  unused key field, as `Undo` does. The gocui inclusion gutter (`SetInclusionGutter`)
+  stays, unused by the fork. Discarding a file's changes from a commit is
+  unchanged: `?`, then Discard. A merge that brings back a patch builder, its keys
+  or its menu should take it out again.
 - Removed, and to stay removed on merge: Diffing mode, the sticky reference that
   every list was compared against, set by `t d c` (`diff.options-menu`). That is
   `controllers/diffing_menu_action.go`, its binding in `global_controller.go`, the
   `gui/modes/diffing` package, the `Diffing` field of `types.Modes` and its
   initialisation in `gui.go`, and `ModeDiffing` in `helpers/mode_helper.go` with
-  its case in `fork_leave_confirm.go` (`ModeStatus` keeps `ModeCustomPatch`). Also
+  its case in `fork_leave_confirm.go`. Also
   removed are `helpers/diff_helper.go` `DiffArgs`, `RenderDiff`, `ExitDiffMode`,
   `CurrentDiffTerminals` and `WithDiffModeCheck`, and with them the
   `GetDiffTerminals` of `types.DiffableContext` and of the contexts. Each caller of
@@ -670,10 +686,10 @@ re-apply it if upstream changes that code.
   is gone from every caller: `from` is what it was, and `reverse` is false. The fork's
   `ShowLiteralFileDiffCmdObj` and `fileDiffRevisions` lose their `reverse`
   parameter. Upstream's functions keep theirs (`ShowFileDiffCmdObj`,
-  `GetFilesInDiff`, `PatchBuilder.Start` and `NewPatchRequired`) and get false. The
+  `GetFilesInDiff`) and get false. The
   `t d c` key is gone; `Universal.DiffingMenu` and `DiffingMenuAlt` stay as
-  unused key fields, as `Undo` does. `canRebaseDiffFiles` and the main view's pull request check no
-  longer read the mode. Fork texts that lost their last use: none. A merge that
+  unused key fields, as `Undo` does. The main view's pull request check no
+  longer reads the mode. Fork texts that lost their last use: none. A merge that
   brings back a diffing reference, a reverse flag for these diffs, or `t d c`
   should take it out again.
 - Key configuration is ignored for users, but the integration runner sets
@@ -782,9 +798,7 @@ re-apply it if upstream changes that code.
   Wrapped call sites: `local_commits_controller.go` (reword in the editor,
   drop merge commit, edit, drop, move, amend-to, the three author
   edits), `fork_reword_target.go` (both reword
-  submit paths), `custom_patch_options_menu_action.go` and `commit_diff_actions.go`
-  (custom-patch moves and removals), and `commits_files_controller.go` (discard
-  from a commit).
+  submit paths), and `commits_files_controller.go` (discard from a commit).
 - `SquashAllAboveFixupCommits` builds its own `--autosquash` command, so it runs
   `requireIgnoredRebaseSquashAbove` itself before the command. It
   has no callers.
@@ -797,10 +811,6 @@ re-apply it if upstream changes that code.
   `BeginInteractiveRebaseForCommit` and `BeginInteractiveRebaseForCommitRange`
   refuse an index outside the commits list, from either bound, through
   `requireCommitIndex` (`git_commands/fork_commit_index.go`).
-- `git_commands/patch.go` (replacement): `MovePatchIntoIndex` lost its stash
-  parameter and autostash; `MovePatchToSelectedCommit` uses the wrapper and
-  checks both indexes first; `PullPatchIntoNewCommitBefore` checks its index
-  before it adds one.
 - `git_commands/fork_bisect_log_ref.go` (new): `BisectCommands.LogRef` is the
   ref the unfiltered Commits log walks. `helpers/refresh_helper.go` `refForLog`
   and `IsCommitInCommitsLog` (`w v`) both use it.
@@ -942,7 +952,7 @@ re-apply it if upstream changes that code.
 - In gocui keep `ReviewKey` after search and before ordinary bindings in
   `gui.go`. Keep the block and bar cursor styles and `view.go` review drawing
   before generic line highlighting. `fork_review.go` uses the real number
-  columns, excluding the optional patch gutter.
+  columns, excluding the gocui inclusion gutter, which nothing in the fork sets.
 - Keep the first click's column in `switch_to_focused_main_view_controller.go`,
   the built-in line default in `helpers/diff_line_selection.go`, and the
   review checks in `main_view_controller.go`. Check read-only Enter, Text
@@ -960,12 +970,11 @@ re-apply it if upstream changes that code.
   command. The diff editor still pages with them (`classifyEditKey`).
   `fork_merge_keys.go` does the same in `mergeTextKey` while not editing. Tab does
   nothing in review and moves between dividers in `resizeMerge`.
-- `fork_command_projection.go` (the read-only diff and the Space route):
-  `forkSpaceRouteSplit` separates Space on each variant of the primary
-  selection. Built-in comparisons use `diff.toggle-text` there. Keep `g h t`
-  for the custom patch in Row and Space for a commit's diff. Git's diff of the
-  working tree has no route for Space or x: `diffSelectionCommandIdentity` names
-  no command there, so the palette and the hints do not offer them.
+- `fork_command_projection.go` (the read-only diff and the Space route): Space
+  is split by the variant of the selection in a built-in comparison, where it is
+  `diff.toggle-text`. Git's diff of a commit and of the working tree has no route
+  for Space or x: Space has no binding there, and `discardSelectionCommandID`
+  names no command, so the palette and the hints do not offer them.
   `forkShowWhileActive` hides an inactive
   discard route's description, so the palette lists only the discard that x
   runs. `forkKeylessCommand` gives `commit.discard-file-changes` no key, and
@@ -1197,11 +1206,9 @@ re-apply it if upstream changes that code.
   a short list, the targets and then their base, so the upstream functions that
   use `commits[idx+1]` are right without changes; `verify` runs just before each
   write. Callers: drop, amend, reword (`fork_reword_target.go`), author edits, the
-  `g i` menu, `custom_patch_options_menu_action.go` (`fork_patch_source.go`),
-  `commits_files_controller.go` `discard` and `commit_diff_actions.go`. In
+  `g i` menu, `commits_files_controller.go` `discard`. In
   `rebase.go`, `GenericAmend` compares with HEAD's hash and
-  `DiscardOldFileChanges` asks `IsFirstCommit`; in `patch.go`,
-  `PullPatchIntoNewCommitBefore` resolves the parent itself. Give a new upstream
+  `DiscardOldFileChanges` asks `IsFirstCommit`. Give a new upstream
   caller of these functions a captured target, never a row index.
 - Other facts that upstream reads from the rows (replacements). Check new upstream
   code that scans `Model().Commits` or a status the same way:
@@ -1240,9 +1247,7 @@ re-apply it if upstream changes that code.
   merge, which act on captured hashes and refs; do not re-apply it there.
 - Focus stays where an action starts. Upstream pushes another pane's context
   after a success; the fork removes that push in `remotes_controller.go`
-  (`fetchAndCheckoutReviewed`) and in `custom_patch_options_menu_action.go` (both
-  moves into a new commit, where a second `CloseCommitMessagePanel` is removed
-  too: it popped the focused main view). The captured checkout and branch
+  (`fetchAndCheckoutReviewed`). The captured checkout and branch
   creation flows do not push either. Do not re-apply these pushes.
 - `helpers/refresh_helper.go` `refreshCommitsWithLimit`: reads HEAD's commit into
   `Model.HeadCommitHash`, and `SelectHeadCommit` selects that hash instead of the
@@ -1278,12 +1283,10 @@ re-apply it if upstream changes that code.
   falls through while a set exists. `pkg/gui/global_handlers.go`
   `getCopySelectedSideContextItemToClipboardDisabledReason` disables `y i`
   then.
-- Escape asks before it closes a comparison, a merge review or the custom patch
+- Escape asks before it closes a comparison or a merge review
   (`controllers/fork_leave_confirm.go`). `quit_actions.go`
   `Escape` and `main_view_controller.go` `escape` call it, and
-  `helpers/mode_helper.go` `ModeStatus` has a `Kind` for the custom patch. A mode's
-  `Reset` doesn't ask, as the reset button uses it. A new upstream mode that is
-  hard to set up again needs a `Kind` too.
+  A mode's `Reset` doesn't ask, as the reset button uses it.
 - `controllers/quit_actions.go`: `Escape`, `EscapeEnabled` and
   `EscapeDescription` first try the Commits steps (filter, then selection;
   `forkCommitSelectionEscape`).
@@ -1413,14 +1416,9 @@ re-apply it if upstream changes that code.
   the branch at the selected commit, with a menu when several are there
   (`branch_sync_commit_tip.go`).
 - `controllers/main_view_controller.go`, `diff_command_identity.go`
-  (replacement): the command identities of Space and `x`. Space is the custom
-  patch's over a commit's diff; `x` is `diff.working-file.take` over a working
-  file's built-in comparison. Neither is offered over Git's diff of the working
+  (replacement): the command identity of `x`, which is `diff.working-file.take`
+  over a working file's built-in comparison. It is not offered over Git's diff of the working
   tree, which has no line actions (see "Removed, and to stay removed on merge").
-- `controllers/custom_patch_options_menu_action.go` (replacement): no stash
-  confirmation; the backend refuses a dirty tree. The source-editing items are
-  disabled, and their handlers refuse, when the patch's source commit is not in
-  the commits list (`controllers/fork_patch_source.go`).
 - `controllers/stash_controller.go`: a new branch from a stash uses the
   entry's hash, not its shifting index. Apply and pop read the stash's staged
   changes on a worker before they ask (`confirmStashChange`, `controllers/fork_stash.go`),
@@ -1672,8 +1670,7 @@ launch, described under "Merge tool" below.
   Place the tooltip beside the layout list for `fork_merge_diagram.go`.
   Other menus keep their tooltip below the list.
 - Historical merge listings reuse Commit files. Keep the comparison state
-  in `context/fork_revision_comparison.go`, the patch exclusion in
-  `context/commit_files_context.go`, and the refresh guard in
+  in `context/fork_revision_comparison.go`, and the refresh guard in
   `helpers/refresh_helper.go`. Recheck the status field in `models/commit_file.go`
   and `presentation/files.go`, the preview and action gates in
   `controllers/fork_revision_comparison.go`, Enter in `commits_files_controller.go`
@@ -2138,9 +2135,7 @@ drafts, instead of earlier commits' messages. The behaviour is in the
   `TakeCommitMessageSubmitReporter` and calls it on success. Those call sites are
   `helpers/working_tree_helper.go` (`HandleCommitPressWithMessage`,
   `handleCommit`), `controllers/fork_reword_target.go` (`rewordTarget.submit`),
-  `controllers/local_commits_controller.go` (`createAmendCommit`) and
-  `controllers/custom_patch_options_menu_action.go` (both
-  `handlePullPatchIntoNewCommit` functions). A new upstream panel whose work runs
+  `controllers/local_commits_controller.go` (`createAmendCommit`). A new upstream panel whose work runs
   on a worker should do the same, or a failure there loses its text.
   `CommitsHelper.SwitchToEditor` does the same for such a panel, so its
   `OnSwitchToEditor` must take the reporter too: `rewordTarget.switchToEditor`
@@ -2159,7 +2154,7 @@ drafts, instead of earlier commits' messages. The behaviour is in the
   session, `SetPanelState` resets it, and `RenderSubtitle` shows the position.
 - Retained on purpose: `OpenCommitMessagePanelOpts.CommitIndex`, the index
   parameter of `SetPanelState` and the `selectedindex` field. Upstream's call
-  sites (local commits, custom patch options, working tree) still pass indexes,
+  sites (local commits, working tree) still pass indexes,
   and they now drive nothing. The field's `// Fork:` comment says so, and the
   call sites pass it unchanged. Removing them
   would mean editing those call sites for no gain.
@@ -2270,8 +2265,7 @@ unreachable` marker that names its replacement. Do not reconnect them.
 - `controllers/commit_diff_actions.go`: `CommitDiffActions.DiscardSelection`
   takes lines only of a revision comparison's working file (`x` in its built-in
   view, `fork_working_file_edit.go`). Taking lines out of a commit by rebasing
-  is removed (see "Removed, and to stay removed on merge"); the custom patch
-  keeps its own actions. Discarding a file's changes from a commit is the
+  is removed (see "Removed, and to stay removed on merge"). Discarding a file's changes from a commit is the
   palette's `commit.discard-file-changes` (no key; `forkKeylessCommand`).
 
 - `controllers/local_commits_controller.go`: the part of `move` that starts a
@@ -2377,8 +2371,7 @@ The commit view (the built-in view's page of a whole commit):
   `renderReview` also uses.
 - The git reads are in `git_commands/fork_commit_overview.go`.
 - `context/fork_commit_view.go` `ShowsBuiltinDiff` on the three commit contexts
-  turns the patch toggle's Space off, leaving Space to Row and Text, and the
-  layout and whole-file commands on.
+  turns the layout and whole-file commands on.
 - `gui/fork_commit_view_review.go` is the page's review: a `diffReview` per
   block of rows, delegated to by the row under the cursor, with the state they
   share in the pane's `context.DiffReview`. `diffReview` knows of it only its
@@ -2511,13 +2504,7 @@ The commit view (the built-in view's page of a whole commit):
   `controllers/fork_commit_builtin_diff.go`). The decision of which files the
   built-in view shows is `CommitFilesContext.ShowsBuiltinDiff`, through
   `CommitFileShowBuiltinDiff` in `context/fork_commit_file_content.go`; the
-  context reads whether the built-in view is shown through the state. `ShowsNoDiff` counts that kind as a diff, so the
-  patch builder is unchanged.
-- `controllers/commits_files_controller.go` `toggleForPatch` loads the diffs on a
-  worker and changes the patch in one step on the UI thread
-  (`commands/patch/fork_toggle_files.go`), where upstream adds the files one by one
-  on the worker. A render in between showed part of the change, and
-  `EnsureCustomPatchDiffTrees` then took it for the whole patch.
+  context reads whether the built-in view is shown through the state. `ShowsNoDiff` counts that kind as a diff.
 - `controllers/context_lines_controller.go`: adds the `diff.toggle-whole-file`
   binding (`t d a`, in `fork_context_lines.go`), and `applyChange` is split so
   that the toggle re-renders the same way (`rerender`).
@@ -2697,8 +2684,7 @@ The commit view (the built-in view's page of a whole commit):
   even when it succeeds (an ambiguous ref name, a line ending conversion).
   Fork code that parses a command's output or hands it on as data uses
   `RunForStdout`. In upstream's files these calls were changed: `WorktreeFileDiff`
-  and `ShowFileDiff` in `working_tree.go`, the file content in `patch.go`, the
-  file lists in `commit_file_loader.go`, and the copies in
+  in `working_tree.go`, the file lists in `commit_file_loader.go`, and the copies in
   `commits_files_controller.go` and `diff_helper.go`.
 - `git_cmd_obj_runner.go`: `retryOnLockError` does not retry a stopped
   command, even when its output mentions `index.lock`.
@@ -2817,16 +2803,14 @@ three seconds, and this is the fork's code for it.
   render can set the main view's subtitle only while it is still current.
 - Commands in the full listing (`fork_commit_file_listing_commands.go`):
   `commits_files_controller.go` adds changed-file disabled reasons to `x`,
-  `e d d`, `g h t` and `g h a`; `discard` and `toggleForPatch` act on
+  `e d d`; `discard` acts on
   `changedFilesUnder` instead of every file under the nodes; `pathsForDiff`
   uses `fullListingDiffPaths`, and `GetOnRenderToMain` and
   `copyDiffToClipboard` treat an empty path list as nothing changed (an empty
   pathspec would mean the whole commit). `historical_diff_actions.go`
-  `canHistoricalFileDiff` gates `d p`. `presentation/files.go`
-  `commitFilePatchStatus` counts only changed files
-  (`CommitFileTreeViewModel.ChangedFilesUnder`). An upstream change that
-  iterates the commit files for a diff or patch operation must use the
-  changed files too.
+  `canHistoricalFileDiff` gates `d p`. `CommitFileTreeViewModel.ChangedFilesUnder`
+  counts only changed files. An upstream change that iterates the commit files
+  for a diff operation must use the changed files too.
 
 - `controllers/remotes_controller.go` `fetchAndCheckout` (replacement): the
   upstream body is now `fetchAndCheckoutReviewed`, and `fetchAndCheckout` runs
@@ -2951,12 +2935,10 @@ the same way:
 - `TestBackgroundDefaultsAreDerivedFromTheBackgroundColor` calls
   `themeDefaults` directly.
 - The shared fixture disables fetch/file/ref polling. Its `commandBindings` give
-  one key each to the next and previous change and to taking lines into a custom
-  patch, which the built-in view has only on key paths; see `PressNextChange`,
-  `PressPreviousChange` and `PressTogglePatchLines` of the view driver.
+  one key each to the next and previous change, which the built-in view has only
+  on key paths; see `PressNextChange` and `PressPreviousChange` of the view driver.
 - Scenarios read the built-in views, as users do: `+ text` and `- text` after the
-  line numbers, no `@@` lines, and a commit's page that is read-only for the custom
-  patch, for which `shared.TakeCommitFileLines` opens the file. An upstream scenario
+  line numbers, no `@@` lines, and a commit's page that is read-only. An upstream scenario
   that reads Git's diff is rewritten on merge. Git's diff is still shown for a path
   with a control character, which a few scenarios use on purpose.
 - The view driver's selected line is the line of the buffer, also below wrapped

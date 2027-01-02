@@ -20,7 +20,6 @@ var ModeSpecificKeybindingSuggestions = NewIntegrationTest(NewIntegrationTestArg
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		rebaseSuggestion := "m View rebase options"
 		bisectSuggestion := "b View bisect options"
-		customPatchSuggestion := "Ctrl+P View custom patch options"
 		mergeSuggestion := "m View merge options"
 
 		t.Views().Commits().
@@ -34,8 +33,7 @@ var ModeSpecificKeybindingSuggestions = NewIntegrationTest(NewIntegrationTestArg
 				t.Views().Options().Content(
 					DoesNotContain(rebaseSuggestion).
 						DoesNotContain(mergeSuggestion).
-						DoesNotContain(bisectSuggestion).
-						DoesNotContain(customPatchSuggestion),
+						DoesNotContain(bisectSuggestion),
 				)
 			}).
 			// Start an interactive rebase
@@ -70,16 +68,7 @@ var ModeSpecificKeybindingSuggestions = NewIntegrationTest(NewIntegrationTestArg
 			PressEnter()
 
 		t.Views().CommitFiles().
-			IsFocused().
-			// Add a commit file to the patch
-			Press(keys.Universal.Select).
-			Tap(func() {
-				t.Views().Options().Content(Contains(customPatchSuggestion))
-
-				t.Common().ResetCustomPatch()
-
-				t.Views().Options().Content(DoesNotContain(customPatchSuggestion))
-			})
+			IsFocused()
 
 		// Test merge options suggestion
 		t.Views().Branches().

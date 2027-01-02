@@ -110,7 +110,6 @@ func (self *BlameHelper) OpenCommitFiles(line git_commands.BlameLine) {
 	commitFiles.Enter(context.CommitFilesEntry{
 		Ref:         self.commitOf(line.CommitHash),
 		FullListing: false,
-		CanRebase:   false,
 		Parent:      self.context(),
 		WindowName:  "commits",
 		TitlePrefix: self.originTitlePrefix(),

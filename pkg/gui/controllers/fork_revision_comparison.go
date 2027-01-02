@@ -269,7 +269,7 @@ func (self *CommitFilesController) comparisonBindings(bindings []*types.Binding)
 			}
 		}
 		switch b.CommandID {
-		case "patch.toggle-file-selection", "patch.toggle-all-file-selection", "commit.discard-file-changes":
+		case "commit.discard-file-changes":
 			old := b.GetDisabledReason
 			b.GetDisabledReason = func() *types.DisabledReason {
 				if self.context().Comparison != nil {

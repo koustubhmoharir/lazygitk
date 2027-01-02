@@ -836,7 +836,7 @@ type userEvent struct {
 // a subprocess (the editor runs on the UI thread), or hung in a long handler —
 // and also when a long-running worker operation emits a steady stream of
 // updates that outpaces the loop (e.g. the waiting-status spinner ticks while a
-// large directory is toggled into a custom patch). A fixed channel forces a
+// large directory is being staged). A fixed channel forces a
 // choice between blocking (deadlock), dropping or reordering, and panicking on
 // overflow; an unbounded queue avoids all three while preserving FIFO order.
 //

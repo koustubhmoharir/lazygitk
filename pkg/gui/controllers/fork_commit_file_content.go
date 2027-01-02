@@ -36,7 +36,6 @@ func (self *CommitFilesController) renderFullListingFileContent(node *filetree.C
 			Title: title,
 			Task:  types.NewFileContentTask(cmdObj.GetCmd(), node.GetPath()),
 		},
-		Secondary: secondaryPatchPanelUpdateOpts(self.c),
 	})
 	return true
 }

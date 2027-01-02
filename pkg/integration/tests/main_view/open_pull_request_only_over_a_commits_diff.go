@@ -57,32 +57,5 @@ var OpenPullRequestOnlyOverACommitsDiff = NewIntegrationTest(NewIntegrationTestA
 			Title(Equals("Error")).
 			Content(Contains("No pull request found for this branch")).
 			Confirm()
-
-		// The custom patch can only be built from a file's diff of the commit, since the
-		// commit's page is read-only, so the patch pane is opened from the commit's file.
-		t.Views().Main().
-			PressEscape()
-		t.Views().Commits().
-			Focus().
-			PressEnter()
-		t.Views().CommitFiles().
-			IsFocused().
-			PressEnter()
-		t.Views().Main().
-			IsFocused().
-			NavigateToLine(Contains("- two")).
-			PressTogglePatchLines().
-			Press(keys.Universal.TogglePanel)
-
-		// The pane previewing the custom patch shows the patch's lines at the numbers
-		// the patch gives them, which are not the ones the pull request shows.
-		t.Views().Secondary().
-			IsFocused().
-			SelectedLines(
-				Contains("-two"),
-			).
-			Press(keys.Commits.OpenPullRequestInBrowser)
-
-		t.ExpectToast(Contains("Not available for the custom patch"))
 	},
 })

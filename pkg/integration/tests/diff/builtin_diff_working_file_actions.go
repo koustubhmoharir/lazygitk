@@ -75,7 +75,6 @@ var BuiltinDiffWorkingFileActions = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"h"})
 		t.Views().Menu().Content(DoesNotContain("Stage"))
 		t.Views().Menu().PressEscape()
-		t.Views().Menu().PressEscape()
 		t.Views().Main().IsFocused()
 		// None of them touched the index or the file.
 		t.Views().Files().ContainsLines(Contains("MM notes.txt"))

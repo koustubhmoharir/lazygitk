@@ -34,7 +34,7 @@ func showsBuiltinPage(side any) bool {
 // including when the inline review caret needs new wrap geometry.
 func (gui *Gui) rerenderDiffLayoutOnWidthChange() {
 	view := gui.Views.Main
-	width := gui.renderWidth(view)
+	width := gui.helpers.DiffLine.RenderWidth(view)
 	oldWidth := gui.PrevLayout.DiffWidth
 	gui.PrevLayout.DiffWidth = width
 	if width == oldWidth {
@@ -46,7 +46,7 @@ func (gui *Gui) rerenderDiffLayoutOnWidthChange() {
 	showsCommitView := gui.State.Contexts.Normal.ShowsCommitView()
 	if !showsCommitView && !types.SplitDiff(layout, width, wrap) && !types.SplitDiff(layout, oldWidth, wrap) {
 		// Inline rows wrap in gocui. Updating the caret geometry locally avoids
-		// launching another Git task when the patch inclusion gutter appears.
+		// launching another Git task when the width of the diff changes.
 		if review := gui.State.Contexts.Normal.Review; review != nil {
 			review.Resize(width)
 		}

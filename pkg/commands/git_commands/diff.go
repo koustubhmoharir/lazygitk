@@ -31,27 +31,6 @@ func (self *DiffCommands) DiffCmdObj(diffArgs []string) *oscommands.CmdObj {
 	)
 }
 
-// CustomPatchDiffCmdObj is the command that renders the custom patch being built: a diff
-// of the two trees the patch was materialized into (PatchCommands.WriteCustomPatchDiffTrees),
-// under the directory holding them. It takes the same options as any other diff we show,
-// and git works out how much context to give it.
-//
-// git's own path prefixes are suppressed because the trees are named a and b themselves,
-// which leaves the paths reading like an ordinary diff's over the repo's own paths.
-func (self *DiffCommands) CustomPatchDiffCmdObj(dir string, mode DiffMode) *oscommands.CmdObj {
-	return self.cmd.New(
-		NewGitCmd("diff").
-			AddCommonDiffArgs(self.UserConfig(), mode).
-			NoLineEndingConversion().
-			Arg("--no-index").
-			Arg("--no-prefix").
-			Arg(fmt.Sprintf("--color=%s", mode.colorArg())).
-			Arg("a", "b").
-			Dir(dir).
-			ToArgv(),
-	)
-}
-
 // This is a basic generic diff command that can be used for any diff operation
 // (e.g. copying a diff to the clipboard). It does not use user configs such as
 // ignore whitespace.

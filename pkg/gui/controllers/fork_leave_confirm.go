@@ -5,7 +5,6 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
-	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/filediff"
 	"github.com/jesseduffield/lazygit/pkg/gui/mergegit"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
@@ -15,8 +14,8 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 )
 
-// Escape that would close a comparison, a merge review or a custom patch asks first: a press too
-// many would otherwise lose it. A second Escape cancels the question.
+// Escape that would close a comparison or a merge review asks first: a press too many would
+// otherwise lose it. A second Escape cancels the question.
 
 // confirmByEscape asks, and calls leave when the user confirms.
 func confirmByEscape(c *ControllerCommon, title string, prompt string, leave func() error) {
@@ -91,21 +90,4 @@ func leaveFileComparisonByEscape(c *ControllerCommon, then func()) {
 	confirmUnlessUnsaved(c, c.Tr.LeaveComparisonConfirmTitle,
 		fmt.Sprintf(c.Tr.LeaveComparisonText, side(filediff.SideOld), side(filediff.SideNew)),
 		func() { LeaveFileComparison(c, then) })
-}
-
-// resetModeByEscape resets a mode as its reset button does, after a question for those that
-// Escape is not to close by accident.
-func resetModeByEscape(c *ControllerCommon, mode helpers.ModeStatus) error {
-	switch mode.Kind {
-	case helpers.ModeCustomPatch:
-		count := len(c.Git().Patch.PatchBuilder.FilesInPatch())
-		prompt := c.Tr.CustomPatchHasOneFile
-		if count != 1 {
-			prompt = fmt.Sprintf(c.Tr.CustomPatchHasFiles, count)
-		}
-		confirmByEscape(c, c.Tr.DiscardCustomPatchConfirmTitle, prompt, mode.Reset)
-	default:
-		return mode.Reset()
-	}
-	return nil
 }
