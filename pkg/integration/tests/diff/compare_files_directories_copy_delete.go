@@ -86,7 +86,7 @@ var CompareFilesDirectoriesCopyDelete = NewIntegrationTest(NewIntegrationTestArg
 
 		// A folder stands for the files in it that the filter shows.
 		pressEditPath(t, t.Views().DirDiff(), "w", "g")
-		t.ExpectPopup().Prompt().Title(Equals("Filter files by glob")).Type("*.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Filter files by pattern:")).Type("*.txt").Confirm()
 		t.Views().DirDiff().NavigateToLine(Contains("▼ dir"))
 		fileMenu().Select(Contains("Copy left to right")).Confirm()
 		t.ExpectPopup().Confirmation().Title(Contains("Copy left to right")).

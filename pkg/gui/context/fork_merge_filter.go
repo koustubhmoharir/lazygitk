@@ -23,10 +23,10 @@ func (f MergeFilter) String() string {
 		"All files",
 		"Final differs from J",
 		"Final differs from K",
-		"J and K both changed from Base",
+		"J and K both differ from the base",
 		"Final differs from both J and K",
-		"Merge differs from Git’s auto-merge",
-		"Final differs from merge commit",
+		"The merge commit differs from Git's automatic merge",
+		"Final differs from the merge commit",
 	}[f]
 }
 

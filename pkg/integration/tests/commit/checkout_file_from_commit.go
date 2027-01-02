@@ -45,7 +45,9 @@ var CheckoutFileFromCommit = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.CommitFiles.CheckoutCommitFile)
 
-		t.ExpectPopup().Confirmation().Title(Contains("Restore")).Content(Contains("file.txt")).Confirm()
+		t.ExpectPopup().Confirmation().Title(Equals("Restore this file?")).
+			Content(Contains("From:").Contains("Replace file.txt").DoesNotContain("Unstaged changes").DoesNotContain("Staged changes")).
+			Confirm()
 		t.Views().Files().Lines(Equals(" M file.txt"))
 
 		t.FileSystem().FileContent("file.txt", Equals("three\n"))

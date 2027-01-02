@@ -147,3 +147,15 @@ func TestRestoreFilesWriteInPlaceChecksAgain(t *testing.T) {
 		})
 	}
 }
+
+// An unstaged change of the executable bit is a change that a replace loses, even when the text is the index's.
+func TestRestoreFilesUnstagedExecutableBitIsLost(t *testing.T) {
+	root := saveTestRepo(t)
+	commitTestFile(t, root, "file", "same\n", 0o644)
+	hash := strings.TrimSpace(gitTest(t, root, "rev-parse", "HEAD"))
+	assert.NoError(t, os.Chmod(filepath.Join(root, "file"), 0o755))
+	restore, err := saveTestCommands(t, root).PrepareFileRestore(hash, "file", "file")
+	assert.NoError(t, err)
+	assert.Equal(t, RestoreReplace, restore.Action)
+	assert.True(t, restore.UnstagedLost)
+}

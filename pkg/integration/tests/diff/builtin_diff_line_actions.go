@@ -88,7 +88,7 @@ var BuiltinDiffLineActions = NewIntegrationTest(NewIntegrationTestArgs{
 			SelectedLine(Contains("changed five")).
 			Content(Contains("line 10"))
 		t.Views().Main().Press(config.Keybinding{"~"})
-		t.ExpectToast(Equals("Showing the changes, with context size 3"))
+		t.ExpectToast(Equals("Showing 3 lines around changes"))
 		t.Views().Main().
 			SelectedLine(Contains("changed five"))
 

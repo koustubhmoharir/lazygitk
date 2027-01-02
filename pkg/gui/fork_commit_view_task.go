@@ -188,6 +188,9 @@ type commitViewPage struct {
 	asked               bool
 	filtered, generated map[string]bool
 	sizes               map[string]int64
+	// linkTargets are the targets of the links that are described by them, and linkTargetsErr is what failed.
+	linkTargets    map[string]string
+	linkTargetsErr error
 	// filteredErr and sizesErr are shown by each file that needs what failed.
 	filteredErr, sizesErr error
 

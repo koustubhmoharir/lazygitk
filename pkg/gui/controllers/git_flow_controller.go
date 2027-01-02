@@ -48,9 +48,10 @@ func (self *GitFlowController) GetKeybindings(opts types.KeybindingsOpts) []*typ
 	return bindings
 }
 
+// Fork: the refusal says how to set git-flow up (GitFlowNotSetUp), where upstream says to enable it.
 func (self *GitFlowController) handleCreateGitFlowMenu(branch *models.Branch) error {
 	if !self.c.Git().Flow.GitFlowEnabled() {
-		return errors.New("You need to install git-flow and enable it in this repo to use git-flow features")
+		return errors.New(self.c.Tr.GitFlowNotSetUp)
 	}
 
 	startHandler := func(branchType string) func() error {

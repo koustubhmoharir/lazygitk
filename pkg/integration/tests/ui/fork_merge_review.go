@@ -70,10 +70,10 @@ var ForkMergeReview = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().CommitFiles().IsFocused()
 		t.ExpectScreenMode(types.SCREEN_NORMAL, types.SCREEN_AREA_SIDE)
 		press("w", "g")
-		t.ExpectPopup().Prompt().Title(Contains("Filter files by glob")).Type("file").Confirm()
+		t.ExpectPopup().Prompt().Title(Contains("Filter files by pattern:")).Type("file").Confirm()
 		t.Views().CommitFiles().Title(Contains("file")).PressEscape()
 		press("w", "s")
-		t.ExpectPopup().Menu().Title(Equals("Filter merge files")).Cancel()
+		t.ExpectPopup().Menu().Title(Equals("Filter the files of the merge")).Cancel()
 		// Leaving the list is confirmed too.
 		press("<esc>")
 		t.ExpectPopup().Confirmation().Title(Equals("Leave the merge review?")).Content(Contains(merge)).Cancel()

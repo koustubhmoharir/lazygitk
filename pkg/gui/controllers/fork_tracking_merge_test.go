@@ -192,7 +192,7 @@ func TestFastForwardNonTipReasonIsNotInapplicable(t *testing.T) {
 	controller := NewLocalCommitsController(sync.c, nil)
 
 	ff := controller.fastForwardCommitTipBinding(opts).GetDisabledReason()
-	if ff == nil || ff.Inapplicable || ff.Text != "selected commit is not a local branch tip" {
+	if ff == nil || ff.Inapplicable || ff.Text != "The selected commit is not the tip of a local branch." {
 		t.Fatalf("fast-forward reason: %+v", ff)
 	}
 	merge := controller.mergeCommitTipBinding(opts).GetDisabledReason()

@@ -27,7 +27,7 @@ var StopTrackingFolderFiltered = NewIntegrationTest(NewIntegrationTestArgs{
 			Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"g"})
-		t.ExpectPopup().Prompt().Title(Equals("Filter files by glob")).Type("*.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Filter files by pattern:")).Type("*.txt").Confirm()
 
 		t.Views().Files().
 			SelectedLine(Contains("dir")).

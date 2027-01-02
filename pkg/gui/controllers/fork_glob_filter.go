@@ -23,7 +23,7 @@ type globList interface {
 
 func globBinding(c *ControllerCommon, list globList) *types.Binding {
 	return &types.Binding{
-		CommandID: "file.filter-glob", Verb: "filter-glob", Description: "Filter files by glob", OpensMenu: true,
+		CommandID: "file.filter-glob", Verb: "filter-glob", Description: c.Tr.FilterByPatternDescription, OpensMenu: true,
 		Handler: func() error {
 			c.Contexts().Files.GuardLeaving(func() { promptGlob(c, list) })
 			return nil
@@ -59,11 +59,11 @@ func promptGlob(c *ControllerCommon, list globList) {
 		if input != list.Glob().String() {
 			applyGlob(c, list, g, path)
 		}
-		c.Views().Prompt.Subtitle = fmt.Sprintf("%d/%d files · Space separates patterns · ! excludes · ** recursive", list.MatchCount(), list.FileCount())
+		c.Views().Prompt.Subtitle = fmt.Sprintf(c.Tr.FilesMatchedPatternSubtitle, list.MatchCount(), list.FileCount())
 		return true
 	}
 	c.Prompt(types.PromptOpts{
-		Title: "Filter files by glob", InitialContent: original.String(), AllowEmptyInput: true, PreserveWhitespace: true,
+		Title: c.Tr.FilterByPatternTitle, InitialContent: original.String(), AllowEmptyInput: true, PreserveWhitespace: true,
 		Preview: preview,
 		HandleConfirm: func(string) error {
 			// Track confirmed changes only. Live preview and Cancel preserve Escape order.

@@ -27,7 +27,7 @@ func (self *ContextLinesController) ToggleWholeFile() error {
 	if manager.ShowsWholeFile() {
 		self.c.Toast(self.c.Tr.DiffWholeFileShown)
 	} else {
-		self.c.Toast(fmt.Sprintf(self.c.Tr.DiffContextShown, self.c.UserConfig().Git.DiffContextSize))
+		self.c.Toast(self.contextSizeToast(self.c.UserConfig().Git.DiffContextSize))
 	}
 	return self.rerender()
 }

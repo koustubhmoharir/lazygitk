@@ -76,7 +76,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
 | `` 0 `` | メインビューにフォーカス |  |
-| `` w g `` | Filter files by glob |  |
+| `` w g `` | Filter files by pattern |  |
 | `` <space> `` | Toggle staging of selected files | 選択したファイルのステージ状態を切り替えます。 |
 | `` x `` | Delete ignored files |  |
 | `` i `` | ファイルを無視または除外 |  |
@@ -116,7 +116,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
 | `` 0 `` | メインビューにフォーカス |  |
-| `` w g `` | Filter files by glob |  |
+| `` w g `` | Filter files by pattern |  |
 | `` <enter> `` | Open directory or go to diff |  |
 | `` x `` | Copy or delete files |  |
 | `` t t t `` | ファイルツリービューを切り替え | ファイル表示をフラット表示とツリー表示で切り替えます。フラット表示はすべてのファイルパスを一覧で表示し、ツリー表示はディレクトリごとにファイルをグループ化します。<br><br>デフォルトは設定ファイル内の 'gui.showFileTree' キーで変更できます。 |
@@ -187,7 +187,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d b `` | Changes since it split from the current branch |  |
 | `` d d `` | Compare the two selected commits |  |
-| `` d m `` | Review a two-parent merge |  |
+| `` d m `` | Review the merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -225,9 +225,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d w `` | Compare with the working files (external) |  |
 | `` e d p `` | Compare with the previous commit (external) |  |
 | `` e d c `` | Compare with another commit or branch… (external) |  |
-| `` d m `` | Review a two-parent merge |  |
-| `` w g `` | Filter files by glob |  |
-| `` g v f `` | Restore files into Working | Restore whole files without changing the index |
+| `` d m `` | Review the merge |  |
+| `` w g `` | Filter files by pattern |  |
+| `` g v f `` | Restore files in the working tree | Restore whole files. What is staged stays as it is. |
 | `` e o `` | ファイルを開く | デフォルトのアプリケーションでファイルを開きます。 |
 | `` e e `` | 編集 | 外部エディタでファイルを開きます。 |
 | `` e d d `` | 外部差分ツールを開く（git difftool） |  |
@@ -244,9 +244,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y c `` | Copy file content |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
-| `` w s `` | Filter merge files |  |
-| `` d r `` | Reverse comparison |  |
-| `` x `` | Take whole files into Working |  |
+| `` w s `` | Filter the files of the merge |  |
+| `` d r `` | Swap the sides of the comparison |  |
+| `` x `` | Take whole files into the working tree |  |
 | `` 0 `` | メインビューにフォーカス |  |
 | `` / `` | 現在のビューをテキストでフィルタリング |  |
 
@@ -277,7 +277,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d b `` | Changes since it split from the current branch |  |
 | `` d d `` | Compare the two selected commits |  |
-| `` d m `` | Review a two-parent merge |  |
+| `` d m `` | Review the merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -351,8 +351,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
-| `` <space> `` | Toggle text review |  |
-| `` d r `` | Reverse comparison |  |
+| `` <space> `` | Select whole rows or text |  |
+| `` d r `` | Swap the sides of the comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
@@ -371,7 +371,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+z>, z u `` | Undo edit |  |
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
-| `` <f6> `` | Switch review side |  |
+| `` <f6> `` | Move to the other side |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
@@ -419,7 +419,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y p `` | パスをクリップボードにコピー |  |
 | `` v f `` | All files |  |
-| `` w g `` | Filter files by glob |  |
+| `` w g `` | Filter files by pattern |  |
 | `` <space> `` | Toggle staging of selected files | 選択したファイルのステージ状態を切り替えます。 |
 | `` w s `` | ステータスでファイルをフィルタリング |  |
 | `` c `` | コミット | ステージされた変更をコミットします。 |
@@ -469,8 +469,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` <mouse wheel down> (fn+up) `` | 下にスクロール |  |
 | `` <mouse wheel up> (fn+down) `` | 上にスクロール |  |
-| `` <space> `` | Toggle text review |  |
-| `` d r `` | Reverse comparison |  |
+| `` <space> `` | Select whole rows or text |  |
+| `` d r `` | Swap the sides of the comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | ハンクの選択を切り替える | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | ファイルを編集 | 外部エディタでファイルを開きます。 |
@@ -489,7 +489,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+z>, z u `` | Undo edit |  |
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
-| `` <f6> `` | Switch review side |  |
+| `` <f6> `` | Move to the other side |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
@@ -521,7 +521,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d b `` | Changes since it split from the current branch |  |
 | `` d d `` | Compare the two selected commits |  |
-| `` d m `` | Review a two-parent merge |  |
+| `` d m `` | Review the merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |

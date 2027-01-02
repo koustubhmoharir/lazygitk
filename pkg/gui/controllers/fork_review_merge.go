@@ -31,7 +31,7 @@ func mergeParentsReason(tr *i18n.TranslationSet, parents int) *types.DisabledRea
 
 func reviewBinding(c *ControllerCommon, kind string, selection func() (string, string, *types.DisabledReason)) *types.Binding {
 	return &types.Binding{
-		CommandID: "diff." + kind + ".review-merge", Verb: "review-merge", Description: "Review a two-parent merge", OpensMenu: true,
+		CommandID: "diff." + kind + ".review-merge", Verb: "review-merge", Description: c.Tr.ReviewMergeDescription, OpensMenu: true,
 		GetDisabledReason: func() *types.DisabledReason { _, _, reason := selection(); return reason },
 		Handler: func() error {
 			oid, path, reason := selection()

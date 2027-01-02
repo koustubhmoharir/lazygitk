@@ -76,7 +76,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` / `` | 通过文本过滤当前视图 |  |
 | `` 0 `` | 聚焦主视图 |  |
-| `` w g `` | Filter files by glob |  |
+| `` w g `` | Filter files by pattern |  |
 | `` <space> `` | Toggle staging of selected files | 为选定的文件切换暂存状态 |
 | `` x `` | Delete ignored files |  |
 | `` i `` | 忽略文件 |  |
@@ -116,7 +116,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` / `` | 通过文本过滤当前视图 |  |
 | `` 0 `` | 聚焦主视图 |  |
-| `` w g `` | Filter files by glob |  |
+| `` w g `` | Filter files by pattern |  |
 | `` <enter> `` | Open directory or go to diff |  |
 | `` x `` | Copy or delete files |  |
 | `` t t t `` | 切换文件树视图 | 在平面布局和树布局之间切换文件视图。平面布局在单个列表中显示所有文件路径，树布局按目录分组文件。<br><br>可以在配置文件中使用 'gui.showFileTree' 键更改默认设置。 |
@@ -151,7 +151,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d b `` | Changes since it split from the current branch |  |
 | `` d d `` | Compare the two selected commits |  |
-| `` d m `` | Review a two-parent merge |  |
+| `` d m `` | Review the merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -221,7 +221,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d b `` | Changes since it split from the current branch |  |
 | `` d d `` | Compare the two selected commits |  |
-| `` d m `` | Review a two-parent merge |  |
+| `` d m `` | Review the merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -293,7 +293,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d b `` | Changes since it split from the current branch |  |
 | `` d d `` | Compare the two selected commits |  |
-| `` d m `` | Review a two-parent merge |  |
+| `` d m `` | Review the merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -340,9 +340,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d w `` | Compare with the working files (external) |  |
 | `` e d p `` | Compare with the previous commit (external) |  |
 | `` e d c `` | Compare with another commit or branch… (external) |  |
-| `` d m `` | Review a two-parent merge |  |
-| `` w g `` | Filter files by glob |  |
-| `` g v f `` | Restore files into Working | Restore whole files without changing the index |
+| `` d m `` | Review the merge |  |
+| `` w g `` | Filter files by pattern |  |
+| `` g v f `` | Restore files in the working tree | Restore whole files. What is staged stays as it is. |
 | `` e o `` | 打开文件 | 使用默认程序打开该文件 |
 | `` e e `` | 编辑(Edit) | 使用外部编辑器打开文件 |
 | `` e d d `` | 使用外部差异比较工具(git difftool) |  |
@@ -359,9 +359,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y c `` | Copy file content |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
-| `` w s `` | Filter merge files |  |
-| `` d r `` | Reverse comparison |  |
-| `` x `` | Take whole files into Working |  |
+| `` w s `` | Filter the files of the merge |  |
+| `` d r `` | Swap the sides of the comparison |  |
+| `` x `` | Take whole files into the working tree |  |
 | `` 0 `` | 聚焦主视图 |  |
 | `` / `` | 通过文本过滤当前视图 |  |
 
@@ -371,7 +371,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y p `` | 复制路径到剪贴板 |  |
 | `` v f `` | All files |  |
-| `` w g `` | Filter files by glob |  |
+| `` w g `` | Filter files by pattern |  |
 | `` <space> `` | Toggle staging of selected files | 为选定的文件切换暂存状态 |
 | `` w s `` | 通过状态过滤文件 |  |
 | `` c `` | 提交变更 | 提交暂存文件 |
@@ -505,8 +505,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
-| `` <space> `` | Toggle text review |  |
-| `` d r `` | Reverse comparison |  |
+| `` <space> `` | Select whole rows or text |  |
+| `` d r `` | Swap the sides of the comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
 | `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
@@ -525,7 +525,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+z>, z u `` | Undo edit |  |
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
-| `` <f6> `` | Switch review side |  |
+| `` <f6> `` | Move to the other side |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
@@ -537,8 +537,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` <mouse wheel down> (fn+up) `` | 向下滚动 |  |
 | `` <mouse wheel up> (fn+down) `` | 向上滚动 |  |
-| `` <space> `` | Toggle text review |  |
-| `` d r `` | Reverse comparison |  |
+| `` <space> `` | Select whole rows or text |  |
+| `` d r `` | Swap the sides of the comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | 切换代码块选择 | 切换逐行选择与代码块选择模式。 |
 | `` e e `` | 编辑文件 | 使用外部编辑器打开文件 |
@@ -557,7 +557,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+z>, z u `` | Undo edit |  |
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
-| `` <f6> `` | Switch review side |  |
+| `` <f6> `` | Move to the other side |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |

@@ -12,6 +12,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/presentation"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/promptmark"
 	"github.com/samber/lo"
@@ -355,23 +356,35 @@ func (self *BranchesController) handleCreatePullRequestMenu(selectedBranch *mode
 	return self.createPullRequestMenu(selectedBranch, checkedOutBranch)
 }
 
-func (self *BranchesController) getPullRequestURL() (string, error) {
+// getPullRequestURL returns the URL of the selected branch's pull request, or the URL that creates
+// one, and whether the pull request exists.
+func (self *BranchesController) getPullRequestURL() (string, bool, error) {
 	branch := self.context().GetSelected()
 	if pr, ok := self.c.Helpers().Host.PullRequestForBranch(branch.Name); ok {
-		return pr.Url, nil
+		return pr.Url, true, nil
 	}
 
 	branchExistsOnRemote := self.c.Git().Remote.CheckRemoteBranchExists(branch.Name)
 
 	if !branchExistsOnRemote {
-		return "", fmt.Errorf(self.c.Tr.PullRequestNotOnOrigin, branch.Name)
+		return "", false, fmt.Errorf(self.c.Tr.PullRequestNotOnOrigin, branch.Name)
 	}
 
-	return self.c.Helpers().Host.GetPullRequestURL(branch.Name, "")
+	url, err := self.c.Helpers().Host.GetPullRequestURL(branch.Name, "")
+	return url, false, err
 }
 
+// pullRequestCopiedToast says what was copied: the URL of the pull request, or the URL that creates one.
+func pullRequestCopiedToast(tr *i18n.TranslationSet, exists bool) string {
+	if exists {
+		return tr.PullRequestURLCopiedToClipboard
+	}
+	return tr.CopiedCreatePullRequestURLToast
+}
+
+// Fork: the toast says whether the URL is the pull request's or the one that creates it.
 func (self *BranchesController) copyPullRequestURL() error {
-	url, err := self.getPullRequestURL()
+	url, exists, err := self.getPullRequestURL()
 	if err != nil {
 		return err
 	}
@@ -380,7 +393,7 @@ func (self *BranchesController) copyPullRequestURL() error {
 		return err
 	}
 
-	self.c.Toast(self.c.Tr.PullRequestURLCopiedToClipboard)
+	self.c.Toast(pullRequestCopiedToast(self.c.Tr, exists))
 
 	return nil
 }

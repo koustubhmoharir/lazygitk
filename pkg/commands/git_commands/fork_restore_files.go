@@ -14,15 +14,36 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/commands/fileowner"
 )
 
+// RestoreAction is what a restore does to the file at its destination.
+type RestoreAction int
+
+const (
+	// RestoreReplace overwrites the file.
+	RestoreReplace RestoreAction = iota
+	// RestoreDelete removes the file, which the source doesn't have.
+	RestoreDelete
+	// RestoreCreate writes the file, where there is none.
+	RestoreCreate
+	// RestoreAbsent is for a file that neither the source nor the working tree has.
+	RestoreAbsent
+)
+
 // FileRestore is a proposed restore, checked again before it is applied.
 type FileRestore struct {
-	Description                     string
-	commands                        *WorkingTreeCommands
-	source, sourcePath, destination string
-	entry                           TreeEntry
-	index                           TreeEntry
-	content, working                SideContent
-	mode                            os.FileMode
+	Action RestoreAction
+	// SourcePath is the path in the source. It differs from Destination for a renamed file.
+	SourcePath  string
+	Destination string
+	// UnstagedLost is set when the file is replaced or deleted and its working version has changes
+	// that are not in the index, so that the restore loses them.
+	UnstagedLost bool
+
+	commands         *WorkingTreeCommands
+	source           string
+	entry            TreeEntry
+	index            TreeEntry
+	content, working SideContent
+	mode             os.FileMode
 }
 
 func (self *WorkingTreeCommands) restoreEntry(source, path string) (TreeEntry, error) {
@@ -83,7 +104,7 @@ func restoreWorking(root *os.Root, path string) (SideContent, os.FileMode, error
 		return SideContent{}, 0, err
 	}
 	if !info.Mode().IsRegular() {
-		return SideContent{}, 0, fmt.Errorf("%s is not a regular file", path)
+		return SideContent{}, 0, fmt.Errorf("%s is not a regular file, so it can't be restored.", path)
 	}
 	data, err := root.ReadFile(path)
 	return SideContent{Exists: true, Text: string(data)}, info.Mode().Perm(), err
@@ -101,14 +122,14 @@ func (self *WorkingTreeCommands) PrepareFileRestore(source, sourcePath, destinat
 		return nil, err
 	}
 	if entry.Path != "" && entry.Mode != "100644" && entry.Mode != "100755" {
-		return nil, fmt.Errorf("%s is not a regular file", sourcePath)
+		return nil, fmt.Errorf("%s is not a regular file, so it can't be restored.", sourcePath)
 	}
 	idx, err := self.IndexEntry(destination)
 	if err != nil {
 		return nil, err
 	}
 	if idx.Path != "" && idx.Mode != "100644" && idx.Mode != "100755" {
-		return nil, fmt.Errorf("%s is not a regular file in the index", destination)
+		return nil, fmt.Errorf("%s is not a regular file in the index, so it can't be restored.", destination)
 	}
 	root, err := os.OpenRoot(self.repoPaths.worktreePath)
 	if err != nil {
@@ -120,7 +141,7 @@ func (self *WorkingTreeCommands) PrepareFileRestore(source, sourcePath, destinat
 		return nil, err
 	}
 	if working.Exists && idx.Path == "" {
-		return nil, fmt.Errorf("refusing to overwrite untracked file %q", destination)
+		return nil, fmt.Errorf("%s is untracked, so it can't be replaced.", destination)
 	}
 	content := SideContent{}
 	if entry.Path != "" {
@@ -130,31 +151,45 @@ func (self *WorkingTreeCommands) PrepareFileRestore(source, sourcePath, destinat
 		}
 		content = SideContent{Exists: true, Text: text}
 	}
-	action := "Replace"
+	action := RestoreReplace
 	switch {
 	case !content.Exists && !working.Exists:
-		action = "Already absent"
+		action = RestoreAbsent
 	case !content.Exists:
-		action = "Delete"
+		action = RestoreDelete
 	case !working.Exists:
-		action = "Create"
+		action = RestoreCreate
 	}
-	description := fmt.Sprintf("%s %q in Working", action, destination)
-	if destination != sourcePath {
-		description += fmt.Sprintf(" from %q", sourcePath)
+	// Only a replaced or deleted file can lose unstaged changes, and not when it stays the same.
+	unstagedLost := false
+	sameAsSource := working.Text == content.Text && (mode&0o100 != 0) == (entry.Mode == "100755")
+	if action == RestoreDelete || action == RestoreReplace && !sameAsSource {
+		unstagedLost, err = self.hasUnstagedChanges(destination)
+		if err != nil {
+			return nil, err
+		}
 	}
-	return &FileRestore{Description: description, commands: self, source: source, sourcePath: sourcePath, destination: destination, entry: entry, index: idx, content: content, working: working, mode: mode}, nil
+	return &FileRestore{Action: action, SourcePath: sourcePath, Destination: destination, UnstagedLost: unstagedLost, commands: self, source: source, entry: entry, index: idx, content: content, working: working, mode: mode}, nil
+}
+
+// hasUnstagedChanges reports whether git sees a difference between the index and the working file, which
+// takes its filters, line endings and core.fileMode into account.
+func (self *WorkingTreeCommands) hasUnstagedChanges(path string) (bool, error) {
+	out, err := self.cmd.New(NewGitCmd("diff").
+		Arg("--name-only", "--no-ext-diff", "--", ":(top,literal)"+path).
+		ToArgv()).DontLog().RunWithOutput()
+	return out != "", err
 }
 
 func (r *FileRestore) Apply() error {
-	entry, err := r.commands.restoreEntry(r.source, r.sourcePath)
+	entry, err := r.commands.restoreEntry(r.source, r.SourcePath)
 	if err != nil {
 		return err
 	}
 	if !sameIndexEntry(entry, r.entry) {
 		return ErrSideChanged
 	}
-	idx, err := r.commands.IndexEntry(r.destination)
+	idx, err := r.commands.IndexEntry(r.Destination)
 	if err != nil {
 		return err
 	}
@@ -166,7 +201,7 @@ func (r *FileRestore) Apply() error {
 		return err
 	}
 	defer root.Close()
-	working, mode, err := restoreWorking(root, r.destination)
+	working, mode, err := restoreWorking(root, r.Destination)
 	if err != nil {
 		return err
 	}
@@ -177,7 +212,7 @@ func (r *FileRestore) Apply() error {
 		if !working.Exists {
 			return nil
 		}
-		return root.Remove(r.destination)
+		return root.Remove(r.Destination)
 	}
 	perm, err := filePermOfGitMode(r.entry.Mode)
 	if err != nil {
@@ -200,7 +235,7 @@ func (r *FileRestore) Apply() error {
 // unchanged checks that the destination is still as it was compared and, unless compared is nil,
 // that it is still that file.
 func (r *FileRestore) unchanged(root *os.Root, compared fs.FileInfo) error {
-	working, mode, err := restoreWorking(root, r.destination)
+	working, mode, err := restoreWorking(root, r.Destination)
 	if err != nil {
 		return err
 	}
@@ -208,7 +243,7 @@ func (r *FileRestore) unchanged(root *os.Root, compared fs.FileInfo) error {
 		return ErrSideChanged
 	}
 	if compared != nil {
-		info, err := root.Lstat(r.destination)
+		info, err := root.Lstat(r.Destination)
 		if err != nil {
 			return err
 		}
@@ -222,7 +257,7 @@ func (r *FileRestore) unchanged(root *os.Root, compared fs.FileInfo) error {
 // openCompared opens the destination for writing without changing it, and only if it is still the
 // file that was compared. A link that has taken its place leads to another file.
 func (r *FileRestore) openCompared(root *os.Root, compared fs.FileInfo) (*os.File, error) {
-	file, err := root.OpenFile(r.destination, os.O_WRONLY|fileowner.NoFollow, 0)
+	file, err := root.OpenFile(r.Destination, os.O_WRONLY|fileowner.NoFollow, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +281,7 @@ func (r *FileRestore) write(root *os.Root, perm fs.FileMode) (result error) {
 	var old fs.FileInfo
 	if r.working.Exists {
 		var err error
-		if old, err = root.Lstat(r.destination); err != nil {
+		if old, err = root.Lstat(r.Destination); err != nil {
 			return err
 		}
 		// Renaming needs only the folder to be writable, so the file's own permission is asked for.
@@ -265,9 +300,9 @@ func (r *FileRestore) write(root *os.Root, perm fs.FileMode) (result error) {
 	if _, err := rand.Read(random[:]); err != nil {
 		return err
 	}
-	tmp := filepath.Join(filepath.Dir(r.destination), ".lazygit-restore-"+hex.EncodeToString(random[:]))
+	tmp := filepath.Join(filepath.Dir(r.Destination), ".lazygit-restore-"+hex.EncodeToString(random[:]))
 
-	created, err := makeRestoreParents(root, r.destination)
+	created, err := makeRestoreParents(root, r.Destination)
 	defer func() {
 		if result == nil {
 			return
@@ -312,7 +347,7 @@ func (r *FileRestore) write(root *os.Root, perm fs.FileMode) (result error) {
 		if err := r.unchanged(root, old); err != nil {
 			return err
 		}
-		return fileowner.DeniedReplacement(root.Rename(tmp, r.destination))
+		return fileowner.DeniedReplacement(root.Rename(tmp, r.Destination))
 	}
 
 	err = replace()

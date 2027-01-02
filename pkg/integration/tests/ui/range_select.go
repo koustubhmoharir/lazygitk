@@ -65,7 +65,7 @@ var RangeSelect = NewIntegrationTest(NewIntegrationTestArgs{
 				SelectedLines(
 					Contains("line 1"),
 				)
-			t.ExpectToast(Contains("Use Shift to select a range"))
+			t.ExpectToast(Contains("Select a range with Shift and the arrow keys."))
 			v.
 				// (no range, press shift+arrow) -> range
 				Press(keys.Universal.RangeSelectDown).

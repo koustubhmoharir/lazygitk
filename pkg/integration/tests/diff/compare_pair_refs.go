@@ -35,7 +35,7 @@ var ComparePairRefs = NewIntegrationTest(NewIntegrationTestArgs{
 		branches.Press(d)
 		t.GlobalPress(config.Keybinding{"d"})
 		t.ExpectPopup().Menu().Title(Equals("Compare revisions"))
-		t.Views().Menu().Content(MatchesRegexp(`LEFT: [^\n]*master`).Contains("RIGHT:"))
+		t.Views().Menu().Content(MatchesRegexp(`Left: [^\n]*master`).Contains("Right:"))
 		t.Views().Menu().PressEnter()
 		t.Views().CommitFiles().IsFocused().Title(Contains("master vs feature"))
 		t.Views().CommitFiles().PressEscape()

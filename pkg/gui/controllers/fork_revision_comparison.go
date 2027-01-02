@@ -184,7 +184,7 @@ func (self *CommitFilesController) GetOnFocusLost() func(types.OnFocusLostOpts) 
 
 func reverseComparisonBinding(c *ControllerCommon) *types.Binding {
 	return &types.Binding{
-		CommandID: "diff.comparison.reverse", Verb: "reverse-comparison", Description: "Reverse comparison",
+		CommandID: "diff.comparison.reverse", Verb: "reverse-comparison", Description: c.Tr.ReverseComparisonDescription,
 		GetDisabledReason: func() *types.DisabledReason {
 			if r := c.Contexts().CommitFiles.Comparison; r == nil || r.Merge != nil || r.Right == "" {
 				return &types.DisabledReason{Inapplicable: true}
@@ -283,7 +283,7 @@ func (self *CommitFilesController) comparisonBindings(bindings []*types.Binding)
 		}
 	}
 	return append(bindings, self.mergeFilterBinding(), reverseComparisonBinding(self.c), &types.Binding{
-		CommandID: "diff.comparison.take-files", Verb: "take-files", Description: "Take whole files into Working", DisplayOnScreen: true,
+		CommandID: "diff.comparison.take-files", Verb: "take-files", Description: self.c.Tr.TakeFilesDescription, DisplayOnScreen: true,
 		Handler: self.restoreFiles, GetDisabledReason: func() *types.DisabledReason {
 			r := self.context().Comparison
 			if r == nil || r.Merge != nil || r.Right != "" || self.context().GetSelected() == nil {
@@ -364,7 +364,7 @@ func (self *CommitFilesController) renderComparison(r *context.Comparison) {
 
 func (self *CommitFilesController) mergeFilterBinding() *types.Binding {
 	return &types.Binding{
-		CommandID: "merge.review.filter", Verb: "filter", Description: "Filter merge files", OpensMenu: true,
+		CommandID: "merge.review.filter", Verb: "filter", Description: self.c.Tr.MergeFilesFilter, OpensMenu: true,
 		GetDisabledReason: func() *types.DisabledReason {
 			if r := self.context().Comparison; r == nil || r.Merge == nil {
 				return &types.DisabledReason{Inapplicable: true}
@@ -398,12 +398,12 @@ func (self *CommitFilesController) mergeFilterBinding() *types.Binding {
 					OnPress:      func() error { applyMergeFilter(self.c, f); return nil },
 				}
 				if count == 0 {
-					item.DisabledReason = &types.DisabledReason{Text: "No matching files"}
+					item.DisabledReason = &types.DisabledReason{Text: self.c.Tr.MergeNoFilesMatch}
 				}
 				items = append(items, item)
 			}
 			return self.c.Menu(types.CreateMenuOptions{
-				Title: "Filter merge files", InitialIndex: int(r.MergeFilter), Items: items,
+				Title: self.c.Tr.MergeFilesFilter, InitialIndex: int(r.MergeFilter), Items: items,
 				PromptForWidth: func(width int) string {
 					return presentation.MergePromptRow("J  ", r.Merge.Versions[1], width) + "\n" +
 						presentation.MergePromptRow("K  ", r.Merge.Versions[2], width)

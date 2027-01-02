@@ -148,7 +148,7 @@ func (gui *Gui) runDiffEditorChange(session *filediff.EditSession, op editOp, sc
 		lines := session.Document(session.Active()).Lines
 		wholeEnd := end.Offset == 0 || (end.Line == len(lines)-1 && end.Offset == len(lines[end.Line].Text) && lines[end.Line].Ending == "")
 		if start.Offset != 0 || !wholeEnd {
-			gui.c.ErrorToast("Select whole lines before taking changes")
+			gui.c.ErrorToast(gui.c.Tr.MergePartialLine)
 			return
 		}
 		last := end.Line

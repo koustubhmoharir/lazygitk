@@ -207,7 +207,7 @@ switching to it) or a submodule (Escape returns to the parent repository).
 | `g s s`, `g s o` | Stash the changes to tracked files; the stash menu, which chooses what is stashed |
 | `g z u`, `g z w` | Upstream reset options; working-tree reset options |
 | `w s` | Filter by status |
-| `w g` | Include or exclude files by glob |
+| `w g` | Include or exclude files by pattern |
 | `v f` | Show all files of the working tree in place of this list, ignored ones included (see [All files](#all-files)) |
 | `t t t`, `t t c`, `t t e` | Tree or flat view; collapse all; expand all |
 | `e d d` | External diff tool |
@@ -298,7 +298,7 @@ of its own.
 | Enter | Open a closed ignored directory; otherwise focus the content in pane 0 |
 | Left, Right | Close or open a directory (an ignored directory is read when it opens) |
 | `w s` | Filter: `t` tracked, `T` untracked, `i` ignored, `r` all. Files never offers ignored files |
-| `w g` | Include or exclude files by glob |
+| `w g` | Include or exclude files by pattern |
 | `/` | Filter by text |
 | `t t t`, `t t c`, `t t e` | Tree or flat view; collapse all; expand all (expand all does not read ignored directories) |
 | Space | Stage or unstage the file or directory, as in Files; an ignored one asks first (see [Staging ignored files](#staging-ignored-files)) |
@@ -692,10 +692,10 @@ Empty categories are disabled. The active category appears in the list title.
 | --- | --- |
 | Final differs from J | J vs Final |
 | Final differs from K | K vs Final |
-| J and K both changed from Base | Last multi-pane layout |
+| J and K both differ from the base | Last multi-pane layout |
 | Final differs from both J and K | Last multi-pane layout |
-| Merge differs from Git’s auto-merge | Last multi-pane layout |
-| Final differs from merge commit (when using another Final) | Merge vs Final |
+| The merge commit differs from Git's automatic merge | Last multi-pane layout |
+| Final differs from the merge commit (when using another Final) | Merge vs Final |
 
 The auto-merge comparison uses Git's reconstruction of the recorded merge.
 It cannot prove which conflicts the author encountered. A layout you pick
@@ -729,7 +729,7 @@ reset, a message says so and nothing is asked.
 | --- | --- |
 | Enter, `v d` | Show the files the commit changed |
 | `v f` | Show all files at the commit |
-| `d m` | [Review a two-parent merge](#reviewing-a-merge) |
+| `d m` | [Review the merge](#reviewing-a-merge) |
 | `d w`, `d b`, `d c`, `d d`, `d p` | Built-in comparison with the working files; the changes since this commit split from the current branch; another commit, branch or tag, typed; the two commits selected with Space or a Shift range; the previous commit |
 | `s c` | Check out the commit on a branch: a name prompt that lists the branches already at the commit first; a new name is created there, and a name that points elsewhere is moved here after a warning that says how many of its commits become unreachable |
 | `s d` | Check out the commit as a detached HEAD |
@@ -781,8 +781,8 @@ Commits only:
 | `d m` | [Review this file in a merge](#reviewing-a-merge) |
 | `d w`, `d p`, `d c` | Built-in comparison with the working file, the previous commit, or a typed commit, branch or tag |
 | `e d f` | Difftool against any working file you choose |
-| `w g` | Include or exclude files by glob, including in comparison lists |
-| `g v f` | Restore whole files into Working, preserving the index |
+| `w g` | Include or exclude files by pattern, including in comparison lists |
+| `g v f` | Restore whole files in the working tree, preserving the index |
 | `?`, then Discard | Remove this file's changes from the commit, with confirmation. It has no key, since it rewrites the commit; the `?` palette runs it, and says why when it can't |
 | `e e`, `e o` | Edit, open |
 | Left, Right; `t t t`, `t t c`, `t t e` | Tree navigation and view, as in Files |
@@ -1230,13 +1230,16 @@ stay in place as the text scrolls sideways.
   the list or, for a direct file comparison, to where you started.
   Use `d r` in the list or diff to reverse two commits.
 - From a comparison list against Working, `x` takes whole files from the
-  left into Working. In a two-commit list `x` is unavailable. Use `g v f`
+  left into the working tree. In a two-commit list `x` is unavailable. Use `g v f`
   and choose left (`l`) or right (`r`). In ordinary Commit files, `g v f`
   uses the listed revision. For a directory, review the files underneath it.
   A rename can offer both destination paths.
 - Review the source and destination before confirming. A missing source
   means deletion. Restoring replaces local edits on disk and leaves the
-  index alone. Only regular files are supported. Conflicts and untracked
+  index alone. The question lists what happens to each file, then says
+  whether unstaged changes in a replaced or deleted file will be lost (an
+  unstaged change of the executable bit counts) and whether staged changes
+  stay staged. It names only what applies. Only regular files are supported. Conflicts and untracked
   destinations are refused. A failed batch stops at the first error and
   reports how many files were processed.
 - A restored file keeps its permissions, with execute following the restored

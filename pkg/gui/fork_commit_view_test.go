@@ -212,8 +212,8 @@ func TestCommitViewPageLayout(t *testing.T) {
 		}
 		assert.Contains(t, lines[16], "file_with_a_long_name.go")
 		for _, note := range []string{
-			"Renamed without changes", "Binary file", "Mode changed from 100644 to 100755",
-			"Submodule 11111111 → 22222222", "Symbolic link, not shown",
+			"Renamed without changes", "Binary file", "Made executable",
+			"Submodule 11111111 → 22222222", "Symbolic link changed from old of link^J to new of link^J",
 			"Large change, not shown: +1500 -2", "Lock file, not shown: +3 -1",
 			"Generated file, not shown: +2 -0", "old of main.go", "new of main.go",
 		} {
@@ -221,7 +221,8 @@ func TestCommitViewPageLayout(t *testing.T) {
 		}
 		assert.Equal(t, "p^", strings.Replace(source.from, "abc", "p", 1))
 		assert.Equal(t, [2]int{1, 1}, [2]int{source.attributes, source.sizes})
-		assert.Equal(t, []string{"main.go", "very/deeply/nested/folder/structure/that/goes/on/and/on/file_with_a_long_name.go"}, source.read)
+		// The targets of the link are read with the page's first read, before the files' contents.
+		assert.Equal(t, []string{"link", "main.go", "very/deeply/nested/folder/structure/that/goes/on/and/on/file_with_a_long_name.go"}, source.read)
 	}
 
 	source := &fakeCommitViewSource{header: testHeader(), files: testFiles()}
@@ -687,4 +688,99 @@ func TestCommitViewFileListAndHeadingColours(t *testing.T) {
 	assert.Contains(t, list[1], paths.File("…ile_name.go", text))
 	assert.Equal(t, strings.Index(plainPage(list[1]), "+1"), strings.Index(plainPage(list[2]), "+1")+len("…")-1)
 	assert.Contains(t, layout.heading(long[0]), paths.File("…ery_long_file_name.go", subject))
+}
+
+// linkTargetSource answers the targets of links from targets, or fails with err, and is otherwise the
+// fake source.
+type linkTargetSource struct {
+	*fakeCommitViewSource
+	targets map[string]string
+	err     error
+}
+
+func (s linkTargetSource) ObjectContents(objects []string) (map[string]string, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
+	contents := map[string]string{}
+	for _, object := range objects {
+		contents[object] = s.targets[object]
+	}
+	return contents, nil
+}
+
+// pageNoteOf returns the note that a commit's page gives a file, with the targets the source answers.
+func pageNoteOf(t *testing.T, source linkTargetSource, file git_commands.ChangedFile) string {
+	t.Helper()
+	page := newTestCommitViewPage(source, 200)
+	page.files = []git_commands.ChangedFile{file}
+	page.askAboutFiles()
+	lines, drawn := page.fileLines(file)
+	assert.Nil(t, drawn)
+	return strings.TrimSpace(ansiSequence.ReplaceAllString(strings.Join(lines, "\n"), ""))
+}
+
+var ansiSequence = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
+func TestCommitViewNotesOfLinksAndModes(t *testing.T) {
+	const link = "120000"
+	long := strings.Repeat("d", 199) + "é" + "xyz"
+	targets := map[string]string{
+		"a1": "target/a", "a2": "target/b", "b1": "same", "b2": "same",
+		"c2": "target/new", "d1": "target/old", "e2": "c\x01ontrol\tpath", "f2": long,
+	}
+	linkFile := func(old, new, oldObject, newObject string) git_commands.ChangedFile {
+		file := git_commands.ChangedFile{Status: "M", Path: "link", OldPath: "link", OldMode: link, NewMode: link, OldObject: oldObject, NewObject: newObject}
+		if old == "" {
+			file.OldMode, file.OldObject = absentMode, "0000000000000000000000000000000000000000"
+		}
+		if new == "" {
+			file.NewMode, file.NewObject = absentMode, "0000000000000000000000000000000000000000"
+		}
+		return file
+	}
+	source := func() linkTargetSource {
+		return linkTargetSource{fakeCommitViewSource: &fakeCommitViewSource{}, targets: targets}
+	}
+	scenarios := []struct {
+		name string
+		file git_commands.ChangedFile
+		want string
+	}{
+		{"added", linkFile("", "n", "", "c2"), "Symbolic link to target/new"},
+		{"deleted", linkFile("o", "", "d1", ""), "Symbolic link to target/old"},
+		{"renamed with the same target", func() git_commands.ChangedFile {
+			file := linkFile("o", "n", "b1", "b2")
+			file.Status, file.OldPath = "R", "old"
+			return file
+		}(), "Symbolic link to same"},
+		{"changed", linkFile("o", "n", "a1", "a2"), "Symbolic link changed from target/a to target/b"},
+		{"control characters are shown", linkFile("", "n", "", "e2"), "Symbolic link to c^Aontrol^Ipath"},
+		{"long target is shortened", linkFile("", "n", "", "f2"), "Symbolic link to " + string([]rune(long)[:200]) + "…"},
+		{"a link that becomes a file is not shown", func() git_commands.ChangedFile {
+			file := linkFile("o", "n", "a1", "a2")
+			file.NewMode = "100644"
+			return file
+		}(), "Symbolic link, not shown"},
+	}
+	for _, s := range scenarios {
+		t.Run(s.name, func(t *testing.T) {
+			assert.Equal(t, s.want, pageNoteOf(t, source(), s.file))
+		})
+	}
+
+	// Git has no object for a link in the working tree.
+	working := linkFile("", "n", "", "0000000000000000000000000000000000000000")
+	assert.Equal(t, "Symbolic link, not shown", pageNoteOf(t, source(), working))
+
+	unreadable := source()
+	unreadable.err = assert.AnError
+	assert.Equal(t, "Symbolic link, not shown", pageNoteOf(t, unreadable, linkFile("", "n", "", "c2")))
+
+	// Each kind of mode change that has no content change has its own note.
+	mode := func(old, new string) git_commands.ChangedFile {
+		return git_commands.ChangedFile{Status: "M", Path: "script.sh", OldPath: "script.sh", OldMode: old, NewMode: new, OldObject: "same", NewObject: "same"}
+	}
+	assert.Equal(t, "Made executable", pageNoteOf(t, source(), mode("100644", "100755")))
+	assert.Equal(t, "No longer executable", pageNoteOf(t, source(), mode("100755", "100644")))
 }

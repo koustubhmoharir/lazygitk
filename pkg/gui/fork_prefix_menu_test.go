@@ -426,7 +426,7 @@ func TestForkPrefixHidesContinuationsWithOnlyInapplicableActions(t *testing.T) {
 func TestForkPrefixGroupWithOnlyDisabledApplicableLeafOpens(t *testing.T) {
 	h := &forkPrefixMenuHarness{valid: true}
 	flow := h.flow()
-	disabled := forkPrefixDisabled("selected commit is not a local branch tip", "")
+	disabled := forkPrefixDisabled("The selected commit is not the tip of a local branch.", "")
 	tree := &keymap.CommandTree{Children: []keymap.CommandEdge{
 		{Key: gocui.NewKeyRune('f'), Tree: &keymap.CommandTree{Bindings: []*types.Binding{disabled}}},
 	}}

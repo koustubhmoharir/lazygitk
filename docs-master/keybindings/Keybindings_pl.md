@@ -76,7 +76,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` / `` | Filtruj bieżący widok po tekście |  |
 | `` 0 `` | Focus main view |  |
-| `` w g `` | Filter files by glob |  |
+| `` w g `` | Filter files by pattern |  |
 | `` <space> `` | Toggle staging of selected files | Przełącz zatwierdzenie dla wybranego pliku. |
 | `` x `` | Delete ignored files |  |
 | `` i `` | Ignoruj lub wyklucz plik |  |
@@ -157,7 +157,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d b `` | Changes since it split from the current branch |  |
 | `` d d `` | Compare the two selected commits |  |
-| `` d m `` | Review a two-parent merge |  |
+| `` d m `` | Review the merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -189,7 +189,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` / `` | Filtruj bieżący widok po tekście |  |
 | `` 0 `` | Focus main view |  |
-| `` w g `` | Filter files by glob |  |
+| `` w g `` | Filter files by pattern |  |
 | `` <enter> `` | Open directory or go to diff |  |
 | `` x `` | Copy or delete files |  |
 | `` t t t `` | Przełącz widok drzewa plików | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
@@ -202,8 +202,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 
 | Key | Action | Info |
 |-----|--------|-------------|
-| `` <space> `` | Toggle text review |  |
-| `` d r `` | Reverse comparison |  |
+| `` <space> `` | Select whole rows or text |  |
+| `` d r `` | Swap the sides of the comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
@@ -222,7 +222,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+z>, z u `` | Undo edit |  |
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
-| `` <f6> `` | Switch review side |  |
+| `` <f6> `` | Move to the other side |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
@@ -258,7 +258,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d b `` | Changes since it split from the current branch |  |
 | `` d d `` | Compare the two selected commits |  |
-| `` d m `` | Review a two-parent merge |  |
+| `` d m `` | Review the merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |
@@ -362,8 +362,8 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` <mouse wheel down> (fn+up) `` | Przewiń w dół |  |
 | `` <mouse wheel up> (fn+down) `` | Przewiń w górę |  |
-| `` <space> `` | Toggle text review |  |
-| `` d r `` | Reverse comparison |  |
+| `` <space> `` | Select whole rows or text |  |
+| `` d r `` | Swap the sides of the comparison |  |
 | `` t n d `` | Switch diff pane | Switch to the other focused diff pane. |
 | `` b `` | Toggle hunk selection | Toggle line-by-line vs. hunk selection mode. |
 | `` e e `` | Edytuj plik | Otwórz plik w zewnętrznym edytorze. |
@@ -382,7 +382,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` <ctrl+z>, z u `` | Undo edit |  |
 | `` <ctrl+y>, z r `` | Redo edit |  |
 | `` <ctrl+s> `` | Save the side |  |
-| `` <f6> `` | Switch review side |  |
+| `` <f6> `` | Move to the other side |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
 | `` v b `` | Blame the file |  |
@@ -402,7 +402,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 |-----|--------|-------------|
 | `` y p `` | Kopiuj ścieżkę do schowka |  |
 | `` v f `` | All files |  |
-| `` w g `` | Filter files by glob |  |
+| `` w g `` | Filter files by pattern |  |
 | `` <space> `` | Toggle staging of selected files | Przełącz zatwierdzenie dla wybranego pliku. |
 | `` w s `` | Filtruj pliki według statusu |  |
 | `` c `` | Commit | Zatwierdź zmiany zatwierdzone. |
@@ -458,9 +458,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d w `` | Compare with the working files (external) |  |
 | `` e d p `` | Compare with the previous commit (external) |  |
 | `` e d c `` | Compare with another commit or branch… (external) |  |
-| `` d m `` | Review a two-parent merge |  |
-| `` w g `` | Filter files by glob |  |
-| `` g v f `` | Restore files into Working | Restore whole files without changing the index |
+| `` d m `` | Review the merge |  |
+| `` w g `` | Filter files by pattern |  |
+| `` g v f `` | Restore files in the working tree | Restore whole files. What is staged stays as it is. |
 | `` e o `` | Otwórz plik | Otwórz plik w domyślnej aplikacji. |
 | `` e e `` | Edytuj | Otwórz plik w zewnętrznym edytorze. |
 | `` e d d `` | Otwórz zewnętrzne narzędzie różnic (git difftool) |  |
@@ -477,9 +477,9 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` y c `` | Copy file content |  |
 | `` <f3> `` | Next occurrence |  |
 | `` <shift+f3> `` | Previous occurrence |  |
-| `` w s `` | Filter merge files |  |
-| `` d r `` | Reverse comparison |  |
-| `` x `` | Take whole files into Working |  |
+| `` w s `` | Filter the files of the merge |  |
+| `` d r `` | Swap the sides of the comparison |  |
+| `` x `` | Take whole files into the working tree |  |
 | `` 0 `` | Focus main view |  |
 | `` / `` | Filtruj bieżący widok po tekście |  |
 
@@ -540,7 +540,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` e d c `` | Compare with another commit or branch… (external) |  |
 | `` d b `` | Changes since it split from the current branch |  |
 | `` d d `` | Compare the two selected commits |  |
-| `` d m `` | Review a two-parent merge |  |
+| `` d m `` | Review the merge |  |
 | `` n b `` | Create/move branch here… | Create or move a local branch to the selected commit without changing HEAD, the index or working files. |
 | `` r `` | Rebase current branch onto this commit… | Rebase the checked-out branch onto the selected commit. Requires no tracked changes; never stashes or updates other branch refs. Independent of the marked base. |
 | `` g c `` | Combine selected commits |  |

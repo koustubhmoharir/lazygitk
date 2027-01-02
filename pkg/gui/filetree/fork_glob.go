@@ -44,7 +44,7 @@ func CompileGlob(input string) (*Glob, error) {
 		}
 	}
 	if quoted {
-		return nil, fmt.Errorf("unclosed quote")
+		return nil, fmt.Errorf("a quote is not closed")
 	}
 	if started {
 		tokens = append(tokens, b.String())
@@ -62,7 +62,7 @@ func CompileGlob(input string) (*Glob, error) {
 			g.positive = true
 		}
 		if token == "" {
-			return nil, fmt.Errorf("empty pattern")
+			return nil, fmt.Errorf("a pattern is empty")
 		}
 		p.basename = !strings.Contains(token, "/")
 		rawParts := strings.Split(token, "/")
@@ -77,7 +77,7 @@ func CompileGlob(input string) (*Glob, error) {
 		re.WriteString("(?s)^")
 		for i, part := range parts {
 			if part == "" {
-				return nil, fmt.Errorf("empty path segment")
+				return nil, fmt.Errorf("a part of the path is empty")
 			}
 			if part == "**" {
 				if i > 0 && parts[i-1] != "**" {
@@ -102,17 +102,17 @@ func CompileGlob(input string) (*Glob, error) {
 				case '[':
 					end := strings.IndexByte(part[j+1:], ']')
 					if end < 0 {
-						return nil, fmt.Errorf("unclosed character class")
+						return nil, fmt.Errorf("a character class is not closed")
 					}
 					end += j + 1
 					cls := part[j+1 : end]
 					if cls == "" {
-						return nil, fmt.Errorf("empty character class")
+						return nil, fmt.Errorf("a character class is empty")
 					}
 					if cls[0] == '!' {
 						cls = cls[1:]
 						if len(cls) == 0 {
-							return nil, fmt.Errorf("empty character class")
+							return nil, fmt.Errorf("a character class is empty")
 						}
 						cls = "^/" + strings.ReplaceAll(cls, `\`, `\\`)
 					} else {
@@ -133,7 +133,7 @@ func CompileGlob(input string) (*Glob, error) {
 		re.WriteString("$")
 		compiled, err := regexp.Compile(re.String())
 		if err != nil {
-			return nil, fmt.Errorf("invalid pattern: %s", token)
+			return nil, fmt.Errorf("not a valid pattern: %s", token)
 		}
 		p.re = compiled
 		g.patterns = append(g.patterns, p)

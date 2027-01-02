@@ -26,10 +26,10 @@ var CompareRefTyped = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Prompt().Title(Equals("Compare feature with:")).Type("old").Confirm()
 		t.ExpectPopup().Menu().Title(Equals("Compare revisions"))
 		// old is contained in feature, so it is on the left whatever was selected.
-		t.Views().Menu().Content(MatchesRegexp(`LEFT: [^\n]*old`).Contains("RIGHT:"))
-		t.Views().Menu().Content(MatchesRegexp(`RIGHT: [^\n]*feature`))
+		t.Views().Menu().Content(MatchesRegexp(`Left: [^\n]*old`).Contains("Right:"))
+		t.Views().Menu().Content(MatchesRegexp(`Right: [^\n]*feature`))
 		t.Views().Menu().Press(config.Keybinding{"s"})
-		t.Views().Menu().Content(MatchesRegexp(`LEFT: [^\n]*feature`).Contains("RIGHT:"))
+		t.Views().Menu().Content(MatchesRegexp(`Left: [^\n]*feature`).Contains("Right:"))
 		t.Views().Menu().Press(config.Keybinding{"s"})
 		t.Views().Menu().PressEnter()
 		t.Views().CommitFiles().IsFocused().Title(Contains("old vs feature"))

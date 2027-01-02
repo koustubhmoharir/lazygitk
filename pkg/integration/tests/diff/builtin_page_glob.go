@@ -27,7 +27,7 @@ var BuiltinPageGlob = NewIntegrationTest(NewIntegrationTestArgs{
 			PressEnter()
 		t.Views().CommitFiles().IsFocused().Press(config.Keybinding{"w"})
 		t.GlobalPress(config.Keybinding{"g"})
-		t.ExpectPopup().Prompt().Title(Contains("Filter files by glob")).Type("*.go").Confirm()
+		t.ExpectPopup().Prompt().Title(Contains("Filter files by pattern:")).Type("*.go").Confirm()
 
 		t.Views().CommitFiles().
 			IsFocused().

@@ -47,7 +47,7 @@ func (self *MainViewController) openDiffEditorDisabledReason() *types.DisabledRe
 		return &types.DisabledReason{Text: self.c.Tr.WorkingEditUnavailable}
 	}
 	if session := editor.editableIn(self.context); session != nil && self.context.Review != nil && !session.Editable(self.context.Review.Side) {
-		return &types.DisabledReason{Text: "This side is read-only"}
+		return &types.DisabledReason{Text: self.c.Tr.ThisSideNotEditable}
 	}
 	if editor.editableIn(self.context) == nil {
 		return &types.DisabledReason{Inapplicable: true}

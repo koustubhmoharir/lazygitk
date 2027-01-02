@@ -1084,7 +1084,6 @@ type ForkTranslationSet struct {
 	ToggleWholeFileInDiffView          string
 	ToggleWholeFileInDiffViewTooltip   string
 	DiffWholeFileShown                 string
-	DiffContextShown                   string
 	WholeFileNeedsBuiltinDiffReason    string
 	CycleDiffLayoutInDiffView          string
 	CycleDiffLayoutInDiffViewTooltip   string
@@ -1796,6 +1795,60 @@ type ForkTranslationSet struct {
 	CommandFailedNoOutput       string
 	CommandStoppedBySignal      string
 	CopiedItemToast             string
+
+	// Restoring whole files from a commit or a comparison into the working tree (fork_restore_files.go).
+	RestoreFilesDescription string
+	RestoreFilesTooltip     string
+	TakeFilesDescription    string
+	RestoreSideTitle        string
+	RestoreLeftItem         string
+	RestoreRightItem        string
+	RestorePathTitle        string
+	RestorePathPrompt       string
+	RestoreFilesQuestion    string
+	RestoreFileQuestion     string
+	RestoreFrom             string
+	RestoreReplaceLine      string
+	RestoreDeleteLine       string
+	RestoreCreateLine       string
+	RestoreAbsentLine       string
+	RestoreFromLine         string
+	RestoreUnstagedLostMany string
+	RestoreUnstagedLostOne  string
+	RestoreStagedKept       string
+	RestoreChecking         string
+	RestoringFiles          string
+	RestoringFile           string
+	RestoreStopped          string
+	RestoreSameDestination  string
+
+	// Diffs, comparisons, the merge review, a commit's page, git-flow, the copy of a pull request URL and the branch at a commit (see "Wording of messages" in Design.md).
+	DiffToggleTextDescription       string
+	RangeNeedsShiftReason           string
+	PressSpaceForRowsReason         string
+	MoveToOtherSideDescription      string
+	ThisSideNotEditable             string
+	OtherSideNotEditable            string
+	ReverseComparisonDescription    string
+	ComparePreviewFiles             string
+	ComparePreviewCompare           string
+	ComparePreviewSwap              string
+	FilterByPatternDescription      string
+	FilterByPatternTitle            string
+	FilesMatchedPatternSubtitle     string
+	ReviewMergeDescription          string
+	MergeFilesFilter                string
+	MergeNoFilesMatch               string
+	CommitViewSymlinkTo             string
+	CommitViewSymlinkChanged        string
+	CommitViewMadeExecutable        string
+	CommitViewNoLongerExecutable    string
+	GitFlowNotSetUp                 string
+	NotGitFlowBranchNamed           string
+	CopiedCreatePullRequestURLToast string
+	CommitTipBranchTitle            string
+	SelectOneCommitReason           string
+	CommitNotBranchTipReason        string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2714,7 +2767,6 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ToggleWholeFileInDiffView:                "Show the whole file",
 		ToggleWholeFileInDiffViewTooltip:         "Show the whole file rather than the context around each change, in the built-in diff view. The choice stays for this session.",
 		DiffWholeFileShown:                       "Showing the whole file",
-		DiffContextShown:                         "Showing the changes, with context size %d",
 		WholeFileNeedsBuiltinDiffReason:          "Only the built-in diff view shows the whole file",
 		CycleDiffLayoutInDiffView:                "Cycle the diff layout",
 		CycleDiffLayoutInDiffViewTooltip:         "Cycle the built-in diff view between automatic, side by side and inline. Automatic is side by side when the pane is wide enough. The choice stays for this session.",
@@ -3748,6 +3800,58 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.NotEnoughSpace = "The window is too small."
 	set.NonReloadableConfigWarningTitle = "Settings changed"
 	set.NonReloadableConfigWarning = "Restart lazygitk to use these settings:\n\n{{configs}}"
+	set.RestoreFilesDescription = "Restore files in the working tree"
+	set.RestoreFilesTooltip = "Restore whole files. What is staged stays as it is."
+	set.TakeFilesDescription = "Take whole files into the working tree"
+	set.RestoreSideTitle = "Restore the files from which side?"
+	set.RestoreLeftItem = "Left: %s"
+	set.RestoreRightItem = "Right: %s"
+	set.RestorePathTitle = "Restore to which path?"
+	set.RestorePathPrompt = "%s was renamed from %s."
+	set.RestoreFilesQuestion = "Restore these files?"
+	set.RestoreFileQuestion = "Restore this file?"
+	set.RestoreFrom = "From:"
+	set.RestoreReplaceLine = "Replace %s"
+	set.RestoreDeleteLine = "Delete %s"
+	set.RestoreCreateLine = "Create %s"
+	set.RestoreAbsentLine = "%s is already absent"
+	set.RestoreFromLine = " from %s"
+	set.RestoreUnstagedLostMany = "Unstaged changes in them will be lost."
+	set.RestoreUnstagedLostOne = "Unstaged changes in it will be lost."
+	set.RestoreStagedKept = "Staged changes stay staged."
+	set.RestoreChecking = "Checking the files"
+	set.RestoringFiles = "Restoring %d files"
+	set.RestoringFile = "Restoring %s"
+	set.RestoreStopped = "Restored %d of %d files, then stopped: %w"
+	set.RestoreSameDestination = "Several of the files would be restored to %s. Restore them one at a time."
+	set.DiffToggleTextDescription = "Select whole rows or text"
+	set.RangeNeedsShiftReason = "Select a range with Shift and the arrow keys."
+	set.PressSpaceForRowsReason = "Press Space to select rows first."
+	set.MoveToOtherSideDescription = "Move to the other side"
+	set.ThisSideNotEditable = "This side can't be edited."
+	set.OtherSideNotEditable = "The other side can't be edited. To look at it, press Esc, then F6."
+	set.ReverseComparisonDescription = "Swap the sides of the comparison"
+	set.ComparePreviewFiles = "Files:"
+	set.ComparePreviewCompare = "Compare"
+	set.ComparePreviewSwap = "Swap left and right"
+	set.FilterByPatternDescription = "Filter files by pattern"
+	set.FilterByPatternTitle = "Filter files by pattern:"
+	set.FilesMatchedPatternSubtitle = "%d of %d files · Space separates patterns · ! excludes · ** recursive"
+	set.ReviewMergeDescription = "Review the merge"
+	set.MergeFilesFilter = "Filter the files of the merge"
+	set.MergeNoFilesMatch = "No files match this filter."
+	set.CommitViewSymlinkTo = "Symbolic link to %s"
+	set.CommitViewSymlinkChanged = "Symbolic link changed from %s to %s"
+	set.CommitViewMadeExecutable = "Made executable"
+	set.CommitViewNoLongerExecutable = "No longer executable"
+	set.GitFlowNotSetUp = "git-flow is not set up in this repository. Install it, then run git flow init."
+	set.NotGitFlowBranchNamed = "%s is not a git-flow branch."
+	set.CopyPullRequestURL = "Copy the URL to open or create the pull request"
+	set.PullRequestURLCopiedToClipboard = "Copied the pull request's URL"
+	set.CopiedCreatePullRequestURLToast = "Copied the URL that creates a pull request"
+	set.CommitTipBranchTitle = "Which of the branches at this commit?"
+	set.SelectOneCommitReason = "Select one commit."
+	set.CommitNotBranchTipReason = "The selected commit is not the tip of a local branch."
 
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)

@@ -81,7 +81,7 @@ func (self *MainViewController) workingFileEditBindings() []*types.Binding {
 			CommandID:         "diff.working-file.switch-side",
 			Verb:              "switch-side",
 			Handler:           self.switchWorkingFileSide,
-			Description:       "Switch review side",
+			Description:       self.c.Tr.MoveToOtherSideDescription,
 			GetDisabledReason: self.switchWorkingFileSideDisabledReason,
 		},
 	}

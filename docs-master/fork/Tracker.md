@@ -17,15 +17,6 @@ Fixed (Guide, credential retry), but not yet seen on Windows, where it failed.
 To check there when a token has expired: the command log shows the retry, or says
 why there was none. If it shows neither, the text of Git's error is needed.
 
-## Wording of messages: what remains
-
-The messages of all operations were reviewed with the user (the rules are in
-[Design](Design.md), "Wording of messages"). Some texts that are written directly in
-the code were not part of it, and wait for the user's agreement: restoring files,
-the text review of a diff, the merge review's filters, the preview of a comparison,
-git-flow, the file filter by a pattern, and the notes for symbolic links and mode
-changes on a commit's page.
-
 ## Missing operations
 
 The ones that the user chose from a survey of common tasks are done.

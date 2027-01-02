@@ -86,14 +86,14 @@ func TestFinishCmdObj(t *testing.T) {
 			testName:               "not a git flow branch",
 			branchName:             "mybranch",
 			expected:               nil,
-			expectedError:          "This does not seem to be a git flow branch",
+			expectedError:          "mybranch is not a git-flow branch.",
 			gitConfigMockResponses: nil,
 		},
 		{
 			testName:               "feature branch without config",
 			branchName:             "feature/mybranch",
 			expected:               nil,
-			expectedError:          "This does not seem to be a git flow branch",
+			expectedError:          "feature/mybranch is not a git-flow branch.",
 			gitConfigMockResponses: nil,
 		},
 		{

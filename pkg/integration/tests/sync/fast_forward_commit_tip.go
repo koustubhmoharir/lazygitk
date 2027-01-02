@@ -23,7 +23,7 @@ var FastForwardCommitTip = NewIntegrationTest(NewIntegrationTestArgs{
 		target := t.Git().GetCommitHash("refs/remotes/origin/feature")
 		t.Views().Commits().Focus().NavigateToLine(Contains("one")).Press(config.Keybinding{"b"})
 		t.GlobalPress(config.Keybinding{"f"})
-		t.ExpectPopup().Menu().Title(Equals("Choose branch at selected commit")).Select(Contains("feature")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Which of the branches at this commit?")).Select(Contains("feature")).Confirm()
 		t.Views().Branches().EventuallyContent(Contains("feature ✓"))
 		t.Views().Commits().IsFocused()
 		if t.Git().GetCommitHash("refs/heads/feature") != target {

@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/jesseduffield/generics/set"
 	"github.com/jesseduffield/lazygit/pkg/commands/git_commands"
@@ -18,11 +19,20 @@ const absentMode = "000000"
 // commitViewShortObject is how much of a submodule's commit is shown.
 const commitViewShortObject = 8
 
-// askAboutFiles asks git for the attributes and the sizes of all the files.
+// askAboutFiles asks git for the attributes and the sizes of all the files, and for the targets of
+// the links that are described by them, in one read.
 func (p *commitViewPage) askAboutFiles() {
-	var paths, objects []string
-	seenPaths, seenObjects := map[string]bool{}, map[string]bool{}
+	var paths, objects, links []string
+	seenPaths, seenObjects, seenLinks := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, file := range p.files {
+		if linkTargetsShown(file) {
+			for _, side := range []struct{ mode, object string }{{file.OldMode, file.OldObject}, {file.NewMode, file.NewObject}} {
+				if side.mode == git_commands.GitModeSymlink && !seenLinks[side.object] {
+					seenLinks[side.object] = true
+					links = append(links, side.object)
+				}
+			}
+		}
 		for _, path := range []string{file.Path, file.OldPath} {
 			if !seenPaths[path] {
 				seenPaths[path] = true
@@ -42,6 +52,7 @@ func (p *commitViewPage) askAboutFiles() {
 		return
 	}
 	p.sizes, p.sizesErr = p.task.Source.ObjectSizes(objects)
+	p.linkTargets, p.linkTargetsErr = p.task.Source.ObjectContents(links)
 	if p.task.Text != "" && p.task.Folder == nil {
 		counted, err := p.task.Source.FilesWithTextChange(p.from, p.to, p.task.Text, p.task.Paths)
 		if err != nil && p.report != nil {
@@ -143,12 +154,79 @@ func (p *commitViewPage) unchangedNote(file git_commands.ChangedFile) string {
 	switch {
 	case file.OldMode == absentMode || file.NewMode == absentMode:
 		return tr.CommitViewEmptyFile
+	case file.OldMode == git_commands.GitModeRegular && file.NewMode == git_commands.GitModeExecutable:
+		return tr.CommitViewMadeExecutable
+	case file.OldMode == git_commands.GitModeExecutable && file.NewMode == git_commands.GitModeRegular:
+		return tr.CommitViewNoLongerExecutable
 	case file.OldMode != file.NewMode:
 		return fmt.Sprintf(tr.CommitViewModeChanged, file.OldMode, file.NewMode)
 	case file.Status == "C":
 		return tr.CommitViewCopied
 	}
 	return tr.CommitViewRenamed
+}
+
+// linkTargetsShown reports whether a link of a commit's page is described by its target: a link that
+// is added, deleted, or changed into another link. A link that replaces a file, or is replaced by
+// one, is only noted as a link, and so is a link in the working tree, which git has no object for.
+func linkTargetsShown(file git_commands.ChangedFile) bool {
+	isLink := func(mode, object string) bool {
+		return mode == git_commands.GitModeSymlink && strings.Trim(object, "0") != ""
+	}
+	oldIsLink, newIsLink := isLink(file.OldMode, file.OldObject), isLink(file.NewMode, file.NewObject)
+	return (oldIsLink || newIsLink) && (oldIsLink || file.OldMode == absentMode) && (newIsLink || file.NewMode == absentMode)
+}
+
+// linkNote says where a link of a commit's page points: the target of a link that was added, deleted,
+// or renamed with the same target, or how the target changed. The targets are those askAboutFiles
+// read. A link whose target can't be read is noted as a link that is not shown.
+func (p *commitViewPage) linkNote(file git_commands.ChangedFile) string {
+	tr := p.layout.tr
+	var oldTarget, newTarget string
+	if file.OldMode != absentMode {
+		target, ok := p.linkTarget(file.OldObject)
+		if !ok {
+			return tr.CommitViewSymlink
+		}
+		oldTarget = target
+	}
+	if file.NewMode != absentMode {
+		target, ok := p.linkTarget(file.NewObject)
+		if !ok {
+			return tr.CommitViewSymlink
+		}
+		newTarget = target
+	}
+	switch {
+	case file.OldMode == absentMode:
+		return fmt.Sprintf(tr.CommitViewSymlinkTo, shownLinkTarget(newTarget))
+	case file.NewMode == absentMode:
+		return fmt.Sprintf(tr.CommitViewSymlinkTo, shownLinkTarget(oldTarget))
+	case oldTarget == newTarget:
+		return fmt.Sprintf(tr.CommitViewSymlinkTo, shownLinkTarget(newTarget))
+	}
+	return fmt.Sprintf(tr.CommitViewSymlinkChanged, shownLinkTarget(oldTarget), shownLinkTarget(newTarget))
+}
+
+// linkTarget returns the target of the link with the object, as read by askAboutFiles.
+func (p *commitViewPage) linkTarget(object string) (string, bool) {
+	if p.linkTargetsErr != nil {
+		return "", false
+	}
+	target, ok := p.linkTargets[object]
+	return target, ok
+}
+
+// commitViewTargetLength is how many characters of a link's target are shown.
+const commitViewTargetLength = 200
+
+// shownLinkTarget makes a link's target safe to show on one line, as a path is, and shortens it.
+func shownLinkTarget(target string) string {
+	runes := []rune(displayPath(target))
+	if len(runes) > commitViewTargetLength {
+		return string(runes[:commitViewTargetLength]) + "…"
+	}
+	return string(runes)
 }
 
 // noteWithoutReading returns the note of a file whose sides there is no need to read, or "". A folder's
@@ -191,6 +269,9 @@ func (p *commitViewPage) folderNote(path string) (string, bool) {
 // fileLines returns the lines under a file's heading, or the drawn rows when they are its diff.
 func (p *commitViewPage) fileLines(file git_commands.ChangedFile) ([]string, *drawnRows) {
 	note := func(text string) ([]string, *drawnRows) { return []string{p.layout.note(text)}, nil }
+	if _, ok := p.folderNote(file.Path); !ok && linkTargetsShown(file) {
+		return note(p.linkNote(file))
+	}
 	if reason := p.noteWithoutReading(file); reason != "" {
 		return note(reason)
 	}

@@ -162,7 +162,9 @@ behaviour it protects is in the [user guide](Guide.md) and the reasons in the
   author and date from the resolved object.
 - `fork_restore_files.go` uses the existing filtered blob and index readers.
   Preserve the destination and index checks at confirmation, regular-file
-  restriction, and worktree-only writes. Git checkout with a tree-ish would
+  restriction, and worktree-only writes. `FileRestore.UnstagedLost` is set
+  in `PrepareFileRestore` from `git diff`, which knows line endings, filters and
+  `core.fileMode`; the question warns from it. Git checkout with a tree-ish would
   also stage the restored content.
 
 - `controllers/historical_diff_actions.go` and `working_file_diff_actions.go`
@@ -401,6 +403,13 @@ rarely touch them:
 - `pkg/integration/tests/**/fork_*.go`: fork scenarios.
 - `new-features/inventory/` and `new-features/keymap/`: generators for the
   static binding inventory and the instantiated key snapshot.
+
+Upstream code that writes its own texts is changed with "Fork:" comments in: `flow.go`
+(the refusal names the branch, `NotGitFlowBranchNamed`; upstream's `NotAGitFlowBranch`
+in `english.go` is no longer used), `git_flow_controller.go` (git-flow is not set up),
+`branches_controller.go` (the toast of `y r`, `pullRequestCopiedToast`) and
+`commits_files_controller.go` (the restore's descriptions). `CopyPullRequestURL` and
+`PullRequestURLCopiedToClipboard` are set in `fork_english.go` as overrides.
 
 Fork strings live only in `pkg/i18n/fork_english.go`: fields of
 `ForkTranslationSet`, which `TranslationSet` embeds, with values set by
@@ -1140,7 +1149,8 @@ re-apply it if upstream changes that code.
 - `controllers/main_view_controller.go`: `commitsOutsidePullRequestDisabledReason`
   takes the pull request's branch, which its reason names.
 - `controllers/context_lines_controller.go`: `applyChange` chooses the toast by
-  the context size (`contextSizeToast`): none, one, or several lines.
+  the context size (`contextSizeToast`): none, one, or several lines. The toast of
+  leaving the whole file (`fork_context_lines.go`) uses the same function.
 
 - `controllers/global_controller.go`: appends the fork globals: cherry-pick
   (`fork_cherry_pick.go`), continue the operation in progress

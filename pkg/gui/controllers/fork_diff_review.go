@@ -9,7 +9,7 @@ func (self *MainViewController) toggleTextBinding() *types.Binding {
 	return &types.Binding{
 		CommandID:     "diff.toggle-text",
 		Verb:          "toggle-text",
-		Description:   "Toggle text review",
+		Description:   self.c.Tr.DiffToggleTextDescription,
 		CommandActive: func() bool { return self.context.Review != nil },
 		GetDisabledReason: func() *types.DisabledReason {
 			if self.context.Review == nil {
@@ -28,7 +28,7 @@ func (self *MainViewController) toggleTextBinding() *types.Binding {
 
 func (self *MainViewController) reviewRangeDisabledReason() *types.DisabledReason {
 	if self.context.Review != nil {
-		return &types.DisabledReason{Text: "Use Shift to select a range"}
+		return &types.DisabledReason{Text: self.c.Tr.RangeNeedsShiftReason}
 	}
 	return self.diffSelectionDisabledReason()
 }
@@ -84,7 +84,7 @@ func (self *MainViewController) startHunkMode(scrollIntoView bool) {
 
 func (self *MainViewController) textReviewDisabledReason() *types.DisabledReason {
 	if self.context.Review != nil && self.context.Review.Text {
-		return &types.DisabledReason{Text: "Switch to row review first", SilentAsSingleKey: true}
+		return &types.DisabledReason{Text: self.c.Tr.PressSpaceForRowsReason, SilentAsSingleKey: true}
 	}
 	return nil
 }

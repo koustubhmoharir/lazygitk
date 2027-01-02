@@ -22,7 +22,7 @@ var ForkMergeFilters = NewIntegrationTest(NewIntegrationTestArgs{
 		}
 		glob := func() {
 			press("w", "g")
-			t.ExpectPopup().Prompt().Title(Contains("Filter files by glob")).Type("b.txt").Confirm()
+			t.ExpectPopup().Prompt().Title(Contains("Filter files by pattern:")).Type("b.txt").Confirm()
 		}
 		t.Views().Commits().Focus()
 		press("d", "m", "m")

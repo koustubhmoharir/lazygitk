@@ -42,10 +42,10 @@ func previewHistoricalComparison(c *ControllerCommon, left, right git_commands.H
 		}
 		return c.Menu(types.CreateMenuOptions{
 			Title:  c.Tr.ComparisonPreviewTitle,
-			Prompt: fmt.Sprintf("%s %s\n%s %s\n%s %s", promptmark.Label("LEFT:"), markedSide(left, leftSummary), promptmark.Label("RIGHT:"), markedSide(right, rightSummary), promptmark.Label("Scope:"), strings.Join(markedPaths(paths), ", ")),
+			Prompt: fmt.Sprintf("%s %s\n%s %s\n%s %s", promptmark.Label(c.Tr.DirActionLeftLabel), markedSide(left, leftSummary), promptmark.Label(c.Tr.DirActionRightLabel), markedSide(right, rightSummary), promptmark.Label(c.Tr.ComparePreviewFiles), strings.Join(markedPaths(paths), ", ")),
 			Items: []*types.MenuItem{
-				{CommandID: "comparison.confirm", Verb: "compare", Label: "Compare", OnPress: func() error { return compare(left, right) }},
-				{CommandID: "comparison.swap", Verb: "swap", Label: "Swap left and right", Keys: []gocui.Key{gocui.NewKeyRune('s')}, OnPress: func() error {
+				{CommandID: "comparison.confirm", Verb: "compare", Label: c.Tr.ComparePreviewCompare, OnPress: func() error { return compare(left, right) }},
+				{CommandID: "comparison.swap", Verb: "swap", Label: c.Tr.ComparePreviewSwap, Keys: []gocui.Key{gocui.NewKeyRune('s')}, OnPress: func() error {
 					left, right = right, left
 					leftSummary, rightSummary = rightSummary, leftSummary
 					return show()

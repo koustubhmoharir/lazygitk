@@ -75,8 +75,9 @@ func (self *CommitFilesController) GetKeybindings(opts types.KeybindingsOpts) []
 			Verb:              "checkout",
 			Handler:           self.restoreFiles,
 			GetDisabledReason: self.require(self.itemsSelected()),
-			Description:       "Restore files into Working", Tooltip: "Restore whole files without changing the index",
-			DisplayOnScreen: true,
+			Description:       self.c.Tr.RestoreFilesDescription,
+			Tooltip:           self.c.Tr.RestoreFilesTooltip,
+			DisplayOnScreen:   true,
 		},
 		{
 			Keys:              opts.GetKeys(opts.Config.Universal.Remove),

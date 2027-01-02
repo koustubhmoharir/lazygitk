@@ -125,7 +125,7 @@ var CompareFilesDirectories = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().DirDiff().Lines(Contains("A later.txt")).PressEscape()
 		t.Views().DirDiff().IsFocused().Content(Contains("a.txt"))
 		pressEditPath(t, t.Views().DirDiff(), "w", "g")
-		t.ExpectPopup().Prompt().Title(Equals("Filter files by glob")).Type("new*").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Filter files by pattern:")).Type("new*").Confirm()
 		t.Views().DirDiff().Lines(Contains("A new.txt")).PressEscape()
 		t.Views().DirDiff().IsFocused().Content(Contains("a.txt"))
 

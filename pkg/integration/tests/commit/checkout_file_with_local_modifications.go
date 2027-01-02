@@ -15,6 +15,7 @@ var CheckoutFileWithLocalModifications = NewIntegrationTest(NewIntegrationTestAr
 		shell.CreateFileAndAdd("dir/file2.txt", "file2\n")
 		shell.Commit("one")
 		shell.UpdateFile("dir/file1.txt", "file1\nfile1 change\n")
+		shell.UpdateFileAndAdd("dir/file2.txt", "file2\nfile2 staged change\n")
 	},
 	Run: func(t *TestDriver, keys config.KeybindingConfig) {
 		t.Views().Commits().
@@ -33,7 +34,10 @@ var CheckoutFileWithLocalModifications = NewIntegrationTest(NewIntegrationTestAr
 			).
 			Press(keys.CommitFiles.CheckoutCommitFile)
 
-		t.ExpectPopup().Confirmation().Title(Contains("Restore")).Content(Contains("file1.txt").Contains("file2.txt")).Cancel()
+		t.ExpectPopup().Confirmation().Title(Equals("Restore these files?")).
+			Content(Contains("From:").Contains("Replace dir/file1.txt").Contains("Replace dir/file2.txt").
+				Contains("Unstaged changes in them will be lost.").Contains("Staged changes stay staged.")).
+			Cancel()
 		t.FileSystem().FileContent("dir/file1.txt", Equals("file1\nfile1 change\n"))
 	},
 })

@@ -49,7 +49,7 @@ var ForkCopyRefCommitKeys = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Content(
 			Contains("Copy commit hash").
-				Contains("Copy pull request URL"),
+				Contains("Copy the URL to open or create the pull request"),
 		)
 		t.Views().Menu().Press(config.Keybinding{"h"})
 		t.ExpectToast(Equals("Copied " + localTip))

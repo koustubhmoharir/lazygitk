@@ -108,10 +108,12 @@ func parseGitDate(raw string) (time.Time, error) {
 	return time.Unix(unix, 0).In(time.FixedZone("", zone)), nil
 }
 
-// The modes of entries that are not regular files, as git's raw diff writes them.
+// The modes of entries, as git's raw diff writes them.
 const (
-	GitModeSymlink   = "120000"
-	GitModeSubmodule = "160000"
+	GitModeRegular    = "100644"
+	GitModeExecutable = "100755"
+	GitModeSymlink    = "120000"
+	GitModeSubmodule  = "160000"
 )
 
 // ChangedFile is one file that differs between two trees.

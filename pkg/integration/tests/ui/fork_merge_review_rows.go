@@ -65,7 +65,7 @@ var ForkMergeReviewRows = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// A filter that hides every file keeps the rows. Escape clears the glob first.
 		press("w", "g")
-		t.ExpectPopup().Prompt().Title(Contains("Filter files by glob")).Type("nomatch").Confirm()
+		t.ExpectPopup().Prompt().Title(Contains("Filter files by pattern:")).Type("nomatch").Confirm()
 		t.Views().CommitFiles().TopLines(
 			Contains("J  "+j[:8]),
 			Contains("K  "+k[:8]),

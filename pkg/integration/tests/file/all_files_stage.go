@@ -53,7 +53,7 @@ var AllFilesStage = NewIntegrationTest(NewIntegrationTestArgs{
 		// With a filter on, a folder is staged without the ignored files in it.
 		t.GlobalPress(config.Keybinding{"w"})
 		t.Views().Menu().Press(config.Keybinding{"g"})
-		t.ExpectPopup().Prompt().Title(Equals("Filter files by glob")).Type("src/**").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Filter files by pattern:")).Type("src/**").Confirm()
 		t.Views().AllFiles().
 			NavigateToLine(Contains("src")).
 			Press(config.Keybinding{"<right>"}).

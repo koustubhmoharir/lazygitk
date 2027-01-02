@@ -33,7 +33,7 @@ func (self *LocalCommitsController) chooseCommitTip(commandID, verb string, open
 			OpensMenu: verb == "merge", OnPress: choose,
 		})
 	}
-	return self.c.Menu(types.CreateMenuOptions{Title: "Choose branch at selected commit", Items: items})
+	return self.c.Menu(types.CreateMenuOptions{Title: self.c.Tr.CommitTipBranchTitle, Items: items})
 }
 
 func (self *LocalCommitsController) mergeCommitTip() error {
@@ -55,12 +55,12 @@ func (self *LocalCommitsController) fastForwardCommitTip() error {
 func (self *LocalCommitsController) branchTipSelection() (string, []*models.Branch, *types.DisabledReason) {
 	commits, start, end := self.context().GetSelectedItems()
 	if len(commits) != 1 || start != end || commits[0] == nil {
-		return "", nil, &types.DisabledReason{Text: "select one commit"}
+		return "", nil, &types.DisabledReason{Text: self.c.Tr.SelectOneCommitReason}
 	}
 	oid := commits[0].Hash()
 	branches := branchSyncCommitTips(oid, self.c.Model().Branches)
 	if len(branches) == 0 {
-		return "", nil, &types.DisabledReason{Text: "selected commit is not a local branch tip", Inapplicable: true}
+		return "", nil, &types.DisabledReason{Text: self.c.Tr.CommitNotBranchTipReason, Inapplicable: true}
 	}
 	return oid, branches, nil
 }
