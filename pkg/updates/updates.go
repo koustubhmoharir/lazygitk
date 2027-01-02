@@ -151,7 +151,7 @@ func (u *Updater) CheckForNewUpdate(onFinish func(string, error) error, userRequ
 	if !userRequested && u.skipUpdateCheck() {
 		return
 	}
-	// Fork: enforced here even for manual checks, which skip skipUpdateCheck.
+	// Fork: enforced here, so that a build that cannot update never checks.
 	if !u.CanSelfUpdate() {
 		u.Log.Info("Binary is not built with the buildBinary flag so we won't check for an update")
 		return

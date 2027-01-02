@@ -281,7 +281,6 @@ func buildDefaultPaths() (map[string][][]gocui.Key, map[string]int) {
 	add("commit.select-current-branch-history", "t l s")
 	add("branch.sort-menu remote-branch.sort-menu", "t s o")
 	add("config.edit-menu", "e a")
-	add("app.check-update", "t a u")
 	add("app.suspend", "t a s")
 	add("app.quit-without-cd", "t a q")
 	add("game.snake", "t a g")

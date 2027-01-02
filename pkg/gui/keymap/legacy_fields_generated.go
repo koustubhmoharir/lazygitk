@@ -4,7 +4,6 @@ package keymap
 
 var legacyFields = map[string][]string{
 	"app.cancel":                                 {"Universal.Return"},
-	"app.check-update":                           {"Status.CheckForUpdate"},
 	"app.command-palette":                        {"Universal.OptionMenu"},
 	"app.quit":                                   {"Universal.Quit"},
 	"app.quit-without-cd":                        {"Universal.QuitWithoutChangingDirectory"},
@@ -108,6 +107,7 @@ var legacyFields = map[string][]string{
 	"diff.toggle-whitespace":                     {"Universal.ToggleWhitespaceInDiffView"},
 	"diff.working-file.external":                 {"Universal.OpenDiffTool"},
 	"file.copy-menu":                             {"Files.CopyFileInfoToClipboard"},
+	"file.delete-ignored":                        {"Universal.Remove"},
 	"file.discard-menu":                          {"Universal.Remove"},
 	"file.edit":                                  {"Universal.Edit"},
 	"file.edit-line":                             {"Universal.Edit"},

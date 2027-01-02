@@ -595,7 +595,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n f `` | Compare two files |  |
 | `` n s `` | Compare typed text |  |
 | `` e a `` | Editar arquivo de configuração | Abrir arquivo no editor externo. |
-| `` t a u `` | Verificar atualização |  |
 | `` s r `` | Mudar para um repositório recente |  |
 | `` t l n `` | Mostrar/ciclo todos os logs de filiais |  |
 | `` t l p `` | Show/cycle all branch logs (reverse) |  |

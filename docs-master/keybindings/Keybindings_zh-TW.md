@@ -607,7 +607,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n f `` | Compare two files |  |
 | `` n s `` | Compare typed text |  |
 | `` e a `` | 編輯設定檔案 | 使用外部編輯器開啟 |
-| `` t a u `` | 檢查更新 |  |
 | `` s r `` | 切換到最近使用的版本庫 |  |
 | `` t l n `` | 顯示/迴圈所有分支日誌 |  |
 | `` t l p `` | 顯示/迴圈所有分支日誌（反向） |  |

@@ -585,7 +585,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n f `` | Compare two files |  |
 | `` n s `` | Compare typed text |  |
 | `` e a `` | 编辑配置文件 | 使用外部编辑器打开文件 |
-| `` t a u `` | 检查更新 |  |
 | `` s r `` | 切换到最近的仓库 |  |
 | `` t l n `` | 显示/循环所有分支日志 |  |
 | `` t l p `` | 显示/循环所有分支日志（反向） |  |

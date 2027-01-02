@@ -838,7 +838,7 @@ are deleted after the remote ones.
 | Stash | Enter files; `v d`, `v f` changed or all files; `g s a` apply; `g s p` pop; Delete drop; F2 rename; `n w` new worktree |
 | Worktrees | Enter its commits; `s w` switch to it; `n w` new; `e w` open in editor; F2 menu to move, lock or unlock, and repair ([Worktrees](#worktrees)); Delete remove |
 | Submodules | Enter enters it; `n s` new; F2 edit URL ([Submodules](#submodules)); Delete remove; `g u s`, `g u i`, `g u b` update, initialize, bulk options |
-| Status | `s r` recent repositories; `s n` open a repository by path; `n c` [clone](#repositories), `n r` create a repository; `n d` [compare directories](#comparing-directories), `n f` [compare two files](#comparing-two-files), `n s` [compare typed text](#comparing-typed-text); Enter focuses the main view; `e a` edit config; `t a u` check for updates; `t l n`, `t l p` all-branch logs |
+| Status | `s r` recent repositories; `s n` open a repository by path; `n c` [clone](#repositories), `n r` create a repository; `n d` [compare directories](#comparing-directories), `n f` [compare two files](#comparing-two-files), `n s` [compare typed text](#comparing-typed-text); Enter focuses the main view; `e a` edit config; `t l n`, `t l p` all-branch logs |
 
 `g u s`, here and in Files, checks out the commit that the parent's index
 records, in the submodule and those below it, initializing it if needed. It
@@ -2491,7 +2491,7 @@ switch, moving the current worktree is refused while a Git operation runs.
 - `scripts/build_dist.sh` (or `just dist`) and `scripts/build_dist.ps1` build
   portable `lazygitk` binaries into `dist/`.
 - lazygitk never checks for or installs updates; upstream's updater would
-  replace it with lazygit. `t a u` says so. Rebuild from source to update.
+  replace it with lazygit. Rebuild from source to update.
 
 ## Coming from upstream lazygit
 

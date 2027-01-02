@@ -38,14 +38,6 @@ func (self *StatusController) GetKeybindings(opts types.KeybindingsOpts) []*type
 			DisplayOnScreen: true,
 		},
 		{
-			CommandID:       "app.check-update",
-			Verb:            "check-update",
-			Keys:            opts.GetKeys(opts.Config.Status.CheckForUpdate),
-			Handler:         self.handleCheckForUpdate,
-			Description:     self.c.Tr.CheckForUpdate,
-			DisplayOnScreen: true,
-		},
-		{
 			CommandID:       "repo.switch-menu",
 			Verb:            "switch-repository",
 			Keys:            opts.GetKeys(opts.Config.Status.RecentRepos),
@@ -203,8 +195,4 @@ func (self *StatusController) showDashboard() {
 			Task:  types.NewRenderStringTask(page),
 		},
 	})
-}
-
-func (self *StatusController) handleCheckForUpdate() error {
-	return self.c.Helpers().Update.CheckForUpdateInForeground()
 }

@@ -568,7 +568,6 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` n f `` | Compare two files |  |
 | `` n s `` | Compare typed text |  |
 | `` e a `` | Edit config file | Open file in external editor. |
-| `` t a u `` | Check for update |  |
 | `` s r `` | Switch to a recent repository |  |
 | `` t l n `` | Show/cycle all branch logs |  |
 | `` t l p `` | Show/cycle all branch logs (reverse) |  |
