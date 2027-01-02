@@ -6,7 +6,7 @@ import (
 )
 
 var CompareFilesDirectoriesCopyDelete = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "x in the list of n d copies files either way and deletes them, each after a confirmation: of one file, of a folder under a glob filter and of a range; cancelling changes nothing, an item with nothing to do is crossed out, a file that changed since the confirmation is left alone, and the directories are compared again",
+	Description:  "x in the list of n d copies files either way and deletes them, each after a confirmation: of one file, of a directory under a glob filter and of a range; cancelling changes nothing, an item with nothing to do is crossed out, a file that changed since the confirmation is left alone, and the directories are compared again",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupCompareFilesConfig,
@@ -93,7 +93,7 @@ var CompareFilesDirectoriesCopyDelete = NewIntegrationTest(NewIntegrationTestArg
 			Content(Contains("Copy 2 files into ").
 				Contains("dir/one.txt").Contains("dir/two.txt").DoesNotContain("note.md").DoesNotContain("same.txt").
 				Contains("Existing files that are overwritten: 1.").
-				Contains("A folder stands for the files")).
+				Contains("A directory stands for the files")).
 			Confirm()
 		t.ExpectToast(Equals("Files copied: 2."))
 		t.FileSystem().FileContent("right/dir/one.txt", Equals("one\n"))
@@ -117,7 +117,7 @@ var CompareFilesDirectoriesCopyDelete = NewIntegrationTest(NewIntegrationTestArg
 		t.Views().Menu().Press(config.Keybinding{"L"})
 		t.ExpectPopup().Confirmation().Title(Equals("Delete from left (left)")).
 			Content(Contains("Delete 2 files from ").Contains("dir/note.md").Contains("old/gone.txt").
-				Contains("Folders that this leaves empty are removed too.")).
+				Contains("Directories that this leaves empty are removed too.")).
 			Confirm()
 		t.ExpectToast(Equals("Files deleted: 2."))
 		t.FileSystem().PathNotPresent("left/old")

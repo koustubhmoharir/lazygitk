@@ -6,7 +6,7 @@ import (
 )
 
 var CreateWithoutRepository = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "n r from the empty workspace creates a repository in a new folder, with Git's default branch, and opens it",
+	Description:  "n r from the empty workspace creates a repository in a new directory, with Git's default branch, and opens it",
 	ExtraCmdArgs: []string{},
 	// The test folders are inside lazygitk's own checkout. The ceiling is the folder above them, so that
 	// Git does not find that checkout from the folders the new repositories are created in.

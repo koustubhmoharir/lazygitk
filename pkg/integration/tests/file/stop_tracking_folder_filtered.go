@@ -6,7 +6,7 @@ import (
 )
 
 var StopTrackingFolderFiltered = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Stop tracking a folder under a glob filter stops tracking only the matching files, and the question counts them",
+	Description:  "Stop tracking a directory under a glob filter stops tracking only the matching files, and the question counts them",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(config *config.AppConfig) {

@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinPageCompareWorktree = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A folder compared with the working tree, with the built-in view, shows a page of the changed files under it: Enter opens a file to edit it, and Escape asks about unsaved edits before going back to the page",
+	Description:  "A directory compared with the working tree, with the built-in view, shows a page of the changed files under it: Enter opens a file to edit it, and Escape asks about unsaved edits before going back to the page",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupCommitViewReviewConfig,

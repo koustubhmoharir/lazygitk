@@ -6,7 +6,7 @@ import (
 )
 
 var Move = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Move a linked worktree from its F2 menu: an existing folder is refused, and a missing parent folder is created",
+	Description:  "Move a linked worktree from its F2 menu: an existing directory is refused, and a missing parent directory is created",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -33,7 +33,7 @@ var Move = NewIntegrationTest(NewIntegrationTestArgs{
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("New folder of linked-worktree:")).
+			Title(Equals("New directory of linked-worktree:")).
 			InitialText(Contains("linked-worktree")).
 			Clear().
 			Type("..").
@@ -43,7 +43,7 @@ var Move = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// The prompt stays open with the text, and a missing parent folder is created.
 		t.ExpectPopup().Prompt().
-			Title(Equals("New folder of linked-worktree:")).
+			Title(Equals("New directory of linked-worktree:")).
 			Clear().
 			Type("../new-parent/moved-worktree").
 			Confirm()

@@ -6,7 +6,7 @@ import (
 )
 
 var CloneWithoutRepository = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "n c from the empty workspace clones a repository into a folder beside the launch directory, and opens the clone",
+	Description:  "n c from the empty workspace clones a repository into a directory beside the launch directory, and opens the clone",
 	ExtraCmdArgs: []string{},
 	// The test folders are inside lazygitk's own checkout. The ceiling is the folder above them, so that
 	// Git does not find that checkout from the folders the new repositories are created in.

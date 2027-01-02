@@ -37,7 +37,7 @@ var ForkPathFilterKeepsScreenMode = NewIntegrationTest(NewIntegrationTestArgs{
 			commits.Press(config.Keybinding{"w"})
 			t.ExpectPopup().Menu().Title(Equals("w"))
 			t.Views().Menu().Press(config.Keybinding{"p"})
-			t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("filterFile").Confirm()
+			t.ExpectPopup().Prompt().Title(Equals("File or directory to filter by:")).Type("filterFile").Confirm()
 			commits.IsFocused().Lines(Contains("c3"), Contains("c1"))
 		}
 

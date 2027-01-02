@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinPageRootFolder = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The root of a commit's files, with the built-in view, shows a page of all the commit's files, with the name of the repository's folder as its heading",
+	Description:  "The root of a commit's files, with the built-in view, shows a page of all the commit's files, with the name of the repository's directory as its heading",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupCommitViewReviewConfig,

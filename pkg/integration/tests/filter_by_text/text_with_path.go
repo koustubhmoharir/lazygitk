@@ -22,7 +22,7 @@ var TextWithPath = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
 		t.ExpectPopup().Prompt().
-			Title(Equals("File or folder to filter by:")).
+			Title(Equals("File or directory to filter by:")).
 			Clear().
 			Type("c.txt").
 			Confirm()

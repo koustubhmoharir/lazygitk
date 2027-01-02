@@ -41,7 +41,7 @@ var ForkSimplifiedGraphFilters = NewIntegrationTest(NewIntegrationTestArgs{
 
 		// A path filter shows each commit, and w s says why it is not available.
 		pressPrefixed(t, commits, "w", "p")
-		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("p1.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or directory to filter by:")).Type("p1.txt").Confirm()
 		commits.IsFocused().Lines(Contains("p1"))
 		pressPrefixed(t, commits, "w", "s")
 		t.ExpectToast(Equals("Disabled: A log filtered by message, text, path or author has no graph"))

@@ -65,6 +65,8 @@ Rules:
   and listed here.
   - A branch *tracks* another one, its *tracking branch*; not "upstream".
   - The *current branch*, not the checked-out one.
+  - A *directory*, not a folder. An input for one asks for its path:
+    "Repository directory path:".
   - "Lease" only in the label `Force push (with lease)`; the question explains
     the effect.
 - An error says what is wrong and, where there is one, the way out. One that

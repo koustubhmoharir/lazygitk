@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinFolderPageRefresh = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A refresh of a folder's page draws it again with the same line selected, and lists a file that has changed since",
+	Description:  "A refresh of a directory's page draws it again with the same line selected, and lists a file that has changed since",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,

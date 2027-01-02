@@ -7,7 +7,7 @@ import (
 )
 
 var AllFilesDelete = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Delete an ignored file, then the ignored files of a folder, from All files with x; a tracked file in the folder stays",
+	Description:  "Delete an ignored file, then the ignored files of a directory, from All files with x; a tracked file in the directory stays",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,

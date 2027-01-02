@@ -6,7 +6,7 @@ import (
 )
 
 var Repair = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Repair a linked worktree whose folder was moved by hand: the prompt refuses the folder of another worktree and then accepts the moved one",
+	Description:  "Repair a linked worktree whose directory was moved by hand: the prompt refuses the directory of another worktree and then accepts the moved one",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -34,7 +34,7 @@ var Repair = NewIntegrationTest(NewIntegrationTestArgs{
 			Title(Equals("Edit linked-worktree"))
 
 		menu.Select(Contains("Move")).Confirm()
-		t.ExpectToast(Equals("Disabled: Its folder is missing. Use Repair if it was moved."))
+		t.ExpectToast(Equals("Disabled: Its directory is missing. Use Repair if it was moved."))
 
 		menu.Select(Contains("Repair")).Confirm()
 
@@ -44,7 +44,7 @@ var Repair = NewIntegrationTest(NewIntegrationTestArgs{
 			Type("../other-worktree").
 			Confirm()
 
-		t.ExpectToast(Contains("isn't the folder of linked-worktree."))
+		t.ExpectToast(Contains("isn't the directory of linked-worktree."))
 
 		t.ExpectPopup().Prompt().
 			Title(Equals("Where is linked-worktree now?")).

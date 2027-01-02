@@ -71,7 +71,7 @@ func removeIgnoredFile(worktree string, selected string, file string) error {
 		return err
 	}
 	if info.IsDir() {
-		return fmt.Errorf("%s is a folder now", file)
+		return fmt.Errorf("%s is a directory now", file)
 	}
 	return os.Remove(full)
 }
@@ -198,7 +198,7 @@ func isInsideSelected(selected string, file string) bool {
 func checkedParentsOf(worktree string, file string) (string, error) {
 	parts := strings.Split(file, "/")
 	if _, err := checkedFolder(worktree, parts[:len(parts)-1]); err != nil {
-		return "", errors.New(file + " is not reached through folders of its own: " + err.Error())
+		return "", errors.New(file + " is not reached through directories of its own: " + err.Error())
 	}
 	return filepath.Join(worktree, filepath.FromSlash(file)), nil
 }
@@ -214,7 +214,7 @@ func checkedFolder(worktree string, parts []string) (string, error) {
 			return "", err
 		}
 		if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
-			return "", fmt.Errorf("%s is a link or not a folder", part)
+			return "", fmt.Errorf("%s is a link or not a directory", part)
 		}
 	}
 	return dir, nil

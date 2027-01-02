@@ -138,7 +138,7 @@ func (gui *Gui) getRandomTip() string {
 			commandRoute{"navigation.list.last", "commits"},
 		),
 		gui.keyTip(
-			"To collapse or expand a folder in Files, press '%s' or '%s'",
+			"To collapse or expand a directory in Files, press '%s' or '%s'",
 			commandRoute{"navigation.tree.collapse", "files"},
 			commandRoute{"navigation.tree.expand", "files"},
 		),

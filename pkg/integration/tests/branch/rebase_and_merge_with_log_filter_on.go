@@ -23,7 +23,7 @@ var RebaseAndMergeWithLogFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("m1.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or directory to filter by:")).Type("m1.txt").Confirm()
 		commits.Lines(Contains("m1"))
 
 		t.Views().Branches().

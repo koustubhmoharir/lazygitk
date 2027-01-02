@@ -24,7 +24,7 @@ func TestMergeMessagesOfEveryReason(t *testing.T) {
 		mergegit.Submodule:           "dir/file.go is a submodule.",
 		mergegit.SubmoduleInConflict: "dir/file.go is a submodule. Press x in Files to choose which commit to use.",
 		mergegit.NotRegular:          "dir/file.go is not a regular file, so the merge editor can't show it.",
-		mergegit.FolderNotInRepo:     "dir is not a folder inside the repository, so dir/file.go can't be opened.",
+		mergegit.FolderNotInRepo:     "dir is not a directory inside the repository, so dir/file.go can't be opened.",
 		mergegit.NotHash:             "Enter a commit hash, branch or tag.",
 		mergegit.NoSuchCommit:        "\"dir/file.go\" is not a commit, branch or tag in this repository.",
 		mergegit.NotMerge:            "This is not a merge commit.",

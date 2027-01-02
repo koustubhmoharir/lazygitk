@@ -7,7 +7,7 @@ import (
 )
 
 var AllFiles = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Show every file of the working tree with v f in Files: status codes, opening an ignored folder, content and the rule of an ignored file",
+	Description:  "Show every file of the working tree with v f in Files: status codes, opening an ignored directory, content and the rule of an ignored file",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,
@@ -41,7 +41,7 @@ var AllFiles = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("▼ /")).
 			Tap(func() {
 				t.Views().Main().ContainsLines(
-					Equals("Folder: .  (5 entries)"),
+					Equals("Directory: .  (5 entries)"),
 					Equals(""),
 					Equals("!! build/"),
 					Equals("   .gitignore"),
@@ -51,7 +51,7 @@ var AllFiles = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("▶ build")).
 			Tap(func() {
 				t.Views().Main().
-					Content(Contains("Folder: build  (1 entry)").Contains("!! out.o")).
+					Content(Contains("Directory: build  (1 entry)").Contains("!! out.o")).
 					Subtitle(Equals("Ignored by build/ in .gitignore, line 1"))
 			}).
 			PressEnter().

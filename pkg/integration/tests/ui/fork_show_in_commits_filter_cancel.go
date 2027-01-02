@@ -40,7 +40,7 @@ var ForkShowInCommitsFilterCancel = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("m2.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or directory to filter by:")).Type("m2.txt").Confirm()
 		commits.IsFocused().Lines(Contains("m2"))
 
 		t.Views().Branches().Focus().NavigateToLine(Contains("old"))

@@ -115,7 +115,7 @@ func TestFolderEntriesText(t *testing.T) {
 	assert.Equal(t, "(1 entry)", folderEntriesText("({{.count}} entries)", "(1 entry)", 1))
 	assert.Equal(t, "(0 entries)", folderEntriesText("({{.count}} entries)", "(1 entry)", 0))
 	assert.Equal(t, "(5 entries)", folderEntriesText("({{.count}} entries)", "(1 entry)", 5))
-	assert.Equal(t, "Folder: src/ (5 entries)", folderListingTitle("Folder: src/", "(5 entries)"))
+	assert.Equal(t, "Directory: src/ (5 entries)", folderListingTitle("Directory: src/", "(5 entries)"))
 }
 
 func TestSubmoduleListingText(t *testing.T) {

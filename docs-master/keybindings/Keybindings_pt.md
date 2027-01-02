@@ -369,7 +369,7 @@ _This file is auto-generated. To update, make the changes in the pkg/i18n direct
 | `` / `` | Filtrar a visualização atual por texto |  |
 | `` 0 `` | Focar visualização principal |  |
 | `` w g `` | Filter files by glob |  |
-| `` <enter> `` | Open folder or go to diff |  |
+| `` <enter> `` | Open directory or go to diff |  |
 | `` x `` | Copy or delete files |  |
 | `` t t t `` | Alternar exibição de árvore de arquivo | Toggle file view between flat and tree layout. Flat layout shows all file paths in a single list, tree layout groups files by directory.<br><br>The default can be changed in the config file with the key 'gui.showFileTree'. |
 | `` t t c `` | Recolher todos os arquivos | Recolher todos os diretórios na árvore de arquivos |

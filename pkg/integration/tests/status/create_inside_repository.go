@@ -6,7 +6,7 @@ import (
 )
 
 var CreateInsideRepository = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "n r asks before it opens the top folder of the open repository, and before it creates a repository inside it",
+	Description:  "n r asks before it opens the top directory of the open repository, and before it creates a repository inside it",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	// The test folders are inside lazygitk's own checkout. The ceiling is the folder above them, so that

@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinFolderPageEditEscape = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Escape from a file opened from a folder's page with unsaved edits asks first; Discard drops the edits and goes back to the page at its place",
+	Description:  "Escape from a file opened from a directory's page with unsaved edits asks first; Discard drops the edits and goes back to the page at its place",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,

@@ -8,7 +8,7 @@ import (
 )
 
 var BrowseAllFilesFolderListing = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "In the full listing of a commit's files, a folder shows its entries, with the status of the files the commit changed, and a folder's diff stays in the changed-files listing",
+	Description:  "In the full listing of a commit's files, a directory shows its entries, with the status of the files the commit changed, and a directory's diff stays in the changed-files listing",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -47,7 +47,7 @@ var BrowseAllFilesFolderListing = NewIntegrationTest(NewIntegrationTestArgs{
 				Equals("  ▶ src"),
 			)
 		t.Views().Main().
-			Title(Equals("Folder: / (2 entries)")).
+			Title(Equals("Directory: / (2 entries)")).
 			TopLines(
 				Equals("  src/"),
 				MatchesRegexp(`^  README\.md +7 B$`),
@@ -75,7 +75,7 @@ var BrowseAllFilesFolderListing = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().CommitFiles().
 			NavigateToLine(Equals("  ▼ src"))
 		t.Views().Main().
-			Title(Equals("Folder: src/ (6 entries)")).
+			Title(Equals("Directory: src/ (6 entries)")).
 			TopLines(
 				Equals("  config/"),
 				Equals("  gui/"),
@@ -89,7 +89,7 @@ var BrowseAllFilesFolderListing = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().CommitFiles().
 			NavigateToLine(Equals("    ▶ gui"))
 		t.Views().Main().
-			Title(Equals("Folder: src/gui/ (1 entry)")).
+			Title(Equals("Directory: src/gui/ (1 entry)")).
 			TopLines(MatchesRegexp(`^  gui\.go +12 B$`))
 
 		// Escape goes back to Commits; v d lists only the changed files, and the folder

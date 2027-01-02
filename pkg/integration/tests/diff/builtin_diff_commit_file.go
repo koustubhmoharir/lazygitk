@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinDiffCommitFile = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The built-in view draws one changed file of a commit; t d a shows the whole file, ] moves by hunk, and a folder shows a page of its files",
+	Description:  "The built-in view draws one changed file of a commit; t d a shows the whole file, ] moves by hunk, and a directory shows a page of its files",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig: func(cfg *config.AppConfig) {

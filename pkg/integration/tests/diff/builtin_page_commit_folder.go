@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinPageCommitFolder = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A folder selected in a commit's files, with the built-in view, shows a page of the commit's files under it: Enter on a file's line selects the file there and Escape returns to the folder's page at the line it was left; the page is read-only",
+	Description:  "A directory selected in a commit's files, with the built-in view, shows a page of the commit's files under it: Enter on a file's line selects the file there and Escape returns to the directory's page at the line it was left; the page is read-only",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupCommitViewReviewConfig,

@@ -6,7 +6,7 @@ import (
 )
 
 var BrowseAllFilesCommands = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "In the full listing, the commands that need a changed file are disabled on an unchanged file and act only on the changed files under a folder",
+	Description:  "In the full listing, the commands that need a changed file are disabled on an unchanged file and act only on the changed files under a directory",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -81,13 +81,13 @@ var BrowseAllFilesCommands = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().CommitFiles().
 			NavigateToLine(Equals("    ▶ b")).
 			Press(keys.Universal.Select)
-		t.ExpectToast(Equals("Disabled: Nothing under this folder changed in this commit."))
+		t.ExpectToast(Equals("Disabled: Nothing under this directory changed in this commit."))
 
 		// A folder shows its entries in the main view, not its diff.
 		t.Views().CommitFiles().
 			NavigateToLine(Equals("  ▼ a"))
 		t.Views().Main().
-			Title(Equals("Folder: a/ (2 entries)")).
+			Title(Equals("Directory: a/ (2 entries)")).
 			TopLines(
 				Equals("  b/"),
 				MatchesRegexp(`^M x\.txt +10 B$`),

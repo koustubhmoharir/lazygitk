@@ -6,7 +6,7 @@ import (
 )
 
 var Clone = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "n c in Status clones a repository with a submodule into a new folder, checks out the submodule, and opens the clone",
+	Description:  "n c in Status clones a repository with a submodule into a new directory, checks out the submodule, and opens the clone",
 	ExtraCmdArgs: []string{},
 	// Git refuses file-protocol submodules by default; the clone's own submodule update needs them allowed.
 	ExtraEnvVars: map[string]string{"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "protocol.file.allow", "GIT_CONFIG_VALUE_0": "always"},

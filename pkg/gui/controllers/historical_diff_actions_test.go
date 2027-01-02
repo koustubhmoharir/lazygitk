@@ -210,7 +210,7 @@ func TestHistoricalFileDiffGuards(t *testing.T) {
 		{name: "missing node", ref: commit},
 		{name: "multiple nodes", ref: commit, files: []*models.CommitFile{{Path: "a.txt"}, {Path: "b.txt"}}, multi: true, wantText: "Several files are selected. Only one can be compared at a time."},
 		{name: "directory direct diff", ref: commit, files: []*models.CommitFile{{Path: "dir/a.txt"}}, showTree: true, wantOK: true},
-		{name: "directory arbitrary file disabled", ref: commit, files: []*models.CommitFile{{Path: "dir/a.txt"}}, showTree: true, arbitrary: true, wantText: "Select a file. A folder can't be compared this way."},
+		{name: "directory arbitrary file disabled", ref: commit, files: []*models.CommitFile{{Path: "dir/a.txt"}}, showTree: true, arbitrary: true, wantText: "Select a file. A directory can't be compared this way."},
 		{name: "deleted previous allowed", ref: commit, files: []*models.CommitFile{{Path: "gone.txt", ChangeStatus: "D"}}, previous: true, wantOK: true},
 		{name: "deleted worktree disabled", ref: commit, files: []*models.CommitFile{{Path: "gone.txt", ChangeStatus: "D"}}, wantText: "01234567 deleted this file, so there is nothing to compare."},
 		{name: "deleted arbitrary disabled", ref: commit, files: []*models.CommitFile{{Path: "gone.txt", ChangeStatus: "D"}}, arbitrary: true, wantText: "01234567 deleted this file, so there is nothing to compare."},
@@ -380,8 +380,8 @@ func TestHistoricalFileDiffFullListingNeedsChangedFiles(t *testing.T) {
 		{name: "unchanged file previous disabled", path: "unchanged.txt", isFile: true, previous: true, wantText: "This file is unchanged in this commit."},
 		{name: "unchanged file worktree allowed", path: "unchanged.txt", isFile: true},
 		{name: "changed file previous allowed", path: "changed.txt", isFile: true, previous: true},
-		{name: "folder with changed file previous allowed", path: "dir", previous: true},
-		{name: "folder with nothing changed previous disabled", path: "other", previous: true, wantText: "Nothing under this folder changed in this commit."},
+		{name: "directory with changed file previous allowed", path: "dir", previous: true},
+		{name: "directory with nothing changed previous disabled", path: "other", previous: true, wantText: "Nothing under this directory changed in this commit."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			controller, vm := historicalTestFileController(t, commit, files, true)

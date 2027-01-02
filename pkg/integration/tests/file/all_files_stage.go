@@ -58,7 +58,7 @@ var AllFilesStage = NewIntegrationTest(NewIntegrationTestArgs{
 			NavigateToLine(Contains("src")).
 			Press(config.Keybinding{"<right>"}).
 			Press(config.Keybinding{"x"})
-		t.ExpectToast(Equals("Disabled: A filter hides files of this folder. Clear it to delete the folder's ignored files."))
+		t.ExpectToast(Equals("Disabled: A filter hides files of this directory. Clear it to delete the directory's ignored files."))
 		t.Views().AllFiles().
 			Press(config.Keybinding{"<space>"}).
 			Content(Contains("A  a.txt").Contains("!! b.log")).

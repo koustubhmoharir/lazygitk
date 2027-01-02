@@ -30,7 +30,7 @@ var StartWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("shared.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or directory to filter by:")).Type("shared.txt").Confirm()
 		commits.Lines(
 			Contains("feature three").IsSelected(),
 			Contains("feature one"),
@@ -79,7 +79,7 @@ var StartWithFilterOn = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Focus().Press(config.Keybinding{"w"})
 		t.ExpectPopup().Menu().Title(Equals("w"))
 		t.Views().Menu().Press(config.Keybinding{"p"})
-		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("shared.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or directory to filter by:")).Type("shared.txt").Confirm()
 		commits.Lines(
 			Contains("feature three").IsSelected(),
 			Contains("feature one"),

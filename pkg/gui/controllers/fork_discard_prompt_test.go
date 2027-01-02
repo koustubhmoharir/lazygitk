@@ -33,11 +33,11 @@ func TestDiscardPrompt(t *testing.T) {
 	}{
 		{"modified file", []*models.File{file(" M", "a")}, false, "Discard the changes to a?\n\nIt will go back to the last commit. This can't be undone."},
 		{"untracked file", []*models.File{file("??", "a")}, false, "Discard the changes to a?\n\nIt is a new file and will be deleted. This can't be undone."},
-		{"untracked folder", []*models.File{folder("a/")}, false, "Discard the changes to a/?\n\nIt is a new folder and will be deleted. This can't be undone."},
+		{"untracked directory", []*models.File{folder("a/")}, false, "Discard the changes to a/?\n\nIt is a new directory and will be deleted. This can't be undone."},
 		{"staged new file", []*models.File{file("A ", "a")}, false, "Discard the changes to a?\n\nIt is a new file and will be deleted. This can't be undone."},
 		{"renamed file", []*models.File{renamed}, false, "Discard the changes to new?\n\nIt will go back to the last commit. This can't be undone."},
 		{"modified and new files", []*models.File{file(" M", "a"), file(" D", "b"), file("??", "c")}, false, "Discard the changes to 3 files?\n\n2 files will go back to the last commit. 1 new file will be deleted. This can't be undone."},
-		{"only new entries", []*models.File{file("??", "a"), folder("b/")}, false, "Discard the changes to 2 files and folders?\n\n2 new files and folders will be deleted. This can't be undone."},
+		{"only new entries", []*models.File{file("??", "a"), folder("b/")}, false, "Discard the changes to 2 files and directories?\n\n2 new files and directories will be deleted. This can't be undone."},
 		{"conflicts", []*models.File{file("AA", "a"), file("AU", "b"), file("UD", "c"), file("DD", "d"), file("DU", "e"), file("UA", "f")}, false, "Discard the changes to 6 files?\n\n3 conflicted files will go back to the version of the current side. 3 conflicted files will be deleted, since the current side does not have them. This can't be undone."},
 		{"unstaged changes on their own", []*models.File{file("MM", "a"), file("??", "b")}, true, "Discard the changes to 2 files?\n\n1 file will go back to the last commit. 1 new file will be deleted. This can't be undone.\n\nDiscarding only the unstaged changes will keep what is staged. 1 untracked file will be deleted."},
 	} {

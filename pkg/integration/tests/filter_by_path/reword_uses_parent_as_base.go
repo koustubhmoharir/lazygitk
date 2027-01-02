@@ -43,7 +43,7 @@ var RewordUsesParentAsBase = NewIntegrationTest(NewIntegrationTestArgs{
 			Select(Contains("Enter path to filter by")).
 			Confirm()
 		t.ExpectPopup().Prompt().
-			Title(Equals("File or folder to filter by:")).
+			Title(Equals("File or directory to filter by:")).
 			Type("filterF").
 			SuggestionLines(Equals("filterFile")).
 			ConfirmFirstSuggestion()

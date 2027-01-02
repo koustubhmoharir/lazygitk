@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinFolderPageEditSave = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A file opened from a folder's page is edited and saved there, and Escape goes back to the page at the line it was left, which shows the saved change",
+	Description:  "A file opened from a directory's page is edited and saved there, and Escape goes back to the page at the line it was left, which shows the saved change",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,

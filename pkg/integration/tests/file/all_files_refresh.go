@@ -7,7 +7,7 @@ import (
 )
 
 var AllFilesRefresh = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "The All files list is read again when the repository is refreshed, and keeps its open folders",
+	Description:  "The All files list is read again when the repository is refreshed, and keeps its open directories",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  shared.UseDefaultKeymap,

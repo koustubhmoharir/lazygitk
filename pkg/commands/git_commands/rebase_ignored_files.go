@@ -142,7 +142,7 @@ func (self *RebaseCommands) ignoredFilesInside(folders []string) ([]string, erro
 		output, err := self.selectedRebaseGitOutput(NewGitCmd("--literal-pathspecs").
 			Arg("ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--").Arg(pathspecs...).ToArgv())
 		if err != nil {
-			return nil, fmt.Errorf("list ignored files in folders: %w", err)
+			return nil, fmt.Errorf("list ignored files in directories: %w", err)
 		}
 		paths = append(paths, nulPaths(output)...)
 		start = end

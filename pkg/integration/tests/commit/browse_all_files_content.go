@@ -6,7 +6,7 @@ import (
 )
 
 var BrowseAllFilesContent = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "In the full listing of a commit's files, a file shows its content, a deleted file its content before the commit, a binary file a note, and a folder its entries",
+	Description:  "In the full listing of a commit's files, a file shows its content, a deleted file its content before the commit, a binary file a note, and a directory its entries",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},
@@ -94,7 +94,7 @@ var BrowseAllFilesContent = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().CommitFiles().
 			NavigateToLine(Equals("  ▼ a"))
 		t.Views().Main().
-			Title(Equals("Folder: a/ (2 entries)")).
+			Title(Equals("Directory: a/ (2 entries)")).
 			TopLines(
 				Equals("  b/"),
 				MatchesRegexp(`^M x\.txt +10 B$`),

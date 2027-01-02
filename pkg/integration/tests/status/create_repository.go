@@ -6,7 +6,7 @@ import (
 )
 
 var CreateRepository = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "n r in Status creates a repository in a missing folder with the chosen initial branch, refuses an invalid branch name, and opens the new repository",
+	Description:  "n r in Status creates a repository in a missing directory with the chosen initial branch, refuses an invalid branch name, and opens the new repository",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	// The test folders are inside lazygitk's own checkout. The ceiling is the folder above them, so that

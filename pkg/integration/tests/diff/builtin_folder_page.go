@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinFolderPage = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A folder selected in Files, with the built-in view, shows a page of its changed files: the heading, the list with its totals, and each file's diff",
+	Description:  "A directory selected in Files, with the built-in view, shows a page of its changed files: the heading, the list with its totals, and each file's diff",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,

@@ -6,7 +6,7 @@ import (
 )
 
 var CloneFolderTaken = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "n c refuses a folder that is not empty, and reopens the prompt with the folder that was typed",
+	Description:  "n c refuses a directory that is not empty, and reopens the prompt with the directory that was typed",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  func(config *config.AppConfig) {},

@@ -6,7 +6,7 @@ import (
 )
 
 var GlobFilterFiles = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "Filter working files by glob and stage only visible files in a folder",
+	Description: "Filter working files by glob and stage only visible files in a directory",
 	SetupConfig: setupBuiltinEditConfig,
 	SetupRepo: func(shell *Shell) {
 		shell.CreateDir("src")

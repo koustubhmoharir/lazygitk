@@ -40,7 +40,7 @@ var DropMultipleInFilteredMode = NewIntegrationTest(NewIntegrationTestArgs{
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("File or folder to filter by:")).
+			Title(Equals("File or directory to filter by:")).
 			Type("file2").
 			Confirm()
 

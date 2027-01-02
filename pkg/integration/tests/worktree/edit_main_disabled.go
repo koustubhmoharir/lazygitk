@@ -33,7 +33,7 @@ var EditMainDisabled = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectToast(Equals("Disabled: The main worktree can't be locked."))
 
 		menu.Select(Contains("Repair")).Confirm()
-		t.ExpectToast(Equals("Disabled: Its folder is where Git expects it."))
+		t.ExpectToast(Equals("Disabled: Its directory is where Git expects it."))
 
 		menu.Cancel()
 	},

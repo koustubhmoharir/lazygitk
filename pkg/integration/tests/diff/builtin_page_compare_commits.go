@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinPageCompareCommits = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A folder of a comparison of two commits, with the built-in view, shows a page of the files that the comparison changes under it",
+	Description:  "A directory of a comparison of two commits, with the built-in view, shows a page of the files that the comparison changes under it",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupCommitViewReviewConfig,

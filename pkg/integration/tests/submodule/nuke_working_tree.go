@@ -41,7 +41,7 @@ var NukeWorkingTree = NewIntegrationTest(NewIntegrationTestArgs{
 				t.ExpectPopup().Confirmation().
 					Title(Equals("Nuke working tree")).
 					Content(Contains("will be stashed, untracked files included:\nsub").
-						Contains("New submodules stay in their folders, untracked: added").
+						Contains("New submodules stay in their directories, untracked: added").
 						DoesNotContain("on no branch")).
 					Confirm()
 			}).

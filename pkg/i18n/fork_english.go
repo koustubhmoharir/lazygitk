@@ -1655,8 +1655,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		FileContentDeletedTitle:                  "File content before this commit (deleted)",
 		BinaryFileNote:                           "Binary file, not shown",
 		CommitFileUnchanged:                      "This file is unchanged in this commit.",
-		CommitFolderUnchanged:                    "Nothing under this folder changed in this commit.",
-		FolderListingTitle:                       "Folder: {{.path}}",
+		CommitFolderUnchanged:                    "Nothing under this directory changed in this commit.",
+		FolderListingTitle:                       "Directory: {{.path}}",
 		FolderListingEntries:                     "({{.count}} entries)",
 		FolderListingEntry:                       "(1 entry)",
 		FolderListingSubmodule:                   "(submodule)",
@@ -2107,18 +2107,18 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		InspectingSubmodulesStatus:               "Inspecting submodules",
 		NukeStashesSubmodules:                    "Uncommitted changes in these submodules will be stashed, untracked files included:\n{{.paths}}",
 		SubmoduleWillBeUnstaged:                  "The staged change of submodule {{.path}} in {{.parent}} will be unstaged.",
-		NukeKeepsNewSubmodules:                   "New submodules stay in their folders, untracked: {{.paths}}",
+		NukeKeepsNewSubmodules:                   "New submodules stay in their directories, untracked: {{.paths}}",
 		SubmodulesChangedSinceConfirmation:       "The submodules changed since the confirmation. Nothing was changed. Start this action again.",
-		SubmoduleFolderWouldBeOverwritten:        "Nothing was changed: {{.path}} is a new submodule where HEAD has a file or a directory, so its folder would be overwritten.",
-		SubmoduleFolderInTheWay:                  "Nothing was changed: the commit has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
-		SubmoduleNestedFolderInTheWay:            "Nothing was changed: a commit to check out has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
-		SubmoduleNestedFolderKept:                "The commit to check out has a file or a directory where submodule {{.path}} is checked out, so its folder would be overwritten.",
+		SubmoduleFolderWouldBeOverwritten:        "Nothing was changed: {{.path}} is a new submodule where HEAD has a file or a directory, so its directory would be overwritten.",
+		SubmoduleFolderInTheWay:                  "Nothing was changed: the commit has a file or a directory where submodule {{.path}} is checked out, so its directory would be overwritten.",
+		SubmoduleNestedFolderInTheWay:            "Nothing was changed: a commit to check out has a file or a directory where submodule {{.path}} is checked out, so its directory would be overwritten.",
+		SubmoduleNestedFolderKept:                "The commit to check out has a file or a directory where submodule {{.path}} is checked out, so its directory would be overwritten.",
 		SubmodulesWithChanges:                    "Submodules with changes: {{.paths}}",
 		SubmoduleResetKeep:                       "Keep submodule changes",
 		SubmoduleResetKeepTooltip:                "Resets the parent only. Submodules with changes keep their files, commits and checkout, so they may then differ from the commit that the parent records. The others follow the reset.",
 		SubmoduleResetStash:                      "Stash submodule changes",
 		SubmoduleResetStashTooltip:               "Stashes the changes in the submodules, resets, then checks out in the submodules the commits that the parent records after the reset.",
-		SubmoduleResetKeepsRemoved:               "Submodules that the commit does not have stay in their folders, as they are: {{.paths}}",
+		SubmoduleResetKeepsRemoved:               "Submodules that the commit does not have stay in their directories, as they are: {{.paths}}",
 		SubmoduleResolveWithRecorded:             "Resolve with recorded commit {{.commit}}",
 		SubmoduleResolvesConflict:                "Resolves the conflict with the recorded commit.",
 		SubmoduleNothingToDiscard:                "Submodule {{.path}} itself has nothing to discard; any changes are in its own submodules",
@@ -2267,22 +2267,22 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DiscardUnstagedNothingStaged:             "Nothing is staged here, so this would be the same as discarding all changes.",
 		DiscardFilePrompt:                        "Discard the changes to %s?",
 		DiscardFilesPrompt:                       "Discard the changes to %d files?",
-		DiscardItemsPrompt:                       "Discard the changes to %d files and folders?",
+		DiscardItemsPrompt:                       "Discard the changes to %d files and directories?",
 		DiscardFileRestored:                      "It will go back to the last commit.",
 		DiscardFileDeleted:                       promptmark.Warn("It is a new file and will be deleted."),
-		DiscardFolderDeleted:                     promptmark.Warn("It is a new folder and will be deleted."),
+		DiscardFolderDeleted:                     promptmark.Warn("It is a new directory and will be deleted."),
 		DiscardOneRestored:                       "1 file will go back to the last commit.",
 		DiscardManyRestored:                      "%d files will go back to the last commit.",
 		DiscardOneDeleted:                        promptmark.Warn("1 new file will be deleted."),
-		DiscardOneFolderDeleted:                  promptmark.Warn("1 new folder will be deleted."),
+		DiscardOneFolderDeleted:                  promptmark.Warn("1 new directory will be deleted."),
 		DiscardManyDeleted:                       promptmark.Warn("%d new files will be deleted."),
-		DiscardManyItemsDeleted:                  promptmark.Warn("%d new files and folders will be deleted."),
+		DiscardManyItemsDeleted:                  promptmark.Warn("%d new files and directories will be deleted."),
 		DiscardCannotBeUndone:                    "This can't be undone.",
 		DiscardUnstagedKeepsStaged:               "Discarding only the unstaged changes will keep what is staged.",
 		DiscardOneUntrackedDeleted:               promptmark.Warn("1 untracked file will be deleted."),
-		DiscardOneUntrackedFolderDeleted:         promptmark.Warn("1 untracked folder will be deleted."),
+		DiscardOneUntrackedFolderDeleted:         promptmark.Warn("1 untracked directory will be deleted."),
 		DiscardManyUntrackedDeleted:              promptmark.Warn("%d untracked files will be deleted."),
-		DiscardManyUntrackedItemsDeleted:         promptmark.Warn("%d untracked files and folders will be deleted."),
+		DiscardManyUntrackedItemsDeleted:         promptmark.Warn("%d untracked files and directories will be deleted."),
 		AmendPushedNoteNamed:                     "%s is already on %s, so you will have to force push.",
 		NothingToStageForSubmodules:              "Only a new commit of a submodule can be staged. Commit the changes inside the submodules first.",
 		IgnoreTrackedKeepPrompt:                  "Stop tracking {{.path}} and add it to {{.rule}}? The file will stay on your disk.",
@@ -2318,8 +2318,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		HistoricalDiffRootCommit:                 "This is the first commit, so there is no previous commit to compare it with.",
 		HistoricalDiffSingleCommitOnly:           "Several commits are selected. Only one can be compared at a time.",
 		HistoricalDiffFileOnly:                   "Several files are selected. Only one can be compared at a time.",
-		HistoricalDiffRootSelected:               "The top folder can't be compared this way. Select a file or folder in it.",
-		HistoricalDiffSelectFile:                 "Select a file. A folder can't be compared this way.",
+		HistoricalDiffRootSelected:               "The top directory can't be compared this way. Select a file or directory in it.",
+		HistoricalDiffSelectFile:                 "Select a file. A directory can't be compared this way.",
 		HistoricalDiffWorkingFilePrompt:          "Compare %s at %s with file:",
 		HistoricalDiffMissingWorkingFile:         "The working file is missing. Use Compare with a working file… to choose another file.",
 		HistoricalDiffDeletedFile:                "%s deleted this file, so there is nothing to compare.",
@@ -2401,7 +2401,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DirDiffSameDirectory:                     "Both are the same directory",
 		DirDiffNoSuchDirectory:                   "No such directory: {{.path}}",
 		DirDiffNotDirectory:                      "Not a directory: {{.path}}",
-		DirDiffOpen:                              "Open folder or go to diff",
+		DirDiffOpen:                              "Open directory or go to diff",
 		DirActionMenuTitle:                       "Copy or delete files",
 		DirActionLeftLabel:                       "Left:",
 		DirActionRightLabel:                      "Right:",
@@ -2421,12 +2421,12 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		DirActionAndMore:                         "and {{.count}} more",
 		DirActionOverwritesNone:                  "No existing file is overwritten.",
 		DirActionOverwrites:                      "Existing files that are overwritten: {{.count}}.",
-		DirActionEmptiedFolders:                  "Folders that this leaves empty are removed too.",
+		DirActionEmptiedFolders:                  "Directories that this leaves empty are removed too.",
 		DirActionAbsentOnLeft:                    "Left alone, as they have no file on the left: {{.count}}.",
 		DirActionAbsentOnRight:                   "Left alone, as they have no file on the right: {{.count}}.",
 		DirActionEqual:                           "Left alone, as they are now the same on both sides: {{.count}}.",
 		DirActionRefused:                         "Left alone, as they can't be changed: {{.count}}. First: {{.reason}}",
-		DirActionFolderNote:                      "A folder stands for the files that are listed in it and pass the filters. Ignored and equal files are not touched.",
+		DirActionFolderNote:                      "A directory stands for the files that are listed in it and pass the filters. Ignored and equal files are not touched.",
 		DirActionCannotBeUndone:                  "This can't be undone.",
 		DirActionCopied:                          "Files copied: {{.count}}.",
 		DirActionDeleted:                         "Files deleted: {{.count}}.",
@@ -2746,7 +2746,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		CloneIncompleteStill:         "The incomplete clone is still in {{.path}}.",
 		CreateOpenRepoPrompt:         "{{.path}} is already a repository. Open it?",
 		CreateInBareRepo:             "{{.path}} is a bare repository, or is inside one.",
-		CreateInGitDir:               "{{.path}} is inside a .git folder.",
+		CreateInGitDir:               "{{.path}} is inside a .git directory.",
 		CreateInsideRepoPrompt:       "{{.path}} is inside the repository {{.top}}. Create a separate repository there?",
 		InvalidBranchName:            "{{.name}} isn't a valid branch name.",
 
@@ -2793,15 +2793,15 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorktreeMove:                   "Move",
 		WorktreeMoveDisabledMain:       "The main worktree can't be moved.",
 		WorktreeMoveDisabledLocked:     "It is locked. Unlock it first.",
-		WorktreeMoveDisabledMissing:    "Its folder is missing. Use Repair if it was moved.",
+		WorktreeMoveDisabledMissing:    "Its directory is missing. Use Repair if it was moved.",
 		WorktreeMoveDisabledSubmodules: "Git can't move a worktree with submodules.",
-		WorktreeMovePrompt:             "New folder of %s:",
+		WorktreeMovePrompt:             "New directory of %s:",
 		WorktreeMoveTargetExists:       "{{.path}} already exists.",
 		WorktreeMovingStatus:           "Moving {{.name}}",
 		WorktreeMovedToast:             "Moved to {{.path}}",
 		MoveWorktreeAction:             "Move worktree",
 		WorktreeLock:                   "Lock",
-		WorktreeLockTooltip:            "A locked worktree can't be moved or removed, and Git keeps its data when its folder is missing, such as on a USB disk.",
+		WorktreeLockTooltip:            "A locked worktree can't be moved or removed, and Git keeps its data when its directory is missing, such as on a USB disk.",
 		WorktreeLockDisabledMain:       "The main worktree can't be locked.",
 		WorktreeLockPrompt:             "Why is it locked? (optional)",
 		WorktreeLockedToast:            "Locked {{.name}}",
@@ -2811,9 +2811,9 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		WorktreeUnlockedToast:          "Unlocked {{.name}}",
 		UnlockWorktreeAction:           "Unlock worktree",
 		WorktreeRepair:                 "Repair",
-		WorktreeRepairDisabled:         "Its folder is where Git expects it.",
+		WorktreeRepairDisabled:         "Its directory is where Git expects it.",
 		WorktreeRepairPrompt:           "Where is %s now?",
-		WorktreeRepairNotFolder:        "{{.path}} isn't the folder of {{.name}}.",
+		WorktreeRepairNotFolder:        "{{.path}} isn't the directory of {{.name}}.",
 		WorktreeRepairingStatus:        "Repairing {{.name}}",
 		WorktreeRepairedToast:          "{{.name}} is now at {{.path}}",
 		RepairWorktreeAction:           "Repair worktree",
@@ -2824,8 +2824,8 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		FileDeletedOnDisk:        "It is deleted on disk.",
 		AllFilesContentTitle:     "Content",
 		IgnoredBySubtitle:        "Ignored by {{.pattern}} in {{.source}}, line {{.line}}",
-		AllFilesFolderEmpty:      "This folder is empty.",
-		FileNotRegular:           "It is neither a file, a folder nor a link, so it has no content to show.",
+		AllFilesFolderEmpty:      "This directory is empty.",
+		FileNotRegular:           "It is neither a file, a directory nor a link, so it has no content to show.",
 
 		DeleteIgnoredFiles:           "Delete ignored files",
 		DeleteIgnoredFilePrompt:      "Delete {{.path}} from disk ({{.size}})? It is ignored, so Git has no copy.",
@@ -2851,17 +2851,17 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		StageIgnoredFilePrompt:       "{{.path}} is ignored by {{.rule}} in {{.source}}, line {{.line}}. Stage it anyway? Git then tracks it.",
 		StageIgnoredFolderPrompt:     "{{.path}} is ignored by {{.rule}} in {{.source}}, line {{.line}}. Stage its {{.count}} files anyway? Git then tracks them.",
 		StageIgnoredFolderOnePrompt:  "{{.path}} is ignored by {{.rule}} in {{.source}}, line {{.line}}. Stage its 1 file anyway? Git then tracks it.",
-		StageIgnoredOnItsOwn:         "Stage an ignored file or folder on its own.",
+		StageIgnoredOnItsOwn:         "Stage an ignored file or directory on its own.",
 		NoChangesToStage:             "It has no changes.",
 		NoRuleIgnores:                "No rule ignores it.",
 		AlreadyIgnored:               "It is already ignored.",
 		ExplainIgnore:                "Why is this ignored?",
 		OpenIgnoreRule:               "Open the rule",
 		IgnoreByRuleExplanation:      "{{.rule}} in {{.source}}, line {{.line}}, ignores it.",
-		IgnoreByFolderExplanation:    "{{.rule}} in {{.source}}, line {{.line}}, ignores the folder {{.folder}}, and with it everything inside. A rule for the file alone can't undo that.",
+		IgnoreByFolderExplanation:    "{{.rule}} in {{.source}}, line {{.line}}, ignores the directory {{.folder}}, and with it everything inside. A rule for the file alone can't undo that.",
 		IgnoreTrackedExplanation:     "{{.rule}} in {{.source}}, line {{.line}}, matches it, but the file is tracked, so the rule has no effect. Stop tracking it to have it ignored.",
 		IgnoreKeptExplanation:        "{{.rule}} in {{.source}}, line {{.line}}, keeps it from being ignored.",
-		DeleteIgnoredFiltered:        "A filter hides files of this folder. Clear it to delete the folder's ignored files.",
+		DeleteIgnoredFiltered:        "A filter hides files of this directory. Clear it to delete the directory's ignored files.",
 		DeletingIgnoredFiles:         "Deleting ignored files",
 
 		// Wording of c p, c n, g c, g i, < and >.
@@ -2968,7 +2968,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		UnstagedAllFilesDiffCopied:             "Unstaged diff of all files copied",
 		UntrackedFileNoDiff:                    "An untracked file has no diff.",
 		UntrackedAllNoDiff:                     "All the changed files are untracked, so there is no diff.",
-		UntrackedFolderNoDiff:                  "All the changed files in the folder are untracked, so there is no diff.",
+		UntrackedFolderNoDiff:                  "All the changed files in the directory are untracked, so there is no diff.",
 		NoChangedFiles:                         "There are no changed files.",
 	}
 	// Fork: the message and text filters, and the history search.
@@ -3106,7 +3106,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.MergeSubmodule = "%s is a submodule."
 	set.MergeSubmoduleInConflict = "%s is a submodule. Press x in Files to choose which commit to use."
 	set.MergeNotRegular = "%s is not a regular file, so the merge editor can't show it."
-	set.MergeFolderNotInRepo = "%s is not a folder inside the repository, so %s can't be opened."
+	set.MergeFolderNotInRepo = "%s is not a directory inside the repository, so %s can't be opened."
 	set.MergeNotHash = "Enter a commit hash, branch or tag."
 	set.MergeNoSuchCommit = "\"%s\" is not a commit, branch or tag in this repository."
 	set.MergeNotMerge = "This is not a merge commit."
@@ -3229,7 +3229,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.SetAsUpstreamTooltip = "Make the current branch track the selected remote branch."
 	set.SetUpstreamTitle = "Tracking branch"
 	// Wording of the log filters, searches and copies (see "Wording of messages" in the tracker).
-	set.EnterFileName = "File or folder to filter by:"
+	set.EnterFileName = "File or directory to filter by:"
 	set.EnterAuthor = "Author to filter by (part of the name or email):"
 	set.FilteringMenuTitle = "Filter the log"
 	set.NoFilter = "Show all files"
@@ -3238,7 +3238,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.StartFilter = "Filter this list"
 	set.StartSearch = "Search in this view"
 	set.CopyFileDiffTooltip = "Copies the staged changes if there are any, otherwise the unstaged ones."
-	set.ErrCannotCopyContentOfDirectory = "Only the content of a file can be copied, not of a folder."
+	set.ErrCannotCopyContentOfDirectory = "Only the content of a file can be copied, not of a directory."
 	set.CommitHasNoMessageBody = "The commit message has only a subject."
 	set.CommitHasNoTags = "The commit has no tags."
 

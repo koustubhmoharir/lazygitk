@@ -26,7 +26,7 @@ var LockUnlock = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().
 			Title(Equals("Edit linked-worktree")).
 			Select(Contains("Lock")).
-			Tooltip(Contains("A locked worktree can't be moved or removed, and Git keeps its data when its folder is missing")).
+			Tooltip(Contains("A locked worktree can't be moved or removed, and Git keeps its data when its directory is missing")).
 			Confirm()
 
 		t.ExpectPopup().Prompt().

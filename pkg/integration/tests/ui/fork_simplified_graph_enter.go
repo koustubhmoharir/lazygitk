@@ -65,7 +65,7 @@ var ForkSimplifiedGraphEnter = NewIntegrationTest(NewIntegrationTestArgs{
 		commits.Press(enter)
 		subCommits.IsFocused()
 		pressPrefixed(t, subCommits, "w", "p")
-		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).Type("r2.txt").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("File or directory to filter by:")).Type("r2.txt").Confirm()
 		commits.IsFocused().Lines(Contains("r2"))
 		pressPrefixed(t, commits, "w", "c")
 		// The cursor goes back to the commit it was on in the filtered log.

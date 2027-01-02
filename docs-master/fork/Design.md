@@ -132,7 +132,7 @@ recorded here or in the user guide.
   selected objects that the view does not show.
 - **File filters compose.** Keep the glob independent of text search,
   file status and commit log filters. Show its scope and match count.
-  Folder actions use the matching files even when a folder is collapsed.
+  Directory actions use the matching files even when a directory is collapsed.
   Directly opening one file takes precedence over a saved list filter.
 - **Native Git, normal concurrency.** Operations use one native Git command
   or ref transaction where possible, recheck state just before writing, and
@@ -293,9 +293,9 @@ recorded here or in the user guide.
   predictable. Colour names in the user's config keep the terminal's colours,
   and Git's output is left alone.
 - Colour in a path says what the path is, as in termex: only its last part is
-  coloured, as a file or a folder, and an extension by its kind. State has marks
-  of its own (status letters, patch marks, folder arrows) and never colours a
-  name, except that a missing worktree is red.
+  coloured, as a file or a directory, and an extension by its kind. State has
+  marks of its own (status letters, patch marks, directory arrows) and never
+  colours a name, except that a missing worktree is red.
 - Yellow in a title marks where the focus is: the active tab of the focused
   pane, or the title of a focused pane without tabs. It is distinct from the
   focused frame's colour. The titles and tabs of every other pane have the
@@ -311,7 +311,7 @@ recorded here or in the user guide.
   selection starts or ends. It has the hash's colour behind black or white
   text, chosen by contrast, and does not depend on the highlight, so it reads
   the same on the current row as on any other.
-- A single file's diff opens in the built-in view. Folders and whole commits
+- A single file's diff opens in the built-in view. Directories and whole commits
   are shown by their pages in it, and submodules by Git's own diff.
 - Explicit comparisons use the built-in viewer by default. Keep Working on the
   right. Preview a typed revision against another commit with both subjects and

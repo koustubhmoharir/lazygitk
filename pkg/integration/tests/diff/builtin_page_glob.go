@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinPageGlob = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A glob filter on a commit's files limits the page of a folder to the files the filter leaves",
+	Description:  "A glob filter on a commit's files limits the page of a directory to the files the filter leaves",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupCommitViewReviewConfig,

@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinPageRangeFolder = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "A folder of the files of a range of commits, with the built-in view, shows a page of the range's changes to the folder's files, from the parent of its first commit to its last",
+	Description:  "A directory of the files of a range of commits, with the built-in view, shows a page of the range's changes to the directory's files, from the parent of its first commit to its last",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupCommitViewReviewConfig,

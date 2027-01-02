@@ -6,7 +6,7 @@ import (
 )
 
 var BuiltinFolderPageOpen = NewIntegrationTest(NewIntegrationTestArgs{
-	Description:  "Enter on a file of a folder's page opens the file's diff on the same line, and Escape goes back to the page at the line it was left",
+	Description:  "Enter on a file of a directory's page opens the file's diff on the same line, and Escape goes back to the page at the line it was left",
 	ExtraCmdArgs: []string{},
 	Skip:         false,
 	SetupConfig:  setupBuiltinEditConfig,

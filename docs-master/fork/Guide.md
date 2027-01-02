@@ -261,17 +261,17 @@ gets no commit of its own.
 
 #### Ignoring and excluding
 
-`i` adds a file or folder to `.gitignore`, or to `.git/info/exclude`. A tracked
-file or folder is first taken out of the repository's index, and the question
+`i` adds a file or directory to `.gitignore`, or to `.git/info/exclude`. A tracked
+file or directory is first taken out of the repository's index, and the question
 says whether its deletion from the repository will be staged: it is when HEAD
 has the file. A file that is only staged as new is just unstaged. The files
 stay on disk either way. `.gitignore` itself can't be ignored or excluded.
 
 `s` in the same menu, Stop tracking, removes the files from the index and keeps
-them on disk, without ignoring them. It is offered for a file, for a folder with
-tracked files, and for the matching files of a folder under a glob filter. It is
-not offered for a folder with no tracked file, a submodule, or a file with
-conflicts. The question says whether anyone who pulls the commit loses their
+them on disk, without ignoring them. It is offered for a file, for a directory
+with tracked files, and for the matching files of a directory under a glob filter.
+It is not offered for a directory with no tracked file, a submodule, or a file
+with conflicts. The question says whether anyone who pulls the commit loses their
 copy, which is so when HEAD has the file. If a file's staged version differs from
 both HEAD and the file on disk, the question says that it is lost, because
 nothing else has it.
@@ -284,26 +284,26 @@ Files changes, and the list does not read anything until it is open.
 
 Tracked files without changes have no code. Changed files show their codes from
 Files. Untracked files show `??`. Ignored files show `!!`,
-and an ignored folder is one row with an arrow, such as `!! ▶ build`; it is
-read one level at a time when it is opened. Folders that contain tracked files
+and an ignored directory is one row with an arrow, such as `!! ▶ build`; it is
+read one level at a time when it is opened. Directories that contain tracked files
 are never shown as ignored, and `.git` and nested repositories are not entered.
 Links are not followed.
 
-When the list opens, folders are closed, except those above the file that was
+When the list opens, directories are closed, except those above the file that was
 selected in Files. The list is read again when Files is refreshed while the
-list is on screen. Opened folders stay open then. Each repository has a list of
-its own.
+list is on screen. Opened directories stay open then. Each repository has a list
+of its own.
 
 | Keys | Action |
 | --- | --- |
-| Enter | Open a closed ignored folder; otherwise focus the content in pane 0 |
-| Left, Right | Close or open a folder (an ignored folder is read when it opens) |
+| Enter | Open a closed ignored directory; otherwise focus the content in pane 0 |
+| Left, Right | Close or open a directory (an ignored directory is read when it opens) |
 | `w s` | Filter: `t` tracked, `T` untracked, `i` ignored, `r` all. Files never offers ignored files |
 | `w g` | Include or exclude files by glob |
 | `/` | Filter by text |
-| `t t t`, `t t c`, `t t e` | Tree or flat view; collapse all; expand all (expand all does not read ignored folders) |
-| Space | Stage or unstage the file or folder, as in Files; an ignored one asks first (see [Staging ignored files](#staging-ignored-files)) |
-| `x` | Delete an ignored file or folder from disk, after a question with its size (see [Deleting ignored files](#deleting-ignored-files)) |
+| `t t t`, `t t c`, `t t e` | Tree or flat view; collapse all; expand all (expand all does not read ignored directories) |
+| Space | Stage or unstage the file or directory, as in Files; an ignored one asks first (see [Staging ignored files](#staging-ignored-files)) |
+| `x` | Delete an ignored file or directory from disk, after a question with its size (see [Deleting ignored files](#deleting-ignored-files)) |
 | `i` | Ignore, exclude, or stop tracking, as in Files; ignore and exclude are crossed out for a file that is ignored already |
 | `v i` | Why the file is ignored, and the rule that does it (see [Why a file is ignored](#why-a-file-is-ignored)) |
 | `e e`, `e o` | Edit, open |
@@ -313,7 +313,7 @@ its own.
 Pane 0 shows the content of a file from disk, highlighted, with the title
 `Content`. A binary file shows a note instead of its bytes. A link shows the
 text of its target. A file that has been deleted says `It is deleted on disk.`
-A folder lists its entries. A submodule and a nested repository show what Files
+A directory lists its entries. A submodule and a nested repository show what Files
 shows for them. An ignored file's subtitle names the rule that ignores it, for
 example `Ignored by build/ in .gitignore, line 1`.
 
@@ -322,29 +322,29 @@ Of the commands of Files, only those in the table are offered here, and `c` does
 #### Deleting ignored files
 
 `x` deletes ignored files from disk. Git has no copy of them, and the question says
-so. It works on the selected file, or on a folder and the ignored files in it. The
-question gives their number and size. It is crossed out for a file that is not
-ignored, for a folder with no ignored file in it, and for an open folder while a
-filter hides some of the files. Only one item can be selected.
+so. It works on the selected file, or on a directory and the ignored files in it.
+The question gives their number and size. It is crossed out for a file that is not
+ignored, for a directory with no ignored file in it, and for an open directory
+while a filter hides some of the files. Only one item can be selected.
 
-Tracked files stay, and so does the folder that holds them. A nested repository or
-linked worktree in a folder stays too, and the question names it. Folders that the
-deletion leaves empty are removed, and when the chosen folder is itself ignored,
-so are it and the empty folders in it. Escape stops the deletion before its next file. The files already deleted
-stay deleted, and a message says how many were deleted and how many were left.
+Tracked files stay, and so does the directory that holds them. A nested repository
+or linked worktree in a directory stays too, and the question names it.
+Directories that the deletion leaves empty are removed, and when the chosen
+directory is itself ignored, so are it and the empty directories in it. Escape
+stops the deletion before its next file. The files already deleted stay deleted, and a message says how many were deleted and how many were left.
 
 #### Staging ignored files
 
-Space on an ignored file or folder asks first. The question names the rule that
+Space on an ignored file or directory asks first. The question names the rule that
 ignores it, and its line. If you stage it, Git tracks the files from then on, as
-with `git add -f`. For a folder the question gives the number of its ignored files.
-Space is crossed out when none of the selected items has changes, and when an
-ignored item is selected with others.
+with `git add -f`. For a directory the question gives the number of its ignored
+files. Space is crossed out when none of the selected items has changes, and when
+an ignored item is selected with others.
 
 #### Why a file is ignored
 
 `v i` says which rule ignores the file, with the file that holds the rule and its
-line, and it offers to open that rule in the editor. It also says when a folder
+line, and it offers to open that rule in the editor. It also says when a directory
 above the file is ignored, which ignores the file too. It says when the file is
 tracked, so that the rule has no effect, and when no rule ignores the file.
 
@@ -516,7 +516,7 @@ Typed letters, digits, symbols and spaces are text, whatever they mean elsewhere
 - Ctrl+S saves the side being edited. It is crossed out when that side has no
   unsaved changes. Saving keeps the undo history.
 - A working file is saved in place, so it keeps its owner, group, mode and
-  links. A file or folder that a save creates gets Git's permissions less the
+  links. A file or directory that a save creates gets Git's permissions less the
   umask, and as root the owner that a
   [copy](#copying-and-deleting-files) would give it.
 - If the side changed on disk or in the index since the view read it, Ctrl+S
@@ -902,19 +902,19 @@ asks first.
   listing; the stash's page lists them (see [the stash page](#the-stash-page)).
 - The full listing (`f`) needs one commit; with a range selected it is
   crossed out. Files the commit changed keep their status letter, and files it
-  deleted are listed as D; unchanged files have a blank status. Folders start
+  deleted are listed as D; unchanged files have a blank status. Directories start
   collapsed on every entry, and collapsing them does not change the
-  changed-files listing's folders.
+  changed-files listing's directories.
 - In the full listing, a selected file shows its contents at the commit in
   the main view instead of a diff. A file the commit deleted shows its
   contents before the commit, and the title says so. A binary file shows a
   one-line note.
-- A selected folder (or the root) shows its entries at the commit, as a
-  folder listing: subfolders first with a trailing `/`, then files with their
-  sizes, and the status letter of each entry the commit changed or deleted. A
-  selected submodule shows the commit it records, with its subject when the
+- A selected directory (or the root) shows its entries at the commit, as a
+  directory listing: subdirectories first with a trailing `/`, then files with
+  their sizes, and the status letter of each entry the commit changed or deleted.
+  A selected submodule shows the commit it records, with its subject when the
   submodule is checked out, and the previous commit when this commit changed
-  it. In the changed-files listing (`v d`), folders and submodules show diffs.
+  it. In the changed-files listing (`v d`), directories and submodules show diffs.
 - File contents are syntax highlighted, with line numbers, by a built-in
   highlighter in the theme's Catppuccin colours (Mocha on a dark terminal,
   Latte on a light one). The language comes from the file name, and for a script
@@ -973,12 +973,12 @@ asks first.
   commit's diff is read-only, so `x` does nothing on its rows. `g h t`
   still toggles the lines in the custom patch, which changes nothing in the
   commit until the patch is removed from it. Submodules are shown by Git's own
-  diff, and folders by their page (below). Whole commits are shown by the commit
-  view. `v f` keeps showing each file's contents, changed or not.
+  diff, and directories by their page (below). Whole commits are shown by the
+  commit view. `v f` keeps showing each file's contents, changed or not.
 - In the full listing, `d w`, `d c`, `g v f`, `y c`, `e e`, `e o` and `w p` work
   on any file. `d p`, `e d d` and the custom-patch toggles (`g h t`,
   `g h a`) need a file the commit changed: on an unchanged file they are
-  crossed out with the reason, and on a folder they act only on the changed
+  crossed out with the reason, and on a directory they act only on the changed
   files under it (crossed out when there are none).
 - `w p` filters Commits to the commits that changed the selected file.
 
@@ -1058,15 +1058,15 @@ show the graph of their commits.
 - The page is read-only: nothing stages, discards or edits from it, and `g h t`
   is crossed out. To work with a commit's lines, open the file with Enter.
 
-### The folder page
+### The directory page
 
-Selecting a folder in Files, the root included, shows a page of the folder's files instead of Git's diff, as
-[the commit view](#the-commit-view) does for a commit.
+Selecting a directory in Files, the root included, shows a page of the directory's
+files instead of Git's diff, as [the commit view](#the-commit-view) does for a commit.
 
-- A bold heading with the folder's path; the root's is the name of the worktree's
-  folder. Then the totals and one line per changed file, in Files' order, with
-  its status letter, path, the lines added and removed, and the bar. Then each
-  file's diff, with the built-in view's context, layout and whitespace settings.
+- A bold heading with the directory's path; the root's is the name of the
+  worktree's directory. Then the totals and one line per changed file, in Files'
+  order, with its status letter, path, the lines added and removed, and the bar.
+  Then each file's diff, with the built-in view's context, layout and whitespace settings.
 - The tabs Committed and Working, Committed and Staged, and Staged and Working
   (Ctrl+PageDown, Ctrl+PageUp, `t ]`, `t [`, or a click) change the comparison,
   which Files shares. Where nothing changed, one line says `No changes between`
@@ -1079,9 +1079,9 @@ Selecting a folder in Files, the root included, shows a page of the folder's fil
   file with Enter to change it`. Space switches Row and Text. `e e` and `y d` act on the file or lines under the cursor, and `t d a`
   opens the file whole.
 - Enter on a file's row opens that file in its own built-in working-file view, at
-  the same line, side and mode. Escape there goes back to the folder's page at the
-  place it was left. If there are unsaved edits, Escape asks first. If the folder
-  no longer exists, Escape goes to Files.
+  the same line, side and mode. Escape there goes back to the directory's page at
+  the place it was left. If there are unsaved edits, Escape asks first. If the
+  directory no longer exists, Escape goes to Files.
 - A refresh keeps the place, the selection and the scroll.
 
 ### The stash page
@@ -1099,21 +1099,21 @@ the stash changed against the commit it was made on. Untracked files saved with
   `Open the file with Enter to work with its lines` where a stash's lines cannot be
   changed from the page.
 
-### Folders of a commit's files
+### Directories of a commit's files
 
-Selecting a folder in Commit files shows a page of the folder's files, titled `Patch`, the root included. It is the
-same page as the folder page in Files, for three things: a commit, a range of
-commits or a stash (the files between the commit's parent and the commit),
-and a comparison of two commits or of a commit with the working tree (as in
-[comparing versions](#comparing-versions)). A comparison keeps its own title.
+Selecting a directory in Commit files shows a page of the directory's files,
+titled `Patch`, the root included. It is the same page as the directory page in
+Files, for three things: a commit, a range of commits or a stash (the files
+between the commit's parent and the commit), and a comparison of two commits or of
+a commit with the working tree (as in [comparing versions](#comparing-versions)). A comparison keeps its own title.
 
-- Its heading, totals, file lines and diffs are those of the folder page. The
+- Its heading, totals, file lines and diffs are those of the directory page. The
   page is read-only, and Enter on a file's row selects that file in Commit files
-  with its diff focused. Escape goes back to the folder's page at the place it
+  with its diff focused. Escape goes back to the directory's page at the place it
   was left.
-- Where nothing in the folder changed, one line says `No changes between` the two
-  sides. A comparison with unsaved edits in the working tree asks before Escape
-  leaves it, as the folder page does.
+- Where nothing in the directory changed, one line says `No changes between` the
+  two sides. A comparison with unsaved edits in the working tree asks before
+  Escape leaves it, as the directory page does.
 
 ### Blame
 
@@ -1210,14 +1210,14 @@ stay in place as the text scrolls sideways.
 - Branches, remote branches and tags have `d w`, `d b` and `d c` for the
   selected ref. While a selection exists they are disabled with "Clear the
   selection first (t c)", and `d d` takes the selection instead.
-- A commit or folder opens a list of changed files. Enter focuses a file's
+- A commit or directory opens a list of changed files. Enter focuses a file's
   built-in diff. A single file goes straight to the diff. Escape returns to
   the list or, for a direct file comparison, to where you started.
   Use `d r` in the list or diff to reverse two commits.
 - From a comparison list against Working, `x` takes whole files from the
   left into Working. In a two-commit list `x` is unavailable. Use `g v f`
   and choose left (`l`) or right (`r`). In ordinary Commit files, `g v f`
-  uses the listed revision. For a folder, review the files underneath it.
+  uses the listed revision. For a directory, review the files underneath it.
   A rename can offer both destination paths.
 - Review the source and destination before confirming. A missing source
   means deletion. Restoring replaces local edits on disk and leaves the
@@ -1227,11 +1227,11 @@ stay in place as the text scrolls sideways.
 - A restored file keeps its permissions, with execute following the restored
   version. It keeps its group, and as root its owner. Another user's file is
   restored only if you can write it, and you become its owner (unless you are
-  root). As root, new files and folders go to the user who ran sudo, or without
-  sudo to the owner of the folder above.
+  root). As root, new files and directories go to the user who ran sudo, or
+  without sudo to the owner of the directory above.
 - The file is written beside the destination and renamed over it, so a restore
   that fails leaves the old file whole. Where that is not possible (the group
-  can't be given, or the folder doesn't allow making or renaming a file), the
+  can't be given, or the directory doesn't allow making or renaming a file), the
   destination is written in place, and a failure part way leaves it partly
   written. There the mode of another user's file can't change, so a restore that
   needs that is refused.
@@ -1244,10 +1244,10 @@ With Status focused, `n f` compares two files on disk, editable on both sides.
 It needs no repository and also works in the empty workspace.
 
 - It asks for the left and then the right file. Both prompts list matching files
-  and folders, and Tab completes their common prefix. Relative paths start at
+  and directories, and Tab completes their common prefix. Relative paths start at
   the worktree, or at the launch directory without a repository. The second
-  prompt starts in the first file's folder. Escape there goes back to the first;
-  Escape in the first cancels.
+  prompt starts in the first file's directory. Escape there goes back to the
+  first; Escape in the first cancels.
 - A path that is not a readable regular file keeps the prompt open and says
   why. The same file twice, also through a link, is refused. So is a path with
   control characters.
@@ -1326,13 +1326,13 @@ also works in the empty workspace.
   there were. Sockets, pipes and devices are skipped. Nothing is written to the
   directories except what you save, copy or delete.
 - The list moves, filters, searches, folds and switches between tree and flat
-  view as other file lists do. Enter opens or closes a folder, and on a file
-  focuses its diff. A folder shows how many files in it were added, deleted and
+  view as other file lists do. Enter opens or closes a directory, and on a file
+  focuses its diff. A directory shows how many files in it were added, deleted and
   modified. F5 in the list compares again and keeps the selected path.
 - A file is shown, edited and saved as in
   [comparing two files](#comparing-two-files). On the side where it is missing,
-  saving creates it and its folders. A saved entry gets its new letter at once.
-  One whose sides became equal loses its letter and stays until F5.
+  saving creates it and its directories. A saved entry gets its new letter at
+  once. One whose sides became equal loses its letter and stays until F5.
 - A symlink is compared by its target text and never followed. It, a file
   against a directory and a path with control characters show Git's diff and
   can't be edited. Showing a link that leads to a directory needs a recent Git.
@@ -1345,38 +1345,38 @@ also works in the empty workspace.
 
 #### Copying and deleting files
 
-`x` in the list copies or deletes the selected files and folders, or a range of
-them: Copy left to right (`r`), Copy right to left (`l`), Delete from left
+`x` in the list copies or deletes the selected files and directories, or a range
+of them: Copy left to right (`r`), Copy right to left (`l`), Delete from left
 (`L`) or Delete from right (`R`). An item with nothing to do is crossed out with
 the reason. These actions are outside Git. **Nothing can be undone.**
 
-- A folder stands for the files listed in it that the filters show. Ignored
+- A directory stands for the files listed in it that the filters show. Ignored
   files, equal files and files that a filter hides are never touched.
 - Every action is confirmed. The confirmation names the files (the first five,
   and how many more), the directory that changes, how many existing files are
   overwritten and how many selected files are left alone.
 - A copy takes the files that exist on the source side. It never deletes. It
-  creates missing folders. A link is copied as a link. Bytes are copied as
+  creates missing directories. A link is copied as a link. Bytes are copied as
   they are.
 - An overwritten file keeps its mode and group, and as root its owner. A new
-  file gets the source's permissions. A new folder gets those plus your own
-  access, less the umask. As root, new files, links and folders go to the user
-  who ran sudo, or without sudo to the owner of the folder above; a setgid
-  folder's group wins.
+  file gets the source's permissions. A new directory gets those plus your own
+  access, less the umask. As root, new files, links and directories go to the user
+  who ran sudo, or without sudo to the owner of the directory above; a setgid
+  directory's group wins.
 - A file of another user is overwritten only if you can write it, and you
   become its owner (unless you are root). Your own read-only file is replaced.
 - A copy is written beside the destination and renamed over it, so a copy that
   fails leaves the old file whole. Other hard links keep the old content, and
   ACLs and extended attributes are lost.
 - Where that is not possible, the destination is written in place instead: its
-  folder is not writable or is sticky, the new file can't be given the group,
+  directory is not writable or is sticky, the new file can't be given the group,
   or it is a setuid file of another user. The file keeps its owner, group, mode,
   ACLs and links, but the system clears the set-id bits of a file that you
   don't own. A copy in place that fails part way leaves the file partly
   written, and the message says so.
-- A deletion also removes the folders that it leaves empty, but never either
+- A deletion also removes the directories that it leaves empty, but never either
   compared directory.
-- Nothing is written or deleted below a link or a file, and a folder is never
+- Nothing is written or deleted below a link or a file, and a directory is never
   replaced by a file. A file that changed after the confirmation was asked is
   left alone. A failure does not stop the other files, and a message says how
   many failed or changed, with the first reason.
@@ -1598,15 +1598,15 @@ and the confirmation says what applies:
   stashed there, untracked files included;
 - which staged commits of nested submodules are unstaged;
 - which commits will be on no branch;
-- which new submodules stay in their folders, untracked and as they are.
+- which new submodules stay in their directories, untracked and as they are.
 
 Then it stashes, resets and cleans the parent, and updates the submodules as
 above, without force; `submodule.recurse` does not make the reset force them. A
 submodule that was not checked out stays so. Nothing is changed when a
 submodule to be stashed or moved, or one below it, has a merge, rebase,
-cherry-pick, revert or bisect in progress, when the folder of a new submodule
+cherry-pick, revert or bisect in progress, when the directory of a new submodule
 would be overwritten because HEAD has a file or a directory there, when a
-nested submodule's folder is in the way (see below), or when what the
+nested submodule's directory is in the way (see below), or when what the
 confirmation said no longer holds. A failed stash leaves the parent
 as it was. An alert lists the submodules that could not be updated.
 
@@ -1627,26 +1627,26 @@ title and text, and lists those submodules:
   description names what is stashed or unstaged and the commits that will be on
   no branch. It is crossed out, with the reason, while a submodule that it
   would stash or move, or one below it, has a merge, rebase, cherry-pick,
-  revert or bisect in progress, or when a nested submodule's folder is in the
+  revert or bisect in progress, or when a nested submodule's directory is in the
   way (see below). Keeping stays possible: the parent's reset
   does not touch the submodules.
 
 Escape changes nothing. Neither item discards changes; `x` in Files and the
 stash do that. A submodule that is new, or that the reset's commit does not
-have, stays in its folder as it is under either item, and the menu says so.
+have, stays in its directory as it is under either item, and the menu says so.
 When untracked or ignored files would be overwritten, their review follows the
 menu. Nothing is changed when what the menu said no longer holds, or when the
 commit has a file or a directory where a submodule is checked out, because the
-reset would then delete or overwrite the submodule's folder.
+reset would then delete or overwrite the submodule's directory.
 
 No submodule is moved to a commit that has a file or a directory, or a file at
 a parent directory, where one of its own submodules is checked out: Git would
-delete or overwrite that folder, ignored files and even a `.git` directory of
+delete or overwrite that directory, ignored files and even a `.git` directory of
 its own included. This holds for every update that lazygitk runs after an
 operation, for `g u s` and `x`, for "Nuke working tree" and for "Stash
 submodule changes". `x` and the nuke are refused before anything is changed. To
 look at a commit that is not there yet, it is fetched first; when only that
-shows the folder in the way, the parent's operation and any stash stay done,
+shows the directory in the way, the parent's operation and any stash stay done,
 and the submodule is listed as not updated. The bulk update of Submodules and
 resolving a submodule conflict run Git as it is, without this check.
 
@@ -1684,9 +1684,9 @@ in any order. With only exclusions, all files start included.
 - Files has its own glob. Commit files shares one across commits, full
   listings and comparison lists. Switching repositories resets both.
   Opening a specific file directly still shows it. The log is unaffected.
-- Folder staging, unstaging, discard and restore act on matching files,
-  including matches in collapsed folders. Ignoring or excluding a filtered
-  folder writes individual rules for the matching files.
+- Directory staging, unstaging, discard and restore act on matching files,
+  including matches in collapsed directories. Ignoring or excluding a filtered
+  directory writes individual rules for the matching files.
 
 ### Filtering the commit log
 
@@ -2297,23 +2297,23 @@ above it. Once the values are set, the commit is started again by hand.
 
 F2 on a worktree opens "Edit <name>", a menu:
 
-- `m` Move: a prompt "New folder of <name>:", starting with the worktree's
-  path. `~` and relative paths work, and folders are suggested as in the other
-  folder prompts. A folder that exists is refused, and the prompt stays open
-  with the text. Missing parent folders are created, and removed again when the
-  move fails. Uncommitted changes go with the worktree. Moving the worktree
+- `m` Move: a prompt "New directory of <name>:", starting with the worktree's
+  path. `~` and relative paths work, and directories are suggested as in the other
+  directory prompts. A directory that exists is refused, and the prompt stays open
+  with the text. Missing parent directories are created, and removed again when
+  the move fails. Uncommitted changes go with the worktree. Moving the worktree
   lazygitk is in switches to its new path, and the recent repositories list
   the new path in place of the old one. Moving another worktree keeps you where
   you are, and the list selects it at its new place.
 - `l` Lock: a prompt "Why is it locked? (optional)". A locked worktree can't be
-  moved or removed, and Git keeps its data when its folder is missing, such as
+  moved or removed, and Git keeps its data when its directory is missing, such as
   on a USB disk. The item then reads "Unlock (<reason>)", or "Unlock" without a
   reason, and unlocks at once. A reason with line breaks is shown on one line,
   and a long one is shortened.
-- `r` Repair: for a worktree whose folder was moved by hand. It is enabled only
-  when the folder is missing. The prompt "Where is <name> now?" takes the
-  folder, which is accepted only when its `.git` file names this worktree.
-  Otherwise the prompt stays open with "<folder> isn't the folder of <name>."
+- `r` Repair: for a worktree whose directory was moved by hand. It is enabled only
+  when the directory is missing. The prompt "Where is <name> now?" takes the
+  directory, which is accepted only when its `.git` file names this worktree.
+  Otherwise the prompt stays open with "<directory> isn't the directory of <name>."
 
 The main worktree can't be moved or locked, and the menu says so. A worktree
 with submodules can't be moved, because Git refuses it. As for a repository
@@ -2342,28 +2342,28 @@ switch, moving the current worktree is refused while a Git operation runs.
   `~` and relative paths work. An invalid path stays editable. Escape
   returns to Status. In a repository, `s r` lists recent repositories.
 - `n c` clones a repository, with or without one open. It asks for the URL, where
-  `~` and relative paths work, and then for the folder to clone into. That is
-  prefilled with a folder named after the repository, beside the current
-  repository (or in the launch directory). A folder that exists and isn't empty,
-  and a file, are refused: the prompt stays open with the text. The clone runs in
-  the background, and the status line shows it. Escape stops it, and a stopped
-  clone removes what it wrote; if some of it is left, the message says where. The
-  submodules are checked out afterwards. When one fails, the repository still
-  opens, and an error names the submodules that are not checked out. A switch of
-  repository is refused while the clone runs.
+  `~` and relative paths work, and then for the directory to clone into. That is
+  prefilled with a directory named after the repository, beside the current
+  repository (or in the launch directory). A directory that exists and isn't
+  empty, and a file, are refused: the prompt stays open with the text. The clone
+  runs in the background, and the status line shows it. Escape stops it, and a
+  stopped clone removes what it wrote; if some of it is left, the message says
+  where. The submodules are checked out afterwards. When one fails, the repository
+  still opens, and an error names the submodules that are not checked out. A
+  switch of repository is refused while the clone runs.
 - `n r` creates a repository. It asks "Create a repository in:", prefilled with
   the launch directory or the current repository's parent, and creates a missing
-  folder. Then it asks for the initial branch, prefilled with Git's configured
-  default; blank means Git's default, and an invalid name is refused. A folder
-  that is the top folder of a repository is offered to be opened. A folder inside
-  another repository is asked about, naming it. A bare repository, or a `.git`
-  folder, is refused. The new repository then opens.
+  directory. Then it asks for the initial branch, prefilled with Git's configured
+  default; blank means Git's default, and an invalid name is refused. A directory
+  that is the top directory of a repository is offered to be opened. A directory
+  inside another repository is asked about, naming it. A bare repository, or a
+  `.git` directory, is refused. The new repository then opens.
 - `notARepository` is `skip` by default, which is the above, and `prompt` means
   the same. `create` initializes the launch directory without asking (in a bare
   repository it does what `skip` does), and `quit` exits.
-- The terminal title shows the top-level folder of the repository or worktree
-  you are looking at (a submodule's own folder inside it), with your home
-  folder as `~`. It changes with every repository switch, and your terminal's
+- The terminal title shows the top-level directory of the repository or worktree
+  you are looking at (a submodule's own directory inside it), with your home
+  directory as `~`. It changes with every repository switch, and your terminal's
   previous title comes back when lazygitk exits, where the terminal supports
   saving titles. In tmux it becomes the pane title; `set-titles on` passes it
   to the outer terminal.
@@ -2389,16 +2389,16 @@ switch, moving the current worktree is refused while a Git operation runs.
   included; popups and menus keep the frame's colour for theirs. No theme field
   changes the title yellow.
 - The last part of a path is pale yellow for a file and pale green for a
-  folder or submodule; the folders before it are in the normal colour. A file's
-  extension has the colour of its kind: scripts green, code and markup blue,
-  project and build files magenta, text white, documents pink, data and
+  directory or submodule; the directories before it are in the normal colour. A
+  file's extension has the colour of its kind: scripts green, code and markup
+  blue, project and build files magenta, text white, documents pink, data and
   configuration teal, images, audio, video and fonts violet, archives tan, and
   build output, logs and temporary files grey. Other extensions have the file's
   colour. A light terminal gets darker variants. Pane titles, toasts, the
   command log and the output of Git don't use these colours.
 - So a name in Files doesn't show what is staged, as it does in upstream: the
-  status letters do, and the arrow of a folder, which is green when all of it is
-  staged and yellow when part of it is. In a commit's files, the `●` and `◐`
+  status letters do, and the arrow of a directory, which is green when all of it
+  is staged and yellow when part of it is. In a commit's files, the `●` and `◐`
   marks and the arrows show what is in the custom patch in the same way.
 - A single file's diff and a whole commit open in the built-in view (for a
   commit, the commit view). Branches and tags show the graph of their commits.

@@ -54,7 +54,7 @@ var ExplainIgnore = NewIntegrationTest(NewIntegrationTestArgs{
 			Content(Contains("No rule ignores it."))
 		t.ExpectPopup().Menu().Title(Equals("tracked.txt")).Cancel()
 
-		// In All files, an ignored file names its rule, and a file in an ignored folder names the folder's rule.
+		// In All files, an ignored file names its rule, and a file in an ignored directory names the directory's rule.
 		t.Views().Files().
 			IsFocused()
 		t.GlobalPress(config.Keybinding{"v"})
@@ -76,8 +76,9 @@ var ExplainIgnore = NewIntegrationTest(NewIntegrationTestArgs{
 		explain(t.Views().AllFiles())
 		t.ExpectPopup().Menu().
 			Title(Equals("build/out.o")).
-			Content(Contains("build/ in .gitignore, line 1, ignores the folder build")).
-			Content(Contains("and with it everything inside."))
+			Content(Contains("build/ in .gitignore, line 1, ignores the directory build")).
+			Content(Contains("and with it everything")).
+			Content(Contains("inside. A rule for the file alone can't undo that."))
 		t.ExpectPopup().Menu().Title(Equals("build/out.o")).Cancel()
 	},
 })

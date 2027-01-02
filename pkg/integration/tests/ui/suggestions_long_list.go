@@ -23,7 +23,7 @@ var SuggestionsLongList = NewIntegrationTest(NewIntegrationTestArgs{
 		t.ExpectPopup().Menu().Title(Equals("Filter the log")).Select(Contains("Enter path to filter by")).Confirm()
 
 		// The first suggestions come before the view has its size.
-		t.ExpectPopup().Prompt().Title(Equals("File or folder to filter by:")).
+		t.ExpectPopup().Prompt().Title(Equals("File or directory to filter by:")).
 			SuggestionTopLines(Equals("file00.txt"), Equals("file01.txt"), Equals("file02.txt")).
 			Type("file3").
 			SuggestionTopLines(Equals("file30.txt"), Equals("file31.txt")).
