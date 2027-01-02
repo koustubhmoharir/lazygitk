@@ -2,7 +2,7 @@ package custom_commands
 
 import (
 	"bytes"
-	"errors"
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -10,6 +10,7 @@ import (
 
 	"github.com/jesseduffield/lazygit/pkg/common"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 )
 
 type MenuGenerator struct {
@@ -59,12 +60,12 @@ func (self *MenuGenerator) getMenuItemFromLinefn(filter string, valueFormat stri
 
 	regex, err := regexp.Compile(filter)
 	if err != nil {
-		return nil, errors.New("unable to parse filter regex, error: " + err.Error())
+		return nil, fmt.Errorf(i18n.EnglishTranslationSet().CustomCommandFilterInvalid, err.Error())
 	}
 
 	valueTemplateAux, err := template.New("format").Parse(valueFormat)
 	if err != nil {
-		return nil, errors.New("unable to parse value format, error: " + err.Error())
+		return nil, fmt.Errorf(i18n.EnglishTranslationSet().CustomCommandValueFormat, err.Error())
 	}
 	valueTemplate := NewTrimmerTemplate(valueTemplateAux)
 
@@ -73,7 +74,7 @@ func (self *MenuGenerator) getMenuItemFromLinefn(filter string, valueFormat stri
 		colorFuncMap := style.TemplateFuncMapAddColors(template.FuncMap{})
 		labelTemplateAux, err := template.New("format").Funcs(colorFuncMap).Parse(labelFormat)
 		if err != nil {
-			return nil, errors.New("unable to parse label format, error: " + err.Error())
+			return nil, fmt.Errorf(i18n.EnglishTranslationSet().CustomCommandLabelFormat, err.Error())
 		}
 		labelTemplate = NewTrimmerTemplate(labelTemplateAux)
 	} else {

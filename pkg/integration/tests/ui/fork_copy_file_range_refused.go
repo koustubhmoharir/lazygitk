@@ -6,7 +6,7 @@ import (
 )
 
 // The reason shown for the path copy when several rows are selected.
-const forkCopyRangeRefusedReason = "Action does not support range selection, please select a single item"
+const forkCopyRangeRefusedReason = "Select only one item for this."
 
 var ForkCopyFileRangeRefused = NewIntegrationTest(NewIntegrationTestArgs{
 	Description: "For a range of files, the y copy menu leaves out the single-file copies in Files and Commit files and leaves the clipboard alone, while all files diff still copies the whole tree",

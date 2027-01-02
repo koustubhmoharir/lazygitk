@@ -53,13 +53,13 @@ var DeleteRemoteBranchWithCredentialPrompt = NewIntegrationTest(NewIntegrationTe
 		// correct credentials are: username=username, password=password
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("Username")).
+			Title(Equals("Username for github:")).
 			Type("username").
 			Confirm()
 
 		// enter incorrect password
 		t.ExpectPopup().Prompt().
-			Title(Equals("Password")).
+			Title(Equals("Password for github:")).
 			Type("incorrect password").
 			Confirm()
 
@@ -74,12 +74,12 @@ var DeleteRemoteBranchWithCredentialPrompt = NewIntegrationTest(NewIntegrationTe
 		deleteBranch()
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("Username")).
+			Title(Equals("Username for github:")).
 			Type("username").
 			Confirm()
 
 		t.ExpectPopup().Prompt().
-			Title(Equals("Password")).
+			Title(Equals("Password for github:")).
 			Type("password").
 			Confirm()
 

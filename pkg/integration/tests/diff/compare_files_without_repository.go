@@ -54,7 +54,7 @@ var CompareFilesWithoutRepository = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Main().Press(config.Keybinding{"~"})
 		t.ExpectToast(Contains("whole file"))
 		pressEditPath(t, t.Views().Main(), "t", "l", "c")
-		t.ExpectPopup().Menu().Title(Equals("Command log")).Select(Contains("Focus command log")).Confirm()
+		t.ExpectPopup().Menu().Title(Equals("Command log")).Select(Contains("Focus the command log")).Confirm()
 		t.Views().Extras().IsFocused().PressEscape()
 		t.Views().Main().IsFocused()
 		t.Views().Main().Press(config.Keybinding{"?"})

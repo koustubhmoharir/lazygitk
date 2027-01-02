@@ -56,7 +56,8 @@ func Run(
 		stackTrace := newErr.ErrorStack()
 		app.Log.Error(stackTrace)
 
-		log.Fatalf("%s: %s\n\n%s", common.Tr.ErrorOccurred, constants.ForkLinks.Issues, stackTrace)
+		// Fork: the crash message names lazygitk and its issue page; see CrashReport.
+		log.Fatalf("%s\n\n%s", fmt.Sprintf(common.Tr.CrashReport, constants.ForkLinks.Issues), stackTrace)
 	}
 }
 
@@ -139,23 +140,11 @@ func NewApp(config config.AppConfigurer, test integrationTypes.IntegrationTest, 
 	return app, nil
 }
 
-const minGitVersionStr = "2.32.0"
-
-func minGitVersionErrorMessage(tr *i18n.TranslationSet) string {
-	return fmt.Sprintf(tr.MinGitVersionError, minGitVersionStr)
-}
-
+// Fork: gitVersionError (fork_startup_messages.go) says why Git can't be used.
 func (app *App) validateGitVersion() (*git_commands.GitVersion, error) {
 	version, err := git_commands.GetGitVersion(app.OSCommand)
-	// if we get an error anywhere here we'll show the same status
-	minVersionError := errors.New(minGitVersionErrorMessage(app.Tr))
-	if err != nil {
-		return nil, minVersionError
-	}
-
-	minRequiredVersion, _ := git_commands.ParseGitVersion(minGitVersionStr)
-	if version.IsOlderThanVersion(minRequiredVersion) {
-		return nil, minVersionError
+	if err := gitVersionError(app.Tr, version, err); err != nil {
+		return nil, err
 	}
 
 	return version, nil

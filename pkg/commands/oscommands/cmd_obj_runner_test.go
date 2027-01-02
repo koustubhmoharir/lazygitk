@@ -17,8 +17,8 @@ func getRunner() *cmdObjRunner {
 	}
 }
 
-func toChanFn(f func(ct CredentialType) string) func(CredentialType) <-chan string {
-	return func(ct CredentialType) <-chan string {
+func toChanFn(f func(ct CredentialType) string) func(CredentialType, string) <-chan string {
+	return func(ct CredentialType, _ string) <-chan string {
 		ch := make(chan string)
 
 		go func() {
@@ -132,6 +132,79 @@ func TestProcessOutput(t *testing.T) {
 
 			if writer.String() != scenario.expectedToWrite {
 				t.Errorf("expected to write '%s' but got '%s'", scenario.expectedToWrite, writer.String())
+			}
+		})
+	}
+}
+
+func TestCheckForCredentialRequest(t *testing.T) {
+	scenarios := []struct {
+		name         string
+		output       string
+		expectedType CredentialType
+		expectedName string
+	}{
+		{
+			name:         "username prompt names the URL",
+			output:       "Username for 'https://github.com': ",
+			expectedType: Username,
+			expectedName: "https://github.com",
+		},
+		{
+			name:         "password prompt names the URL without its password",
+			output:       "Password for 'https://user:secret@github.com': ",
+			expectedType: Password,
+			expectedName: "https://user@github.com",
+		},
+		{
+			name:         "password prompt without a URL names nothing",
+			output:       "Password: ",
+			expectedType: Password,
+			expectedName: "",
+		},
+		{
+			name:         "ssh password prompt names nothing",
+			output:       "user's password: ",
+			expectedType: Password,
+			expectedName: "",
+		},
+		{
+			name:         "passphrase prompt names the key file",
+			output:       "Enter passphrase for key '/home/me/.ssh/id_ed25519': ",
+			expectedType: Passphrase,
+			expectedName: "/home/me/.ssh/id_ed25519",
+		},
+		{
+			name:         "pin prompt names nothing",
+			output:       "Enter PIN for key '123': ",
+			expectedType: PIN,
+			expectedName: "",
+		},
+		{
+			name:         "token prompt names nothing",
+			output:       "testuser 2FA Token (citadel)",
+			expectedType: Token,
+			expectedName: "",
+		},
+	}
+
+	for _, scenario := range scenarios {
+		t.Run(scenario.name, func(t *testing.T) {
+			check := getRunner().getCheckForCredentialRequestFunc()
+			var gotType CredentialType
+			var gotName string
+			found := false
+			for _, b := range []byte(scenario.output) {
+				if askFor, name, ok := check([]byte{b}); ok {
+					gotType, gotName, found = askFor, name, true
+				}
+			}
+
+			if !found {
+				t.Fatalf("no credential request found in %q", scenario.output)
+			}
+			if gotType != scenario.expectedType || gotName != scenario.expectedName {
+				t.Errorf("expected %v %q but got %v %q", scenario.expectedType, scenario.expectedName, gotType, gotName)
 			}
 		})
 	}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/adrg/xdg"
 	"github.com/jesseduffield/generics/orderedset"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/jesseduffield/lazygit/pkg/utils/yaml_utils"
 	"github.com/samber/lo"
@@ -226,7 +227,7 @@ func loadUserConfig(configFiles []*ConfigFile, base *UserConfig, isGuiInitialize
 		existingCustomCommands := base.CustomCommands
 
 		if err := yaml.Unmarshal(content, base); err != nil {
-			return nil, fmt.Errorf("The config at `%s` couldn't be parsed, please inspect it before opening up an issue.\n%w", path, err)
+			return nil, fmt.Errorf(i18n.EnglishTranslationSet().ConfigCantRead, path, err)
 		}
 
 		base.CustomCommands = append(base.CustomCommands, existingCustomCommands...)
@@ -238,7 +239,7 @@ func loadUserConfig(configFiles []*ConfigFile, base *UserConfig, isGuiInitialize
 		}
 
 		if err := base.Validate(); err != nil {
-			return nil, fmt.Errorf("The config at `%s` has a validation error.\n%w", path, err)
+			return nil, fmt.Errorf(i18n.EnglishTranslationSet().ConfigHasError, path, err)
 		}
 		// Fork: preserve configured keybinding presence for command projection. Capture
 		// before legacy alt fields are folded into their primary bindings.
@@ -274,36 +275,30 @@ func migrateUserConfig(path string, content []byte, isGuiInitialized bool) ([]by
 		return content, nil
 	}
 
-	changesText := "The following changes were made:\n\n"
-	changesText += strings.Join(lo.Map(changes.ToSliceFromOldest(), func(change string, _ int) string {
+	changesList := strings.Join(lo.Map(changes.ToSliceFromOldest(), func(change string, _ int) string {
 		return fmt.Sprintf("- %s\n", change)
 	}), "")
 
 	// Write config back
-	if !isGuiInitialized {
-		fmt.Printf("The user config file %s must be migrated. Attempting to do this automatically.\n", path)
-		fmt.Println(changesText)
-	}
+	tr := i18n.EnglishTranslationSet()
 	if err := os.WriteFile(path, changedContent, 0o644); err != nil {
-		errorMsg := fmt.Sprintf("While attempting to write back migrated user config to %s, an error occurred: %s", path, err)
-		if isGuiInitialized {
-			errorMsg += "\n\n" + changesText
-		}
-		return nil, errors.New(errorMsg)
+		return nil, errors.New(fmt.Sprintf(tr.MigrationWriteFailed, path, utils.PathErrorReason(err)) + "\n\n" + changesList)
 	}
+	// Fork: before the GUI runs, the one message says what was changed, once it has been written.
 	if !isGuiInitialized {
-		fmt.Printf("Config file saved successfully to %s\n", path)
+		fmt.Println(fmt.Sprintf(tr.MigrationUpdated, path) + "\n\n" + changesList)
 	}
 	return changedContent, nil
 }
 
 // A pure function helper for testing purposes
 func computeMigratedConfig(path string, content []byte, changes *ChangesSet) ([]byte, bool, error) {
+	tr := i18n.EnglishTranslationSet()
 	var err error
 	var rootNode yaml.Node
 	err = yaml.Unmarshal(content, &rootNode)
 	if err != nil {
-		return nil, false, fmt.Errorf("failed to parse YAML: %w", err)
+		return nil, false, fmt.Errorf(tr.ConfigCantRead, path, err)
 	}
 	var originalCopy yaml.Node
 	err = yaml.Unmarshal(content, &originalCopy)
@@ -326,7 +321,7 @@ func computeMigratedConfig(path string, content []byte, changes *ChangesSet) ([]
 	for _, pathToReplace := range pathsToReplace {
 		err, didReplace := yaml_utils.RenameYamlKey(&rootNode, pathToReplace.oldPath, pathToReplace.newName)
 		if err != nil {
-			return nil, false, fmt.Errorf("Couldn't migrate config file at `%s` for key %s: %w", path, strings.Join(pathToReplace.oldPath, "."), err)
+			return nil, false, fmt.Errorf(tr.MigrationKeyFailed, strings.Join(pathToReplace.oldPath, "."), path, err)
 		}
 		if didReplace {
 			changes.Add(fmt.Sprintf("Renamed '%s' to '%s'", strings.Join(pathToReplace.oldPath, "."), pathToReplace.newName))
@@ -337,7 +332,7 @@ func computeMigratedConfig(path string, content []byte, changes *ChangesSet) ([]
 	// that key into gui.theme below.
 	err = migrateBranchColors(&rootNode, changes)
 	if err != nil {
-		return nil, false, fmt.Errorf("Couldn't migrate config file at `%s`: %w", path, err)
+		return nil, false, fmt.Errorf(tr.MigrationFailed, path, err)
 	}
 
 	pathsToMove := []struct {
@@ -361,7 +356,7 @@ func computeMigratedConfig(path string, content []byte, changes *ChangesSet) ([]
 	for _, pathToMove := range pathsToMove {
 		err, didMove := yaml_utils.MoveYamlKey(&rootNode, pathToMove.oldPath, pathToMove.newPath)
 		if err != nil {
-			return nil, false, fmt.Errorf("Couldn't migrate config file at `%s` for key %s: %w", path, strings.Join(pathToMove.oldPath, "."), err)
+			return nil, false, fmt.Errorf(tr.MigrationKeyFailed, strings.Join(pathToMove.oldPath, "."), path, err)
 		}
 		if didMove {
 			changes.Add(fmt.Sprintf("Moved '%s' to '%s'", strings.Join(pathToMove.oldPath, "."), strings.Join(pathToMove.newPath, ".")))
@@ -370,27 +365,27 @@ func computeMigratedConfig(path string, content []byte, changes *ChangesSet) ([]
 
 	err = changeNullKeybindingsToDisabled(&rootNode, changes)
 	if err != nil {
-		return nil, false, fmt.Errorf("Couldn't migrate config file at `%s`: %w", path, err)
+		return nil, false, fmt.Errorf(tr.MigrationFailed, path, err)
 	}
 
 	err = changeElementToSequence(&rootNode, []string{"git", "commitPrefix"}, changes)
 	if err != nil {
-		return nil, false, fmt.Errorf("Couldn't migrate config file at `%s`: %w", path, err)
+		return nil, false, fmt.Errorf(tr.MigrationFailed, path, err)
 	}
 
 	err = changeCommitPrefixesMap(&rootNode, changes)
 	if err != nil {
-		return nil, false, fmt.Errorf("Couldn't migrate config file at `%s`: %w", path, err)
+		return nil, false, fmt.Errorf(tr.MigrationFailed, path, err)
 	}
 
 	err = changeCustomCommandStreamAndOutputToOutputEnum(&rootNode, changes)
 	if err != nil {
-		return nil, false, fmt.Errorf("Couldn't migrate config file at `%s`: %w", path, err)
+		return nil, false, fmt.Errorf(tr.MigrationFailed, path, err)
 	}
 
 	err = migrateAllBranchesLogCmd(&rootNode, changes)
 	if err != nil {
-		return nil, false, fmt.Errorf("Couldn't migrate config file at `%s`: %w", path, err)
+		return nil, false, fmt.Errorf(tr.MigrationFailed, path, err)
 	}
 
 	// Add more migrations here...

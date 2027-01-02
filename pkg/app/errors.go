@@ -9,11 +9,6 @@ import (
 	"github.com/samber/lo"
 )
 
-type errorMapping struct {
-	originalError string
-	newError      string
-}
-
 // knownError takes an error and tells us whether it's an error that we know about where we can print a nicely formatted version of it rather than panicking with a stack trace
 func knownError(tr *i18n.TranslationSet, err error) (string, bool) {
 	var quitWithMessage types.ErrQuitWithMessage
@@ -23,27 +18,18 @@ func knownError(tr *i18n.TranslationSet, err error) (string, bool) {
 
 	errorMessage := err.Error()
 
-	knownErrorMessages := []string{minGitVersionErrorMessage(tr), tr.BareRepoNotSupported}
+	knownErrorMessages := []string{tr.BareRepoNotSupported}
 
 	if lo.Contains(knownErrorMessages, errorMessage) {
 		return errorMessage, true
 	}
 
-	mappings := []errorMapping{
-		{
-			originalError: "fatal: not a git repository",
-			newError:      tr.NotARepository,
-		},
-		{
-			originalError: "getwd: no such file or directory",
-			newError:      tr.WorkingDirectoryDoesNotExist,
-		},
+	// Fork: these messages name the current directory, so they are made here; see notInRepositoryMessage.
+	if strings.Contains(errorMessage, "fatal: not a git repository") {
+		return notInRepositoryMessage(tr), true
 	}
-
-	if mapping, ok := lo.Find(mappings, func(mapping errorMapping) bool {
-		return strings.Contains(errorMessage, mapping.originalError)
-	}); ok {
-		return mapping.newError, true
+	if strings.Contains(errorMessage, "getwd: no such file or directory") {
+		return tr.CurrentDirectoryGone, true
 	}
 
 	return "", false

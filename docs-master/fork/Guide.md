@@ -1224,7 +1224,7 @@ stay in place as the text scrolls sideways.
   input. Comparisons with Working open directly.
 - Branches, remote branches and tags have `d w`, `d b` and `d c` for the
   selected ref. While a selection exists they are disabled with "Clear the
-  selection first (t c)", and `d d` takes the selection instead.
+  selection first with t c.", and `d d` takes the selection instead.
 - A commit or directory opens a list of changed files. Enter focuses a file's
   built-in diff. A single file goes straight to the diff. Escape returns to
   the list or, for a direct file comparison, to where you started.
@@ -1580,7 +1580,9 @@ A submodule is updated when it was at its recorded commit before the
 operation, together with its own submodules, and the operation changed that
 commit. The update is Git's own, without force, and fetches only a commit that
 the submodule lacks. Nothing is stashed. When that fetch asks for a password
-or passphrase, the prompt takes input, also while other keys are held back.
+or passphrase, the prompt takes input, also while other keys are held back. The
+prompt names the URL or the key file that Git asks about; a password in a URL is
+not shown.
 
 Otherwise it is left as it is:
 
@@ -1918,7 +1920,7 @@ that way.
 - While a selection exists, Delete (with the local, remote or both choices, as
   for a range), `b f`, `w a`, `w d` and `d d` act on all the selected refs,
   including the hidden ones. `d d` needs exactly two. Every other command that
-  acts on the selected ref is disabled with "Clear the selection first (t c)",
+  acts on the selected ref is disabled with "Clear the selection first with t c.",
   and so are the branch sync commands; `d w`, `d b` and `d c` are among them.
 - `t c` clears the selection and keeps a `/` filter. Escape first cancels a Shift
   run that is in progress, then removes a `/` filter, then clears the selection.
@@ -2426,7 +2428,8 @@ switch, moving the current worktree is refused while a Git operation runs.
   `.git` directory, is refused. The new repository then opens.
 - `notARepository` is `skip` by default, which is the above, and `prompt` means
   the same. `create` initializes the launch directory without asking (in a bare
-  repository it does what `skip` does), and `quit` exits.
+  repository it does what `skip` does), and `quit` exits, saying which directory
+  is not in a repository.
 - The terminal title shows the top-level directory of the repository or worktree
   you are looking at (a submodule's own directory inside it), with your home
   directory as `~`. It changes with every repository switch, and your terminal's

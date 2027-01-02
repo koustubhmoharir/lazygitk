@@ -33,8 +33,8 @@ exec git-upload-pack "$@"
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
 		t.Views().Files().Focus().Press(config.Keybinding{"u"})
 
-		t.ExpectPopup().Prompt().Title(Equals("Username")).Type("username").Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Password")).Type("password").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Username for github:")).Type("username").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Password for github:")).Type("password").Confirm()
 
 		t.ExpectPopup().Menu().Title(Equals("Update")).Content(Contains("Behind: 1"))
 		t.Views().Menu().Press(config.Keybinding{"f"})

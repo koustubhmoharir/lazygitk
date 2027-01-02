@@ -65,7 +65,7 @@ var FilterMenuKeyHandling = NewIntegrationTest(NewIntegrationTestArgs{
 		t.GlobalPress(config.Keybinding{"<c-c>"})
 		t.ExpectPopup().Confirmation().
 			Title(Equals("")).
-			Content(Contains("Are you sure you want to quit?")).
+			Content(Contains("Quit lazygitk?")).
 			Confirm()
 	},
 })

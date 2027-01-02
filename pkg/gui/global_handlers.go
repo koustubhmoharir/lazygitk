@@ -149,7 +149,7 @@ func (gui *Gui) handleCopySelectedSideContextItemToClipboardWithTruncation(maxWi
 
 	truncatedItemId := utils.TruncateWithEllipsis(strings.ReplaceAll(itemId, "\n", " "), 50)
 
-	gui.c.Toast(fmt.Sprintf("'%s' %s", truncatedItemId, gui.c.Tr.CopiedToClipboard))
+	gui.c.Toast(fmt.Sprintf(gui.c.Tr.CopiedItemToast, truncatedItemId))
 
 	return nil
 }

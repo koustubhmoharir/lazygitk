@@ -52,7 +52,7 @@ var ForkRepoSwitchInvalidRepoConfig = NewIntegrationTest(NewIntegrationTestArgs{
 		switchByPath("other")
 		t.ExpectPopup().Alert().
 			Title(Equals("Error")).
-			Content(Contains("failed to parse YAML")).
+			Content(Contains("Can't read the configuration")).
 			Confirm()
 		expectStayedInRepo()
 

@@ -8,6 +8,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/context"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/samber/lo"
 )
 
@@ -59,7 +60,7 @@ func (self *KeybindingCreator) getViewNamesAndContexts(customCommand config.Cust
 	for _, context := range contexts {
 		ctx, ok := self.contextForContextKey(types.ContextKey(context))
 		if !ok {
-			return []string{}, formatUnknownContextError(customCommand)
+			return []string{}, formatUnknownContextError(customCommand, context)
 		}
 
 		viewNames = append(viewNames, ctx.GetViewName())
@@ -78,14 +79,14 @@ func (self *KeybindingCreator) contextForContextKey(contextKey types.ContextKey)
 	return nil, false
 }
 
-func formatUnknownContextError(customCommand config.CustomCommand) error {
+func formatUnknownContextError(customCommand config.CustomCommand, contextName string) error {
 	allContextKeyStrings := lo.Map(context.AllContextKeys, func(key types.ContextKey, _ int) string {
 		return string(key)
 	})
 
-	return fmt.Errorf("Error when setting custom command keybindings: unknown context: %s. Key: %s, Command: %s.\nPermitted contexts: %s", customCommand.Context, customCommand.Key.String(), customCommand.Command, strings.Join(allContextKeyStrings, ", "))
+	return fmt.Errorf(i18n.EnglishTranslationSet().CustomCommandUnknownContext, config.CustomCommandName(customCommand), contextName, strings.Join(allContextKeyStrings, ", "))
 }
 
 func formatContextNotProvidedError(customCommand config.CustomCommand) error {
-	return fmt.Errorf("Error parsing custom command keybindings: context not provided (use context: 'global' for the global context). Key: %s, Command: %s", customCommand.Key.String(), customCommand.Command)
+	return fmt.Errorf(i18n.EnglishTranslationSet().CustomCommandNoContext, config.CustomCommandName(customCommand))
 }

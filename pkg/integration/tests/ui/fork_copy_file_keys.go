@@ -62,7 +62,7 @@ var ForkCopyFileKeys = NewIntegrationTest(NewIntegrationTestArgs{
 		t.Views().Menu().Press(config.Keybinding{"p"})
 		// The existing clipboard.copy-file-path route words its toast differently
 		// from the nested "Relative path" item.
-		t.ExpectToast(Equals("'dir/file1' copied to clipboard"))
+		t.ExpectToast(Equals("Copied dir/file1"))
 		t.FileSystem().FileContent("clipboard", Equals("dir/file1"))
 
 		worktreeDir, _ := os.Getwd()

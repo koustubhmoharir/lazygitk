@@ -7,7 +7,7 @@ import (
 )
 
 var SelectSeveralClear = NewIntegrationTest(NewIntegrationTestArgs{
-	Description: "While Branches holds a set, a command on the cursor branch is disabled with 'Clear the selection first (t c)'; t c and Escape each clear the set",
+	Description: "While Branches holds a set, a command on the cursor branch is disabled with 'Clear the selection first with t c.'; t c and Escape each clear the set",
 	SetupConfig: func(appConfig *config.AppConfig) {
 		shared.UseDefaultKeymap(appConfig)
 		appConfig.GetUserConfig().Git.LocalBranchSortOrder = "alphabetical"
@@ -23,7 +23,7 @@ var SelectSeveralClear = NewIntegrationTest(NewIntegrationTestArgs{
 		branches := t.Views().Branches().Focus()
 		space := config.Keybinding{"<space>"}
 		down := config.Keybinding{"j"}
-		disabled := Equals("Disabled: Clear the selection first (t c)")
+		disabled := Equals("Disabled: Clear the selection first with t c.")
 
 		branches.NavigateToLine(Contains("alpha")).Press(space)
 		branches.Press(down).Press(down).Press(space)

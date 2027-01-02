@@ -1753,6 +1753,49 @@ type ForkTranslationSet struct {
 	ContextLinesShowingOne   string
 	ContextLinesShowingNone  string
 	ContextLinesShowing      string
+
+	// Start-up, configuration, custom commands and messages without a key (see "Wording of messages" in the tracker).
+	CrashReport                 string
+	GitNotFound                 string
+	GitCannotReadVersion        string
+	GitTooOld                   string
+	NotInRepository             string
+	NotARepositoryValue         string
+	CurrentDirectoryGone        string
+	NoGitRepositoryAt           string
+	PathWithWorkTreeOrGitDir    string
+	CantOpenDirectory           string
+	CantWriteTempDirectory      string
+	NoPanelToStartIn            string
+	ConfigCantRead              string
+	ConfigHasError              string
+	EnumInvalid                 string
+	SidePanelsNoTabs            string
+	SidePanelsUnknown           string
+	SidePanelsRepeated          string
+	SidePanelsEmpty             string
+	SidePanelsMustInclude       string
+	SpinnerFramesEmpty          string
+	SpinnerFramesWidth          string
+	MigrationUpdated            string
+	MigrationWriteFailed        string
+	MigrationKeyFailed          string
+	MigrationFailed             string
+	CustomCommandUnknownContext string
+	CustomCommandNoContext      string
+	CustomCommandMenuFields     string
+	CustomCommandPromptType     string
+	CustomCommandFilterInvalid  string
+	CustomCommandValueFormat    string
+	CustomCommandLabelFormat    string
+	CustomCommandPresetAndCmd   string
+	CustomCommandPresetUnknown  string
+	CredentialUsernameNamed     string
+	CredentialPasswordNamed     string
+	CredentialPassphraseNamed   string
+	CommandFailedNoOutput       string
+	CommandStoppedBySignal      string
+	CopiedItemToast             string
 }
 
 // forkEnglishTranslationSet applies the fork's English strings and its changes
@@ -2035,7 +2078,7 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 		ToggleCommitSelection:                    "Toggle selection",
 		ClearCommitSelection:                     "Clear selection",
 		NoCommitsSelected:                        "No commits selected",
-		ClearCommitSelectionFirst:                "Clear the selection first (t c)",
+		ClearCommitSelectionFirst:                "Clear the selection first with t c.",
 		CommitSelectionNotOneRange:               "The selected commits are not one uninterrupted range",
 		PrefixNothingAvailableNow:                "Nothing here is available now",
 		CommitSetCount:                           "%d selected",
@@ -3646,6 +3689,65 @@ func forkEnglishTranslationSet(set *TranslationSet) {
 	set.SortByDate = "By date of the last commit"
 	set.SortByRecency = "By last checkout"
 	set.SortAlphabetical = "By name"
+
+	// Wording of start-up, configuration, custom commands and messages without a key (see "Wording of messages" in the tracker).
+	set.CrashReport = "lazygitk crashed. Please report it with the text below at %s"
+	set.GitNotFound = "Git was not found. Install Git %s or newer."
+	set.GitCannotReadVersion = "Can't read the version of Git: %s"
+	set.GitTooOld = "Git %s or newer is needed. This is Git %s."
+	set.NotInRepository = "%s is not in a Git repository."
+	set.NotARepositoryValue = "notARepository in the configuration is %s. It must be prompt, create, skip or quit."
+	set.CurrentDirectoryGone = "The current directory no longer exists."
+	set.NoGitRepositoryAt = "There is no Git repository at %s."
+	set.PathWithWorkTreeOrGitDir = "--path can't be used with --work-tree or --git-dir."
+	set.CantOpenDirectory = "Can't open the directory %s: %s"
+	set.CantWriteTempDirectory = "Can't write to the temporary directory %s."
+	set.NoPanelToStartIn = "There is no panel %s to start in. Use status, branch, log or stash."
+	set.ConfigCantRead = "Can't read the configuration %s: %s"
+	set.ConfigHasError = "The configuration %s has an error: %s"
+	set.EnumInvalid = "%s is %s. It must be one of: %s."
+	set.SidePanelsNoTabs = "gui.sidePanels has a panel without tabs."
+	set.SidePanelsUnknown = "gui.sidePanels has an unknown panel %s. It must be one of: %s."
+	set.SidePanelsRepeated = "gui.sidePanels lists %s more than once."
+	set.SidePanelsEmpty = "gui.sidePanels is empty."
+	set.SidePanelsMustInclude = "gui.sidePanels must include %s."
+	set.SpinnerFramesEmpty = "gui.spinner.frames is empty."
+	set.SpinnerFramesWidth = "The frames in gui.spinner.frames must all have the same width."
+	set.MigrationUpdated = "Updated %s for this version:"
+	set.MigrationWriteFailed = "%s must be updated for this version, but it can't be written: %s"
+	set.MigrationKeyFailed = "Can't update %s in %s for this version: %s"
+	set.MigrationFailed = "Can't update %s for this version: %s"
+	set.CustomCommandUnknownContext = "The custom command %s has an unknown context %s. It must be one of: %s."
+	set.CustomCommandNoContext = "The custom command %s has no context. Use global to offer it everywhere."
+	set.CustomCommandMenuFields = "The custom command %s has commandMenu, so it can only have id, key and description besides."
+	set.CustomCommandPromptType = "A prompt of the custom command %s has the type %s. It must be input, menu, menuFromCommand or confirm."
+	set.CustomCommandFilterInvalid = "The filter of a custom command's prompt is not a valid regular expression: %s"
+	set.CustomCommandValueFormat = "The valueFormat of a custom command's prompt is not a valid template: %s"
+	set.CustomCommandLabelFormat = "The labelFormat of a custom command's prompt is not a valid template: %s"
+	set.CustomCommandPresetUnknown = "A prompt of a custom command has the suggestions preset %s. It must be one of: authors, branches, files, refs, remotes, remoteBranches, tags."
+	set.CustomCommandPresetAndCmd = "A prompt of a custom command has both a preset and a command for suggestions. Keep only one."
+	set.CredentialUsernameNamed = "Username for %s:"
+	set.CredentialPasswordNamed = "Password for %s:"
+	set.CredentialPassphraseNamed = "Passphrase of the SSH key %s:"
+	set.CommandFailedNoOutput = "%s failed with exit code %s and printed nothing."
+	set.CommandStoppedBySignal = "%s was stopped by %s."
+	set.CopiedItemToast = "Copied %s"
+	set.ConfirmQuit = "Quit lazygitk?"
+	set.CredentialsUsername = "Username:"
+	set.CredentialsPassword = "Password:"
+	set.CredentialsPassphrase = "Passphrase of the SSH key:"
+	set.CredentialsPIN = "PIN of the SSH key:"
+	set.CredentialsToken = "Token for the SSH key:"
+	set.PressEnterToReturn = "Press Enter to return to lazygitk"
+	set.RangeSelectNotSupported = "Select only one item for this."
+	set.FailedToOpenURL = "Can't open %s: %v"
+	set.InvalidLazygitEditURL = "Can't open %s: it is not a valid lazygit-edit address."
+	set.ToggleShowCommandLog = "Show or hide the command log"
+	set.FocusCommandLog = "Focus the command log"
+	set.CommandLogHeader = "Press %s to hide or focus this panel.\n"
+	set.NotEnoughSpace = "The window is too small."
+	set.NonReloadableConfigWarningTitle = "Settings changed"
+	set.NonReloadableConfigWarning = "Restart lazygitk to use these settings:\n\n{{configs}}"
 
 	markUpstreamPrompts(set)
 	forkOverrideVerbMismatches = overrideVerbMismatches(&upstream, set)

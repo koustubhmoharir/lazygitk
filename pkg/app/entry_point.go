@@ -19,6 +19,7 @@ import (
 	appTypes "github.com/jesseduffield/lazygit/pkg/app/types"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/env"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	integrationTypes "github.com/jesseduffield/lazygit/pkg/integration/types"
 	"github.com/jesseduffield/lazygit/pkg/logs/tail"
 	"github.com/jesseduffield/lazygit/pkg/utils"
@@ -54,9 +55,14 @@ func Start(buildInfo *BuildInfo, integrationTest integrationTypes.IntegrationTes
 	cliArgs := parseCliArgsAndEnvVars()
 	mergeBuildInfo(buildInfo)
 
+	// Fork: a message that ends the program has no date and time in front of it.
+	log.SetFlags(0)
+	// Fork: the messages before the configuration is read are in English.
+	tr := i18n.EnglishTranslationSet()
+
 	if cliArgs.RepoPath != "" {
 		if cliArgs.WorkTree != "" || cliArgs.GitDir != "" {
-			log.Fatal("--path option is incompatible with the --work-tree and --git-dir options")
+			log.Fatal(tr.PathWithWorkTreeOrGitDir)
 		}
 
 		absRepoPath, err := filepath.Abs(cliArgs.RepoPath)
@@ -65,19 +71,19 @@ func Start(buildInfo *BuildInfo, integrationTest integrationTypes.IntegrationTes
 		}
 
 		if isRepo, err := isDirectoryAGitRepository(absRepoPath); err != nil || !isRepo {
-			log.Fatal(absRepoPath + " is not a valid git repository.")
+			log.Fatal(fmt.Sprintf(tr.NoGitRepositoryAt, absRepoPath))
 		}
 
 		cliArgs.GitDir = filepath.Join(absRepoPath, ".git")
 		err = os.Chdir(absRepoPath)
 		if err != nil {
-			log.Fatalf("Failed to change directory to %s: %v", absRepoPath, err)
+			log.Fatal(fmt.Sprintf(tr.CantOpenDirectory, absRepoPath, utils.PathErrorReason(err)))
 		}
 	} else if cliArgs.WorkTree != "" {
 		env.SetWorkTreeEnv(cliArgs.WorkTree)
 
 		if err := os.Chdir(cliArgs.WorkTree); err != nil {
-			log.Fatalf("Failed to change directory to %s: %v", cliArgs.WorkTree, err)
+			log.Fatal(fmt.Sprintf(tr.CantOpenDirectory, cliArgs.WorkTree, utils.PathErrorReason(err)))
 		}
 	}
 
@@ -138,7 +144,7 @@ func Start(buildInfo *BuildInfo, integrationTest integrationTypes.IntegrationTes
 	tempDir, err := os.MkdirTemp(tempDirBase, "lazygit-*")
 	if err != nil {
 		if os.IsPermission(err) {
-			log.Fatalf("Your temp directory (%s) is not writeable. Try if rebooting your machine fixes this.", tempDirBase)
+			log.Fatal(fmt.Sprintf(tr.CantWriteTempDirectory, tempDirBase))
 		}
 
 		log.Fatal(err.Error())
@@ -188,7 +194,7 @@ func parseCliArgsAndEnvVars() *cliArgs {
 	flaggy.String(&filterPath, "f", "filter", "Path to filter on in `git log -- <path>`. When in filter mode, the commits, reflog, and stash are filtered based on the given path, and some operations are restricted")
 
 	gitArg := ""
-	flaggy.AddPositionalValue(&gitArg, "git-arg", 1, false, "Panel to focus upon opening lazygit. Accepted values (based on git terminology): status, branch, log, stash. Ignored if --filter arg is passed.")
+	flaggy.AddPositionalValue(&gitArg, "git-arg", 1, false, "Panel to focus upon opening lazygitk. Accepted values (based on git terminology): status, branch, log, stash. Ignored if --filter arg is passed.")
 
 	printVersionInfo := false
 	flaggy.Bool(&printVersionInfo, "v", "version", "Print the current version")
@@ -197,7 +203,7 @@ func parseCliArgsAndEnvVars() *cliArgs {
 	flaggy.Bool(&debug, "d", "debug", "Run in debug mode with logging (see --logs flag below). Use the LOG_LEVEL env var to set the log level (debug/info/warn/error)")
 
 	tailLogs := false
-	flaggy.Bool(&tailLogs, "l", "logs", "Tail lazygit logs (intended to be used when `lazygit --debug` is called in a separate terminal tab)")
+	flaggy.Bool(&tailLogs, "l", "logs", "Tail lazygitk logs (intended to be used when `lazygitk --debug` is called in a separate terminal tab)")
 
 	profile := false
 	flaggy.Bool(&profile, "", "profile", "Start the profiler and serve it on http port 6060. See CONTRIBUTING.md for more info.")
@@ -256,17 +262,8 @@ func parseGitArg(gitArg string) appTypes.GitArg {
 		return typedArg
 	}
 
-	permittedValues := []string{
-		string(appTypes.GitArgStatus),
-		string(appTypes.GitArgBranch),
-		string(appTypes.GitArgLog),
-		string(appTypes.GitArgStash),
-	}
-
-	log.Fatalf("Invalid git arg value: '%s'. Must be one of the following values: %s. e.g. 'lazygit status'. See 'lazygit --help'.",
-		gitArg,
-		strings.Join(permittedValues, ", "),
-	)
+	// Fork: the message names the panel, and the panels it can start in.
+	log.Fatal(fmt.Sprintf(i18n.EnglishTranslationSet().NoPanelToStartIn, gitArg))
 
 	panic("unreachable")
 }

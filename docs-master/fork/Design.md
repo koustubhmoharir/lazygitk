@@ -100,7 +100,7 @@ recorded here or in the user guide.
   unavailable; it never acts on only the newest.
 - **A multi-selection is never narrowed silently.** While a commit list (Commits,
   Sub-commits, Reflog) holds an explicit selection, a command either acts on the whole set or is disabled
-  with the reason "Clear the selection first (t c)"; it never falls back to
+  with the reason "Clear the selection first with t c."; it never falls back to
   the cursor commit. Clearing the selection has its own key, `t c`, which keeps
   a log filter, because Escape unwinds the filter first. Only inspection (Enter, `v` and the main view) follows the
   cursor, which the highlight marks.

@@ -25,8 +25,8 @@ read password </dev/tty
 	Run: func(t *TestDriver, _ config.KeybindingConfig) {
 		switchToBranch(t, "old")
 
-		t.ExpectPopup().Prompt().Title(Equals("Username")).Type("username").Confirm()
-		t.ExpectPopup().Prompt().Title(Equals("Password")).Type("password").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Username for github:")).Type("username").Confirm()
+		t.ExpectPopup().Prompt().Title(Equals("Password for github:")).Type("password").Confirm()
 
 		t.Views().Files().IsEmpty()
 		expectSubmodule(t, "v1\n", false)

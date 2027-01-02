@@ -11,6 +11,7 @@ import (
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 )
@@ -104,7 +105,7 @@ func (self *HandlerCreator) call(customCommand config.CustomCommand) func() erro
 					return self.confirmPrompt(resolvedPrompt, g)
 				}
 			default:
-				return errors.New("custom command prompt must have a type of 'input', 'menu', 'menuFromCommand', or 'confirm'")
+				return fmt.Errorf(i18n.EnglishTranslationSet().CustomCommandPromptType, config.CustomCommandName(customCommand), prompt.Type)
 			}
 
 			if prompt.Condition != "" {
@@ -163,11 +164,7 @@ func (self *HandlerCreator) inputPrompt(prompt *config.CustomCommandPrompt, wrap
 
 func (self *HandlerCreator) generateFindSuggestionsFunc(prompt *config.CustomCommandPrompt) (func(string) []*types.Suggestion, error) {
 	if prompt.Suggestions.Preset != "" && prompt.Suggestions.Command != "" {
-		return nil, fmt.Errorf(
-			"Custom command prompt cannot have both a preset and a command for suggestions. Preset: '%s', Command: '%s'",
-			prompt.Suggestions.Preset,
-			prompt.Suggestions.Command,
-		)
+		return nil, errors.New(i18n.EnglishTranslationSet().CustomCommandPresetAndCmd)
 	} else if prompt.Suggestions.Preset != "" {
 		return self.getPresetSuggestionsFn(prompt.Suggestions.Preset)
 	} else if prompt.Suggestions.Command != "" {
@@ -216,7 +213,7 @@ func (self *HandlerCreator) getPresetSuggestionsFn(preset string) (func(string) 
 	case "tags":
 		return self.suggestionsHelper.GetTagsSuggestionsFunc(), nil
 	default:
-		return nil, fmt.Errorf("Unknown value for suggestionsPreset in custom command: %s. Valid values: files, branches, remotes, remoteBranches, refs", preset)
+		return nil, fmt.Errorf(i18n.EnglishTranslationSet().CustomCommandPresetUnknown, preset)
 	}
 }
 

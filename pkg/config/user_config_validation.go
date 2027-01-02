@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/jesseduffield/lazygit/pkg/constants"
+	"github.com/jesseduffield/lazygit/pkg/i18n"
 	"github.com/jesseduffield/lazygit/pkg/utils"
 	"github.com/samber/lo"
 )
@@ -76,47 +77,49 @@ func (config *UserConfig) Validate() error {
 }
 
 func validateSidePanels(panels []SidePanel) error {
+	tr := i18n.EnglishTranslationSet()
 	seen := map[string]bool{}
 	total := 0
 	for _, panel := range panels {
 		if len(panel) == 0 {
-			return errors.New("gui.sidePanels: a side panel must have at least one tab.")
+			return errors.New(tr.SidePanelsNoTabs)
 		}
 		for _, name := range panel {
 			if !slices.Contains(ValidSidePanelTabs, name) {
-				return fmt.Errorf("gui.sidePanels: unknown side panel '%s'. Allowed values: %s",
+				return fmt.Errorf(tr.SidePanelsUnknown,
 					name, strings.Join(ValidSidePanelTabs, ", "))
 			}
 			if seen[name] {
-				return fmt.Errorf("gui.sidePanels: '%s' is listed more than once; each side panel may appear only once.", name)
+				return fmt.Errorf(tr.SidePanelsRepeated, name)
 			}
 			seen[name] = true
 			total++
 		}
 	}
 	if total == 0 {
-		return errors.New("gui.sidePanels must not be empty.")
+		return errors.New(tr.SidePanelsEmpty)
 	}
 	// A lot of code focuses these panels directly (e.g. after resolving a
 	// conflict or popping a stash), so they must always be present; otherwise
 	// that code would focus a hidden panel.
 	for _, required := range []string{"files", "branches", "commits"} {
 		if !seen[required] {
-			return fmt.Errorf("gui.sidePanels: '%s' must be included; it can't be hidden.", required)
+			return fmt.Errorf(tr.SidePanelsMustInclude, required)
 		}
 	}
 	return nil
 }
 
 func validateSpinner(spinner SpinnerConfig) error {
+	tr := i18n.EnglishTranslationSet()
 	if len(spinner.Frames) == 0 {
-		return errors.New("gui.spinner.frames must not be empty.")
+		return errors.New(tr.SpinnerFramesEmpty)
 	}
 	firstWidth := utils.StringWidth(spinner.Frames[0])
 	if lo.SomeBy(spinner.Frames, func(frame string) bool {
 		return utils.StringWidth(frame) != firstWidth
 	}) {
-		return errors.New("All gui.spinner.frames entries must have the same width.")
+		return errors.New(tr.SpinnerFramesWidth)
 	}
 	return nil
 }
@@ -126,7 +129,7 @@ func validateEnum(name string, value string, allowedValues []string) error {
 		return nil
 	}
 	allowedValuesStr := strings.Join(allowedValues, ", ")
-	return fmt.Errorf("Unexpected value '%s' for '%s'. Allowed values: %s", value, name, allowedValuesStr)
+	return fmt.Errorf(i18n.EnglishTranslationSet().EnumInvalid, name, value, allowedValuesStr)
 }
 
 func validateKeybindingsRecurse(path string, node any) error {
@@ -209,12 +212,12 @@ var ValidCustomCommandContexts = []string{
 	"cmdLog",
 }
 
-func validateCustomCommandContext(context string) error {
-	for _, name := range strings.Split(context, ",") {
+func validateCustomCommandContext(customCommand CustomCommand) error {
+	for _, name := range strings.Split(customCommand.Context, ",") {
 		name = strings.TrimSpace(name)
 		if !slices.Contains(ValidCustomCommandContexts, name) {
-			return fmt.Errorf("Unknown context '%s' for custom command. Allowed values: %s",
-				name, strings.Join(ValidCustomCommandContexts, ", "))
+			return fmt.Errorf(i18n.EnglishTranslationSet().CustomCommandUnknownContext,
+				CustomCommandName(customCommand), name, strings.Join(ValidCustomCommandContexts, ", "))
 		}
 	}
 	return nil
@@ -234,11 +237,7 @@ func validateCustomCommands(customCommands []CustomCommand) error {
 				len(customCommand.Output) > 0 ||
 				len(customCommand.OutputTitle) > 0 ||
 				customCommand.After != nil {
-				commandRef := ""
-				if len(customCommand.Key) > 0 {
-					commandRef = fmt.Sprintf(" with key '%s'", customCommand.Key.String())
-				}
-				return fmt.Errorf("Error with custom command%s: it is not allowed to use both commandMenu and any of the other fields except id, key and description.", commandRef)
+				return fmt.Errorf(i18n.EnglishTranslationSet().CustomCommandMenuFields, CustomCommandName(customCommand))
 			}
 
 			if err := validateCustomCommands(customCommand.CommandMenu); err != nil {
@@ -249,7 +248,7 @@ func validateCustomCommands(customCommands []CustomCommand) error {
 			// offered whatever is focused; a top-level one may not, but that is
 			// only noticed when the keybindings are built.
 			if customCommand.Context != "" {
-				if err := validateCustomCommandContext(customCommand.Context); err != nil {
+				if err := validateCustomCommandContext(customCommand); err != nil {
 					return err
 				}
 			}

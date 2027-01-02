@@ -25,15 +25,16 @@ type guiIO struct {
 	newCmdWriterFn func() io.Writer
 	// this allows us to request info from the user like username/password, in the event
 	// that a command requests it.
-	// the 'credential' arg is something like 'username' or 'password'
-	promptForCredentialFn func(credential CredentialType) <-chan string
+	// the 'credential' arg is something like 'username' or 'password'. The name is
+	// what Git's prompt names, such as a URL or key file; it is empty if it names none.
+	promptForCredentialFn func(credential CredentialType, name string) <-chan string
 }
 
 func NewGuiIO(
 	log *logrus.Entry,
 	logCommandFn func(string, bool),
 	newCmdWriterFn func() io.Writer,
-	promptForCredentialFn func(CredentialType) <-chan string,
+	promptForCredentialFn func(CredentialType, string) <-chan string,
 ) *guiIO {
 	return &guiIO{
 		log:                   log,

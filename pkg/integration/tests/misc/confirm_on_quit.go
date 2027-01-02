@@ -20,7 +20,7 @@ var ConfirmOnQuit = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("")).
-			Content(Contains("Are you sure you want to quit?")).
+			Content(Contains("Quit lazygitk?")).
 			Confirm()
 	},
 })

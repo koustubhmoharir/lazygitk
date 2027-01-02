@@ -265,7 +265,7 @@ func (self *BasicCommitsController) copyCommitHashToClipboard(commit *models.Com
 		return err
 	}
 
-	self.c.Toast(fmt.Sprintf("'%s' %s", commit.Hash(), self.c.Tr.CopiedToClipboard))
+	self.c.Toast(fmt.Sprintf(self.c.Tr.CopiedItemToast, commit.Hash()))
 	return nil
 }
 

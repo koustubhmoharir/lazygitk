@@ -34,7 +34,7 @@ var ForkCopyOsc52 = NewIntegrationTest(NewIntegrationTestArgs{
 		branches.Press(config.Keybinding{"y"})
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Press(config.Keybinding{"n"})
-		t.ExpectToast(Equals("'feature' copied to clipboard"))
+		t.ExpectToast(Equals("Copied feature"))
 		t.ExpectClipboard(Equals("feature"))
 	},
 })

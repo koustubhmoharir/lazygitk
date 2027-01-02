@@ -52,7 +52,7 @@ var ForkCopyRefCommitKeys = NewIntegrationTest(NewIntegrationTestArgs{
 				Contains("Copy pull request URL"),
 		)
 		t.Views().Menu().Press(config.Keybinding{"h"})
-		t.ExpectToast(Equals("'" + localTip + "' copied to clipboard"))
+		t.ExpectToast(Equals("Copied " + localTip))
 		t.FileSystem().FileContent("clipboard", Equals(localTip))
 
 		branches.Press(config.Keybinding{"y"})
@@ -64,7 +64,7 @@ var ForkCopyRefCommitKeys = NewIntegrationTest(NewIntegrationTestArgs{
 		branches.Press(config.Keybinding{"y"})
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Press(config.Keybinding{"n"})
-		t.ExpectToast(Equals("'feature' copied to clipboard"))
+		t.ExpectToast(Equals("Copied feature"))
 		t.FileSystem().FileContent("clipboard", Equals("feature"))
 
 		// The remote branch copies its own commit, which is behind the local branch.
@@ -81,7 +81,7 @@ var ForkCopyRefCommitKeys = NewIntegrationTest(NewIntegrationTestArgs{
 		remoteBranches.Press(config.Keybinding{"y"})
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Press(config.Keybinding{"h"})
-		t.ExpectToast(Equals("'" + remoteTip + "' copied to clipboard"))
+		t.ExpectToast(Equals("Copied " + remoteTip))
 		t.FileSystem().FileContent("clipboard", Equals(remoteTip))
 
 		// An annotated tag resolves to the commit it peels to, not the tag object.
@@ -92,7 +92,7 @@ var ForkCopyRefCommitKeys = NewIntegrationTest(NewIntegrationTestArgs{
 		tags.Press(config.Keybinding{"y"})
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Press(config.Keybinding{"h"})
-		t.ExpectToast(Equals("'" + tagCommit + "' copied to clipboard"))
+		t.ExpectToast(Equals("Copied " + tagCommit))
 		t.FileSystem().FileContent("clipboard", Equals(tagCommit))
 		if tagCommit == tagObject {
 			t.Fail("The annotated tag object must differ from the commit it peels to")

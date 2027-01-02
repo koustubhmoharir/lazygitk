@@ -27,7 +27,7 @@ var CopyToClipboard = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.Universal.CopyToClipboard)
 
-		t.ExpectToast(Equals("'branch-a' copied to clipboard"))
+		t.ExpectToast(Equals("Copied branch-a"))
 
 		t.FileSystem().FileContent("clipboard", Equals("branch-a"))
 	},

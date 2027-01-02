@@ -47,13 +47,13 @@ var ForkCopyCommitKeys = NewIntegrationTest(NewIntegrationTestArgs{
 				DoesNotContain("Copy commit attribute"),
 		)
 		t.Views().Menu().Press(config.Keybinding{"h"})
-		t.ExpectToast(Equals("'" + head + "' copied to clipboard"))
+		t.ExpectToast(Equals("Copied " + head))
 		t.FileSystem().FileContent("clipboard", Equals(head))
 
 		commits.Press(config.Keybinding{"y"})
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Press(config.Keybinding{"i"})
-		t.ExpectToast(Equals("'" + abbreviated + "' copied to clipboard"))
+		t.ExpectToast(Equals("Copied " + abbreviated))
 		t.FileSystem().FileContent("clipboard", Equals(abbreviated))
 
 		commits.Press(config.Keybinding{"y"})
@@ -72,13 +72,13 @@ var ForkCopyCommitKeys = NewIntegrationTest(NewIntegrationTestArgs{
 		reflog.Press(config.Keybinding{"y"})
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Press(config.Keybinding{"h"})
-		t.ExpectToast(Equals("'" + head + "' copied to clipboard"))
+		t.ExpectToast(Equals("Copied " + head))
 		t.FileSystem().FileContent("clipboard", Equals(head))
 
 		reflog.Press(config.Keybinding{"y"})
 		t.ExpectPopup().Menu().Title(Equals("y"))
 		t.Views().Menu().Press(config.Keybinding{"i"})
-		t.ExpectToast(Equals("'" + abbreviated + "' copied to clipboard"))
+		t.ExpectToast(Equals("Copied " + abbreviated))
 		t.FileSystem().FileContent("clipboard", Equals(abbreviated))
 	},
 })

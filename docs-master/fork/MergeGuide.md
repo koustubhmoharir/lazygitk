@@ -523,6 +523,21 @@ re-apply it if upstream changes that code.
   repo's Git command as an argument, because `onNewRepo` calls it before
   `gui.git` is assigned. New upstream scenarios that write `lazygit.yml` must
   write `lazygitk.yml`.
+- Messages of start-up, the configuration file and custom commands: upstream writes
+  them where they are used; the fork takes them from `fork_english.go`, in English,
+  since they can come before the language is known. The sites are `app/app.go`,
+  `app/errors.go`, `app/entry_point.go` (with `app/fork_startup_messages.go`),
+  `config/app_config.go` (also the migration, which prints one message after the
+  file is written), `config/user_config_validation.go`, and
+  `handler_creator.go`, `keybinding_creator.go` and `menu_generator.go` in
+  `gui/services/custom_commands`. `CustomCommandName` names a command in them. Give a
+  new upstream message its text there too. `app.Start` turns off the date and time of `log`.
+- `commands/oscommands/cmd_obj_runner.go` and `gui_io.go`: the credential prompt
+  function also gets what Git's prompt names (`credentialName`), for the input's
+  title. Its patterns repeat those of `prompts`, so a changed or new upstream
+  pattern that names something needs its counterpart in `names`.
+  `sanitisedCommandOutput` also takes the command, for the error of one that failed
+  and printed nothing (`fork_command_failure.go`).
 - `pkg/config/user_config_validation.go`: validates `commandBindings` and
   custom command IDs.
 - `pkg/config/theme_config.go`: `ThemeForBackground` merges

@@ -50,7 +50,7 @@ var SpaceOnNonTextualConflict = NewIntegrationTest(NewIntegrationTestArgs{
 			// Entering a range selection is disabled too, with the usual toast.
 			Press(keys.Universal.GoInto).
 			Tap(func() {
-				t.ExpectToast(Contains("does not support range selection"))
+				t.ExpectToast(Contains("Select only one item for this."))
 			})
 	},
 })

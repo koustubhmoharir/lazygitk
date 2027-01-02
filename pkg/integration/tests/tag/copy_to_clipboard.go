@@ -24,7 +24,7 @@ var CopyToClipboard = NewIntegrationTest(NewIntegrationTestArgs{
 			).
 			Press(keys.Universal.CopyToClipboard)
 
-		t.ExpectToast(Equals("'super.l000ongtag' copied to clipboard"))
+		t.ExpectToast(Equals("Copied super.l000ongtag"))
 
 		t.FileSystem().FileContent("clipboard", Equals("super.l000ongtag"))
 	},

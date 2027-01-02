@@ -698,10 +698,8 @@ func (gui *Gui) checkForChangedConfigsThatDontAutoReload(oldConfig *config.UserC
 			"configs": strings.Join(changedConfigs, "\n"),
 		},
 	)
-	gui.c.Confirm(types.ConfirmOpts{
-		Title:  gui.c.Tr.NonReloadableConfigWarningTitle,
-		Prompt: message,
-	})
+	// Fork: an alert, since there is nothing to answer.
+	gui.c.Alert(gui.c.Tr.NonReloadableConfigWarningTitle, message)
 
 	return nil
 }

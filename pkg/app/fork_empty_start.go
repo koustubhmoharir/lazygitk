@@ -18,11 +18,11 @@ func (app *App) startOutsideRepo(bare bool) error {
 			return app.OSCommand.Cmd.New([]string{"git", "init"}).Run()
 		}
 	case "quit":
-		fmt.Fprintln(os.Stderr, app.Tr.NotARepository)
+		fmt.Fprintln(os.Stderr, notInRepositoryMessage(app.Tr))
 		os.Exit(1)
 	case "skip", "prompt":
 	default:
-		fmt.Fprintln(os.Stderr, app.Tr.IncorrectNotARepository)
+		fmt.Fprintln(os.Stderr, fmt.Sprintf(app.Tr.NotARepositoryValue, app.UserConfig().NotARepository))
 		os.Exit(1)
 	}
 

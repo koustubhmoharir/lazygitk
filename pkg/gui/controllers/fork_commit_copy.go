@@ -177,7 +177,7 @@ func (self *BasicCommitsController) copyAbbreviatedCommitHashToClipboard(commit 
 		return err
 	}
 
-	self.c.Toast(fmt.Sprintf("'%s' %s", hash, self.c.Tr.CopiedToClipboard))
+	self.c.Toast(fmt.Sprintf(self.c.Tr.CopiedItemToast, hash))
 	return nil
 }
 

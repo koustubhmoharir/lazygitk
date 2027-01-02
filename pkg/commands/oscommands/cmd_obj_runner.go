@@ -117,7 +117,7 @@ func (self *cmdObjRunner) RunWithOutputAux(cmdObj *CmdObj) (string, error) {
 	defer run.end()
 	run.watch()
 	exitErr := run.finish()
-	output, err := sanitisedCommandOutput([]byte(out.String()), exitErr)
+	output, err := sanitisedCommandOutput(cmdObj, []byte(out.String()), exitErr)
 	if err != nil {
 		self.log.WithField("command", cmdObj.ToString()).Error(output)
 	}
@@ -153,7 +153,7 @@ func (self *cmdObjRunner) RunWithOutputsAux(cmdObj *CmdObj) (string, string, err
 
 	self.log.Infof("%s (%s)", cmdObj.ToString(), time.Since(t))
 
-	stderrStr, err := sanitisedCommandOutput([]byte(stderr.String()), exitErr)
+	stderrStr, err := sanitisedCommandOutput(cmdObj, []byte(stderr.String()), exitErr)
 	if err != nil {
 		self.log.WithField("command", cmdObj.ToString()).Error(stderrStr)
 	}
@@ -224,7 +224,7 @@ func (self *cmdObjRunner) RunAndProcessLines(cmdObj *CmdObj, onLine func(line st
 		return stopErr
 	}
 	if exitErr != nil && cmdObj.reportExitError && !stoppedByCaller {
-		_, err := sanitisedCommandOutput(bytes.TrimSpace(stderr.Bytes()), exitErr)
+		_, err := sanitisedCommandOutput(cmdObj, bytes.TrimSpace(stderr.Bytes()), exitErr)
 		return err
 	}
 	return nil
@@ -234,12 +234,16 @@ func (self *cmdObjRunner) logCmdObj(cmdObj *CmdObj) {
 	self.guiIO.logCommandFn(cmdObj.ToString(), true)
 }
 
-func sanitisedCommandOutput(output []byte, err error) (string, error) {
+func sanitisedCommandOutput(cmdObj *CmdObj, output []byte, err error) (string, error) {
 	outputString := string(output)
 	if err != nil {
 		// errors like 'exit status 1' are not very useful so we'll create an error
 		// from the combined output
 		if outputString == "" {
+			// Fork: a failure without output names the command and its exit code.
+			if failure := noOutputFailure(cmdObj, err); failure != nil {
+				return "", failure
+			}
 			return "", utils.WrapError(err)
 		}
 		return outputString, errors.New(outputString)
@@ -340,6 +344,10 @@ func (self *cmdObjRunner) runAndStreamAux(
 		if stdoutStr != "" {
 			return errors.New(stdoutStr)
 		}
+		// Fork: the failure names the command and its exit code; see noOutputFailure.
+		if failure := noOutputFailure(cmdObj, exitErr); failure != nil {
+			return failure
+		}
 		return errors.New("Command exited with non-zero exit code, but no output")
 	}
 
@@ -358,7 +366,7 @@ const (
 
 // Whenever we're asked for a password we return a nil channel to tell the
 // caller to kill the process.
-var failPromptFn = func(CredentialType) <-chan string {
+var failPromptFn = func(CredentialType, string) <-chan string {
 	return nil
 }
 
@@ -371,7 +379,7 @@ func (self *cmdObjRunner) runWithCredentialHandling(cmdObj *CmdObj) error {
 	return self.runAndDetectCredentialRequest(cmdObj, promptFn)
 }
 
-func (self *cmdObjRunner) getCredentialPromptFn(cmdObj *CmdObj) (func(CredentialType) <-chan string, error) {
+func (self *cmdObjRunner) getCredentialPromptFn(cmdObj *CmdObj) (func(CredentialType, string) <-chan string, error) {
 	switch cmdObj.GetCredentialStrategy() {
 	case PROMPT:
 		return self.guiIO.promptForCredentialFn, nil
@@ -388,7 +396,7 @@ func (self *cmdObjRunner) getCredentialPromptFn(cmdObj *CmdObj) (func(Credential
 // The promptUserForCredential argument will be "username", "password" or "passphrase" and expects the user's password/passphrase or username back
 func (self *cmdObjRunner) runAndDetectCredentialRequest(
 	cmdObj *CmdObj,
-	promptUserForCredential func(CredentialType) <-chan string,
+	promptUserForCredential func(CredentialType, string) <-chan string,
 ) error {
 	// setting the output to english so we can parse it for a username/password request
 	cmdObj.AddEnvVars("LANG=C", "LC_ALL=C", "LC_MESSAGES=C")
@@ -402,7 +410,7 @@ func (self *cmdObjRunner) runAndDetectCredentialRequest(
 func (self *cmdObjRunner) processOutput(
 	reader io.Reader,
 	writer io.Writer,
-	promptUserForCredential func(CredentialType) <-chan string,
+	promptUserForCredential func(CredentialType, string) <-chan string,
 	closeFunc func() error,
 	cmdObj *CmdObj,
 ) {
@@ -413,9 +421,9 @@ func (self *cmdObjRunner) processOutput(
 	scanner.Split(bufio.ScanBytes)
 	for scanner.Scan() {
 		newBytes := scanner.Bytes()
-		askFor, ok := checkForCredentialRequest(newBytes)
+		askFor, name, ok := checkForCredentialRequest(newBytes)
 		if ok {
-			responseChan := promptUserForCredential(askFor)
+			responseChan := promptUserForCredential(askFor, name)
 			if responseChan == nil {
 				// Returning a nil channel means we should terminate the process.
 				// We achieve this by closing the pty that it's running in.
@@ -445,7 +453,7 @@ func (self *cmdObjRunner) processOutput(
 }
 
 // having a function that returns a function because we need to maintain some state inbetween calls hence the closure
-func (self *cmdObjRunner) getCheckForCredentialRequestFunc() func([]byte) (CredentialType, bool) {
+func (self *cmdObjRunner) getCheckForCredentialRequestFunc() func([]byte) (CredentialType, string, bool) {
 	var ttyText strings.Builder
 	prompts := map[string]CredentialType{
 		`Password:`:                              Password,
@@ -458,25 +466,36 @@ func (self *cmdObjRunner) getCheckForCredentialRequestFunc() func([]byte) (Crede
 		`.*2FA Token.*`:                          Token,
 	}
 
+	// Fork: for the prompts that name a URL or a key file, the same pattern with the name
+	// in a group. It is applied to the text that the prompt matched.
+	names := map[string]*regexp.Regexp{
+		`Password\s*for\s*'.+':`:                 regexp.MustCompile(`Password\s*for\s*'(.+)':`),
+		`Username\s*for\s*'.+':`:                 regexp.MustCompile(`Username\s*for\s*'(.+)':`),
+		`Enter\s*passphrase\s*for\s*key\s*'.+':`: regexp.MustCompile(`Enter\s*passphrase\s*for\s*key\s*'(.+)':`),
+	}
+
 	compiledPrompts := map[*regexp.Regexp]CredentialType{}
+	compiledNames := map[*regexp.Regexp]*regexp.Regexp{}
 	for pattern, askFor := range prompts {
 		compiledPattern := regexp.MustCompile(pattern)
 		compiledPrompts[compiledPattern] = askFor
+		compiledNames[compiledPattern] = names[pattern]
 	}
 
 	newlineRegex := regexp.MustCompile("\n")
 
 	// this function takes each word of output from the command and builds up a string to see if we're being asked for a password
-	return func(newBytes []byte) (CredentialType, bool) {
+	return func(newBytes []byte) (CredentialType, string, bool) {
 		_, err := ttyText.Write(newBytes)
 		if err != nil {
 			self.log.Error(err)
 		}
 
 		for pattern, askFor := range compiledPrompts {
-			if match := pattern.Match([]byte(ttyText.String())); match {
+			if indices := pattern.FindStringIndex(ttyText.String()); indices != nil {
+				name := credentialName(compiledNames[pattern], ttyText.String()[indices[0]:indices[1]])
 				ttyText.Reset()
-				return askFor, true
+				return askFor, name, true
 			}
 		}
 
@@ -485,8 +504,21 @@ func (self *cmdObjRunner) getCheckForCredentialRequestFunc() func([]byte) (Crede
 			ttyText.Reset()
 			ttyText.Write(newText)
 		}
-		return 0, false
+		return 0, "", false
 	}
+}
+
+// credentialName returns the name that a matched prompt gives, without a password
+// in it; it is empty when the prompt names nothing.
+func credentialName(namePattern *regexp.Regexp, matched string) string {
+	if namePattern == nil {
+		return ""
+	}
+	match := namePattern.FindStringSubmatch(matched)
+	if match == nil {
+		return ""
+	}
+	return utils.WithoutURLPassword(match[1])
 }
 
 // synchronizedWriter serializes writes to its underlying writer so that it can

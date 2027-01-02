@@ -22,7 +22,7 @@ var OpenLinkFailure = NewIntegrationTest(NewIntegrationTestArgs{
 
 		t.ExpectPopup().Confirmation().
 			Title(Equals("Error")).
-			Content(Equals("Failed to open URL https://github.com/sponsors/jesseduffield\n\nError: exit status 42")).
+			Content(Equals("Can't open https://github.com/sponsors/jesseduffield: bash -c \"exit 42\" failed with exit code 42 and printed nothing.")).
 			Confirm()
 	},
 })

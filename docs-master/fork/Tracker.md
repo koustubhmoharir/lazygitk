@@ -77,9 +77,7 @@ Rules:
 
 The work goes operation by operation, the most used first. For each one, every
 message on its paths is traced in the code, checked against the condition that
-shows it, and reviewed with the user as before and after. Batches:
-
-9. Commands without a key, configuration and start-up errors
+shows it, and reviewed with the user as before and after.
 
 The gaps in common operations are listed below ("Missing operations").
 
